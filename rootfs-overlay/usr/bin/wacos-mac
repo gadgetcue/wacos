@@ -7,6 +7,7 @@
   wacos-mac run <path/to/Some.app>      start an app
   wacos-mac remove <path/to/Some.app>   move an app to the Trash and remove its launcher
   wacos-mac list                        print installed apps (JSON)
+  wacos-mac shell [command]             open a Mac command line, or run one Mac command
 
 Apps live in ~/Applications as ordinary .app folders. They are started through
 the Mac app layer in /opt/darling.
@@ -233,6 +234,20 @@ def install(app):
     return meta
 
 
+def darling_env():
+    """Environment for the Mac layer. Its working folder must sit on a real disk or in
+    memory: on the live system the home folder is a layered file system it cannot use."""
+    env = os.environ.copy()
+    if "DPREFIX" not in env:
+        kind = subprocess.run(["stat", "-f", "-c", "%T", str(HOME)], capture_output=True, text=True).stdout.strip()
+        if kind in ("overlayfs", "overlay", "squashfs", "aufs"):
+            runtime = Path(env.get("XDG_RUNTIME_DIR") or "/run/user/%d" % os.getuid())
+            prefix = runtime / "darling"
+            prefix.mkdir(parents=True, exist_ok=True)
+            env["DPREFIX"] = str(prefix)
+    return env
+
+
 def notify(title, body):
     subprocess.run(["notify-send", "-a", "Mac Apps", "-i", "dialog-information", title, body], stderr=subprocess.DEVNULL)
 
@@ -244,7 +259,7 @@ def run(app, extra):
         raise SystemExit(1)
     meta = read_app(app)
     if meta["runs"] == "translated":
-        probe = subprocess.run([DARLING, "status", "--json"], capture_output=True, text=True)
+        probe = subprocess.run([DARLING, "status", "--json"], capture_output=True, text=True, env=darling_env())
         can = False
         try:
             can = "arm64" in json.dumps(json.loads(probe.stdout)).lower()
@@ -256,7 +271,7 @@ def run(app, extra):
     log = CACHE / "logs"
     log.mkdir(parents=True, exist_ok=True)
     with open(log / (safe(meta["id"]) + ".log"), "ab") as out:
-        code = subprocess.call([DARLING, "open", str(app), *extra], stdout=out, stderr=out)
+        code = subprocess.call([DARLING, "open", str(app), *extra], stdout=out, stderr=out, env=darling_env())
     if code != 0:
         notify(meta["name"] + " could not start", "The details are saved in " + str(log / (safe(meta["id"]) + ".log")))
     raise SystemExit(code)
@@ -288,6 +303,8 @@ def main(argv):
         run(rest[0], rest[1:])
     elif cmd == "remove" and rest:
         print(json.dumps(remove(rest[0])))
+    elif cmd == "shell":
+        os.execve(DARLING, [DARLING, "shell", *rest], darling_env())
     elif cmd == "info" and rest:
         print(json.dumps(read_app(rest[0])))
     else:

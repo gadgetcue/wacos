@@ -8,7 +8,7 @@ plymouth plymouth-themes
 # Graphics
 libgl1-mesa-dri mesa-vulkan-drivers libegl1 libgles2 libvulkan1 vulkan-tools mesa-utils
 # Desktop: window engine and shell runtime
-kwin-wayland xwayland quickshell greetd plasma-integration polkit-kde-agent-1
+kwin-wayland kwin-common kwin-data xwayland quickshell greetd plasma-integration polkit-kde-agent-1
 qt6-wayland qt6-svg-plugins qml6-module-qtquick-effects qml6-module-qt5compat-graphicaleffects
 qml6-module-qtquick-controls qml6-module-qtquick-layouts qml6-module-qtquick-window qml6-module-qtquick-shapes
 qml6-module-qtquick-dialogs qml6-module-qt-labs-platform qml6-module-qtcore

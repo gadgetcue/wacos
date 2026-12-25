@@ -32,6 +32,7 @@ const WM = (() => {
       Object.assign(s, { left: '0px', top: TOP + 'px', width: innerWidth + 'px', height: (innerHeight - TOP) + 'px' });
       w.el.classList.add('max');
     }
+    emit('wins');
   }
 
   // open(appId, args): single-window apps are focused if already open.

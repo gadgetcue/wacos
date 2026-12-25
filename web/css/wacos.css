@@ -38,11 +38,10 @@ button{cursor:default}
 
 /* dock */
 .dock{position:absolute;left:50%;bottom:10px;transform:translateX(-50%);display:flex;align-items:flex-end;gap:8px;padding:8px 10px;border-radius:26px;z-index:8000;max-width:calc(100vw - 16px)}
-.dock button{position:relative;border:0;background:none;padding:0;border-radius:25%;transition:transform .16s ease-out;transform-origin:50% 100%}
-.dock.mag button:hover{transform:scale(1.22)}
+.dock button{position:relative;border:0;background:none;padding:0;border-radius:25%}
 .dock .dv{width:1px;align-self:stretch;margin:4px 2px;background:var(--line)}
 .dock button.run:after{content:"";position:absolute;left:50%;bottom:-6px;width:4px;height:4px;margin-left:-2px;border-radius:50%;background:var(--tx)}
-.dock .ic{width:var(--dock);height:var(--dock)}
+.dock .ic{width:calc(var(--dock)*var(--s,1));height:calc(var(--dock)*var(--s,1));transition:width .09s ease-out,height .09s ease-out}
 .tip{position:absolute;bottom:calc(100% + 12px);left:50%;transform:translateX(-50%);padding:4px 10px;border-radius:9px;font-size:12px;white-space:nowrap;opacity:0;pointer-events:none;transition:opacity .12s ease-out}
 .dock button:hover .tip,.dock button:focus-visible .tip{opacity:1}
 
@@ -159,3 +158,13 @@ select.field{padding-right:8px;max-width:230px}
   .side .row{width:auto;white-space:nowrap}
   .side .lab,.side input{display:none}
 }
+
+/* menu bar is clear over the wallpaper and turns to glass under a zoomed window */
+.mbar{background:transparent;-webkit-backdrop-filter:none;backdrop-filter:none;color:#fff;text-shadow:0 1px 3px rgba(0,0,0,.35)}
+.mbar button:hover,.mbar button[aria-expanded=true]{background:rgba(255,255,255,.2)}
+.maxed .mbar{background:var(--bg);-webkit-backdrop-filter:var(--blur);backdrop-filter:var(--blur);color:var(--tx);text-shadow:none}
+/* Control Center: separate glass modules, no outer panel */
+.cc.mods{background:none;border:0;box-shadow:none;padding:0;overflow:visible}
+.mod{border-radius:22px;padding:12px 14px}
+.tile.glass{background:var(--bg);border-radius:999px;padding:8px 14px 8px 8px}
+.cc.mods>*{flex:none}

@@ -69,7 +69,7 @@ const Shell = (() => {
     tick(); clearInterval(drawMenuBar.t); drawMenuBar.t = setInterval(tick, 10000);
     const ccBtn = h('button', { 'aria-label': 'Control Center', onclick: () => (popOwner === ccBtn ? closePop() : controlCenter(ccBtn)) }, svg('cc'));
     bar.replaceChildren(mb('logo', svg('logo'), 'lg'), mb('app', a.name, 'app'), ...['File', 'Edit', 'View', 'Window', 'Help'].map((n) => mb(n, n)),
-      h('span', { class: 'sp' }), h('span', { class: 'stat', title: 'Battery' }, svg('batt')), state.wifi ? h('span', { class: 'stat', title: 'Wi-Fi' }, svg('wifi')) : null,
+      h('span', { class: 'sp' }), h('span', { class: 'stat mi', id: 'ramstat', title: 'Simulated memory use' }, 'RAM ' + Math.round(memoryUsed() / 80) + '%'), h('span', { class: 'stat', title: 'Battery' }, svg('batt')), state.wifi ? h('span', { class: 'stat', title: 'Wi-Fi' }, svg('wifi')) : null,
       h('button', { 'aria-label': 'Search', onclick: spotlight }, svg('search')), ccBtn, clock);
     bar.querySelector('.lg').setAttribute('aria-label', 'WacOS menu');
   }
@@ -86,6 +86,17 @@ const Shell = (() => {
       btn('Downloads', 'down', 'c9', () => WM.open('files', { path: ['Downloads'] })),
       btn('Trash', 'trash', 'c6', () => dialog({ icon: 'trash', color: 'c6', title: 'Trash is empty', text: 'Nothing has been deleted in this preview.' })));
   }
+
+  // Magnify: the icon under the pointer grows most, its neighbours a little less.
+  const dockEl = $('#dock');
+  dockEl.addEventListener('pointermove', (e) => {
+    if (!state.magnify || state.nomotion || e.pointerType === 'touch') return;
+    dockEl.querySelectorAll('button').forEach((b) => {
+      const r = b.getBoundingClientRect(), d = Math.abs(e.clientX - (r.left + r.width / 2));
+      b.style.setProperty('--s', (1 + 0.55 * Math.max(0, 1 - d / 130)).toFixed(3));
+    });
+  });
+  dockEl.addEventListener('pointerleave', () => dockEl.querySelectorAll('button').forEach((b) => b.style.setProperty('--s', 1)));
 
   // ----- Apps launcher -----
   function launcher() {
@@ -130,10 +141,11 @@ const Shell = (() => {
 
   // ----- Control Center -----
   function controlCenter(owner) {
-    const tile = (icon, name, key, sub) => h('button', { class: 'tile', 'aria-pressed': String(!!sub[0]), onclick: () => { sub[1](); redraw(); } }, h('span', { class: 'dot' }, svg(icon)), h('div', {}, h('div', { class: 'b' }, name), h('div', { class: 'mut sm' }, sub[2])));
-    const slider = (icon, name, key) => h('div', { class: 'card', style: 'padding:12px 14px' }, h('div', { class: 'b', style: 'margin-bottom:6px' }, name), h('div', { style: 'display:flex;align-items:center;gap:10px' }, svg(icon), h('input', { type: 'range', min: key === 'brightness' ? 30 : 0, max: 100, value: state[key], 'aria-label': name, oninput: (e) => { state[key] = +e.target.value; applyLook(); } })));
+    const tile = (icon, name, key, sub) => h('button', { class: 'tile glass', 'aria-pressed': String(!!sub[0]), onclick: () => { sub[1](); redraw(); } }, h('span', { class: 'dot' }, svg(icon)), h('div', {}, h('div', { class: 'b' }, name), h('div', { class: 'mut sm' }, sub[2])));
+    const slider = (icon, name, key) => h('div', { class: 'glass mod' }, h('div', { class: 'b', style: 'margin-bottom:6px' }, name), h('div', { style: 'display:flex;align-items:center;gap:10px' }, svg(icon), h('input', { type: 'range', min: key === 'brightness' ? 30 : 0, max: 100, value: state[key], 'aria-label': name, oninput: (e) => { state[key] = +e.target.value; applyLook(); } })));
     const flip = (k) => () => { state[k] = !state[k]; applyLook(); drawMenuBar.keep = true; };
-    const panel = h('div', { class: 'cc glass' });
+    const panel = h('div', { class: 'cc mods' });
+    const mod = (...kids) => h('div', { class: 'glass mod' }, kids);
     function redraw() {
       panel.replaceChildren(
         h('div', { style: 'display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px' },
@@ -142,9 +154,10 @@ const Shell = (() => {
           tile('moon', 'Focus', 'focus', [state.focus, flip('focus'), state.focus ? 'Do Not Disturb' : 'Off']),
           tile('sun', 'Dark Mode', 'theme', [isDark(), () => { state.theme = isDark() ? 'light' : 'dark'; applyLook(); }, isDark() ? 'On' : 'Off'])),
         slider('sun', 'Display', 'brightness'), slider('vol', 'Sound', 'volume'),
-        h('div', { class: 'card', style: 'padding:10px 14px' }, h('div', { class: 'b', style: 'margin-bottom:4px' }, 'App layers'),
+        mod(h('div', { class: 'b', style: 'margin-bottom:4px' }, 'App layers'),
           ['win', 'and', 'mac'].map((p) => h('div', { class: 'row', style: 'padding:5px 0' }, svg({ win: 'win', and: 'android', mac: 'mac' }[p]), PLATFORM[p], h('span', { class: 'sp' }), h('span', { class: 'mut sm' }, layerStatus(p)),
-            toggle(state.layers[p], PLATFORM[p] + ' layer', (v) => { state.layers[p] = v; if (!v) { running[p] = false; WM.list().filter((w) => APPS[w.app].platform === p).forEach(WM.close); } save(); emit('layers'); redraw(); })))));
+            toggle(state.layers[p], PLATFORM[p] + ' layer', (v) => { state.layers[p] = v; if (!v) { running[p] = false; WM.list().filter((w) => APPS[w.app].platform === p).forEach(WM.close); } save(); emit('layers'); redraw(); })))),
+        h('button', { class: 'pill glass', style: 'align-self:center', onclick: () => { closePop(); WM.open('settings', { pane: 'Control Center' }); } }, 'Edit Controls'));
     }
     redraw(); showPop(panel, owner);
   }
@@ -182,6 +195,7 @@ const Shell = (() => {
   ['focus', 'look'].forEach((e) => on(e, drawMenuBar));
   ['wins', 'apps'].forEach((e) => on(e, drawDock));
   ['wins', 'layers', 'look'].forEach((e) => on(e, drawWidgets));
+  ['wins', 'layers'].forEach((e) => on(e, () => { const r = $('#ramstat'); if (r) r.textContent = 'RAM ' + Math.round(memoryUsed() / 80) + '%'; $('#os').classList.toggle('maxed', WM.list().some((w) => w.restore && !w.minimized)); }));
   applyLook(); drawMenuBar(); drawDock(); drawWidgets(); boot();
   return { lock, boot, launcher, spotlight };
 })();

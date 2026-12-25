@@ -6,7 +6,7 @@ B=/home/user/build
 ISO=${ISO:-$(ls -t $B/out/*.iso | head -1)}
 DISK=${DISK:-$B/install-test.qcow2}
 [ -f "$DISK" ] || qemu-img create -q -f qcow2 "$DISK" 24G
-exec qemu-system-x86_64 -accel tcg,thread=multi -cpu max -smp 4 -m ${MEM:-6144} \
+exec "$(dirname "$0")/qemu.sh" -accel tcg,thread=${TCG:-multi} -cpu ${CPU:-max} -smp 4 -m ${MEM:-6144} \
 	-kernel $B/iso/casper/vmlinuz -initrd $B/iso/casper/initrd \
 	-append "boot=casper quiet console=ttyS0 systemd.show_status=0 systemd.debug_shell=ttyS0 ${APPEND:-}" \
 	-drive file=$ISO,media=cdrom,readonly=on \

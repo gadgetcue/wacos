@@ -36,6 +36,8 @@ menuentry "WacOS $VERSION (safe graphics)" {
 	initrd /casper/initrd
 }
 EOF
+# Checksums that the live system verifies at boot.
+( cd "$WORK" && find . -type f ! -name md5sum.txt ! -path "./boot/grub/*" -print0 | xargs -0 md5sum > md5sum.txt )
 grub-mkrescue -o "$OUT" "$WORK" -- -volid "WACOS_${VERSION//./_}" >/dev/null 2>&1
 ( cd "$(dirname "$OUT")" && sha256sum "$(basename "$OUT")" > "$(basename "$OUT").sha256" )
 ls -la "$OUT"

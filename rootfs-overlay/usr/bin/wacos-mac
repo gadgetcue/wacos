@@ -103,9 +103,7 @@ def make_icon(meta):
     try:
         from PIL import Image
         img = Image.open(meta["icns"])
-        sizes = sorted(img.info.get("sizes", []), key=lambda s: s[0] * s[2] if len(s) > 2 else s[0])
-        if sizes:
-            img.size = sizes[-1]
+        # Pillow opens the largest picture in the file by default.
         img.load()
         img = img.convert("RGBA")
         img.thumbnail((256, 256))

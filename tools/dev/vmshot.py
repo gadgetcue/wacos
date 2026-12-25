@@ -14,7 +14,7 @@ def qmp(cmds):
 if __name__ == "__main__":
     a = sys.argv[1:]
     if a[0] == "shot":
-        ppm = "/tmp/vmshot.ppm"
+        ppm = "/home/user/build/vmshot.ppm"  # a path QEMU sees the same way when it runs from its own folder
         print(qmp([{"execute": "screendump", "arguments": {"filename": ppm}}])[-1])
         subprocess.run(["convert", ppm, a[1]], check=True)
     elif a[0] == "key":   # e.g. key meta_l-spc

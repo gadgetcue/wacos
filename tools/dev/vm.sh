@@ -1,7 +1,7 @@
 #!/bin/bash
 # Boot the test image in QEMU (software emulation) with a control socket for screenshots.
 B=/home/user/build
-exec qemu-system-x86_64 -accel tcg,thread=multi -cpu max -smp 4 -m ${MEM:-4096} \
+exec "$(dirname "$0")/qemu.sh" -accel tcg,thread=${TCG:-multi} -cpu ${CPU:-max} -smp 4 -m ${MEM:-4096} \
 	-kernel $B/vmlinuz -initrd $B/initrd.img \
 	-append "root=/dev/vda rw quiet console=ttyS0 systemd.show_status=0 ${APPEND:-}" \
 	-drive file=${IMG:-$B/wacos-test.img},format=raw,if=virtio,cache=unsafe \

@@ -19,10 +19,11 @@ PanelWindow {
 	WlrLayershell.layer: WlrLayer.Overlay
 	WlrLayershell.namespace: "wacos-overlay"
 	WlrLayershell.keyboardFocus: WlrKeyboardFocus.Exclusive
-	BackgroundEffect.blurRegion: Shell.panel === "cc" ? ccBlur : panelBlur
+	BackgroundEffect.blurRegion: Shell.panel === "cc" ? ccBlur : Shell.panel === "launchpad" ? padBlur : panelBlur
+	Region { id: padBlur; regions: [ Region { item: padHead; radius: 30 }, Region { item: pad; radius: 28 } ] }
 	Region {
 		id: panelBlur
-		item: Shell.panel === "launchpad" ? pad : Shell.panel === "spotlight" ? spot : Shell.panel === "menu" ? menu : null
+		item: Shell.panel === "spotlight" ? spot : Shell.panel === "menu" ? menu : null
 		radius: Shell.panel === "menu" ? 12 : 28
 	}
 	Region {
@@ -85,23 +86,56 @@ PanelWindow {
 	}
 
 	// ---------------- Applications ----------------
+	// Header pill above the grid, as in MacDock: title on the left, search on the right.
+	Glass {
+		id: padHead
+		visible: pad.visible
+		anchors { horizontalCenter: pad.horizontalCenter; bottom: pad.top; bottomMargin: 14 }
+		width: Math.min(560, pad.width)
+		height: 60
+		radius: 30
+		scale: pad.scale; opacity: pad.opacity
+		MouseArea { anchors.fill: parent }
+		RowLayout {
+			anchors { fill: parent; leftMargin: 22; rightMargin: 13 }
+			spacing: 12
+			Ico { name: "apps"; size: 22; color: Theme.text }
+			Text { text: "Applications"; color: Theme.text; font { family: Theme.font; pixelSize: 22; weight: Font.Medium } }
+			Item { Layout.fillWidth: true }
+			Rectangle {
+				Layout.preferredWidth: 220; Layout.preferredHeight: 34; radius: 17
+				color: Theme.fill
+				Ico { id: sIco; name: "search"; size: 15; color: Theme.text2; anchors { left: parent.left; leftMargin: 12; verticalCenter: parent.verticalCenter } }
+				TextInput {
+					id: padSearch
+					focus: Shell.panel === "launchpad"
+					anchors { left: sIco.right; leftMargin: 8; right: parent.right; rightMargin: 12; verticalCenter: parent.verticalCenter }
+					color: Theme.text; font { family: Theme.font; pixelSize: 14 }
+					clip: true
+					Keys.onReturnPressed: if (pad.shown.length > 0) Shell.launch(pad.shown[0])
+					Text { visible: !parent.text; text: "Search"; color: Theme.text2; font: parent.font }
+				}
+			}
+		}
+	}
+
 	Glass {
 		id: pad
 		visible: Shell.panel === "launchpad"
-		anchors.centerIn: parent
+		anchors { horizontalCenter: parent.horizontalCenter; verticalCenter: parent.verticalCenter; verticalCenterOffset: 22 }
 		width: Math.min(980, win.width - 120)
-		height: Math.min(640, win.height - 200)
+		height: Math.min(600, win.height - 280)
 		radius: 28
 		scale: visible ? 1 : 0.96
 		opacity: visible ? 1 : 0
 		Behavior on scale { NumberAnimation { duration: Theme.normal; easing.type: Easing.OutCubic } }
 		Behavior on opacity { NumberAnimation { duration: Theme.fast } }
 		MouseArea { anchors.fill: parent }
-		onVisibleChanged: if (visible) { padSearch.text = ""; pad.category = "All Apps" }
+		onVisibleChanged: if (visible) { padSearch.text = ""; pad.category = "All" }
 
-		property string category: "All Apps"
+		property string category: "All"
 		readonly property var categories: ({
-			"All Apps": null,
+			"All": null,
 			"Productivity": ["Office", "TextEditor", "Calendar", "Finance"],
 			"Internet": ["Network", "WebBrowser", "Email", "Chat"],
 			"Creativity": ["Graphics", "AudioVideo", "Audio", "Video", "Photography"],
@@ -119,25 +153,6 @@ PanelWindow {
 		ColumnLayout {
 			anchors { fill: parent; margins: 26 }
 			spacing: 16
-			RowLayout {
-				Layout.fillWidth: true
-				Text { text: "Applications"; color: Theme.text; font { family: Theme.font; pixelSize: 24; weight: Font.Bold } }
-				Item { Layout.fillWidth: true }
-				Rectangle {
-					Layout.preferredWidth: 260; Layout.preferredHeight: 34; radius: 17
-					color: Theme.fill
-					Ico { id: sIco; name: "search"; size: 15; color: Theme.text2; anchors { left: parent.left; leftMargin: 12; verticalCenter: parent.verticalCenter } }
-					TextInput {
-						id: padSearch
-						focus: Shell.panel === "launchpad"
-						anchors { left: sIco.right; leftMargin: 8; right: parent.right; rightMargin: 12; verticalCenter: parent.verticalCenter }
-						color: Theme.text; font { family: Theme.font; pixelSize: 14 }
-						clip: true
-						Keys.onReturnPressed: if (pad.shown.length > 0) Shell.launch(pad.shown[0])
-						Text { visible: !parent.text; text: "Search"; color: Theme.text2; font: parent.font }
-					}
-				}
-			}
 			Row {
 				spacing: 8
 				Repeater {
@@ -147,8 +162,8 @@ PanelWindow {
 						required property string modelData
 						readonly property bool on: pad.category === modelData
 						width: pt.implicitWidth + 28; height: 30; radius: 15
-						color: on ? Theme.accent : (pma.containsMouse ? Theme.fillStrong : Theme.fill)
-						Text { id: pt; anchors.centerIn: parent; text: pill.modelData; color: pill.on ? Theme.accentText : Theme.text; font { family: Theme.font; pixelSize: 13; weight: Font.Medium } }
+						color: on ? "#ffffff" : (pma.containsMouse ? Theme.fillStrong : Theme.fill)
+						Text { id: pt; anchors.centerIn: parent; text: pill.modelData; color: pill.on ? "#1d1d1f" : Theme.text; font { family: Theme.font; pixelSize: 13; weight: Font.Medium } }
 						MouseArea { id: pma; anchors.fill: parent; hoverEnabled: true; onClicked: pad.category = pill.modelData }
 					}
 				}

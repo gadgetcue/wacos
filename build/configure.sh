@@ -34,6 +34,42 @@ in_chroot usermod -c "WacOS" wacos
 echo 'wacos:wacos' | in_chroot chpasswd
 in_chroot systemctl enable greetd NetworkManager systemd-resolved systemd-timesyncd bluetooth >/dev/null 2>&1 || true
 in_chroot systemctl set-default graphical.target >/dev/null
+# Plain names for the built-in apps. The copies in /usr/local/share win over the packaged
+# launchers, so package updates do not bring the old names back.
+mkdir -p "$ROOT/usr/local/share/applications"
+rename_app() {  # <launcher id> <name> [hide]
+	local src="$ROOT/usr/share/applications/$1.desktop" dst="$ROOT/usr/local/share/applications/$1.desktop"
+	[ -f "$src" ] || return 0
+	python3 - "$src" "$dst" "$2" "${3:-}" <<'PY'
+import re, sys
+src, dst, name, hide = sys.argv[1:5]
+out, main = [], False
+for line in open(src, encoding="utf-8").read().splitlines():
+    if line.startswith("["):
+        main = line.strip() == "[Desktop Entry]"
+        out.append(line)
+        if main:
+            out.append("Name=" + name)
+            if hide:
+                out.append("NoDisplay=true")
+        continue
+    # Only the main group changes; the actions of an app keep their own names.
+    if main and re.match(r"(Name|GenericName|Comment|NoDisplay)(\[[^]]*\])?=", line):
+        continue
+    out.append(line)
+open(dst, "w", encoding="utf-8").write("\n".join(out) + "\n")
+PY
+}
+rename_app org.kde.dolphin "Files"
+rename_app org.kde.gwenview "Photos"
+rename_app org.kde.ark "Archive Utility"
+rename_app org.kde.kate "Code Editor"
+rename_app org.kde.kwrite "Text Editor"
+rename_app org.kde.konsole "Terminal"
+rename_app org.gnome.Epiphany "Web"
+rename_app winetricks "Windows App Tools"
+rename_app Waydroid "Android"
+rename_app calamares "Install WacOS" hide
 # Services nobody needs on a desktop image.
 in_chroot systemctl mask apt-daily.timer apt-daily-upgrade.timer motd-news.timer e2scrub_all.timer >/dev/null 2>&1 || true
 in_chroot systemctl disable waydroid-container.service >/dev/null 2>&1 || true

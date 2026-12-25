@@ -129,6 +129,7 @@ Singleton {
 		return list
 	}
 	function launch(entry) { close(); entry.execute() }
+	function missionControl() { run(["qdbus6", "org.kde.kglobalaccel", "/component/kwin", "org.kde.kglobalaccel.Component.invokeShortcut", "Overview"]) }
 
 	// ---- system figures ------------------------------------------------
 	property int cpu: 0

@@ -4,6 +4,7 @@ import QtQuick.Controls
 import Quickshell
 import Quickshell.Wayland
 import Quickshell.Services.Pipewire
+import Quickshell.Services.Mpris
 import Quickshell.Networking
 import Quickshell.Bluetooth
 
@@ -18,9 +19,20 @@ PanelWindow {
 	WlrLayershell.layer: WlrLayer.Overlay
 	WlrLayershell.namespace: "wacos-overlay"
 	WlrLayershell.keyboardFocus: WlrKeyboardFocus.Exclusive
-	BackgroundEffect.blurRegion: Region {
-		item: Shell.panel === "launchpad" ? pad : Shell.panel === "spotlight" ? spot : Shell.panel === "cc" ? cc : Shell.panel === "menu" ? menu : null
-		radius: Theme.radius
+	BackgroundEffect.blurRegion: Shell.panel === "cc" ? ccBlur : panelBlur
+	Region {
+		id: panelBlur
+		item: Shell.panel === "launchpad" ? pad : Shell.panel === "spotlight" ? spot : Shell.panel === "menu" ? menu : null
+		radius: Shell.panel === "menu" ? 12 : 28
+	}
+	Region {
+		id: ccBlur
+		regions: [
+			Region { item: tWifi; radius: 31 }, Region { item: tBt; radius: 31 }, Region { item: tDark; radius: 31 },
+			Region { item: tFocus; radius: 31 }, Region { item: tPlay; radius: 34 },
+			Region { item: r1; radius: 31 }, Region { item: r2; radius: 31 }, Region { item: r3; radius: 31 }, Region { item: r4; radius: 31 },
+			Region { item: bright; radius: 31 }, Region { item: sound; radius: 31 }, Region { item: tEdit; radius: 15 }
+		]
 	}
 
 	MouseArea { anchors.fill: parent; acceptedButtons: Qt.AllButtons; onClicked: Shell.close() }
@@ -223,124 +235,199 @@ PanelWindow {
 	}
 
 	// ---------------- Control Centre ----------------
+	// Separate glass capsules, as in MacDock: toggles on the left, Now Playing and
+	// round buttons on the right, thin sliders below.
 	Item {
 		id: cc
 		visible: Shell.panel === "cc"
-		anchors { right: parent.right; rightMargin: 10; top: parent.top; topMargin: Theme.barHeight + 6 }
-		width: 340
+		anchors { right: parent.right; rightMargin: 12; top: parent.top; topMargin: Theme.barHeight + 8 }
+		width: 330
 		height: ccCol.implicitHeight
-		MouseArea { anchors.fill: parent }
 		readonly property var sink: Pipewire.defaultAudioSink
 		readonly property var bt: Bluetooth.defaultAdapter
+		readonly property bool hasWifi: Networking.devices.values.some(d => d.type === DeviceType.Wifi)
+		readonly property var player: Mpris.players.values.length > 0 ? Mpris.players.values[0] : null
+		readonly property int unit: 62      // height of one capsule
+		readonly property int gap: 12
 
-		component Tile: Glass {
-			radius: Theme.tileRadius
-			Layout.fillWidth: true
+		component Capsule: Glass {
+			strong: true
+			radius: height / 2
+			MouseArea { anchors.fill: parent }
 		}
-		component Toggle: RowLayout {
+		// A capsule with a round badge and two lines of text.
+		component Toggle: Capsule {
 			id: tg
 			property string icon
 			property string title
-			property string sub
+			property string sub: ""
 			property bool on
 			signal toggled()
-			spacing: 10
+			implicitHeight: cc.unit
 			Rectangle {
-				width: 34; height: 34; radius: 17
-				color: tg.on ? Theme.accent : Theme.fillStrong
-				Ico { anchors.centerIn: parent; name: tg.icon; size: 17; color: tg.on ? Theme.accentText : Theme.text }
-				MouseArea { anchors.fill: parent; onClicked: tg.toggled() }
+				id: badge
+				x: 13; anchors.verticalCenter: parent.verticalCenter
+				width: 36; height: 36; radius: 18
+				color: tg.on ? "#ffffff" : Theme.fillStrong
+				Ico { anchors.centerIn: parent; name: tg.icon; size: 18; color: tg.on ? Theme.accent : Theme.text }
 			}
 			Column {
-				Layout.fillWidth: true
-				Text { text: tg.title; color: Theme.text; font { family: Theme.font; pixelSize: 13; weight: Font.DemiBold } }
-				Text { text: tg.sub; color: Theme.text2; font { family: Theme.font; pixelSize: 11 }
-					elide: Text.ElideRight; width: 110 }
+				anchors { left: badge.right; leftMargin: 10; right: parent.right; rightMargin: 12; verticalCenter: parent.verticalCenter }
+				Text { text: tg.title; color: Theme.text; font { family: Theme.font; pixelSize: 14; weight: Font.DemiBold } }
+				Text { visible: tg.sub.length > 0; text: tg.sub; color: Theme.text2; font { family: Theme.font; pixelSize: 12 }
+					elide: Text.ElideRight; width: parent.width }
 			}
+			MouseArea { anchors.fill: parent; onClicked: tg.toggled() }
 		}
-		component Slide: Tile {
+		// A round button.
+		component Round: Capsule {
+			id: rb
+			property string icon
+			property bool on: false
+			signal clicked()
+			implicitWidth: cc.unit; implicitHeight: cc.unit
+			color: on ? "#ffffff" : (strong ? Theme.glassStrong : Theme.glass)
+			Ico { anchors.centerIn: parent; name: rb.icon; size: 22; color: rb.on ? "#1c1c1f" : Theme.text }
+			MouseArea { anchors.fill: parent; onClicked: rb.clicked() }
+		}
+		// A capsule with a title and a thin slider.
+		component Slide: Capsule {
 			id: sl
 			property string title
 			property string icon
 			property real value
 			signal moved(real v)
-			implicitHeight: 70
-			Text { x: 14; y: 10; text: sl.title; color: Theme.text; font { family: Theme.font; pixelSize: 12; weight: Font.DemiBold } }
-			Rectangle {
+			implicitHeight: cc.unit
+			Text { x: 18; y: 9; text: sl.title; color: Theme.text; font { family: Theme.font; pixelSize: 14; weight: Font.DemiBold } }
+			Ico { x: 18; y: 36; name: sl.icon; size: 13; color: Theme.text }
+			Item {
 				id: track
-				x: 14; y: 34; width: parent.width - 28; height: 24; radius: 12
-				color: Theme.fill
-				clip: true
-				Rectangle { width: Math.max(24, parent.width * sl.value); height: parent.height; radius: 12; color: "#ffffff" }
-				Ico { x: 6; anchors.verticalCenter: parent.verticalCenter; name: sl.icon; size: 14; color: "#55565e" }
+				x: 40; y: 33; width: parent.width - 62; height: 20
+				Rectangle { anchors.verticalCenter: parent.verticalCenter; width: parent.width; height: 4; radius: 2; color: Theme.fillStrong }
+				Rectangle { anchors.verticalCenter: parent.verticalCenter; width: parent.width * sl.value; height: 4; radius: 2; color: "#ffffff" }
+				Rectangle {
+					x: Math.max(0, Math.min(parent.width - width, parent.width * sl.value - width / 2))
+					anchors.verticalCenter: parent.verticalCenter
+					width: 14; height: 14; radius: 7; color: "#ffffff"
+					border.width: 1; border.color: Qt.rgba(0, 0, 0, 0.18)
+				}
 				MouseArea {
-					anchors.fill: parent
-					function set(e) { sl.moved(Math.max(0, Math.min(1, e.x / width))) }
+					anchors { fill: parent; margins: -6 }
+					function set(e) { sl.moved(Math.max(0, Math.min(1, (e.x - 6) / track.width))) }
 					onPressed: e => set(e)
 					onPositionChanged: e => set(e)
 				}
 			}
 		}
 
-		ColumnLayout {
+		Column {
 			id: ccCol
 			width: parent.width
-			spacing: 10
-			RowLayout {
-				spacing: 10
-				Tile {
-					implicitHeight: 150
-					ColumnLayout {
-						anchors { fill: parent; margins: 12 }
-						Toggle {
-							icon: "wifi"; title: "Wi-Fi"
-							on: Networking.wifiEnabled
-							sub: Networking.wifiEnabled ? "On" : "Off"
-							onToggled: Networking.wifiEnabled = !Networking.wifiEnabled
-						}
-						Toggle {
-							icon: "bt"; title: "Bluetooth"
-							on: cc.bt ? cc.bt.enabled : false
-							sub: cc.bt ? (cc.bt.enabled ? "On" : "Off") : "Not available"
-							onToggled: if (cc.bt) cc.bt.enabled = !cc.bt.enabled
-						}
-						Toggle {
-							icon: "moon"; title: "Dark Mode"
-							on: Theme.dark; sub: Theme.dark ? "On" : "Off"
-							onToggled: Prefs.dark = !Prefs.dark
-						}
+			spacing: cc.gap
+			Row {
+				spacing: cc.gap
+				// Left: connection toggles.
+				Column {
+					id: leftCol
+					width: 160
+					spacing: cc.gap
+					Toggle {
+						id: tWifi; width: parent.width
+						icon: cc.hasWifi ? "wifi" : "ethernet"; title: cc.hasWifi ? "Wi-Fi" : "Network"
+						on: cc.hasWifi ? Networking.wifiEnabled : Networking.devices.values.some(d => d.connected)
+						sub: cc.hasWifi ? (Networking.wifiEnabled ? "On" : "Off") : (on ? "Connected" : "Not connected")
+						onToggled: { if (cc.hasWifi) Networking.wifiEnabled = !Networking.wifiEnabled; else Shell.openSettings("network") }
+					}
+					Toggle {
+						id: tBt; width: parent.width
+						icon: "bt"; title: "Bluetooth"
+						on: cc.bt ? cc.bt.enabled : false
+						sub: cc.bt ? (cc.bt.enabled ? "On" : "Off") : "No adapter"
+						onToggled: { if (cc.bt) cc.bt.enabled = !cc.bt.enabled; else Shell.openSettings("bluetooth") }
+					}
+					Toggle {
+						id: tDark; width: parent.width
+						icon: "moon"; title: "Dark Mode"
+						on: Theme.dark; sub: Theme.dark ? "On" : "Off"
+						onToggled: Prefs.dark = !Prefs.dark
+					}
+					Toggle {
+						id: tFocus; width: parent.width
+						icon: "focus"; title: "Focus"
+						on: Shell.doNotDisturb; sub: Shell.doNotDisturb ? "On" : ""
+						onToggled: Shell.doNotDisturb = !Shell.doNotDisturb
 					}
 				}
-				ColumnLayout {
-					spacing: 10
-					Tile {
-						implicitHeight: 70
-						Column {
-							anchors { left: parent.left; leftMargin: 14; verticalCenter: parent.verticalCenter }
-							Text { text: "Processor"; color: Theme.text2; font { family: Theme.font; pixelSize: 11 } }
-							Text { text: Shell.cpu + "%"; color: Theme.text; font { family: Theme.font; pixelSize: 20; weight: Font.DemiBold } }
+				// Right: Now Playing, then round buttons.
+				Column {
+					width: cc.width - leftCol.width - cc.gap
+					spacing: cc.gap
+					Capsule {
+						id: tPlay
+						width: parent.width; height: cc.unit * 2 + cc.gap
+						radius: 34
+						Rectangle {
+							id: art
+							x: 16; y: 14; width: 44; height: 44; radius: 10
+							color: Theme.fillStrong
+							clip: true
+							Image { anchors.fill: parent; source: cc.player && cc.player.trackArtUrl ? cc.player.trackArtUrl : ""; fillMode: Image.PreserveAspectCrop; asynchronous: true }
+						}
+						Text {
+							x: 16; y: 66; width: parent.width - 32; elide: Text.ElideRight
+							text: cc.player && cc.player.trackTitle ? cc.player.trackTitle : "Not Playing"
+							color: Theme.text; font { family: Theme.font; pixelSize: 14; weight: Font.DemiBold }
+						}
+						Row {
+							anchors { horizontalCenter: parent.horizontalCenter; bottom: parent.bottom; bottomMargin: 14 }
+							spacing: 22
+							Repeater {
+								model: [["prev", () => { if (cc.player) cc.player.previous() }],
+									[cc.player && cc.player.isPlaying ? "pause" : "play", () => { if (cc.player) cc.player.togglePlaying() }],
+									["next", () => { if (cc.player) cc.player.next() }]]
+								Item {
+									id: pb
+									required property var modelData
+									width: 24; height: 24
+									opacity: cc.player ? 1 : 0.55
+									Ico { anchors.centerIn: parent; name: pb.modelData[0]; size: 22; color: Theme.text; stroke: 1.9 }
+									MouseArea { anchors.fill: parent; onClicked: pb.modelData[1]() }
+								}
+							}
 						}
 					}
-					Tile {
-						implicitHeight: 70
-						Column {
-							anchors { left: parent.left; leftMargin: 14; verticalCenter: parent.verticalCenter }
-							Text { text: "Memory"; color: Theme.text2; font { family: Theme.font; pixelSize: 11 } }
-							Text { text: Shell.memUsedGb.toFixed(1) + " of " + Shell.memTotalGb.toFixed(1) + " GB"; color: Theme.text; font { family: Theme.font; pixelSize: 15; weight: Font.DemiBold } }
-						}
+					Row {
+						spacing: parent.width - cc.unit * 2
+						Round { id: r1; icon: "mission"; onClicked: { Shell.close(); Shell.missionControl() } }
+						Round { id: r2; icon: "display"; onClicked: Shell.openSettings("displays") }
+					}
+					Row {
+						spacing: parent.width - cc.unit * 2
+						Round { id: r3; icon: "apps"; onClicked: Shell.toggle("launchpad") }
+						Round { id: r4; icon: "lock"; onClicked: { Shell.close(); Shell.locked = true } }
 					}
 				}
 			}
 			Slide {
+				id: bright
+				width: parent.width
+				title: "Display"; icon: "sun"
+				value: 1
+				onMoved: v => { bright.value = v; Shell.run(["brightnessctl", "-q", "set", Math.max(2, Math.round(v * 100)) + "%"]) }
+			}
+			Slide {
+				id: sound
+				width: parent.width
 				title: "Sound"; icon: "vol"
 				value: cc.sink && cc.sink.audio ? Math.min(1, cc.sink.audio.volume) : 0
 				onMoved: v => { if (cc.sink && cc.sink.audio) { cc.sink.audio.muted = false; cc.sink.audio.volume = v } }
 			}
-			Slide {
-				id: bright
-				title: "Display"; icon: "sun"
-				value: 1
-				onMoved: v => { bright.value = v; Shell.run(["brightnessctl", "-q", "set", Math.max(2, Math.round(v * 100)) + "%"]) }
+			Capsule {
+				id: tEdit
+				anchors.horizontalCenter: parent.horizontalCenter
+				width: editText.implicitWidth + 32; height: 30
+				Text { id: editText; anchors.centerIn: parent; text: "Edit Controls"; color: Theme.text; font { family: Theme.font; pixelSize: 13 } }
+				MouseArea { anchors.fill: parent; onClicked: Shell.openSettings("general") }
 			}
 		}
 	}

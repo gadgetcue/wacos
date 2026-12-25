@@ -1,0 +1,85 @@
+import QtQuick
+import Quickshell
+import Quickshell.Wayland
+import Quickshell.Services.Notifications
+
+// Receives notifications from apps and shows them as glass banners at the top right.
+Scope {
+	id: root
+
+	NotificationServer {
+		id: server
+		bodySupported: true
+		actionsSupported: true
+		imageSupported: true
+		keepOnReload: true
+		onNotification: n => { n.tracked = true }
+	}
+	// Banners are the live notifications that have not timed out yet.
+	property var expired: ({})
+	readonly property var live: server.trackedNotifications.values
+	onLiveChanged: { Shell.notifications = live; refresh() }
+	function refresh() { Shell.banners = live.filter(n => !expired[n.id]) }
+	function expire(n) { expired[n.id] = true; refresh() }
+
+	PanelWindow {
+		visible: Shell.banners.length > 0 && !Shell.doNotDisturb
+		anchors { top: true; right: true }
+		margins { top: 8; right: 10 }
+		implicitWidth: 360
+		implicitHeight: Math.max(1, col.implicitHeight)
+		exclusionMode: ExclusionMode.Ignore
+		color: "transparent"
+		WlrLayershell.layer: WlrLayer.Overlay
+		WlrLayershell.namespace: "wacos-notifications"
+		BackgroundEffect.blurRegion: Region { item: col; radius: Theme.tileRadius }
+
+		Column {
+			id: col
+			width: parent.width
+			spacing: 8
+			Repeater {
+				model: Shell.banners.slice(-4)
+				Glass {
+					id: card
+					required property var modelData
+					width: col.width
+					height: Math.max(64, body.implicitHeight + 24)
+					radius: Theme.tileRadius
+					strong: true
+					Timer {
+						interval: card.modelData.expireTimeout > 0 ? card.modelData.expireTimeout : 6000
+						running: !hover.hovered
+						onTriggered: root.expire(card.modelData)
+					}
+					HoverHandler { id: hover }
+					AppIcon {
+						id: icon
+						x: 12; anchors.verticalCenter: parent.verticalCenter
+						size: 38
+						icon: card.modelData.appIcon || (Shell.entryFor(card.modelData.desktopEntry) || {}).icon || "preferences-desktop-notification"
+					}
+					Column {
+						id: body
+						anchors { left: icon.right; leftMargin: 10; right: parent.right; rightMargin: 14; verticalCenter: parent.verticalCenter }
+						spacing: 1
+						Text { width: parent.width; text: card.modelData.summary || card.modelData.appName; elide: Text.ElideRight; color: Theme.text; font { family: Theme.font; pixelSize: 13; weight: Font.DemiBold } }
+						Text { width: parent.width; visible: text.length > 0; text: card.modelData.body; textFormat: Text.PlainText; wrapMode: Text.Wrap; maximumLineCount: 3; elide: Text.ElideRight; color: Theme.text2; font { family: Theme.font; pixelSize: 12 } }
+					}
+					MouseArea {
+						anchors.fill: parent
+						acceptedButtons: Qt.LeftButton | Qt.RightButton
+						onClicked: e => {
+							const n = card.modelData
+							if (e.button === Qt.LeftButton) {
+								const act = n.actions.find(a => a.identifier === "default")
+								if (act) act.invoke()
+							}
+							n.dismiss()
+						}
+					}
+				}
+			}
+		}
+	}
+}

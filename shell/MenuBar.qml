@@ -35,7 +35,7 @@ Variants {
 			{ text: "Restart…", action: () => Shell.run(["systemctl", "reboot"]) },
 			{ text: "Shut Down…", action: () => Shell.run(["systemctl", "poweroff"]) },
 			{ separator: true },
-			{ text: "Lock Screen", action: () => Shell.run(["loginctl", "lock-session"]) },
+			{ text: "Lock Screen", action: () => { Shell.locked = true } },
 			{ text: "Log Out…", action: () => Shell.run(["qdbus6", "org.kde.KWin", "/Session", "org.kde.KWin.Session.quit"]) }
 		]
 		function appMenu(title) {

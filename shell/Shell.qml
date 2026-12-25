@@ -14,6 +14,13 @@ Singleton {
 	function toggle(name) { panel = (panel === name) ? "" : name }
 	function close() { panel = "" }
 
+	property var notifications: []
+	property var banners: []
+	property bool doNotDisturb: false
+	property bool showWidgets: true
+	property bool locked: false
+	readonly property string userName: Quickshell.env("USER") || "User"
+
 	// Menu shown by the menu bar: { x, items: [{ text, action } | { separator: true }] }
 	property var menu: null
 	function openMenu(x, items) { menu = { x: x, items: items }; panel = "menu" }
@@ -120,7 +127,7 @@ Singleton {
 	FileView { id: statFile; path: "/proc/stat"; onLoaded: root._readCpu(text()) }
 	FileView { id: memFile; path: "/proc/meminfo"; onLoaded: root._readMem(text()) }
 	Timer {
-		interval: 2000; running: true; repeat: true; triggeredOnStart: true
+		interval: 3000; running: true; repeat: true; triggeredOnStart: true
 		onTriggered: { statFile.reload(); memFile.reload() }
 	}
 	function _readCpu(t) {
@@ -149,6 +156,8 @@ Singleton {
 		function toggle(name: string): void { root.toggle(name) }
 		function close(): void { root.close() }
 		function dark(on: bool): void { Theme.dark = on }
+		function lock(): void { root.locked = true }
+		function widgets(on: bool): void { root.showWidgets = on }
 	}
 
 	function run(cmd) { Quickshell.execDetached(cmd) }

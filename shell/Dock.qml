@@ -26,10 +26,16 @@ Variants {
 		// Input area: the shelf plus the room icons grow into.
 		Item {
 			id: hit
+			z: 1
 			anchors.horizontalCenter: parent.horizontalCenter
 			anchors.bottom: parent.bottom
 			width: shelf.width + 40
 			height: win.hovering ? parent.height : win.icon + 22
+			HoverHandler {
+				id: hover
+				onPointChanged: win.pointerX = hit.mapToItem(row, point.position.x, 0).x
+				onHoveredChanged: { win.hovering = hovered; if (!hovered) win.pointerX = -1 }
+			}
 		}
 
 		Glass {
@@ -43,18 +49,9 @@ Variants {
 			Behavior on width { NumberAnimation { duration: Theme.fast; easing.type: Easing.OutCubic } }
 		}
 
-		MouseArea {
-			id: tracker
-			anchors.fill: hit
-			hoverEnabled: true
-			acceptedButtons: Qt.NoButton
-			onPositionChanged: e => { win.pointerX = mapToItem(row, e.x, e.y).x }
-			onEntered: win.hovering = true
-			onExited: { win.hovering = false; win.pointerX = -1 }
-		}
-
 		Row {
 			id: row
+			parent: hit
 			anchors.horizontalCenter: parent.horizontalCenter
 			anchors.bottom: parent.bottom
 			anchors.bottomMargin: 13
@@ -138,7 +135,7 @@ Variants {
 
 			// Name label above the icon.
 			Rectangle {
-				visible: ma.containsMouse && it.label.length > 0
+				visible: win.hovering && ma.containsMouse && it.label.length > 0
 				anchors.horizontalCenter: parent.horizontalCenter
 				anchors.bottom: face.top
 				anchors.bottomMargin: 8
@@ -153,7 +150,6 @@ Variants {
 				anchors.fill: parent
 				hoverEnabled: true
 				acceptedButtons: Qt.LeftButton | Qt.MiddleButton
-				onPositionChanged: e => { win.pointerX = mapToItem(row, e.x, e.y).x; win.hovering = true }
 				onClicked: e => {
 					if (it.special === "launchpad") { Shell.toggle("launchpad"); return }
 					if (it.special === "trash") { Shell.run(["dolphin", "trash:/"]); return }

@@ -16,3 +16,7 @@ Theme=Papirus
 
 [WM]
 activeFont=Inter,10,-1,5,600,0,0,0,0,0,0,0,0,0,0,1
+activeBackground=239,240,241
+activeForeground=28,28,31
+inactiveBackground=239,240,241
+inactiveForeground=120,122,130

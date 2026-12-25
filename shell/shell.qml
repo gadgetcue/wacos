@@ -7,5 +7,9 @@ ShellRoot {
 	Wallpaper {}
 	MenuBar {}
 	Dock {}
+	Widgets {}
+	Island {}
+	Notifications {}
 	Overlay {}
+	Lock {}
 }

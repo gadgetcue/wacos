@@ -1,0 +1,6 @@
+[Desktop Entry]
+Name=WacOS
+Comment=WacOS desktop
+Exec=wacos-session
+Type=Application
+DesktopNames=KDE

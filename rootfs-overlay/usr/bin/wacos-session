@@ -1,0 +1,14 @@
+#!/bin/sh
+# WacOS desktop session: KWin as the compositor, the WacOS shell on top.
+export XDG_SESSION_TYPE=wayland
+export XDG_CURRENT_DESKTOP=KDE
+export XDG_SESSION_DESKTOP=WacOS
+export KDE_FULL_SESSION=true
+export KDE_SESSION_VERSION=6
+export XCURSOR_SIZE=24
+export MOZ_ENABLE_WAYLAND=1
+export ELECTRON_OZONE_PLATFORM_HINT=auto
+export GTK_USE_PORTAL=1
+export PATH="$PATH:/opt/darling/bin"
+[ -r /etc/wacos/session.env ] && . /etc/wacos/session.env
+exec kwin_wayland_wrapper --xwayland --exit-with-session /usr/libexec/wacos-session-startup

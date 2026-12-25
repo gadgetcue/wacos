@@ -16,7 +16,9 @@ du -sx --block-size=1 "$ROOT" | cut -f1 > "$WORK/casper/filesystem.size"
 mksquashfs "$ROOT" "$WORK/casper/filesystem.squashfs" -noappend -comp zstd -Xcompression-level "${ZLEVEL:-15}" -b 1M \
 	-wildcards -e 'proc/*' 'sys/*' 'dev/*' 'run/*' 'tmp/*' 'var/cache/apt/archives/*.deb' 'var/lib/apt/lists/*' \
 	'usr/sbin/policy-rc.d' 'etc/apt/apt.conf.d/90wacos-lean' 'usr/local/bin/wacos-devsession' 'usr/local/bin/kwin-shot' \
-	'root/.bash_history' 'root/.cache' 'var/log/*.log' 'etc/systemd/system/serial-getty@ttyS0.service.d' >/dev/null
+	'root/.bash_history' 'root/.cache' 'var/log/*.log' 'etc/systemd/system/serial-getty@ttyS0.service.d' \
+	'home/wacos/.cache' 'home/wacos/.config' 'home/wacos/.local' 'home/wacos/.darling*' 'home/wacos/.dprefix*' \
+	'home/wacos/Applications' '.oldroot' >/dev/null   # what tests on the build machine leave in the live user's home
 
 cat > "$WORK/boot/grub/grub.cfg" <<EOF
 set timeout=5

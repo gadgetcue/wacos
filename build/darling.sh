@@ -16,6 +16,10 @@ mkdir -p "$ROOT/etc/binfmt.d" "$ROOT/usr/share/mime/packages" "$ROOT/usr/share/a
 cp "$ROOT/opt/darling/lib/binfmt.d/darling.conf" "$ROOT/etc/binfmt.d/darling.conf"
 cp "$ROOT"/opt/darling/share/mime/packages/*.xml "$ROOT/usr/share/mime/packages/"
 cp "$ROOT"/opt/darling/share/applications/*.desktop "$ROOT/usr/share/applications/"
+# Mac apps are reached through our own installer and launchers, so keep Darling's own entries out of the app list.
+for f in "$ROOT"/usr/share/applications/org.darlinghq.Darling.*.desktop; do
+	grep -q '^NoDisplay=' "$f" && sed -i 's/^NoDisplay=.*/NoDisplay=true/' "$f" || sed -i '/^\[Desktop Entry\]/a NoDisplay=true' "$f"
+done
 [ -d "$ROOT/opt/darling/share/icons" ] && cp -r "$ROOT/opt/darling/share/icons/." "$ROOT/usr/share/icons/"
 mount_chroot
 in_chroot update-mime-database /usr/share/mime >/dev/null 2>&1 || true

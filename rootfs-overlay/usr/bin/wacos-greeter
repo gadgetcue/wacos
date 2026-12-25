@@ -1,0 +1,7 @@
+#!/bin/sh
+# The login screen, run by greetd as its own user inside a bare compositor.
+export XDG_CURRENT_DESKTOP=KDE
+export LANG="${LANG:-en_US.UTF-8}"
+export QT_QPA_PLATFORM="wayland;xcb"
+exec dbus-run-session kwin_wayland --no-lockscreen --no-global-shortcuts --locale1 \
+	--exit-with-session "qs -p /usr/share/wacos/greeter" >/dev/null 2>&1

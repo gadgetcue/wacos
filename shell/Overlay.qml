@@ -17,7 +17,7 @@ PanelWindow {
 	color: "transparent"
 	WlrLayershell.layer: WlrLayer.Overlay
 	WlrLayershell.namespace: "wacos-overlay"
-	WlrLayershell.keyboardFocus: (Shell.panel === "launchpad" || Shell.panel === "spotlight") ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.OnDemand
+	WlrLayershell.keyboardFocus: WlrKeyboardFocus.Exclusive
 	BackgroundEffect.blurRegion: Region {
 		item: Shell.panel === "launchpad" ? pad : Shell.panel === "spotlight" ? spot : Shell.panel === "cc" ? cc : Shell.panel === "menu" ? menu : null
 		radius: Theme.radius
@@ -85,7 +85,7 @@ PanelWindow {
 		Behavior on scale { NumberAnimation { duration: Theme.normal; easing.type: Easing.OutCubic } }
 		Behavior on opacity { NumberAnimation { duration: Theme.fast } }
 		MouseArea { anchors.fill: parent }
-		onVisibleChanged: if (visible) { padSearch.text = ""; padSearch.forceActiveFocus(); pad.category = "All Apps" }
+		onVisibleChanged: if (visible) { padSearch.text = ""; pad.category = "All Apps" }
 
 		property string category: "All Apps"
 		readonly property var categories: ({
@@ -117,6 +117,7 @@ PanelWindow {
 					Ico { id: sIco; name: "search"; size: 15; color: Theme.text2; anchors { left: parent.left; leftMargin: 12; verticalCenter: parent.verticalCenter } }
 					TextInput {
 						id: padSearch
+						focus: Shell.panel === "launchpad"
 						anchors { left: sIco.right; leftMargin: 8; right: parent.right; rightMargin: 12; verticalCenter: parent.verticalCenter }
 						color: Theme.text; font { family: Theme.font; pixelSize: 14 }
 						clip: true
@@ -184,12 +185,13 @@ PanelWindow {
 		radius: 28
 		strong: true
 		MouseArea { anchors.fill: parent }
-		onVisibleChanged: if (visible) { spotIn.text = ""; spotIn.forceActiveFocus() }
+		onVisibleChanged: if (visible) spotIn.text = ""
 		readonly property var found: spotIn.text ? Shell.apps.filter(e => win.matches(e, spotIn.text)).slice(0, 7) : []
 
 		Ico { id: spIco; name: "search"; size: 22; color: Theme.text2; x: 20; y: 17 }
 		TextInput {
 			id: spotIn
+			focus: Shell.panel === "spotlight"
 			anchors { left: spIco.right; leftMargin: 12; right: parent.right; rightMargin: 20 }
 			y: 14; height: 28
 			color: Theme.text; font { family: Theme.font; pixelSize: 21 }

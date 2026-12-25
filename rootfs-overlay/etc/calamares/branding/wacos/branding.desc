@@ -1,0 +1,32 @@
+---
+componentName: wacos
+welcomeStyleCalamares: false
+welcomeExpandingLogo: true
+windowExpanding: normal
+windowSize: 900px,620px
+windowPlacement: center
+sidebar: widget
+navigation: widget
+strings:
+  productName: WacOS
+  shortProductName: WacOS
+  version: "0.1"
+  shortVersion: "0.1"
+  versionedName: WacOS 0.1
+  shortVersionedName: WacOS 0.1
+  bootloaderEntryName: WacOS
+  productUrl: https://github.com/gadgetcue/wacos
+  supportUrl: https://github.com/gadgetcue/wacos
+  knownIssuesUrl: https://github.com/gadgetcue/wacos
+  releaseNotesUrl: https://github.com/gadgetcue/wacos
+images:
+  productLogo: "logo.png"
+  productIcon: "logo.png"
+  productWelcome: "welcome.png"
+slideshow: "show.qml"
+slideshowAPI: 2
+style:
+  SidebarBackground: "#1e1f24"
+  SidebarText: "#f5f5f7"
+  SidebarTextCurrent: "#ffffff"
+  SidebarBackgroundCurrent: "#3b8dff"

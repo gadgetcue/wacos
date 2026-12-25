@@ -6,6 +6,8 @@ mount_chroot
 rsync -a "$HERE/rootfs-overlay/" "$ROOT/"
 mkdir -p "$ROOT/usr/share/wacos"
 rsync -a --delete "$HERE/shell/" "$ROOT/usr/share/wacos/shell/"
+rsync -a --delete "$HERE/greeter/" "$ROOT/usr/share/wacos/greeter/"
+mkdir -p "$ROOT/var/lib/greetd" && in_chroot chown _greetd:_greetd /var/lib/greetd 2>/dev/null || true
 chmod 440 "$ROOT/etc/sudoers.d/90-wacos-live"
 # Our own helper programs.
 ( cd "$HERE/tools/windowd" && cargo build --release --quiet )

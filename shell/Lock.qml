@@ -1,5 +1,4 @@
 import QtQuick
-import QtQuick.Effects
 import Quickshell
 import Quickshell.Wayland
 import Quickshell.Services.Pam
@@ -23,27 +22,39 @@ Scope {
 		onError: { root.busy = false; root.error = "The password could not be checked." }
 	}
 	function submit(text) {
-		if (busy || text.length === 0) return
+		if (busy) return
 		typed = text
 		busy = true
 		error = ""
 		pam.start()
 	}
 
-	WlSessionLock {
-		locked: Shell.locked
-		WlSessionLockSurface {
+	// KWin has no session-lock protocol for outside lockers, so the lock is a
+	// full-screen top-most window on every screen that takes all keyboard input.
+	Variants {
+		model: Quickshell.screens
+		PanelWindow {
 			id: surface
+			required property var modelData
+			screen: modelData
+			visible: Shell.locked
+			anchors { top: true; bottom: true; left: true; right: true }
+			exclusionMode: ExclusionMode.Ignore
+			WlrLayershell.layer: WlrLayer.Overlay
+			WlrLayershell.namespace: "wacos-lock"
+			WlrLayershell.keyboardFocus: WlrKeyboardFocus.Exclusive
 			color: "#0b1024"
+			onVisibleChanged: if (visible) { pw.text = ""; pw.forceActiveFocus() }
+			MouseArea { anchors.fill: parent; acceptedButtons: Qt.AllButtons; hoverEnabled: true; onClicked: pw.forceActiveFocus(); onWheel: w => w.accepted = true }
+			// A tiny copy of the desktop picture scaled up is a cheap, smooth blur.
 			Image {
-				id: pic
 				anchors.fill: parent
 				source: Shell.wallpaper
 				fillMode: Image.PreserveAspectCrop
-				sourceSize.width: 1280
-				visible: false
+				sourceSize.width: 48
+				smooth: true
 			}
-			MultiEffect { anchors.fill: pic; source: pic; blurEnabled: true; blur: 1.0; blurMax: 64; brightness: -0.18 }
+			Rectangle { anchors.fill: parent; color: Qt.rgba(0.03, 0.04, 0.09, 0.32) }
 			SystemClock { id: clock; precision: SystemClock.Minutes }
 
 			Column {
@@ -51,7 +62,7 @@ Scope {
 				y: parent.height * 0.12
 				spacing: 2
 				Text { anchors.horizontalCenter: parent.horizontalCenter; text: Qt.formatDate(clock.date, "dddd, d MMMM"); color: "#ffffff"; opacity: 0.9; font { family: Theme.font; pixelSize: 22; weight: Font.Medium } }
-				Text { anchors.horizontalCenter: parent.horizontalCenter; text: Qt.formatTime(clock.date, "h:mm"); color: "#ffffff"; font { family: Theme.font; pixelSize: 108; weight: Font.DemiBold } }
+				Text { anchors.horizontalCenter: parent.horizontalCenter; text: Qt.formatTime(clock.date, "h:mm AP").replace(/ ?[AP]M$/i, ""); color: "#ffffff"; font { family: Theme.font; pixelSize: 108; weight: Font.DemiBold } }
 			}
 
 			Column {

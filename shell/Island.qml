@@ -13,7 +13,7 @@ PanelWindow {
 		return all.length > 0 ? all[0] : null
 	}
 	readonly property bool open: hover.hovered && player !== null
-	visible: player !== null && Prefs.showIsland
+	visible: player !== null && Prefs.showIsland && !Shell.locked
 	anchors { top: true }
 	margins { top: 3 }
 	implicitWidth: 420

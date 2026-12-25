@@ -23,6 +23,7 @@ Singleton {
 	property string settingsPage: "general"
 	function openSettings(page) { if (page) settingsPage = page; settingsOpen = true; close() }
 	property bool locked: false
+	onLockedChanged: if (locked) close()
 	readonly property string userName: Quickshell.env("USER") || "User"
 
 	// Menu shown by the menu bar: { x, items: [{ text, action } | { separator: true }] }

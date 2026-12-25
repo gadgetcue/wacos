@@ -1,0 +1,7 @@
+/out/
+/work/
+*.iso
+*.img
+*.squashfs
+*.tar.xz
+target/

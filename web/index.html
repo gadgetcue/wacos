@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>WacOS web preview</title>
+<meta name="claude:search" content="An interactive web preview of the WacOS desktop, a Mac-style operating system concept that runs Windows, Android, Mac and Linux apps. You boot it, sign in, open apps from the Dock or launcher, drag and resize windows, install apps from a store, and change settings such as dark mode. It looks like a glass desktop with a top menu bar and a floating Dock. Also called a web desktop, OS simulator or desktop demo.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/wacos.css">
+</head>
+<body>
+<div id="os">
+  <div class="wall" id="wall"></div>
+  <div class="widgets" id="widgets"></div>
+  <div id="windows"></div>
+  <div class="mbar" id="mbar"></div>
+  <div class="dock glass mag" id="dock" role="toolbar" aria-label="Dock"></div>
+  <div class="toasts" id="toasts" aria-live="polite"></div>
+  <div id="layer"></div>
+  <div class="dim" id="dim"></div>
+  <div class="dim" id="night" hidden style="background:#ff8a00;opacity:.14;mix-blend-mode:multiply"></div>
+  <div class="ctr" id="login" hidden></div>
+  <div class="ctr" id="boot"></div>
+</div>
+<script src="js/icons.js"></script>
+<script src="js/core.js"></script>
+<script src="js/wm.js"></script>
+<script src="js/apps.js"></script>
+<script src="js/settings.js"></script>
+<script src="js/shell.js"></script>
+</body>
+</html>

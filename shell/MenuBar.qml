@@ -3,6 +3,7 @@ import QtQuick.Layouts
 import Quickshell
 import Quickshell.Wayland
 import Quickshell.Services.UPower
+import Quickshell.Bluetooth
 import Quickshell.Services.Pipewire
 import Quickshell.Networking
 
@@ -108,11 +109,13 @@ Variants {
 				color: Theme.barText; font { family: Theme.font; pixelSize: 12 }
 				Layout.rightMargin: 8
 			}
+			// Order as in MacDock: Bluetooth, sound, network, battery, search, controls, bell.
 			BarButton {
-				visible: UPower.displayDevice && UPower.displayDevice.isLaptopBattery
-				label: visible ? Math.round(UPower.displayDevice.percentage * 100) + "%" : ""
+				icon: "bt"; visible: Bluetooth.defaultAdapter !== null
+				opacity: Bluetooth.defaultAdapter && Bluetooth.defaultAdapter.enabled ? 1 : 0.45
+				onClicked: Shell.toggle("cc")
 			}
-			BarButton { icon: "batt"; visible: UPower.displayDevice && UPower.displayDevice.isLaptopBattery }
+			BarButton { icon: (Pipewire.defaultAudioSink && Pipewire.defaultAudioSink.audio && Pipewire.defaultAudioSink.audio.muted) ? "mute" : "vol"; onClicked: Shell.toggle("cc") }
 			BarButton {
 				// Wi-Fi fan when there is a Wi-Fi adapter, cable icon on wired-only computers.
 				readonly property bool hasWifi: Networking.devices.values.some(d => d.type === DeviceType.Wifi)
@@ -120,9 +123,14 @@ Variants {
 				opacity: hasWifi && !Networking.wifiEnabled ? 0.45 : 1
 				onClicked: Shell.toggle("cc")
 			}
-			BarButton { icon: (Pipewire.defaultAudioSink && Pipewire.defaultAudioSink.audio && Pipewire.defaultAudioSink.audio.muted) ? "mute" : "vol"; onClicked: Shell.toggle("cc") }
+			BarButton { icon: "batt"; visible: UPower.displayDevice && UPower.displayDevice.isLaptopBattery }
+			BarButton {
+				visible: UPower.displayDevice && UPower.displayDevice.isLaptopBattery
+				label: visible ? Math.round(UPower.displayDevice.percentage * 100) + "%" : ""
+			}
 			BarButton { icon: "search"; onClicked: Shell.toggle("spotlight") }
 			BarButton { icon: "cc"; onClicked: Shell.toggle("cc") }
+			BarButton { icon: "bell"; opacity: Shell.doNotDisturb ? 0.45 : 1; onClicked: { Shell.close(); Shell.showNotes() } }
 			BarButton {
 				label: Qt.formatDateTime(clock.date, "ddd d MMM   h:mm AP")
 				onClicked: Shell.toggle("cc")

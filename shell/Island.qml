@@ -21,7 +21,8 @@ PanelWindow {
 	readonly property int listHeight: 96 + (notes.length > 0 ? notes.length * 46 + 42 : 34)
 	visible: Prefs.showIsland && !Shell.locked
 	onVisibleChanged: list = false
-	Connections { target: Shell; function onPanelChanged() { if (Shell.panel !== "") win.list = false } }
+	Connections { target: Shell; function onPanelChanged() { if (Shell.panel !== "") win.list = false }
+		function onShowNotes() { win.list = !win.list; closeTimer.stop() } }
 	anchors { top: true }
 	margins { top: 3 }
 	implicitWidth: 440

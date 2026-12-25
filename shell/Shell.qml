@@ -11,6 +11,7 @@ Singleton {
 
 	// "" or one of: launchpad, spotlight, cc, menu
 	property string panel: ""
+	signal showNotes()
 	function toggle(name) { panel = (panel === name) ? "" : name }
 	function close() { panel = "" }
 

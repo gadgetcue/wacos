@@ -20,6 +20,7 @@ import shutil
 import struct
 import subprocess
 import sys
+import time
 import tempfile
 from pathlib import Path
 
@@ -276,7 +277,16 @@ def run(app, extra):
     log.mkdir(parents=True, exist_ok=True)
     with open(log / (safe(meta["id"]) + ".log"), "ab") as out:
         code = subprocess.call([DARLING, "open", str(app), *extra], stdout=out, stderr=out, env=darling_env())
-    if code != 0:
+    if code == 0:
+        # The opener returns as soon as it has handed the app over, so an app that stops
+        # during start would vanish without a word. Look for it a little later.
+        program = str(app / "Contents" / "MacOS" / meta["executable"])
+        time.sleep(8)
+        alive = subprocess.run(["pgrep", "-f", program], stdout=subprocess.DEVNULL).returncode == 0
+        if not alive:
+            notify(meta["name"] + " quit unexpectedly", "This app does not work with WacOS yet.")
+            raise SystemExit(3)
+    else:
         notify(meta["name"] + " could not start", "The details are saved in " + str(log / (safe(meta["id"]) + ".log")))
     raise SystemExit(code)
 

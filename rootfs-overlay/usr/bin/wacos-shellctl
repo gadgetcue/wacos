@@ -1,3 +1,4 @@
 #!/bin/sh
 # Send a command to the running desktop shell, e.g. `wacos-shellctl toggle spotlight`.
+export WAYLAND_DISPLAY="${WAYLAND_DISPLAY:-wayland-0}"
 exec qs -p "${WACOS_SHELL_DIR:-/usr/share/wacos/shell}" ipc call shell "$@"

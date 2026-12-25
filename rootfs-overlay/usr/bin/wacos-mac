@@ -150,6 +150,12 @@ def write_launcher(meta):
     return target
 
 
+def refresh_launchers():
+    """Tell the desktop that the list of apps changed. Not having the tool is fine."""
+    if shutil.which("update-desktop-database"):
+        subprocess.run(["update-desktop-database", "-q", str(LAUNCHERS)], stderr=subprocess.DEVNULL)
+
+
 def installed():
     apps = []
     for root in (APPS, Path("/Applications")):
@@ -172,7 +178,7 @@ def sync():
                 icon = ICONS / (old.stem + ".png")
                 if icon.exists():
                     icon.unlink()
-    subprocess.run(["update-desktop-database", "-q", str(LAUNCHERS)], stderr=subprocess.DEVNULL)
+    refresh_launchers()
     return len(keep)
 
 
@@ -222,7 +228,7 @@ def install(app):
         shutil.copytree(app, target, symlinks=True)
     meta = read_app(target)
     write_launcher(meta)
-    subprocess.run(["update-desktop-database", "-q", str(LAUNCHERS)], stderr=subprocess.DEVNULL)
+    refresh_launchers()
     # Clean up the unpacked copy if it came from our cache.
     try:
         rel = app.relative_to(CACHE)

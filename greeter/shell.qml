@@ -41,7 +41,7 @@ ShellRoot {
 		}
 	}
 	function submit(text) {
-		if (!person || text.length === 0 || Greetd.state !== GreetdState.Inactive) return
+		if (!person || Greetd.state !== GreetdState.Inactive) return
 		typed = text
 		error = ""
 		Greetd.createSession(person.login)
@@ -117,7 +117,7 @@ ShellRoot {
 				Repeater {
 					model: [
 						{ label: "Sleep", icon: "moon", cmd: ["systemctl", "suspend"] },
-						{ label: "Restart", icon: "back", cmd: ["systemctl", "reboot"] },
+						{ label: "Restart", icon: "restart", cmd: ["systemctl", "reboot"] },
 						{ label: "Shut Down", icon: "power", cmd: ["systemctl", "poweroff"] }
 					]
 					Column {

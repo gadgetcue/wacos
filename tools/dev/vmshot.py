@@ -32,4 +32,7 @@ if __name__ == "__main__":
     elif a[0] == "type":
         m = {" ": "spc", ".": "dot", "-": "minus", "/": "slash", "\n": "ret"}
         for ch in a[1]:
-            qmp([{"execute": "send-key", "arguments": {"keys": [{"type": "qcode", "data": m.get(ch, ch)}]}}])
+            keys = [{"type": "qcode", "data": m.get(ch, ch.lower())}]
+            if ch.isupper():
+                keys.insert(0, {"type": "qcode", "data": "shift"})
+            qmp([{"execute": "send-key", "arguments": {"keys": keys}}])

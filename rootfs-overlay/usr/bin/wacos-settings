@@ -1,0 +1,3 @@
+#!/bin/sh
+# Open System Settings, optionally on a page: wacos-settings [wifi|bluetooth|sound|about|…]
+exec wacos-shellctl settings "${1:-}"

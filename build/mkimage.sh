@@ -2,7 +2,7 @@
 # Build a raw ext4 disk image of the root filesystem for emulator tests.
 . "$(dirname "$0")/lib.sh"
 OUT="${1:-/home/user/build/wacos-test.img}"
-SIZE="${SIZE:-9G}"
+SIZE="${SIZE:-12G}"
 umount_chroot
 # Test images get a root shell on the serial port so the build can run checks inside the VM.
 D="$ROOT/etc/systemd/system/serial-getty@ttyS0.service.d"

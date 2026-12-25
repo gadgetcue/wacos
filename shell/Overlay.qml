@@ -305,7 +305,7 @@ PanelWindow {
 						Toggle {
 							icon: "moon"; title: "Dark Mode"
 							on: Theme.dark; sub: Theme.dark ? "On" : "Off"
-							onToggled: Theme.dark = !Theme.dark
+							onToggled: Prefs.dark = !Prefs.dark
 						}
 					}
 				}

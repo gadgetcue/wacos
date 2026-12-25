@@ -23,11 +23,13 @@ Scope {
 	function expire(n) { expired[n.id] = true; refresh() }
 
 	PanelWindow {
+		id: pw
 		visible: Shell.banners.length > 0 && !Shell.doNotDisturb
 		anchors { top: true; right: true }
-		margins { top: 8; right: 10 }
+		margins { top: Theme.barHeight + 8; right: 10 }
 		implicitWidth: 360
-		implicitHeight: Math.max(1, col.implicitHeight)
+		implicitHeight: 420
+		mask: Region { item: col }
 		exclusionMode: ExclusionMode.Ignore
 		color: "transparent"
 		WlrLayershell.layer: WlrLayer.Overlay
@@ -48,7 +50,8 @@ Scope {
 					radius: Theme.tileRadius
 					strong: true
 					Timer {
-						interval: card.modelData.expireTimeout > 0 ? card.modelData.expireTimeout : 6000
+						// expireTimeout is in milliseconds; zero or less means the sender left it to us.
+						interval: card.modelData.expireTimeout > 0 ? Math.max(2500, card.modelData.expireTimeout) : 6000
 						running: !hover.hovered
 						onTriggered: root.expire(card.modelData)
 					}

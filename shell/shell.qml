@@ -1,4 +1,5 @@
 //@ pragma UseQApplication
+//@ pragma AppId org.wacos.Settings
 import Quickshell
 import QtQuick
 
@@ -12,4 +13,5 @@ ShellRoot {
 	Notifications {}
 	Overlay {}
 	Lock {}
+	Settings {}
 }

@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=System Settings
+Comment=Change how this computer looks and works
+Exec=wacos-settings
+Icon=preferences-system
+Categories=Settings;System;
+Keywords=wifi;bluetooth;sound;display;wallpaper;dock;appearance;
+StartupWMClass=org.wacos.Settings

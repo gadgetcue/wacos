@@ -7,7 +7,7 @@ import QtQuick
 Singleton {
 	id: root
 
-	property string wallpaper: Qt.resolvedUrl("assets/wallpaper.jpg")
+	readonly property string wallpaper: Prefs.wallpaper !== "" ? "file://" + Prefs.wallpaper : Qt.resolvedUrl("assets/wallpaper.jpg")
 
 	// "" or one of: launchpad, spotlight, cc, menu
 	property string panel: ""
@@ -17,7 +17,10 @@ Singleton {
 	property var notifications: []
 	property var banners: []
 	property bool doNotDisturb: false
-	property bool showWidgets: true
+	readonly property bool showWidgets: Prefs.showWidgets
+	property bool settingsOpen: false
+	property string settingsPage: "general"
+	function openSettings(page) { if (page) settingsPage = page; settingsOpen = true; close() }
 	property bool locked: false
 	readonly property string userName: Quickshell.env("USER") || "User"
 
@@ -68,7 +71,7 @@ Singleton {
 	Timer { id: restart; interval: 1500; onTriggered: windowd.running = true }
 
 	// ---- Dock ----------------------------------------------------------
-	property var pinned: ["org.kde.dolphin", "org.gnome.Epiphany", "org.kde.konsole", "org.kde.kwrite", "org.kde.gwenview", "org.kde.ark"]
+	readonly property var pinned: Prefs.pinned
 
 	// One item per app: pinned apps first, then running apps that are not pinned.
 	readonly property var dockApps: {
@@ -155,9 +158,11 @@ Singleton {
 		target: "shell"
 		function toggle(name: string): void { root.toggle(name) }
 		function close(): void { root.close() }
-		function dark(on: bool): void { Theme.dark = on }
+		function dark(on: bool): void { Prefs.dark = on }
+		function settings(page: string): void { root.openSettings(page) }
 		function lock(): void { root.locked = true }
-		function widgets(on: bool): void { root.showWidgets = on }
+		function state(): string { return JSON.stringify({ panel: root.panel, windows: root.windows.length, banners: root.banners.length, notifications: root.notifications.length, apps: root.apps.length, locked: root.locked, dark: Theme.dark }) }
+		function widgets(on: bool): void { Prefs.showWidgets = on }
 	}
 
 	function run(cmd) { Quickshell.execDetached(cmd) }

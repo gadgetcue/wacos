@@ -11,7 +11,7 @@ Variants {
 		screen: modelData
 		anchors { bottom: true; left: true; right: true }
 		readonly property int icon: Theme.dockIcon
-		readonly property real maxScale: 1.6
+		readonly property real maxScale: Prefs.magnify ? 1.6 : 1.0
 		implicitHeight: Math.round(icon * maxScale) + 44
 		exclusiveZone: icon + 22
 		color: "transparent"

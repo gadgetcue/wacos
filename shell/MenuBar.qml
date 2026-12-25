@@ -24,9 +24,9 @@ Variants {
 		Rectangle { id: tint; anchors.fill: parent; color: Qt.rgba(0.05, 0.06, 0.09, 0.22) }
 
 		readonly property var systemMenu: [
-			{ text: "About This Computer", action: () => Shell.run(["wacos-settings", "about"]) },
+			{ text: "About This Computer", action: () => Shell.openSettings("about") },
 			{ separator: true },
-			{ text: "System Settings…", action: () => Shell.run(["wacos-settings"]) },
+			{ text: "System Settings…", action: () => Shell.openSettings("") },
 			{ text: "App Store…", action: () => Shell.run(["wacos-store"]) },
 			{ separator: true },
 			{ text: "Force Quit…", action: () => Shell.run(["wacos-forcequit"]) },

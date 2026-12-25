@@ -3,6 +3,7 @@
 How WacOS should look and behave. The shell team builds against these.
 
 - **Live canvas (17 screens):** https://claude.ai/artifact/Rs1avg5jBimYzWPMRn3orv (private to the project owner)
+- **Interactive web preview:** see `/web` in this repo, or https://claude.ai/artifact/HSwET9pAwHbihoMDDA72RH (private to the project owner)
 - `mockups/` holds the source of every screen (`*.dc.html`), the shared stylesheet `wacos.css` with the color, glass, pill and icon tokens, and `canvas.json` with the layout.
 - `mockups/build/` holds the Python scripts and icon paths that generated the screens. Paths inside the scripts point at the original working folder and need adjusting before a re-run.
 

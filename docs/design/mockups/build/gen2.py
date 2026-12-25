@@ -23,10 +23,10 @@ notes_=f'''<div style="position:absolute;right:370px;top:38px;width:340px;displa
 page('ControlCenter.dc.html','Control center and notifications',os_(mbar('Files')+files_win(60,100,620,600).replace('repeat(6,','repeat(3,')+notes_+cc+dock(('Files','Browser'))))
 
 # ---------- Settings ----------
-SET=[('wifi','Wi-Fi'),('bt','Bluetooth'),('bell','Notifications'),('vol','Sound'),('display','Display'),('sun','Appearance'),('grid','Desktop and Dock'),('linux','App Compatibility'),('disk','Storage'),('chip','Memory and Performance'),('user','Users'),('shield','Privacy and Security'),('down','Updates'),('mac','About')]
+SETG=[[('wifi','Wi-Fi','c1'),('bt','Bluetooth','c1'),('web','Network','c1'),('batt','Battery','c2')],[('settings','General','c9'),('user','Accessibility','c1'),('sun','Appearance','c6'),('cc','Control Center','c9'),('display','Desktop & Dock','c6'),('sun','Displays','c1'),('photos','Wallpaper','c7')],[('bell','Notifications','c4'),('vol','Sound','c4'),('moon','Focus','c5')],[('lock','Lock Screen','c6'),('shield','Privacy & Security','c1'),('user','Users & Groups','c9')],[('linux','App Compatibility','c3')]]
 def settings(sel,pane):
-    side=TL+f'<div class="pill mut" style="justify-content:flex-start;margin-bottom:8px">{g("search")}Search</div>'+''.join(row(i,t,t==sel) for i,t in SET)
-    return os_(mbar('Settings','File Edit View Window Help')+f'<div class="win" style="left:200px;top:80px;width:1040px;height:640px"><div class="side" style="width:240px">{side}</div><div class="main" style="padding:26px 34px;gap:18px"><h1 style="font-size:24px">{sel}</h1>{pane}</div></div>'+dock(('Settings',)))
+    side=TL+f'<div class="pill mut" style="justify-content:flex-start;margin-bottom:6px">{g("search")}Search</div>'+''.join('<div style="margin-bottom:8px">'+''.join(f'<div class="row{" on" if t==sel else ""}" style="padding:4px 8px"><span class="ic {c} si">{g(i)}</span><span>{t}</span></div>' for i,t,c in grp)+'</div>' for grp in SETG)
+    return os_(mbar('System Settings','File Edit View Window Help')+f'<div class="win" style="left:200px;top:70px;width:1040px;height:700px"><div class="side" style="width:240px">{side}</div><div class="main" style="padding:26px 34px;gap:18px"><h1 style="font-size:24px">{sel}</h1>{pane}</div></div>'+dock(('Settings',)))
 def srow(t,d,ctl):
     return f'<div style="display:flex;align-items:center;gap:16px;padding:12px 0;border-top:1px solid var(--line)"><div style="flex:1"><div class="b">{t}</div><div class="mut" style="font-size:12px">{d}</div></div>{ctl}</div>'
 def mode(t,bg,fg,on=False):

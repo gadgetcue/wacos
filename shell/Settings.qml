@@ -313,7 +313,7 @@ LazyLoader {
 					Row_ {
 						first: true; label: "Wi-Fi"
 						detail: !Networking.wifiHardwareEnabled ? "Turned off by a hardware switch" : (wp.device ? "" : "No Wi-Fi adapter was found on this computer")
-						Switch_ { on: Networking.wifiEnabled; onToggled: v => Networking.wifiEnabled = v }
+						Switch_ { on: Networking.wifiEnabled && wp.device !== null; opacity: wp.device ? 1 : 0.45; onToggled: v => Networking.wifiEnabled = v }
 					}
 				}
 				Group {

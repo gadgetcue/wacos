@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>First-run setup</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="./wacos.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div class="os "><div class="wall"></div><div class="glass" style="position:absolute;left:250px;top:110px;width:940px;border-radius:28px;padding:40px 44px;background:var(--solid)">
+<div class="mut b" style="font-size:12px">STEP 3 OF 5</div><h1 style="font-size:32px;margin-top:6px">Choose what WacOS can run</h1><p class="mut" style="font-size:15px;margin-top:8px;max-width:640px">Each kind of app has its own layer. A layer starts only when you open an app that needs it, so it uses no memory until then. You can change this later in Settings.</p>
+<div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;margin-top:28px">
+<div class="card" style="display:flex;gap:14px;align-items:flex-start"><span class="ic c3  "><svg class="g" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l8 4.5v9L12 21l-8-4.5v-9zM12 12l8-4.5M12 12v9M12 12L4 7.5"></path></svg></span><div style="flex:1"><div class="b" style="font-size:15px">Linux apps </div><div class="mut" style="margin-top:4px">Built in. Runs directly, with nothing extra to start.</div></div><span class="sw on"></span></div>
+<div class="card" style="display:flex;gap:14px;align-items:flex-start"><span class="ic c1  "><svg class="g" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v14H4zM12 5v14M4 12h16"></path></svg></span><div style="flex:1"><div class="b" style="font-size:15px">Windows apps and games </div><div class="mut" style="margin-top:4px">Runs .exe apps and most games. Games with kernel anti-cheat will not start.</div></div><span class="sw on"></span></div>
+<div class="card" style="display:flex;gap:14px;align-items:flex-start"><span class="ic c2  "><svg class="g" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 3h8a1.5 1.5 0 0 1 1.5 1.5v15A1.5 1.5 0 0 1 16 21H8a1.5 1.5 0 0 1-1.5-1.5v-15A1.5 1.5 0 0 1 8 3zM11 18h2"></path></svg></span><div style="flex:1"><div class="b" style="font-size:15px">Android apps </div><div class="mut" style="margin-top:4px">Runs .apk apps in their own window, with touch mapped to the mouse.</div></div><span class="sw on"></span></div>
+<div class="card" style="display:flex;gap:14px;align-items:flex-start"><span class="ic c5  "><svg class="g" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 6h14v10H5zM3 19h18"></path></svg></span><div style="flex:1"><div class="b" style="font-size:15px">Mac apps <span class="tag t-warn">Experimental</span></div><div class="mut" style="margin-top:4px">Simple apps and command-line tools work. Apps that need Apple graphics do not yet.</div></div><span class="sw"></span></div>
+</div>
+<div style="display:flex;align-items:center;margin-top:34px"><button class="pill big">Back</button><span class="sp"></span><button class="pill big pri">Continue</button></div></div></div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":900}}'>
+class Component extends DCLogic {
+renderVals() {
+return {};
+}
+}
+</script>
+</body>
+</html>

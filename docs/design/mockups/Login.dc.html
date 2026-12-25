@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Login screen</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="./wacos.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div class="os "><div class="wall"></div><div style="position:absolute;top:14px;right:18px;display:flex;gap:16px;color:#fff"><svg class="g" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9.5a13 13 0 0 1 18 0M6 13a8.5 8.5 0 0 1 12 0M9 16.5a4.2 4.2 0 0 1 6 0M12 19.5h.01"></path></svg><svg class="g" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8.5h15v7H3zM20.5 10.5v3M5.5 11h8v2h-8z"></path></svg></div>
+<div style="position:absolute;top:70px;left:0;right:0;text-align:center;color:#fff;text-shadow:0 2px 14px rgba(0,0,0,.35)"><div style="font-size:22px;font-weight:500">Friday, 25 December</div><div style="font-size:112px;font-weight:600;line-height:1.05">5:42</div></div>
+<div class="ctr" style="top:330px;gap:14px;color:#fff;justify-content:flex-start">
+<span class="glass" style="width:96px;height:96px;border-radius:50%;display:grid;place-items:center;color:var(--tx)"><svg class="g" viewBox="0 0 24 24" aria-hidden="true" style="width:48px;height:48px"><path d="M12 4a4 4 0 1 0 0 8 4 4 0 0 0 0-8zM4.5 20a7.5 7.5 0 0 1 15 0"></path></svg></span>
+<div style="font-size:20px;font-weight:600;text-shadow:0 2px 10px rgba(0,0,0,.4)">[Your name]</div>
+<label class="glass" style="display:flex;align-items:center;gap:8px;width:260px;height:44px;border-radius:999px;padding:0 16px;color:var(--tx)"><svg class="g" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 11h12v9H6zM8.5 11V8a3.5 3.5 0 0 1 7 0v3"></path></svg><input type="password" aria-label="Password" placeholder="Enter password" style="flex:1;min-width:0;border:0;background:none;font:inherit;font-size:15px;color:inherit;outline:none"></label>
+<div style="font-size:13px;text-shadow:0 1px 8px rgba(0,0,0,.5)">Press Enter to sign in</div></div>
+<div style="position:absolute;bottom:40px;left:0;right:0;display:flex;justify-content:center;gap:14px"><button class="pill big glass"><svg class="g" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4 8.5 8.5 0 1 0 20 14.5z"></path></svg>Sleep</button><button class="pill big glass"><svg class="g" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v8M7 6.5a7 7 0 1 0 10 0"></path></svg>Restart</button><button class="pill big glass"><svg class="g" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v8M7 6.5a7 7 0 1 0 10 0"></path></svg>Shut down</button></div></div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":900}}'>
+class Component extends DCLogic {
+renderVals() {
+return {};
+}
+}
+</script>
+</body>
+</html>

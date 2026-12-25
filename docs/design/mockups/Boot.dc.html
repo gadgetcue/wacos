@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Boot screen</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="./wacos.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div class="os" style="background:#0a0c11;color:#fff"><div class="ctr" style="gap:36px"><svg class="g" viewBox="0 0 24 24" aria-hidden="true" style="width:120px;height:120px;stroke-width:1.4"><path d="M4 7l4 10 4-8 4 8 4-10"></path></svg><div class="bar" style="width:220px;height:5px;background:rgba(255,255,255,.18)"><i style="width:62%;background:#fff"></i></div></div><div style="position:absolute;left:0;right:0;bottom:48px;text-align:center;color:#b6b8c3">WacOS</div></div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":900}}'>
+class Component extends DCLogic {
+renderVals() {
+return {};
+}
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,34 @@
+pragma Singleton
+import Quickshell
+import QtQuick
+
+// Colours, sizes and motion shared by every part of the shell.
+Singleton {
+	id: root
+	property bool dark: true
+
+	readonly property string font: "Inter"
+	readonly property color text: dark ? "#f5f5f7" : "#1c1c1f"
+	readonly property color text2: dark ? "#b9bbc6" : "#55565e"
+	readonly property color accent: dark ? "#3b8dff" : "#0060df"
+	readonly property color accentText: "#ffffff"
+	// Glass: a tint laid over the blurred backdrop.
+	readonly property color glass: dark ? Qt.rgba(0.11, 0.115, 0.14, 0.62) : Qt.rgba(0.96, 0.965, 0.975, 0.66)
+	readonly property color glassStrong: dark ? Qt.rgba(0.11, 0.115, 0.14, 0.78) : Qt.rgba(0.96, 0.965, 0.975, 0.82)
+	readonly property color rim: dark ? Qt.rgba(1, 1, 1, 0.16) : Qt.rgba(1, 1, 1, 0.55)
+	readonly property color rimDark: dark ? Qt.rgba(0, 0, 0, 0.35) : Qt.rgba(0, 0, 0, 0.10)
+	readonly property color line: dark ? Qt.rgba(1, 1, 1, 0.13) : Qt.rgba(0, 0, 0, 0.10)
+	readonly property color fill: dark ? Qt.rgba(1, 1, 1, 0.10) : Qt.rgba(0, 0, 0, 0.06)
+	readonly property color fillStrong: dark ? Qt.rgba(1, 1, 1, 0.18) : Qt.rgba(0, 0, 0, 0.11)
+	readonly property color barText: "#ffffff"
+
+	readonly property int barHeight: 30
+	readonly property int radius: 22
+	readonly property int tileRadius: 20
+	readonly property int dockIcon: 50
+
+	// Motion: quick ease-out, nothing above 300 ms.
+	readonly property int fast: 120
+	readonly property int normal: 200
+	readonly property int slow: 280
+}

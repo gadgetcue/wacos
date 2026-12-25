@@ -1,0 +1,6 @@
+[Desktop Entry]
+Type=Application
+Name=WacOS Window Bridge
+Exec=/usr/libexec/wacos-windowd
+NoDisplay=true
+X-KDE-Wayland-Interfaces=org_kde_plasma_window_management,org_kde_plasma_activation_feedback

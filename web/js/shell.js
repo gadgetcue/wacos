@@ -98,7 +98,9 @@ const Shell = (() => {
   function fitBar() {
     const half = $('#mbar .half.r'); if (!half) return;
     half.className = 'half r';
-    for (const c of ['t1', 't2', 't3']) { if (half.scrollWidth <= half.clientWidth + 1) break; half.classList.add(c); }
+    // The half is right-aligned, so overflow runs off its left edge where scrollWidth cannot see it.
+    const over = () => { const k = [...half.children].find((e) => e.offsetWidth); return k && k.getBoundingClientRect().left < half.getBoundingClientRect().left - 1; };
+    for (const c of ['t1', 't2', 't3']) { if (!over()) break; half.classList.add(c); }
   }
   function tickBar() {
     const set = (id, t) => { const e = document.getElementById(id); if (e && e.textContent !== t) e.textContent = t; };

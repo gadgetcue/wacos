@@ -2,16 +2,21 @@
 
 How WacOS should look and behave. The shell team builds against these.
 
-- **Live canvas (17 screens):** https://claude.ai/artifact/Rs1avg5jBimYzWPMRn3orv (private to the project owner)
+- **Live canvas (26 screens):** https://claude.ai/artifact/Rs1avg5jBimYzWPMRn3orv (private to the project owner)
 - **Interactive web preview:** see `/web` in this repo, or https://claude.ai/artifact/HSwET9pAwHbihoMDDA72RH (private to the project owner)
-- `mockups/` holds the source of every screen (`*.dc.html`), the shared stylesheet `wacos.css` with the color, glass, pill and icon tokens, and `canvas.json` with the layout.
-- `mockups/build/` holds the Python scripts and icon paths that generated the screens. Paths inside the scripts point at the original working folder and need adjusting before a re-run.
+- `mockups/` holds every screen (`*.dc.html`), the shared stylesheet `wacos.css` and `canvas.json` with the layout.
+- The screens are not drawn by hand. `mockups/build/snap.py` opens the web preview in Chrome, puts it in each state and saves a frozen copy, so the mockups and the preview cannot drift apart. After changing `/web`, run `python3 docs/design/mockups/build/snap.py` (needs Playwright and Chrome).
 
 ## Design rules
 
-- Mac-style layout: top menu bar, floating glass Dock, round window buttons on the left, pill controls, cards with 20 to 28 px corners.
-- Original artwork only: own "W" logo, own wallpaper, own outline icons (24 px grid, 1.7 px round strokes), Inter typeface. Nothing taken from Apple.
-- Glass is for the floating layer only (menu bar, Dock, panels, sheets). Window content stays solid.
-- Light and dark mode share one set of tokens (see `:root` and `.dark` in `wacos.css`).
+- The look follows the owner's MacDock 3.4 (github.com/gadgetcue/MacDock, MIT) and macOS 27: dark smoked Liquid Glass over a desert wallpaper, 30 px menu bar with network, CPU and RAM readouts, a black island in the centre, a two-column widget grid on the left, a compact magnifying Dock, Control Center as two columns of glass pill tiles with Edit Controls, an Applications panel with category chips, and System Settings with a searchable sidebar.
+- Glass is on the floating layer (menu bar, Dock, panels, widgets, sidebars). Every glass surface has a rim that is bright at the top and bottom. Clear and Tinted styles, plus Reduce transparency.
+- Fully rounded pills for controls, cards with about 22 px corners, accent #0A84FF by default with seven system colours to pick from.
+- Original artwork only: own "W" logo, own CSS/SVG wallpapers, own outline icons (24 px grid, 1.7 px round strokes), Inter typeface. No Apple icons, wallpapers or fonts.
+- Dark is the default appearance. Light uses the same tokens (see `:root` and `.dark` in `wacos.css`).
 - "App layers": Linux is always on; Windows, Android and Mac layers start on demand and sleep when idle. Apps carry a platform tag. The Mac layer is marked Experimental and kernel anti-cheat games are flagged.
-- App names and memory figures in the mockups are placeholders.
+- App names, weather, battery, CPU, network, memory figures and music tracks are sample data.
+
+## Not in the design yet
+
+Resizable Control Center tiles, the curved genie warp (the preview squeezes the window toward its Dock icon instead), Stage Manager, saving screenshots and recordings, dictation, phone notifications, app folders in the Dock, StandBy.

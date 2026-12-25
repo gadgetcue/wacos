@@ -293,3 +293,7 @@ select.field{padding-right:8px;max-width:230px}
   .side .lab,.side input,.side .prof{display:none}
   .wgal{flex-direction:column}.wgal .det{border-left:0;border-top:1px solid var(--line)}
 }
+
+/* Scroll bars: thin and translucent, so Windows and Linux do not show a white strip */
+*{scrollbar-width:thin;scrollbar-color:rgba(140,140,150,.45) transparent}
+::-webkit-scrollbar{width:8px;height:8px}::-webkit-scrollbar-thumb{background:rgba(140,140,150,.45);border-radius:8px}::-webkit-scrollbar-track,::-webkit-scrollbar-corner{background:transparent}

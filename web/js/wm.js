@@ -58,7 +58,9 @@ const WM = (() => {
     const small = innerWidth < 700;
     const wd = Math.min(app.w || 720, innerWidth - 16), ht = Math.min(app.h || 480, innerHeight - TOP - 90);
     const n = wins.length;
-    const left = small ? 8 : Math.max(8, Math.min(innerWidth - wd - 8, (innerWidth - wd) / 2 - 60 + (n % 6) * 28));
+    // Open clear of the widget column when there is room for both.
+    const minL = state.widgetsOn && innerWidth > 1100 ? 340 : 8;
+    const left = small ? 8 : Math.max(8, Math.min(innerWidth - wd - 8, minL + Math.max(0, (innerWidth - minL - wd) / 2 - 70) + (n % 6) * 28));
     const top = small ? TOP + 6 : Math.max(TOP + 6, (innerHeight - ht) / 2 - 50 + (n % 6) * 24);
     const w = { id: ++seq, app: appId, cleanup: [], minimized: false };
     const body = h('div', { class: 'wbody' });

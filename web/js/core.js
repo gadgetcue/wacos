@@ -17,18 +17,27 @@ function h(tag, props, ...kids) {
   }
   return el;
 }
+// put(el, ...kids) replaces an element's children; nested arrays are flattened and empty values skipped.
+function put(el, ...kids) { el.replaceChildren(...kids.flat(Infinity).filter((k) => k != null && k !== false)); }
 const ic = (name, color, size) => h('span', { class: 'ic ' + color + ' ' + (size || '') }, svg(name));
 const tagFor = (p) => p ? h('span', { class: 'tag t-' + p }, PLATFORM[p]) : null;
 const PLATFORM = { win: 'Windows', and: 'Android', mac: 'Mac', lin: 'Linux' };
 
-const KEY = 'wacos-preview-v1';
+const KEY = 'wacos-preview-v2';
 const defaults = {
-  theme: 'light', accent: 0, noglass: false, nomotion: false, wallpaper: 0,
-  dockSize: 52, magnify: true, installed: [], notes: 'Welcome to WacOS.\n\nThis note is saved in your browser.',
-  layers: { win: true, and: true, mac: false }, focus: false, wifi: true, bt: true,
+  theme: 'dark', accent: 0, glass: 'clear', noglass: false, nomotion: false, wallpaper: 0,
+  dockSize: 38, magnify: true, magAmount: 1.6, dockShow: true, dockHide: false, dockLock: false, lpBtn: true, minInDock: true,
+  island: true, stats: true, widgetsOn: true,
+  installed: [], notes: 'Welcome to WacOS.\n\nThis note is saved in your browser.',
+  layers: { win: true, and: true, mac: false }, focus: false, wifi: true, bt: true, saver: false, share: false, rec: false, mute: false,
   brightness: 100, volume: 45, night: false, prefs: {},
+  pinned: ['files', 'notes', 'browser', 'calendar', 'photos', 'reminders', 'store', 'terminal', 'calc', 'settings'],
+  widgets: [{ k: 'calendar', s: 'm' }, { k: 'clock', s: 's' }, { k: 'weather', s: 's' }, { k: 'timer', s: 's' }, { k: 'memory', s: 's' }, { k: 'music', s: 'm' }],
+  cc: ['wifi', 'media', 'bt', 'share', 'focus', 'night', 'mirror', 'record', 'dark', 'note', 'settings', 'saver', 'timer', 'display', 'sound'],
+  reminders: [{ t: 'Drag a Dock icon to reorder it', done: false, list: 'Reminders' }, { t: 'Click the island at the top of the screen', done: false, flag: true, list: 'Reminders' }],
+  lists: ['Reminders'],
 };
-let state = Object.assign({}, defaults);
+let state = JSON.parse(JSON.stringify(defaults));
 try {
   const saved = JSON.parse(localStorage.getItem(KEY) || '{}');
   state = Object.assign(state, saved, { layers: Object.assign({}, defaults.layers, saved.layers), prefs: Object.assign({}, saved.prefs) });
@@ -40,24 +49,50 @@ const listeners = {};
 function on(evt, fn) { (listeners[evt] = listeners[evt] || []).push(fn); }
 function emit(evt) { (listeners[evt] || []).slice().forEach((fn) => fn()); }
 function off(evt, fn) { listeners[evt] = (listeners[evt] || []).filter((f) => f !== fn); }
+// A scope collects subscriptions so a panel can drop them all when it closes.
+function scope() { const subs = []; return { on(evt, fn) { on(evt, fn); subs.push([evt, fn]); }, end() { subs.splice(0).forEach(([e, f]) => off(e, f)); } }; }
 
-const ACCENTS = [['#0060df', '#6cb0ff'], ['#7a3fe0', '#b79cff'], ['#c2255c', '#ff8fb3'], ['#c2410c', '#ffa36b'], ['#1a7f3c', '#6fdc95'], ['#52596b', '#b6bccb']];
+// System accent colours.
+const ACCENTS = ['#0a84ff', '#bf5af2', '#ff375f', '#ff453a', '#ff9f0a', '#34c759', '#8e8e93'];
 const darkQuery = window.matchMedia('(prefers-color-scheme: dark)');
 function isDark() { return state.theme === 'dark' || (state.theme === 'auto' && darkQuery.matches); }
 function applyLook() {
   const os = $('#os'), dark = isDark();
   os.classList.toggle('dark', dark);
+  os.classList.toggle('tinted', state.glass === 'tinted');
   os.classList.toggle('noglass', state.noglass);
   os.classList.toggle('nomotion', state.nomotion);
-  os.style.setProperty('--acc', ACCENTS[state.accent][dark ? 1 : 0]);
+  os.style.setProperty('--acc', ACCENTS[state.accent] || ACCENTS[0]);
   os.style.setProperty('--dock', state.dockSize + 'px');
   $('#wall').className = 'wall w' + state.wallpaper;
-  $('#dock').classList.toggle('mag', state.magnify);
+  $('#dock').hidden = !state.dockShow;
   $('#dim').style.opacity = (100 - state.brightness) / 100 * 0.6;
   $('#night').hidden = !state.night;
   save(); emit('look');
 }
 darkQuery.addEventListener('change', applyLook);
+
+// One clock for everything that ticks: menu bar, widgets, timer, player.
+const fmtClock = (s) => String(Math.floor(s / 60)).padStart(2, '0') + ':' + String(Math.floor(s % 60)).padStart(2, '0');
+const Timer = { total: 300, left: 300, on: false,
+  start() { if (!this.left) this.left = this.total; this.on = true; emit('timer'); },
+  stop() { this.on = false; emit('timer'); },
+  reset() { this.on = false; this.left = this.total; emit('timer'); },
+  set(sec) { this.total = this.left = sec; emit('timer'); } };
+// The player is a stand-in: no sound plays. Track names are made up.
+const Media = { tracks: [['Dune Drive', 'Sample Artist', 246], ['Night Layers', 'Sample Artist', 198], ['Glass Hour', 'Another Artist', 221]], i: 0, pos: 3, on: true,
+  get cur() { return this.tracks[this.i]; },
+  toggle() { this.on = !this.on; emit('media'); },
+  skip(d) { this.i = (this.i + d + this.tracks.length) % this.tracks.length; this.pos = 0; emit('media'); } };
+const Stats = { cpu: 24, net: 2 };
+let ticks = 0;
+setInterval(() => {
+  ticks++;
+  if (Timer.on) { Timer.left--; if (Timer.left <= 0) { Timer.left = 0; Timer.on = false; notify('timer', 'c3', 'Timer', 'Timer finished', 'Your ' + fmtClock(Timer.total) + ' timer is done.'); } emit('timer'); }
+  if (Media.on) { Media.pos++; if (Media.pos >= Media.cur[2]) Media.skip(1); else emit('media'); }
+  if (ticks % 2 === 0) { Stats.cpu = Math.max(4, Math.min(92, Math.round(Stats.cpu + (Math.random() - 0.5) * 14 + (WM.list().length * 3 + 14 - Stats.cpu) * 0.2))); Stats.net = Math.round(Math.random() * Math.random() * 14); }
+  emit('tick');
+}, 1000);
 
 // App layers: Linux is always on. The others start on demand and sleep when idle.
 const LAYER_MEM = { win: 310, and: 380, mac: 260 };
@@ -71,7 +106,7 @@ function layerStatus(p) {
 function wakeLayer(p, then) {
   clearTimeout(sleepTimers[p]);
   if (!p || p === 'lin' || running[p]) return then();
-  notify('pulse', 'c2', 'System', 'Starting the ' + PLATFORM[p] + ' layer', 'It starts only when an app needs it.');
+  notify('layers', 'c2', 'System', 'Starting the ' + PLATFORM[p] + ' layer', 'It starts only when an app needs it.');
   setTimeout(() => { running[p] = true; emit('layers'); then(); }, 700);
 }
 function layerIdleCheck(p) {
@@ -81,7 +116,7 @@ function layerIdleCheck(p) {
   sleepTimers[p] = setTimeout(() => {
     if (WM.list().some((w) => APPS[w.app].platform === p)) return;
     running[p] = false; emit('layers');
-    notify('pulse', 'c2', 'System', PLATFORM[p] + ' layer went to sleep', 'Its memory was freed. In this preview that takes 8 seconds.');
+    notify('layers', 'c2', 'System', PLATFORM[p] + ' layer went to sleep', 'Its memory was freed. In this preview that takes 8 seconds.');
   }, 8000);
 }
 // Simulated memory, in MB. These numbers are illustrative.
@@ -94,12 +129,14 @@ function memoryUsed() {
 const fmtMem = (mb) => mb >= 1000 ? (mb / 1000).toFixed(1) + ' GB' : mb + ' MB';
 
 const notifications = [];
+// Banners drop from the island at the top centre, like MacDock's.
 function notify(icon, color, app, title, text) {
   notifications.unshift({ icon, color, app, title, text, at: new Date() });
   emit('notes');
   if (state.focus) return;
-  const t = h('div', { class: 'toast glass' }, ic(icon, color, 's'),
-    h('div', {}, h('div', { class: 'b' }, title), h('div', { class: 'mut' }, text)));
+  document.querySelectorAll('.banner').forEach((b) => b.remove());
+  const t = h('button', { class: 'banner', 'aria-label': 'Dismiss notification', onclick: () => t.remove() }, ic(icon, color),
+    h('div', { style: 'min-width:0' }, h('div', { class: 'xs', style: 'opacity:.6;letter-spacing:.04em' }, app.toUpperCase()), h('div', { class: 'b' }, title), h('div', { style: 'opacity:.8' }, text)));
   $('#toasts').append(t);
   setTimeout(() => { t.style.opacity = 0; setTimeout(() => t.remove(), 250); }, 4200);
 }
@@ -107,7 +144,7 @@ function notify(icon, color, app, title, text) {
 // A small in-page dialog. buttons: [{label, primary, run}]
 function dialog(opts) {
   const close = () => scrim.remove();
-  const sheet = h('div', { class: 'sheet glass', role: 'dialog', 'aria-modal': 'true', 'aria-label': opts.title },
+  const sheet = h('div', { class: 'sheet glass panel', role: 'dialog', 'aria-modal': 'true', 'aria-label': opts.title },
     h('div', { style: 'display:flex;justify-content:center' }, ic(opts.icon || 'info', opts.color || 'c1', 'l')),
     h('h1', { style: 'font-size:19px;margin-top:14px' }, opts.title),
     h('p', { class: 'mut', style: 'font-size:14px;margin-top:8px' }, opts.text),
@@ -119,6 +156,13 @@ function dialog(opts) {
   const btn = sheet.querySelector('.pri') || sheet.querySelector('button');
   btn && btn.focus();
   return close;
+}
+// A slider whose filled part follows its value.
+function range(min, max, value, label, oninput, style) {
+  const r = h('input', { type: 'range', min, max, value, 'aria-label': label, style: style || '' });
+  const fill = () => r.style.setProperty('--v', ((r.value - min) / (max - min) * 100) + '%');
+  r.addEventListener('input', () => { fill(); oninput(+r.value); }); fill();
+  return r;
 }
 function toggle(checked, label, onchange) {
   const b = h('button', { class: 'sw', role: 'switch', 'aria-checked': String(!!checked), 'aria-label': label, onclick: () => {

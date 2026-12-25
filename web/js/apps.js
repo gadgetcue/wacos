@@ -30,6 +30,8 @@ const FS = { name: 'Home', kids: [
   { name: 'Downloads', kids: [
     { name: 'setup.exe', install: 'photoeditor' }, { name: 'chat.apk', install: 'chat' }, { name: 'Sketch Pad.dmg', dmg: 'sketch' }] },
 ] };
+const trash = []; // [{ f, from }] : files moved to Trash, with the folder they came from
+function trashFile(f, dir) { const i = dir.kids.indexOf(f); if (i < 0) return; dir.kids.splice(i, 1); trash.push({ f, from: dir }); emit('trash'); }
 function fileLook(f) {
   if (f.kids) return ['files', 'c1'];
   if (f.install) return f.name.endsWith('.apk') ? ['android', 'c2'] : ['win', 'c1'];
@@ -47,28 +49,33 @@ app('files', { name: 'Files', icon: 'files', color: 'c1', w: 820, h: 500, chrome
   let path = args.path || ['Documents'], past = [];
   const side = h('div', { class: 'side', 'data-drag': true }), main = h('div', { class: 'main' });
   win.body.append(side, main);
-  const folder = () => path.reduce((d, n) => (d.kids || []).find((k) => k.name === n) || d, FS);
+  const folder = () => path[0] && path[0][0] === '@' ? FS : path.reduce((d, n) => (d.kids || []).find((k) => k.name === n) || d, FS);
   const go = (p) => { past.push(path); path = p; draw(); };
   const opener = (fn) => matchMedia('(pointer:coarse)').matches ? { onclick: fn } : { ondblclick: fn, onkeydown: (e) => { if (e.key === 'Enter') fn(); } };
   function draw() {
-    const places = [['home', 'Home', []], ['display', 'Desktop', ['Desktop']], ['doc', 'Documents', ['Documents']], ['down', 'Downloads', ['Downloads']], ['grid', 'Apps', ['@apps']]];
-    side.replaceChildren(h('div', { class: 'lab' }, 'Favorites'), ...places.map(([i, n, p]) =>
+    const places = [['home', 'Home', []], ['display', 'Desktop', ['Desktop']], ['doc', 'Documents', ['Documents']], ['down', 'Downloads', ['Downloads']], ['grid', 'Apps', ['@apps']], ['trash', 'Trash', ['@trash']]];
+    put(side, h('div', { class: 'lab' }, 'Favorites'), ...places.map(([i, n, p]) =>
       h('button', { class: 'row' + (path.join('/') === p.join('/') ? ' on' : ''), onclick: () => go(p) }, svg(i), n)));
-    const isApps = path[0] === '@apps', dir = folder();
-    const title = isApps ? 'Apps' : path.length ? path[path.length - 1] : 'Home';
+    const isApps = path[0] === '@apps', isTrash = path[0] === '@trash', dir = folder();
+    const title = isApps ? 'Apps' : isTrash ? 'Trash' : path.length ? path[path.length - 1] : 'Home';
+    const toTrash = (f) => trashFile(f, dir);
+    const putBack = (t) => { trash.splice(trash.indexOf(t), 1); t.from.kids.push(t.f); emit('trash'); };
+    const ctx = (items) => ({ oncontextmenu: (e) => { e.preventDefault(); Shell.menuAt(e.clientX, e.clientY, items); } });
     const items = isApps
       ? allApps().map((a) => h('button', Object.assign({ class: 'item' }, opener(() => WM.open(a.id))), ic(a.icon, a.color, 'l'), a.name, tagFor(a.system ? null : a.platform)))
-      : dir.kids.map((f) => { const [i, c] = fileLook(f);
-          return h('button', Object.assign({ class: 'item' }, opener(() => f.kids ? go(path.concat(f.name)) : openFile(f))), ic(i, c, 'l'), f.name); });
-    main.replaceChildren(
+      : isTrash ? trash.map((t) => { const [i, c] = fileLook(t.f); return h('button', Object.assign({ class: 'item' }, opener(() => putBack(t)), ctx([['Put Back', () => putBack(t)]])), ic(i, c, 'l'), t.f.name); })
+      : dir.kids.map((f) => { const [i, c] = fileLook(f); const open = () => f.kids ? go(path.concat(f.name)) : openFile(f);
+          return h('button', Object.assign({ class: 'item', draggable: 'true', ondragstart: (e) => { window.dragFile = { f, dir }; e.dataTransfer.setData('text/plain', f.name); }, ondragend: () => { setTimeout(() => { window.dragFile = null; }, 0); } }, opener(open), ctx([['Open', open], '-', ['Move to Trash', () => toTrash(f)]])), ic(i, c, 'l'), f.name); });
+    put(main, 
       h('div', { class: 'tbar', 'data-drag': true },
         h('button', { class: 'pill', 'aria-label': 'Back', disabled: !past.length, onclick: () => { path = past.pop(); draw(); } }, svg('back')),
-        h('span', { class: 'b', style: 'font-size:15px' }, title), h('span', { class: 'sp' })),
-      items.length ? h('div', { class: 'grid' }, items) : h('div', { class: 'mut', style: 'margin:auto' }, 'This folder is empty'),
+        h('span', { class: 'b', style: 'font-size:15px' }, title), h('span', { class: 'sp' }),
+        isTrash && trash.length ? h('button', { class: 'pill', onclick: () => dialog({ icon: 'trash', color: 'c6', title: 'Empty the Trash?', text: 'The ' + trash.length + (trash.length === 1 ? ' item' : ' items') + ' in it will be removed for good.', buttons: [{ label: 'Cancel' }, { label: 'Empty Trash', primary: true, run: () => { trash.length = 0; emit('trash'); } }] }) }, 'Empty Trash') : null),
+      items.length ? h('div', { class: 'grid' }, items) : h('div', { class: 'mut', style: 'margin:auto' }, isTrash ? 'Trash is empty' : 'This folder is empty'),
       h('span', { class: 'sp' }),
-      h('div', { class: 'mut sm', style: 'padding:8px;text-align:center;border-top:1px solid var(--line)' }, items.length + (items.length === 1 ? ' item' : ' items') + (matchMedia('(pointer:coarse)').matches ? '' : '. Double-click to open.')));
+      h('div', { class: 'mut sm', style: 'padding:8px;text-align:center;border-top:1px solid var(--line)' }, items.length + (items.length === 1 ? ' item' : ' items') + (matchMedia('(pointer:coarse)').matches ? '' : isTrash ? '. Double-click to put back.' : '. Double-click to open. Right-click or drag to the Trash to delete.')));
   }
-  on('apps', draw); win.cleanup.push(() => off('apps', draw));
+  ['apps', 'trash'].forEach((e) => { on(e, draw); win.cleanup.push(() => off(e, draw)); });
   win.onargs = (a) => { if (a && a.path) go(a.path); };
   draw();
 } });
@@ -95,13 +102,47 @@ app('notes', { name: 'Notes', icon: 'notes', color: 'c8', w: 460, h: 400, render
   win.body.append(ta);
 } });
 
+// ---------- Reminders (layout follows MacDock's Reminders) ----------
+app('reminders', { name: 'Reminders', icon: 'check', color: 'c3', w: 640, h: 440, mem: 30, chrome: 'none', render(win) {
+  let view = 'All', q = '';
+  const today = new Date().toDateString();
+  const side = h('div', { class: 'side', 'data-drag': true, style: 'width:210px;gap:6px' }), main = h('div', { class: 'main', style: 'padding:14px 18px 12px;gap:4px' });
+  win.body.append(side, main);
+  const SMART = [['Today', 'cal', '#0a84ff', (r) => !r.done && r.day === today], ['Scheduled', 'cal', '#ff453a', (r) => !r.done && r.day], ['All', 'files', '#8e8e93', (r) => !r.done], ['Flagged', 'flag', '#ff9f0a', (r) => !r.done && r.flag]];
+  const filter = () => { const s = SMART.find((x) => x[0] === view); return view === 'Completed' ? (r) => r.done : s ? s[3] : (r) => !r.done && (r.list || 'Reminders') === view; };
+  const changed = () => { save(); emit('reminders'); };
+  function draw() {
+    const search = h('input', { class: 'field', placeholder: 'Search', 'aria-label': 'Search reminders', value: q, style: 'width:100%', oninput: () => { q = search.value.toLowerCase(); drawMain(); } });
+    const card = (name, icon, col, n) => h('button', { class: 'rcard' + (view === name ? ' on' : ''), 'aria-pressed': String(view === name), onclick: () => { view = name; draw(); } }, h('div', { style: 'display:flex;align-items:center' }, h('span', { class: 'rdot', style: 'background:' + col }, svg(icon)), h('span', { class: 'sp' }), h('span', { class: 'b', style: 'font-size:15px' }, n)), h('span', { class: 'mut sm b' }, name));
+    put(side, search, h('div', { style: 'display:grid;grid-template-columns:1fr 1fr;gap:6px' }, SMART.map(([n, i, c, f]) => card(n, i, c, state.reminders.filter(f).length)), card('Completed', 'check', '#636366', state.reminders.filter((r) => r.done).length)),
+      h('div', { class: 'lab' }, 'My Lists'), h('div', { class: 'scroll' }, state.lists.map((l) => h('button', { class: 'row' + (view === l ? ' on' : ''), onclick: () => { view = l; draw(); } }, h('span', { class: 'rdot', style: 'background:#0a84ff;width:18px;height:18px' }, svg('notes')), l, h('span', { class: 'sp' }), h('span', { style: 'opacity:.7' }, state.reminders.filter((r) => !r.done && (r.list || 'Reminders') === l).length)))),
+      h('button', { class: 'row mut', onclick: () => { let n = 'New List', i = 2; while (state.lists.includes(n)) n = 'New List ' + i++; state.lists.push(n); view = n; changed(); } }, svg('plus'), 'Add List'));
+    drawMain();
+  }
+  function drawMain() {
+    const f = filter(), rows = state.reminders.filter((r) => f(r) && r.t.toLowerCase().includes(q));
+    const input = h('input', { class: 'field', style: 'flex:1;height:32px', placeholder: 'New Reminder, e.g. "Call Sam tomorrow 5pm"', 'aria-label': 'New reminder' });
+    const add = (e) => { e.preventDefault(); const t = input.value.trim(); if (!t) return; state.reminders.push({ t, done: false, flag: view === 'Flagged', day: view === 'Today' || view === 'Scheduled' ? today : null, list: state.lists.includes(view) ? view : 'Reminders' }); changed(); };
+    put(main, h('div', { 'data-drag': true, style: 'display:flex;align-items:baseline;padding:2px 0 8px' }, h('h1', { style: 'font-size:24px' }, view), h('span', { class: 'sp' }), h('span', { style: 'font-size:24px;font-weight:600' }, rows.length)),
+      ...rows.map((r) => h('div', { style: 'display:flex;align-items:center;gap:10px;padding:7px 0;border-bottom:1px solid var(--line)' },
+        h('button', { 'aria-label': (r.done ? 'Mark not done: ' : 'Mark done: ') + r.t, 'aria-pressed': String(r.done), style: `width:20px;height:20px;border-radius:50%;flex:none;border:1.5px solid ${r.done ? 'var(--acc)' : 'var(--tx2)'};background:${r.done ? 'var(--acc)' : 'none'};color:#fff;display:grid;place-items:center;padding:0`, onclick: () => { r.done = !r.done; changed(); } }, r.done ? svg('check') : null),
+        h('span', { class: 'sel-t', style: 'flex:1;' + (r.done ? 'opacity:.55' : '') }, r.t),
+        h('button', { class: 'pill round', 'aria-label': (r.flag ? 'Remove flag: ' : 'Flag: ') + r.t, 'aria-pressed': String(!!r.flag), style: 'background:none;' + (r.flag ? 'color:#ff9f0a' : 'opacity:.5'), onclick: () => { r.flag = !r.flag; changed(); } }, svg('flag')),
+        h('button', { class: 'pill round', 'aria-label': 'Delete: ' + r.t, style: 'background:none;opacity:.6', onclick: () => { state.reminders.splice(state.reminders.indexOf(r), 1); changed(); } }, svg('x')))),
+      rows.length ? null : h('div', { class: 'mut', style: 'margin:auto' }, 'No Reminders'), h('span', { class: 'sp' }),
+      view === 'Completed' ? null : h('form', { style: 'display:flex;gap:8px;padding-top:8px', onsubmit: add }, input));
+    main.querySelectorAll('.pill .g, button[aria-pressed] > .g').forEach((g) => { g.style.width = g.style.height = '13px'; });
+  }
+  on('reminders', draw); win.cleanup.push(() => off('reminders', draw)); draw();
+} });
+
 // ---------- Photos ----------
 const PICS = ['Dunes', 'Aurora', 'Dusk', 'Holiday', 'Meadow', 'Prism'];
 app('photos', { name: 'Photos', icon: 'photos', color: 'c2', w: 640, h: 460, render(win, args) {
   const main = h('div', { class: 'main' }); win.body.append(main);
-  const grid = () => main.replaceChildren(h('div', { class: 'grid', style: 'grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px' },
+  const grid = () => put(main, h('div', { class: 'grid', style: 'grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px' },
     PICS.map((n, i) => h('button', { class: 'item', onclick: () => show(i) }, h('div', { class: 'pic p' + i, style: 'width:100%;aspect-ratio:4/3;border-radius:14px' }), n))));
-  const show = (i) => main.replaceChildren(
+  const show = (i) => put(main, 
     h('div', { class: 'tbar' }, h('button', { class: 'pill', onclick: grid }, svg('back'), 'All Photos'), h('span', { class: 'b' }, PICS[i])),
     h('div', { class: 'pic p' + i, style: 'flex:1;margin:0 14px 14px;border-radius:16px;min-height:120px' }));
   win.onargs = (a) => { if (a && a.show != null) show(a.show); };
@@ -122,7 +163,7 @@ app('browser', { name: 'Browser', icon: 'web', color: 'c7', w: 760, h: 500, mem:
   function load(p) {
     const key = p.replace(/^wacos:\/\//, '') || 'start';
     addr.value = pages[key] ? 'wacos://' + key : p;
-    view.replaceChildren(...(pages[key] ? pages[key]() : [h('h1', { style: 'font-size:22px' }, 'This page cannot be opened'), h('p', { class: 'mut', style: 'font-size:14px' }, 'The preview has no internet connection.'), h('button', { class: 'pill', style: 'align-self:flex-start', onclick: () => load('start') }, 'Go to Start Page')]));
+    put(view, ...(pages[key] ? pages[key]() : [h('h1', { style: 'font-size:22px' }, 'This page cannot be opened'), h('p', { class: 'mut', style: 'font-size:14px' }, 'The preview has no internet connection.'), h('button', { class: 'pill', style: 'align-self:flex-start', onclick: () => load('start') }, 'Go to Start Page')]));
   }
   main.append(h('div', { class: 'tbar' }, h('button', { class: 'pill', 'aria-label': 'Start page', onclick: () => load('start') }, svg('home')), addr), view);
   load('start');
@@ -137,7 +178,7 @@ app('calendar', { name: 'Calendar', icon: 'cal', color: 'c4', w: 380, h: 400, re
     const cells = ['S', 'M', 'T', 'W', 'T', 'F', 'S'].map((d) => h('span', { class: 'mut sm b' }, d));
     for (let i = 0; i < first; i++) cells.push(h('span'));
     for (let d = 1; d <= days; d++) cells.push(h('span', { class: d === now.getDate() && m === now.getMonth() && y === now.getFullYear() ? 'today' : '' }, d));
-    main.replaceChildren(h('div', { class: 'tbar' },
+    put(main, h('div', { class: 'tbar' },
       h('span', { class: 'b', style: 'font-size:16px' }, new Date(y, m).toLocaleString('en', { month: 'long', year: 'numeric' })), h('span', { class: 'sp' }),
       h('button', { class: 'pill', 'aria-label': 'Previous month', onclick: () => { if (--m < 0) { m = 11; y--; } draw(); } }, svg('back')),
       h('button', { class: 'pill', 'aria-label': 'Next month', onclick: () => { if (++m > 11) { m = 0; y++; } draw(); } }, svg('fwd'))), h('div', { class: 'cal' }, cells));
@@ -146,25 +187,40 @@ app('calendar', { name: 'Calendar', icon: 'cal', color: 'c4', w: 380, h: 400, re
 } });
 
 // ---------- Calculator ----------
-app('calc', { name: 'Calculator', icon: 'calc', color: 'c6', w: 300, h: 420, mem: 20, render(win) {
-  let cur = '0', prev = null, op = null, fresh = true;
-  const out = h('div', { 'aria-live': 'polite', style: 'font-size:36px;font-weight:500;text-align:right;padding:8px 18px 0;overflow:hidden' }, '0');
-  const calc = (a, b, o) => o === '+' ? a + b : o === '−' ? a - b : o === '×' ? a * b : b === 0 ? NaN : a / b;
-  const show = () => { out.textContent = cur === 'NaN' ? 'Cannot divide by zero' : cur; out.style.fontSize = cur === 'NaN' ? '16px' : '36px'; };
+app('calc', { name: 'Calculator', icon: 'calc', color: 'c6', w: 290, h: 470, mem: 20, render(win) {
+  let expr = '', shown = '0', mode = 'Basic', fresh = true;
+  const out = h('div', { 'aria-live': 'polite', style: 'font-size:40px;font-weight:300;text-align:right;padding:0 18px;overflow:hidden;white-space:nowrap;min-height:54px' }, '0');
+  const small = h('div', { class: 'mut sm sel-t', style: 'text-align:right;padding:0 18px;min-height:34px;white-space:pre-line' });
+  const evaluate = (e) => { const js = e.replace(/×/g, '*').replace(/÷/g, '/').replace(/−/g, '-'); if (!/^[\d.+\-*/() ]+$/.test(js)) return NaN; try { const v = Function('"use strict";return (' + js + ')')(); return typeof v === 'number' ? +v.toPrecision(10) : NaN; } catch (err) { return NaN; } };
+  const show = () => {
+    const v = parseFloat(shown);
+    out.textContent = shown === 'NaN' || shown === 'Infinity' ? 'Not a number' : shown; out.style.fontSize = out.textContent.length > 11 ? '22px' : '40px';
+    small.textContent = mode === 'Prog.' && Number.isFinite(v) ? 'HEX ' + Math.trunc(v).toString(16).toUpperCase() + '\nBIN ' + Math.trunc(v).toString(2) : mode === 'Convert' && Number.isFinite(v) ? v + ' km = ' + +(v * 0.621371).toFixed(3) + ' mi\n' + v + ' °C = ' + +(v * 9 / 5 + 32).toFixed(1) + ' °F' : fresh ? '' : expr;
+  };
   function press(k) {
-    if (/[0-9.]/.test(k)) { if (fresh) { cur = k === '.' ? '0.' : k; fresh = false; } else if (k !== '.' || !cur.includes('.')) cur = cur.length < 12 ? cur + k : cur; }
-    else if (k === 'C') { cur = '0'; prev = op = null; fresh = true; }
-    else if (k === '±') cur = String(-parseFloat(cur) || 0);
-    else if (k === '%') cur = String(parseFloat(cur) / 100);
+    if (k === 'C') { expr = ''; shown = '0'; fresh = true; }
+    else if (k === '=') { if (expr) { shown = String(evaluate(expr)); expr = ''; fresh = true; } }
+    else if (k === '%') { const v = evaluate(expr || shown); shown = String(+(v / 100).toPrecision(10)); expr = ''; fresh = true; }
+    else if (/^(sin|cos|tan|√|x²|π)$/.test(k)) { const v = evaluate(expr || shown), r = k === 'π' ? Math.PI : k === '√' ? Math.sqrt(v) : k === 'x²' ? v * v : Math[k](v * Math.PI / 180); shown = String(+r.toPrecision(10)); expr = ''; fresh = true; }
     else {
-      if (op && !fresh) cur = String(+calc(prev, parseFloat(cur), op).toPrecision(10));
-      prev = parseFloat(cur); op = k === '=' ? null : k; fresh = true;
+      const isOp = /[÷×−+]/.test(k);
+      if (fresh) { expr = isOp && shown !== '0' && shown !== 'NaN' ? shown : ''; fresh = false; }
+      if (isOp && /[÷×−+]$/.test(expr)) expr = expr.slice(0, -1);
+      if (expr.length < 28) expr += k;
+      shown = expr || '0';
     }
     show();
   }
-  win.body.append(h('div', { class: 'main' }, out, h('div', { class: 'calc' },
-    ['C', '±', '%', '÷', '7', '8', '9', '×', '4', '5', '6', '−', '1', '2', '3', '+', '0', '.', '='].map((k) =>
-      h('button', { class: /[÷×−+=]/.test(k) ? 'op' : '', style: k === '0' ? 'grid-column:span 2' : '', onclick: () => press(k) }, k)))));
+  const keys = h('div', { class: 'calc' });
+  const tabs = h('div', { class: 'seg', role: 'group', 'aria-label': 'Calculator mode' });
+  function draw() {
+    put(tabs, ...['Basic', 'Science', 'Prog.', 'Convert'].map((m) => h('button', { 'aria-pressed': String(m === mode), onclick: () => { mode = m; draw(); show(); } }, m)));
+    const list = (mode === 'Science' ? ['sin', 'cos', 'tan', '√', 'x²', 'π', '(', ')'] : []).concat(['C', '(', ')', '÷', '7', '8', '9', '×', '4', '5', '6', '−', '1', '2', '3', '+', '0', '.', '%', '=']);
+    put(keys, ...list.map((k) => h('button', { class: /^[÷×−+=]$/.test(k) ? 'op' : /^[\d.]$/.test(k) ? '' : 'fn', style: k.length > 1 ? 'font-size:14px' : '', onclick: () => press(k) }, k)));
+  }
+  draw();
+  win.body.append(h('div', { class: 'main', style: 'gap:2px;padding-top:6px' }, tabs, h('span', { class: 'sp' }), small, out, keys));
+  win.el.addEventListener('keydown', (e) => { const m = { '*': '×', '/': '÷', '-': '−', Enter: '=', Escape: 'C' }[e.key] || e.key; if (/^[\d.+()%=C×÷−]$/.test(m)) { e.preventDefault(); press(m); } });
 } });
 
 // ---------- Terminal ----------
@@ -187,7 +243,7 @@ app('terminal', { name: 'Terminal', icon: 'term', color: 'c6', w: 560, h: 340, m
     print('user@wacos ~ % ' + line);
     const [c, ...rest] = line.split(/\s+/);
     if (!c) { /* empty line */ }
-    else if (c === 'clear') out.replaceChildren();
+    else if (c === 'clear') put(out);
     else if (c === 'echo') print(rest.join(' '));
     else if (c === 'open') { const a = allApps().find((x) => x.id === rest[0]); a ? WM.open(a.id) : print('No app called "' + (rest[0] || '') + '". Type apps to list them.'); }
     else if (cmds[c]) print(cmds[c]());
@@ -199,23 +255,32 @@ app('terminal', { name: 'Terminal', icon: 'term', color: 'c6', w: 560, h: 340, m
 } });
 
 // ---------- System Monitor ----------
-app('monitor', { name: 'System Monitor', icon: 'pulse', color: 'c2', w: 640, h: 460, mem: 35, render(win) {
-  const main = h('div', { class: 'main', style: 'padding:14px 18px;gap:12px' }); win.body.append(main);
+app('monitor', { name: 'Activity Monitor', icon: 'pulse', color: 'c6', w: 680, h: 460, mem: 35, render(win) {
+  let tab = 'Memory';
+  const main = h('div', { class: 'main', style: 'padding:10px 16px 12px;gap:10px' }), body = h('div', { style: 'display:flex;flex-direction:column;gap:10px' }); win.body.append(main);
+  const tabs = h('div', { class: 'seg', style: 'padding:0', role: 'group', 'aria-label': 'Resource' });
+  const drawTabs = () => put(tabs, ...['CPU', 'Memory', 'Network'].map((t) => h('button', { 'aria-pressed': String(t === tab), onclick: () => { tab = t; drawTabs(); draw(); } }, t)));
+  main.append(tabs, body);
   function draw() {
     const used = memoryUsed(), rows = [['Desktop and Dock', null, 96], ['Window manager', null, 48]];
     for (const p in running) if (state.layers[p]) rows.push([PLATFORM[p] + ' layer', p, running[p] ? LAYER_MEM[p] : 0]);
     WM.list().forEach((w) => rows.push([APPS[w.app].name, APPS[w.app].system ? null : APPS[w.app].platform, APPS[w.app].mem]));
+    const total = rows.reduce((a, r) => a + r[2], 0) || 1;
+    rows.forEach((r) => { r[3] = (Stats.cpu * r[2] / total).toFixed(1); });
     rows.sort((a, b) => b[2] - a[2]);
-    main.replaceChildren(
-      h('div', { style: 'display:flex;gap:12px' },
-        h('div', { class: 'card', style: 'flex:1' }, h('div', { class: 'mut sm b' }, 'MEMORY USED'), h('div', { style: 'font-size:26px;font-weight:600' }, fmtMem(used)), h('div', { class: 'mut sm', style: 'margin-bottom:8px' }, 'of 8 GB'), h('div', { class: 'bar' }, h('i', { style: 'width:' + (used / 80) + '%' }))),
-        h('div', { class: 'card', style: 'flex:1' }, h('div', { class: 'mut sm b' }, 'OPEN WINDOWS'), h('div', { style: 'font-size:26px;font-weight:600' }, WM.list().length), h('div', { class: 'mut sm' }, 'Sleeping layers: ' + (['win', 'and', 'mac'].filter((p) => state.layers[p] && !running[p]).map((p) => PLATFORM[p]).join(', ') || 'none')))),
-      h('table', { class: 't' }, h('thead', {}, h('tr', {}, h('th', { scope: 'col' }, 'Name'), h('th', { scope: 'col' }, 'Kind'), h('th', { scope: 'col' }, 'Memory'))),
-        h('tbody', {}, rows.map(([n, p, m]) => h('tr', {}, h('th', { scope: 'row', style: 'font-weight:500' }, n), h('td', {}, p ? tagFor(p) : 'System'), h('td', {}, m ? m + ' MB' : 'Asleep'))))),
+    const card = (t, v, sub, pct) => h('div', { class: 'card', style: 'flex:1' }, h('div', { class: 'mut xs b' }, t), h('div', { style: 'font-size:24px;font-weight:600' }, v), h('div', { class: 'mut sm', style: 'margin-bottom:8px' }, sub), pct == null ? null : h('div', { class: 'bar' }, h('i', { style: 'width:' + pct + '%' })));
+    const top = { CPU: [card('PROCESSOR', Stats.cpu + '%', 'in use', Stats.cpu), card('IDLE', (100 - Stats.cpu) + '%', WM.list().length + ' open windows')],
+      Memory: [card('MEMORY USED', fmtMem(used), 'of 8 GB', used / 80), card('APP LAYERS', ['win', 'and', 'mac'].filter((p) => running[p]).length + ' awake', 'Asleep: ' + (['win', 'and', 'mac'].filter((p) => state.layers[p] && !running[p]).map((p) => PLATFORM[p]).join(', ') || 'none'))],
+      Network: [card('DATA RECEIVED', Stats.net + ' KB/s', 'right now', Math.min(100, Stats.net * 7)), card('WI-FI', state.wifi ? 'On' : 'Off', state.wifi ? pref('net', 'Home') : 'Not connected')] }[tab];
+    put(body, h('div', { style: 'display:flex;gap:10px' }, top),
+      h('table', { class: 't' }, h('thead', {}, h('tr', {}, h('th', { scope: 'col' }, 'Process Name'), h('th', { scope: 'col' }, 'Kind'), h('th', { scope: 'col' }, '% CPU'), h('th', { scope: 'col' }, 'Memory'))),
+        h('tbody', {}, rows.map(([n, p, m, c]) => h('tr', {}, h('th', { scope: 'row', style: 'font-weight:500' }, n), h('td', {}, p ? tagFor(p) : 'System'), h('td', {}, m ? c : '0.0'), h('td', {}, m ? m + ' MB' : 'Asleep'))))),
       h('div', { class: 'mut sm' }, 'Figures are simulated for this preview.'));
   }
+  let n = 0; const slow = () => { if (++n % 2 === 0) draw(); };
   ['wins', 'layers'].forEach((e) => { on(e, draw); win.cleanup.push(() => off(e, draw)); });
-  draw();
+  on('tick', slow); win.cleanup.push(() => off('tick', slow));
+  drawTabs(); draw();
 } });
 
 // ---------- App Store ----------
@@ -225,9 +290,9 @@ app('store', { name: 'App Store', icon: 'store', color: 'c1', w: 820, h: 540, ch
   win.body.append(side, main);
   function draw() {
     const cats = [['all', 'store', 'Discover'], ['win', 'win', 'Windows'], ['and', 'android', 'Android'], ['mac', 'mac', 'Mac'], ['lin', 'linux', 'Linux']];
-    side.replaceChildren(...cats.map(([v, i, n]) => h('button', { class: 'row' + (v === filter ? ' on' : ''), onclick: () => { filter = v; draw(); } }, svg(i), n)));
+    put(side, ...cats.map(([v, i, n]) => h('button', { class: 'row' + (v === filter ? ' on' : ''), onclick: () => { filter = v; draw(); } }, svg(i), n)));
     const list = Object.values(APPS).filter((a) => !a.system && !a.hidden && (filter === 'all' || a.platform === filter));
-    main.replaceChildren(
+    put(main, 
       h('div', { 'data-drag': true, style: 'border-radius:22px;padding:22px 24px;color:#fff;background:linear-gradient(120deg,#12306b,#0060df)' }, h('div', { class: 'sm b' }, 'ONE STORE'), h('h1', { style: 'font-size:24px;margin:4px 0' }, 'Apps and games from four platforms'), h('p', {}, 'Every app shows which platform it comes from. WacOS picks the right layer for you.')),
       h('div', { style: 'display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:12px' }, list.map((a) => {
         const have = isInstalled(a.id);

@@ -2,14 +2,14 @@
 const WM = (() => {
   const wins = [];
   let z = 10, seq = 0, overview = false;
-  const TOP = 28;
+  const TOP = 30;
   const area = () => $('#windows');
   const list = () => wins.slice();
   const front = () => wins.filter((w) => !w.minimized).sort((a, b) => b.z - a.z)[0];
 
   function focus(w) {
     if (!w) { emit('focus'); return; }
-    if (w.minimized) { w.minimized = false; w.el.classList.remove('min'); }
+    if (w.minimized) { w.minimized = false; w.el.classList.remove('min'); w.el.style.transform = ''; }
     w.z = ++z; w.el.style.zIndex = w.z;
     wins.forEach((o) => o.el.classList.toggle('front', o === w));
     emit('focus'); emit('wins');
@@ -23,7 +23,13 @@ const WM = (() => {
     layerIdleCheck(APPS[w.app].platform);
     focus(front()); emit('wins');
   }
-  function minimize(w) { w.minimized = true; w.el.classList.add('min'); focus(front()); emit('wins'); }
+  function minimize(w) {
+    // Genie-style: the window is pulled down into its Dock icon (a squeeze, without the curved warp).
+    const icon = document.querySelector('#dock [data-app="' + w.app + '"]') || document.querySelector('#dock [data-id="trash"]'), r = w.el.getBoundingClientRect();
+    const d = icon ? icon.getBoundingClientRect() : { left: innerWidth / 2, width: 0, top: innerHeight };
+    w.el.style.transform = `translate(${d.left + d.width / 2 - (r.left + r.width / 2)}px,${d.top - r.bottom}px) scale(.05,.08)`;
+    w.minimized = true; w.el.classList.add('min'); focus(front()); emit('wins');
+  }
   function zoom(w) {
     const s = w.el.style;
     if (w.restore) { Object.assign(s, w.restore); w.restore = null; w.el.classList.remove('max'); }
@@ -101,18 +107,21 @@ const WM = (() => {
   function toggleOverview() {
     overview = !overview;
     const shown = wins;
-    if (overview && !shown.length) { overview = false; notify('grid', 'c9', 'Overview', 'No windows are open', 'Open an app from the Dock first.'); return; }
+    if (overview && !shown.length) { overview = false; notify('grid', 'c9', 'Mission Control', 'No windows are open', 'Open an app from the Dock first.'); return; }
     $('#os').classList.toggle('overview', overview);
+    put($('#ovlabs'));
     const cols = Math.ceil(Math.sqrt(shown.length)), rows = Math.ceil(shown.length / cols);
     const cw = innerWidth / cols, ch = (innerHeight - TOP - 110) / rows;
     shown.forEach((w, i) => {
       w.el.classList.toggle('ov', overview);
-      if (!overview) { w.el.style.transform = ''; w.el.classList.toggle('min', w.minimized); return; }
+      if (!overview) { w.el.style.transform = w.minimized ? 'translateY(60vh) scale(.05,.08)' : ''; w.el.classList.toggle('min', w.minimized); return; }
       w.el.classList.remove('min');
       const r = { w: w.el.offsetWidth, h: w.el.offsetHeight, l: w.el.offsetLeft, t: w.el.offsetTop };
       const sc = Math.min(1, (cw - 40) / r.w, (ch - 40) / r.h);
       const cx = (i % cols + 0.5) * cw, cy = TOP + 20 + (Math.floor(i / cols) + 0.5) * ch;
       w.el.style.transform = `translate(${cx - (r.l + r.w / 2)}px,${cy - (r.t + r.h / 2)}px) scale(${sc})`;
+      const a = APPS[w.app];
+      $('#ovlabs').append(h('div', { class: 'ovlab', style: `left:${cx}px;top:${cy + r.h * sc / 2 + 8}px` }, ic(a.icon, a.color), a.name));
     });
   }
   addEventListener('resize', () => wins.forEach((w) => { if (w.restore) { w.el.style.width = innerWidth + 'px'; w.el.style.height = (innerHeight - TOP) + 'px'; } }));

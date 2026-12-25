@@ -1,0 +1,11 @@
+{
+    "KPlugin": {
+        "Id": "org.wacos.decoration",
+        "Name": "WacOS",
+        "Description": "WacOS window frame: round buttons on the left, centred title, rounded corners on all four sides"
+    },
+    "org.kde.kdecoration3": {
+        "blur": false,
+        "recommendedBorderSize": "None"
+    }
+}

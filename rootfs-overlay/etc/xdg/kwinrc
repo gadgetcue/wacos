@@ -18,8 +18,7 @@ NoiseStrength=0
 AnimationDuration=320
 
 [org.kde.kdecoration2]
-library=org.kde.kwin.aurorae
-theme=kwin4_decoration_qml_wacos
+library=org.wacos.decoration
 ButtonsOnLeft=XIA
 ButtonsOnRight=
 BorderSize=None

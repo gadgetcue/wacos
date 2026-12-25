@@ -12,6 +12,7 @@ chmod 440 "$ROOT/etc/sudoers.d/90-wacos-live"
 # Our own helper programs.
 ( cd "$HERE/tools/windowd" && cargo build --release --quiet )
 install -Dm755 "$HERE/tools/windowd/target/release/wacos-windowd" "$ROOT/usr/libexec/wacos-windowd"
+bash "$HERE/build/decoration.sh"
 
 echo wacos > "$ROOT/etc/hostname"
 printf '127.0.0.1 localhost\n127.0.1.1 wacos\n' > "$ROOT/etc/hosts"

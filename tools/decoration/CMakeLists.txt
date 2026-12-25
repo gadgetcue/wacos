@@ -1,0 +1,17 @@
+cmake_minimum_required(VERSION 3.20)
+project(wacos-decoration LANGUAGES CXX)
+set(CMAKE_CXX_STANDARD 20)
+set(CMAKE_CXX_STANDARD_REQUIRED ON)
+set(CMAKE_AUTOMOC ON)
+
+find_package(ECM REQUIRED NO_MODULE)
+set(CMAKE_MODULE_PATH ${ECM_MODULE_PATH})
+include(KDEInstallDirs)
+find_package(Qt6 REQUIRED COMPONENTS Core Gui)
+find_package(KF6CoreAddons REQUIRED)
+find_package(KDecoration3 REQUIRED)
+
+add_library(org.wacos.decoration MODULE decoration.cpp)
+set_target_properties(org.wacos.decoration PROPERTIES PREFIX "")
+target_link_libraries(org.wacos.decoration PRIVATE Qt6::Core Qt6::Gui KF6::CoreAddons KDecoration3::KDecoration)
+install(TARGETS org.wacos.decoration DESTINATION ${KDE_INSTALL_PLUGINDIR}/org.kde.kdecoration3)

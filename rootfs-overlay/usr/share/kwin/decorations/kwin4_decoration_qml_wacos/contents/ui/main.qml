@@ -23,7 +23,7 @@ Decoration {
         borders.setTitle(titleHeight)
         maximizedBorders.setBorders(0)
         maximizedBorders.setTitle(titleHeight)
-        padding.setBorders(shadow)
+        padding.setAllBorders(shadow)
         extendedBorders.setAllBorders(max ? 0 : 6) // invisible resize edge
     }
     Component.onCompleted: layout()

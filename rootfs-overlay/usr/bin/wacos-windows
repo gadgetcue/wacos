@@ -1,0 +1,20 @@
+#!/bin/sh
+# Windows apps on WacOS, through Wine.
+#   wacos-windows run <file.exe> [args]   wacos-windows msi <file.msi>   wacos-windows setup
+export WINEPREFIX="${WINEPREFIX:-$HOME/.local/share/wacos/windows}"
+export WINEDEBUG="${WINEDEBUG:--all}"
+export WINEDLLOVERRIDES="${WINEDLLOVERRIDES:-mscoree,mshtml=}"
+say() { notify-send -a "Windows Apps" -i dialog-information "$1" "$2" 2>/dev/null; }
+command -v wine >/dev/null || { say "Windows apps are not set up" "The Windows app layer is missing from this computer."; exit 1; }
+if [ ! -d "$WINEPREFIX" ]; then
+	mkdir -p "$(dirname "$WINEPREFIX")"
+	say "Getting Windows apps ready" "This takes a minute the first time."
+	wineboot -u >/dev/null 2>&1
+fi
+cmd="$1"; [ $# -gt 0 ] && shift
+case "$cmd" in
+	run) cd "$(dirname "$1")" 2>/dev/null; exec wine "$@" ;;
+	msi) exec wine msiexec /i "$@" ;;
+	setup) exit 0 ;;
+	*) sed -n '2,3p' "$0"; exit 64 ;;
+esac

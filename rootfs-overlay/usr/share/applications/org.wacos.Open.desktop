@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=App Installer
+Comment=Open or install Mac, Windows, Android and Linux apps
+Exec=wacos-open %f
+Icon=system-software-install
+NoDisplay=true
+MimeType=application/x-apple-diskimage;application/x-apple-app-bundle;application/x-ms-dos-executable;application/x-msdownload;application/vnd.microsoft.portable-executable;application/x-msi;application/vnd.android.package-archive;application/vnd.debian.binary-package;application/vnd.flatpak.ref;application/vnd.appimage;application/x-iso9660-appimage;

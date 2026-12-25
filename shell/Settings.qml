@@ -245,7 +245,7 @@ LazyLoader {
 							required property int index
 							width: list.width
 							height: 32 + (gap ? 10 : 0)
-							readonly property bool gap: win.query === "" && index > 0 && win.sections[win.sections.indexOf(modelData) - 1].group !== modelData.group
+							readonly property bool gap: win.query === "" && index > 0 && win.sections[index - 1].group !== modelData.group
 							Rectangle {
 								anchors { left: parent.left; right: parent.right; bottom: parent.bottom }
 								height: 32; radius: 8

@@ -1,0 +1,21 @@
+#!/bin/sh
+# Open or install an app file from any platform:
+#   .dmg .app (Mac)   .exe .msi (Windows)   .apk (Android)   .deb .flatpakref .AppImage (Linux)
+say() { notify-send -a "WacOS" -i dialog-information "$1" "$2" 2>/dev/null; }
+case "$1" in
+	--mac-applications) mkdir -p "$HOME/Applications"; exec dolphin "$HOME/Applications" ;;
+	""|-h|--help) sed -n '2,3p' "$0"; exit 0 ;;
+esac
+f=$(realpath -- "$1" 2>/dev/null || printf %s "$1")
+[ -e "$f" ] || { say "File not found" "$1"; exit 1; }
+lower=$(printf %s "$f" | tr 'A-Z' 'a-z')
+case "$lower" in
+	*.dmg|*.app|*.app/) exec wacos-shellctl macinstall "$f" ;;
+	*.exe) exec wacos-windows run "$f" ;;
+	*.msi) exec wacos-windows msi "$f" ;;
+	*.apk) exec wacos-android install "$f" ;;
+	*.deb) exec konsole --hold -e sh -c 'echo "Installing $(basename "$1")…"; sudo apt install -y "$1"' sh "$f" ;;
+	*.flatpakref|*.flatpak) exec konsole --hold -e flatpak install --user -y "$f" ;;
+	*.appimage) chmod +x "$f" 2>/dev/null; exec "$f" ;;
+	*) exec xdg-open "$f" ;;
+esac

@@ -13,4 +13,5 @@ export PATH="$PATH:/opt/darling/bin"
 [ -r /etc/wacos/session.env ] && . /etc/wacos/session.env
 [ -r /etc/default/locale ] && . /etc/default/locale
 export LANG="${LANG:-en_US.UTF-8}"
-exec kwin_wayland_wrapper --xwayland --exit-with-session /usr/libexec/wacos-session-startup
+# Messages from the compositor go to the journal (journalctl -t wacos-session).
+exec systemd-cat -t wacos-session kwin_wayland_wrapper --xwayland --exit-with-session /usr/libexec/wacos-session-startup

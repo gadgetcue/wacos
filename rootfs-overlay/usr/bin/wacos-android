@@ -1,0 +1,26 @@
+#!/bin/sh
+# Android apps on WacOS, through Waydroid.
+#   wacos-android setup           download the Android system (once, needs the internet)
+#   wacos-android install <apk>   install an app
+#   wacos-android start           start Android in the background
+say() { notify-send -a "Android Apps" -i dialog-information "$1" "$2" 2>/dev/null; }
+command -v waydroid >/dev/null || { say "Android apps are not set up" "The Android app layer is missing from this computer."; exit 1; }
+ready() { [ -f /var/lib/waydroid/waydroid.cfg ]; }
+start() {
+	systemctl is-active -q waydroid-container || pkexec systemctl start waydroid-container || return 1
+	waydroid status 2>/dev/null | grep -q "Session:.*RUNNING" && return 0
+	(waydroid session start >/dev/null 2>&1 &)
+	i=0; while [ $i -lt 60 ]; do waydroid status 2>/dev/null | grep -q "Session:.*RUNNING" && return 0; sleep 1; i=$((i+1)); done
+	return 1
+}
+case "$1" in
+	setup)
+		ready && { say "Android is ready" "You can open .apk files now."; exit 0; }
+		exec konsole --hold -e sh -c 'echo "Downloading the Android system (about 1 GB)…"; pkexec waydroid init && echo "Done. You can close this window."' ;;
+	install)
+		ready || { say "Android is not set up yet" "Open System Settings, Android Apps, and choose Set Up."; exit 1; }
+		start || { say "Android could not start" "Try again in a moment."; exit 1; }
+		if waydroid app install "$2"; then say "App installed" "$(basename "$2") is in Applications."; else say "The app could not be installed" "$(basename "$2")"; exit 1; fi ;;
+	start) ready && start ;;
+	*) sed -n '2,5p' "$0"; exit 64 ;;
+esac

@@ -1,0 +1,9 @@
+[Unit]
+Description=Watch the Applications folder for Mac apps
+
+[Path]
+PathChanged=%h/Applications
+MakeDirectory=true
+
+[Install]
+WantedBy=default.target

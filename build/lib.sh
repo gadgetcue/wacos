@@ -10,7 +10,10 @@ mount_chroot() {
 	mountpoint -q "$ROOT/dev" || mount --bind /dev "$ROOT/dev"
 	mountpoint -q "$ROOT/dev/pts" || mount -t devpts devpts "$ROOT/dev/pts"
 	mountpoint -q "$ROOT/run" || mount -t tmpfs tmpfs "$ROOT/run"
-	cp -L /etc/resolv.conf "$ROOT/etc/resolv.conf" 2>/dev/null || true
+	# /etc/resolv.conf in the image points into /run, so give the build a copy there.
+	mkdir -p "$ROOT/run/systemd/resolve"
+	cp -L /etc/resolv.conf "$ROOT/run/systemd/resolve/stub-resolv.conf"
+	cp -L /etc/resolv.conf "$ROOT/run/systemd/resolve/resolv.conf"
 }
 
 umount_chroot() {

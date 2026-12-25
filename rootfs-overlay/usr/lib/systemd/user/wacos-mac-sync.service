@@ -1,0 +1,6 @@
+[Unit]
+Description=Update launchers for Mac apps
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/wacos-mac sync

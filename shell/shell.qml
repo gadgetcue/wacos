@@ -14,4 +14,5 @@ ShellRoot {
 	Overlay {}
 	Lock {}
 	Settings {}
+	MacInstall {}
 }

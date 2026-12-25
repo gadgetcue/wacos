@@ -1,0 +1,300 @@
+#!/usr/bin/python3
+"""Mac apps on WacOS: install them the Mac way, list them, run them.
+
+  wacos-mac open <file.dmg|.zip|.app>   unpack and print what can be installed (JSON)
+  wacos-mac install <path/to/Some.app>  copy an app into ~/Applications and add it to the launcher
+  wacos-mac sync                        make launchers match the apps in ~/Applications
+  wacos-mac run <path/to/Some.app>      start an app
+  wacos-mac remove <path/to/Some.app>   move an app to the Trash and remove its launcher
+  wacos-mac list                        print installed apps (JSON)
+
+Apps live in ~/Applications as ordinary .app folders. They are started through
+the Mac app layer in /opt/darling.
+"""
+import hashlib
+import json
+import os
+import plistlib
+import shutil
+import struct
+import subprocess
+import sys
+import tempfile
+from pathlib import Path
+
+HOME = Path.home()
+APPS = HOME / "Applications"
+DATA = Path(os.environ.get("XDG_DATA_HOME") or HOME / ".local/share")
+LAUNCHERS = DATA / "applications"
+ICONS = DATA / "icons/hicolor/256x256/apps"
+CACHE = Path(os.environ.get("XDG_CACHE_HOME") or HOME / ".cache") / "wacos/mac"
+DARLING = "/opt/darling/bin/darling"
+PREFIX = "wacos-mac-"
+
+CPU = {0x01000007: "x86_64", 0x0100000C: "arm64", 7: "i386", 18: "ppc", 0x01000012: "ppc64"}
+
+
+def architectures(binary):
+    """Which processors a Mach-O file was built for."""
+    try:
+        with open(binary, "rb") as f:
+            head = f.read(4096)
+    except OSError:
+        return []
+    if len(head) < 8:
+        return []
+    magic = struct.unpack(">I", head[:4])[0]
+    if magic in (0xCAFEBABE, 0xCAFEBABF):  # universal
+        count = struct.unpack(">I", head[4:8])[0]
+        step = 20 if magic == 0xCAFEBABE else 32
+        found = []
+        for i in range(min(count, 16)):
+            cpu = struct.unpack(">I", head[8 + i * step:12 + i * step])[0]
+            found.append(CPU.get(cpu, hex(cpu)))
+        return found
+    if magic in (0xCFFAEDFE, 0xCEFAEDFE):  # little-endian thin
+        return [CPU.get(struct.unpack("<I", head[4:8])[0], "unknown")]
+    if magic in (0xFEEDFACF, 0xFEEDFACE):
+        return [CPU.get(struct.unpack(">I", head[4:8])[0], "unknown")]
+    return []
+
+
+def read_app(app):
+    """Name, identifier, icon and processor types of an app folder."""
+    app = Path(app)
+    info = {}
+    try:
+        with open(app / "Contents/Info.plist", "rb") as f:
+            info = plistlib.load(f)
+    except Exception:
+        pass
+    name = info.get("CFBundleDisplayName") or info.get("CFBundleName") or app.stem
+    ident = info.get("CFBundleIdentifier") or "app." + hashlib.sha1(str(app).encode()).hexdigest()[:12]
+    exe = info.get("CFBundleExecutable") or app.stem
+    icon = info.get("CFBundleIconFile") or ""
+    if icon and not icon.endswith(".icns"):
+        icon += ".icns"
+    icon_path = app / "Contents/Resources" / icon if icon else None
+    if not icon_path or not icon_path.is_file():
+        found = sorted((app / "Contents/Resources").glob("*.icns")) if (app / "Contents/Resources").is_dir() else []
+        icon_path = found[0] if found else None
+    archs = architectures(app / "Contents/MacOS" / exe)
+    return {
+        "name": str(name), "id": str(ident), "path": str(app), "executable": str(exe),
+        "icns": str(icon_path) if icon_path else "", "archs": archs,
+        "version": str(info.get("CFBundleShortVersionString") or ""),
+        "category": str(info.get("LSApplicationCategoryType") or ""),
+        "runs": "direct" if ("x86_64" in archs or "i386" in archs) else ("translated" if "arm64" in archs else "unknown"),
+    }
+
+
+def safe(ident):
+    return "".join(c if c.isalnum() or c in ".-_" else "_" for c in ident)
+
+
+def make_icon(meta):
+    """Turn the app's .icns into a PNG the launcher can show. Returns an icon name."""
+    name = PREFIX + safe(meta["id"])
+    if not meta["icns"]:
+        return "application-x-executable"
+    ICONS.mkdir(parents=True, exist_ok=True)
+    out = ICONS / (name + ".png")
+    try:
+        from PIL import Image
+        img = Image.open(meta["icns"])
+        sizes = sorted(img.info.get("sizes", []), key=lambda s: s[0] * s[2] if len(s) > 2 else s[0])
+        if sizes:
+            img.size = sizes[-1]
+        img.load()
+        img = img.convert("RGBA")
+        img.thumbnail((256, 256))
+        img.save(out)
+        return name
+    except Exception:
+        return "application-x-executable"
+
+
+CATEGORY = {
+    "games": "Game;", "music": "AudioVideo;Audio;", "video": "AudioVideo;Video;", "photography": "Graphics;Photography;",
+    "graphics-design": "Graphics;", "productivity": "Office;", "business": "Office;", "finance": "Office;Finance;",
+    "developer-tools": "Development;", "utilities": "Utility;", "social-networking": "Network;Chat;",
+    "education": "Education;", "news": "Network;News;",
+}
+
+
+def write_launcher(meta):
+    LAUNCHERS.mkdir(parents=True, exist_ok=True)
+    icon = make_icon(meta)
+    cat = "Utility;"
+    for key, value in CATEGORY.items():
+        if key in meta["category"]:
+            cat = value
+            break
+    if meta["category"].find("game") >= 0:
+        cat = "Game;"
+    path = meta["path"].replace("\\", "\\\\").replace('"', '\\"').replace("`", "\\`").replace("$", "\\$").replace("%", "%%")
+    text = (
+        "[Desktop Entry]\nType=Application\n"
+        f"Name={meta['name']}\n"
+        f"Exec=wacos-mac run \"{path}\"\n"
+        f"Icon={icon}\n"
+        f"Categories={cat}\n"
+        "StartupNotify=true\n"
+        f"StartupWMClass={meta['executable']}\n"
+        "X-WacOS-Platform=mac\n"
+        f"X-WacOS-Arch={','.join(meta['archs'])}\n"
+        f"X-WacOS-Bundle={meta['path']}\n"
+    )
+    target = LAUNCHERS / (PREFIX + safe(meta["id"]) + ".desktop")
+    if not target.exists() or target.read_text() != text:
+        target.write_text(text)
+    return target
+
+
+def installed():
+    apps = []
+    for root in (APPS, Path("/Applications")):
+        if root.is_dir():
+            for app in sorted(root.glob("*.app")):
+                if app.is_dir():
+                    apps.append(read_app(app))
+    return apps
+
+
+def sync():
+    APPS.mkdir(exist_ok=True)
+    keep = set()
+    for meta in installed():
+        keep.add(write_launcher(meta).name)
+    if LAUNCHERS.is_dir():
+        for old in LAUNCHERS.glob(PREFIX + "*.desktop"):
+            if old.name not in keep:
+                old.unlink()
+                icon = ICONS / (old.stem + ".png")
+                if icon.exists():
+                    icon.unlink()
+    subprocess.run(["update-desktop-database", "-q", str(LAUNCHERS)], stderr=subprocess.DEVNULL)
+    return len(keep)
+
+
+def unpack(source):
+    """Unpack a disk image or archive and return the apps found inside."""
+    source = Path(source).resolve()
+    if source.suffix.lower() == ".app" and source.is_dir():
+        meta = read_app(source)
+        name = make_icon(meta)
+        meta["png"] = str(ICONS / (name + ".png")) if name.startswith(PREFIX) else ""
+        return {"source": str(source), "volume": source.parent.name, "work": "", "apps": [meta]}
+    CACHE.mkdir(parents=True, exist_ok=True)
+    work = Path(tempfile.mkdtemp(prefix="open-", dir=CACHE))
+    tool = shutil.which("7zz") or shutil.which("7z")
+    if not tool:
+        raise SystemExit("wacos-mac: the unpacking tool (7zip) is missing")
+    done = subprocess.run([tool, "x", "-y", "-snld", "-o" + str(work), str(source)], capture_output=True, text=True)
+    apps = [p for p in work.rglob("*.app") if p.is_dir() and ".app/" not in str(p.parent) + "/"]
+    if done.returncode not in (0, 1) and not apps:
+        shutil.rmtree(work, ignore_errors=True)
+        raise SystemExit("wacos-mac: this file could not be opened: " + (done.stderr.strip().splitlines() or ["unknown error"])[-1])
+    # Disk images keep permissions in a way the unpacker may drop: make programs runnable again.
+    for app in apps:
+        macos = app / "Contents/MacOS"
+        if macos.is_dir():
+            for f in macos.iterdir():
+                if f.is_file():
+                    f.chmod(f.stat().st_mode | 0o755)
+    found = []
+    for a in apps:
+        meta = read_app(a)
+        name = make_icon(meta)
+        meta["png"] = str(ICONS / (name + ".png")) if name.startswith(PREFIX) else ""
+        found.append(meta)
+    return {"source": str(source), "volume": source.stem, "work": str(work), "apps": found}
+
+
+def install(app):
+    app = Path(app).resolve()
+    if not (app.is_dir() and app.suffix.lower() == ".app"):
+        raise SystemExit("wacos-mac: not an app: " + str(app))
+    APPS.mkdir(exist_ok=True)
+    target = APPS / app.name
+    if target.resolve() != app:
+        if target.exists():
+            shutil.rmtree(target)
+        shutil.copytree(app, target, symlinks=True)
+    meta = read_app(target)
+    write_launcher(meta)
+    subprocess.run(["update-desktop-database", "-q", str(LAUNCHERS)], stderr=subprocess.DEVNULL)
+    # Clean up the unpacked copy if it came from our cache.
+    try:
+        rel = app.relative_to(CACHE)
+        shutil.rmtree(CACHE / rel.parts[0], ignore_errors=True)
+    except ValueError:
+        pass
+    return meta
+
+
+def notify(title, body):
+    subprocess.run(["notify-send", "-a", "Mac Apps", "-i", "dialog-information", title, body], stderr=subprocess.DEVNULL)
+
+
+def run(app, extra):
+    app = Path(app)
+    if not os.access(DARLING, os.X_OK):
+        notify("Mac apps are not set up", "The Mac app layer is missing from this computer.")
+        raise SystemExit(1)
+    meta = read_app(app)
+    if meta["runs"] == "translated":
+        probe = subprocess.run([DARLING, "status", "--json"], capture_output=True, text=True)
+        can = False
+        try:
+            can = "arm64" in json.dumps(json.loads(probe.stdout)).lower()
+        except Exception:
+            pass
+        if not can:
+            notify(meta["name"] + " cannot run yet", "This app is made only for Apple silicon Macs. Support for those is still being built.")
+            raise SystemExit(2)
+    log = CACHE / "logs"
+    log.mkdir(parents=True, exist_ok=True)
+    with open(log / (safe(meta["id"]) + ".log"), "ab") as out:
+        code = subprocess.call([DARLING, "open", str(app), *extra], stdout=out, stderr=out)
+    if code != 0:
+        notify(meta["name"] + " could not start", "The details are saved in " + str(log / (safe(meta["id"]) + ".log")))
+    raise SystemExit(code)
+
+
+def remove(app):
+    app = Path(app)
+    meta = read_app(app)
+    if subprocess.call(["gio", "trash", str(app)], stderr=subprocess.DEVNULL) != 0:
+        shutil.rmtree(app, ignore_errors=True)
+    sync()
+    return meta
+
+
+def main(argv):
+    if len(argv) < 2 or argv[1] in ("-h", "--help", "help"):
+        print(__doc__.strip())
+        return 0
+    cmd, rest = argv[1], argv[2:]
+    if cmd == "sync":
+        print(sync())
+    elif cmd == "list":
+        print(json.dumps(installed()))
+    elif cmd == "open" and rest:
+        print(json.dumps(unpack(rest[0])))
+    elif cmd == "install" and rest:
+        print(json.dumps(install(rest[0])))
+    elif cmd == "run" and rest:
+        run(rest[0], rest[1:])
+    elif cmd == "remove" and rest:
+        print(json.dumps(remove(rest[0])))
+    elif cmd == "info" and rest:
+        print(json.dumps(read_app(rest[0])))
+    else:
+        print(__doc__.strip(), file=sys.stderr)
+        return 64
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv))

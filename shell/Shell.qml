@@ -19,6 +19,7 @@ Singleton {
 	property bool doNotDisturb: false
 	readonly property bool showWidgets: Prefs.showWidgets
 	property bool settingsOpen: false
+	property string macSource: ""
 	property string settingsPage: "general"
 	function openSettings(page) { if (page) settingsPage = page; settingsOpen = true; close() }
 	property bool locked: false
@@ -161,6 +162,7 @@ Singleton {
 		function dark(on: bool): void { Prefs.dark = on }
 		function settings(page: string): void { root.openSettings(page) }
 		function lock(): void { root.locked = true }
+		function macinstall(path: string): void { root.macSource = ""; root.macSource = path }
 		function state(): string { return JSON.stringify({ panel: root.panel, windows: root.windows.length, banners: root.banners.length, notifications: root.notifications.length, apps: root.apps.length, locked: root.locked, dark: Theme.dark }) }
 		function widgets(on: bool): void { Prefs.showWidgets = on }
 	}

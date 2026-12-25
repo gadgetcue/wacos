@@ -113,7 +113,13 @@ Variants {
 				label: visible ? Math.round(UPower.displayDevice.percentage * 100) + "%" : ""
 			}
 			BarButton { icon: "batt"; visible: UPower.displayDevice && UPower.displayDevice.isLaptopBattery }
-			BarButton { icon: Networking.wifiEnabled ? "wifi" : "ethernet"; onClicked: Shell.toggle("cc") }
+			BarButton {
+				// Wi-Fi fan when there is a Wi-Fi adapter, cable icon on wired-only computers.
+				readonly property bool hasWifi: Networking.devices.values.some(d => d.type === DeviceType.Wifi)
+				icon: hasWifi ? "wifi" : "ethernet"
+				opacity: hasWifi && !Networking.wifiEnabled ? 0.45 : 1
+				onClicked: Shell.toggle("cc")
+			}
 			BarButton { icon: (Pipewire.defaultAudioSink && Pipewire.defaultAudioSink.audio && Pipewire.defaultAudioSink.audio.muted) ? "mute" : "vol"; onClicked: Shell.toggle("cc") }
 			BarButton { icon: "search"; onClicked: Shell.toggle("spotlight") }
 			BarButton { icon: "cc"; onClicked: Shell.toggle("cc") }

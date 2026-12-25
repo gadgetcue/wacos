@@ -50,7 +50,15 @@ Singleton {
 	}
 	function entryFor(appId) {
 		if (!appId) return null
-		return DesktopEntries.byId(appId) || DesktopEntries.heuristicLookup(appId)
+		const hit = DesktopEntries.byId(appId) || DesktopEntries.heuristicLookup(appId)
+		if (hit) return hit
+		// Mac and Windows apps name their windows after the program, not the launcher file.
+		const want = String(appId).toLowerCase()
+		const all = DesktopEntries.applications.values
+		return all.find(e => (e.startupClass || "").toLowerCase() === want)
+			|| all.find(e => (e.name || "").toLowerCase() === want)
+			|| all.find(e => (e.id || "").toLowerCase().endsWith("." + want))
+			|| null
 	}
 	function wm(cmd) { windowd.write(cmd + "\n") }
 
@@ -169,4 +177,13 @@ Singleton {
 	}
 
 	function run(cmd) { Quickshell.execDetached(cmd) }
+
+	// Make other apps and window title bars follow light/dark and the accent colour.
+	readonly property string appearanceKey: (Prefs.dark ? "dark" : "light") + " " + Prefs.accent
+	onAppearanceKeyChanged: appearanceTimer.restart()
+	Timer {
+		id: appearanceTimer
+		interval: 500; running: true
+		onTriggered: root.run(["wacos-appearance", Prefs.dark ? "dark" : "light", Prefs.accent])
+	}
 }

@@ -346,22 +346,86 @@ var pages = {
 	] }
 }
 
+// The card at the top of a page: what the page is for.
+var heads = {
+	general: "Manage your overall setup and preferences for WacOS, such as software updates, language, storage and more.",
+	wifi: "Set up Wi-Fi to wirelessly connect your computer to the internet. Turn on Wi-Fi, then choose a network to join.",
+	bluetooth: "Connect to accessories you can use for activities such as streaming music, typing and gaming.",
+	accessibility: "Personalise your computer in ways that work best for you with features for vision, hearing and motor.",
+	privacy: "Control which apps can use your location, camera, microphone and files, and manage this computer's protection.",
+	spotlight: "Search apps, files and settings from anywhere with one shortcut.",
+	focus: "Focus on what you are doing by silencing notifications.",
+	password: "Choose how you sign in to this computer and how it is locked.",
+	games: "Game Mode and controllers for the games on this computer.",
+	icloud: "Reach your cloud folders from this computer.",
+	accounts: "The accounts this computer knows for mail, contacts and calendars.",
+	reset: "Put your settings back to how they were, or install WacOS on this computer.",
+	mac: "Run apps made for the Mac. Install them the way you would on a Mac.",
+	windows: "Run apps and games made for Windows.",
+	android: "Run apps and games made for Android."
+}
+// Icon and colour of the pages that are not in the sidebar.
+var faces = {
+	about: ["info", "#8e8e93"], update: ["restart", "#8e8e93"], storage: ["disk", "#8e8e93"], datetime: ["clock", "#2f7bf6"],
+	sharing: ["airdrop", "#2f7bf6"], finder: ["files", "#2f7bf6"], reset: ["rotate", "#8e8e93"], corners: ["expand", "#2f7bf6"],
+	launchpad: ["apps", "#8e8e93"], mouse: ["pin", "#8e8e93"], login: ["apps", "#2f7bf6"], capture: ["photos", "#30b0c7"]
+}
+// The hand-made part of a page: a file in shell/settings/.
+var files = {
+	wifi: "PageWifi.qml", bluetooth: "PageBluetooth.qml", network: "PageNetwork.qml", battery: "PageBattery.qml",
+	appearance: "PageAppearance.qml", dock: "PageDock.qml", displays: "PageDisplays.qml", wallpaper: "PageWallpaper.qml",
+	notifications: "PageNotifications.qml", sound: "PageSound.qml", focus: "PageFocus.qml", mac: "PageMac.qml",
+	windows: "PageWindows.qml", android: "PageAndroid.qml", about: "PageAbout.qml", users: "PageUsers.qml",
+	storage: "PageStorage.qml", update: "PageUpdate.qml", printers: "PagePrinters.qml"
+}
+// What the hand-made parts hold, so that search finds it.
+var extra = {
+	wifi: ["Wi-Fi", "Networks", "Password of a network"], bluetooth: ["Bluetooth", "Devices", "Pair a device"], network: ["IP address", "Computer name"],
+	battery: ["Battery level", "Power source", "Energy mode"], appearance: ["Light or dark appearance", "Accent colour", "Settings style", "Liquid Glass", "Clear or tinted glass", "Edge bending", "Glass in app windows", "Glass rim"],
+	dock: ["Dock size", "Magnification", "Show widgets on the desktop"], displays: ["Brightness", "Resolution"], wallpaper: ["Wallpaper"],
+	notifications: ["Clear all notifications"], sound: ["Output volume", "Mute", "Output device", "Microphone"], focus: ["Do Not Disturb"],
+	mac: ["Install a Mac app"], windows: ["Install a Windows app"], android: ["Install an Android app"], about: ["Processor", "Memory", "Graphics"],
+	users: ["Add a user", "Your name"], storage: ["Free space", "Size of your folders"], update: ["Check for updates"], printers: ["Printers"]
+}
+
+function entry(id) { for (var i = 0; i < sidebar.length; i++) if (sidebar[i].id === id) return sidebar[i]; return null }
+function face(id) {
+	var e = entry(id)
+	if (e) return { icon: e.icon, tint: e.tint }
+	return faces[id] ? { icon: faces[id][0], tint: faces[id][1] } : null
+}
 function page(id) { return pages[id] || { groups: [] } }
 function title(id) {
 	if (pages[id] && pages[id].name) return pages[id].name
-	for (var i = 0; i < sidebar.length; i++) if (sidebar[i].id === id) return sidebar[i].name
+	var e = entry(id)
+	if (e) return e.name
 	return ({ about: "About", update: "Software Update", storage: "Storage", login: "Apps & Login Items", capture: "Screenshots & Recording" })[id] || "Settings"
 }
 function parentOf(id) {
 	if (pages[id] && pages[id].parent) return pages[id].parent
 	return ({ about: "general", update: "general", storage: "general", login: "general", capture: "general" })[id] || ""
 }
-// Every row label, for the search field: [{ page, label }].
-function index() {
-	var out = []
-	for (var id in pages) {
-		var gs = pages[id].groups
-		for (var g = 0; g < gs.length; g++) for (var r = 0; r < gs[g].rows.length; r++) out.push({ page: id, label: gs[g].rows[r].label })
-	}
+function rootOf(id) { for (var i = 0; i < 6 && parentOf(id); i++) id = parentOf(id); return id }
+// "General > Storage": where a page is.
+function path(id) { var p = parentOf(id); return p ? path(p) + " › " + title(id) : title(id) }
+// Pages with an option that matches every word of the query, best first: [{ page, name, rows: [{ label, detail }] }].
+function search(query) {
+	var words = query.toLowerCase().split(/\s+/).filter(function (w) { return w })
+	if (!words.length) return []
+	function hit(text) { text = text.toLowerCase(); return words.every(function (w) { return text.indexOf(w) >= 0 }) }
+	var ids = [], out = []
+	sidebar.forEach(function (e) { ids.push(e.id) })
+	for (var id in pages) if (ids.indexOf(id) < 0) ids.push(id)
+	for (var f in files) if (ids.indexOf(f) < 0) ids.push(f)
+	ids.forEach(function (id) {
+		var name = title(id), rows = [], named = hit(name)
+		;(extra[id] || []).forEach(function (l) { if (named || hit(name + " " + l) && !hit(name)) rows.push({ label: l }) })
+		page(id).groups.forEach(function (g) { g.rows.forEach(function (r) {
+			if (r.t === "link") return
+			if (named || hit(r.label + " " + (r.detail || "") + " " + (g.title || ""))) rows.push({ label: r.label, detail: r.detail })
+		}) })
+		if (rows.length || named) out.push({ page: id, name: path(id), named: named, rows: rows.length ? rows.slice(0, 12) : [{ label: name }] })
+	})
+	out.sort(function (a, b) { return (b.named ? 1 : 0) - (a.named ? 1 : 0) })
 	return out
 }

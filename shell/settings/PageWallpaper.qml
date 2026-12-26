@@ -1,18 +1,19 @@
 import QtQuick
 import QtQuick.Layouts
+import ".."
+import "../controls"
 import Quickshell
 import Quickshell.Io
-import "lib/Sun.js" as Sun
+import "../lib/Sun.js" as Sun
 
 // Settings > Wallpaper and its pages: the picture in use, one row of pictures per collection with "Show All",
 // colours, the options, auto change, the online gallery, moving wallpapers, where downloads go, and credits.
 ColumnLayout {
 	id: wp
-	property string page: "wallpaper"
-	property var host: null     // the Settings window: go(page), dropdown
-	property Item area: null    // where pop-up lists are placed
+	property var win            // the Settings window: page, go(page, 1)
+	property string page: ""     // read once: this copy of the page stays what it was while it slides out
 	spacing: 0
-	Component.onCompleted: Walls.load()
+	Component.onCompleted: { page = win.page; Walls.load() }
 
 	// ---------- shared by every tile ----------
 	property string openGroup: ""   // the one collection showing every picture
@@ -59,7 +60,7 @@ ColumnLayout {
 	}
 	// Right click: what else can be done with this picture.
 	function menuFor(it, item) {
-		if (!host || !area || it.kind === "add") return
+		if (it.kind === "add") return
 		const s = stateOf(it), opts = []
 		const row = it.ref.files && it.ref.files.length > 0 ? it.ref.files[0] : null
 		if (s === "ready") opts.push(["use", "Set as Wallpaper"])
@@ -68,13 +69,26 @@ ColumnLayout {
 		if (!it.ref.builtin && s !== "none" && !isSelected(it)) opts.push(["delete", "Delete Download"])
 		if (row && row.page) opts.push(["page", "Open Photographer's Page"])
 		if (it.kind === "online" && it.ref.page) opts.push(["opage", "Open Source Page"])
-		const at = item.mapToItem(area, 20, 60)
-		host.dropdown = { x: at.x, y: at.y, width: 210, options: opts, value: null, choose: v => {
-			if (v === "use" || v === "stop" || v === "get") press(it)
-			else if (v === "page") Shell.run(["xdg-open", row.page])
-			else if (v === "opage") Shell.run(["xdg-open", it.ref.page])
-			else if (v === "delete") { if (it.kind === "clip") Walls.removeClip(it.ref); else if (it.kind === "online") Walls.removeOnline(it.ref); else Walls.removeRows(it.ref.files) }
-		} }
+		menu.it = it; menu.row = row
+		menu.parent = item; menu.x = 20; menu.y = 40
+		menu.options = opts
+		menu.show()
+	}
+	Item {
+		Layout.preferredHeight: 0
+		WPopUp {
+			id: menu
+			property var it: null
+			property var row: null
+			enabled: false; opacity: 0      // only its list is used
+			width: 1; height: 1
+			onPicked: v => {
+				if (v === "use" || v === "stop" || v === "get") wp.press(it)
+				else if (v === "page") Shell.run(["xdg-open", row.page])
+				else if (v === "opage") Shell.run(["xdg-open", it.ref.page])
+				else if (v === "delete") { if (it.kind === "clip") Walls.removeClip(it.ref); else if (it.kind === "online") Walls.removeOnline(it.ref); else Walls.removeRows(it.ref.files) }
+			}
+		}
 	}
 	function firstError(items) {
 		for (const it of items) {
@@ -102,22 +116,23 @@ ColumnLayout {
 		}
 		// Download or remove the whole collection, only while it is open.
 		SetBits.Group {
+			id: bulk
 			visible: strip.open && (missing.length > 0 || removable.length > 0)
 			Layout.topMargin: 4
 			readonly property var missing: strip.open ? wp.missingRows(strip.items) : []
 			readonly property var removable: strip.open ? strip.items.filter(it => it.ref.files && !it.ref.builtin && !wp.isSelected(it) && wp.stateOf(it) !== "none") : []
 			readonly property bool running: missing.some(r => { const j = Walls.jobOf(r.file); return j !== null && j.state !== "failed" })
 			SetBits.Row {
-				first: true; link: true; visible: parent.parent.missing.length > 0
-				label: parent.parent.running ? "Cancel downloads" : "Download all"
-				value: parent.parent.running ? parent.parent.missing.length + " left" : parent.parent.missing.length + " pictures, " + wp.megabytes(parent.parent.missing)
-				onClicked: { if (parent.parent.running) Walls.cancel(parent.parent.missing.map(r => r.file)); else Walls.fetchRows(parent.parent.missing) }
+				first: true; link: true; visible: bulk.missing.length > 0
+				label: bulk.running ? "Cancel downloads" : "Download all"
+				value: bulk.running ? bulk.missing.length + " left" : bulk.missing.length + " pictures, " + wp.megabytes(bulk.missing)
+				onClicked: { if (bulk.running) Walls.cancel(bulk.missing.map(r => r.file)); else Walls.fetchRows(bulk.missing) }
 			}
 			SetBits.Row {
-				first: parent.parent.missing.length === 0; link: true; visible: parent.parent.removable.length > 0
+				first: bulk.missing.length === 0; link: true; visible: bulk.removable.length > 0
 				label: "Delete downloads"
-				value: parent.parent.removable.length + " not in use"
-				onClicked: { const rows = []; for (const it of parent.parent.removable) for (const r of it.ref.files) rows.push(r); Walls.removeRows(rows) }
+				value: bulk.removable.length + " not in use"
+				onClicked: { const rows = []; for (const it of bulk.removable) for (const r of it.ref.files) rows.push(r); Walls.removeRows(rows) }
 			}
 		}
 		ListView {
@@ -169,7 +184,7 @@ ColumnLayout {
 		id: adder
 		active: false
 		function open() { if (active && item) item.open(); else active = true }
-		source: "WallPicker.qml"
+		source: "../WallPicker.qml"
 		onLoaded: { item.picked.connect(path => Walls.useFile(path)); item.open() }
 		onStatusChanged: if (status === Loader.Error) wp.note = "Type the picture's path under Your Photos instead: the file chooser isn't available."
 	}
@@ -209,7 +224,6 @@ ColumnLayout {
 							label: Walls.name
 							detail: Walls.kind === "day" ? "Changes through the day" : Walls.kind === "aerial" ? (Walls.aerialWanted ? "Moving wallpaper" : "Moving wallpapers are off: showing its first frame") : Walls.kind === "colour" ? "Colour" : (Walls.parts[3] ? "Light and dark" : "")
 							SetBits.Pick {
-								host: wp.host; area: wp.area
 								options: [["fill", "Fill Screen"], ["fit", "Fit to Screen"], ["stretch", "Stretch to Fill Screen"], ["centre", "Centre"], ["tile", "Tile"]]
 								value: Walls.fill
 								onPicked: v => Prefs.setOpt("wallpaper-fill", v)
@@ -223,8 +237,8 @@ ColumnLayout {
 					RowLayout {
 						Layout.alignment: Qt.AlignRight
 						spacing: 8
-						SetBits.Button { text: "Screen Saver…"; onClicked: wp.host.go("screensaver") }
-						SetBits.Button { text: "Clock Appearance…"; onClicked: wp.host.go("menubar") }
+						SetBits.Button { text: "Screen Saver…"; onClicked: wp.win.go("screensaver", 1) }
+						SetBits.Button { text: "Clock Appearance…"; onClicked: wp.win.go("menubar", 1) }
 					}
 				}
 			}
@@ -280,7 +294,7 @@ ColumnLayout {
 						MouseArea {
 							id: dma; anchors.fill: parent
 							onClicked: {
-								if (dot.modelData === "auto") wp.host.go("wallpaper-auto")
+								if (dot.modelData === "auto") wp.win.go("wallpaper-auto", 1)
 								else if (dot.modelData === "custom") custom.visible = !custom.visible
 								else Walls.useColour(dot.modelData)
 							}
@@ -304,7 +318,6 @@ ColumnLayout {
 				SetBits.Row {
 					first: true; label: "Wallpaper changes with"
 					SetBits.Pick {
-						host: wp.host; area: wp.area
 						options: [["time", "Time of day"], ["system", "Light and dark appearance"], ["fixed", "Nothing (fixed)"]]
 						value: Walls.mode
 						onPicked: v => Walls.setMode(v)
@@ -313,7 +326,6 @@ ColumnLayout {
 				SetBits.Row {
 					visible: Walls.mode === "fixed"; label: "Appearance"
 					SetBits.Pick {
-						host: wp.host; area: wp.area
 						options: [["light", "Light"], ["dark", "Dark"]]
 						value: Prefs.opt("wallpaper-look", "light")
 						onPicked: v => Prefs.setOpt("wallpaper-look", v)
@@ -352,11 +364,11 @@ ColumnLayout {
 				text: { const p = Sun.place(Walls.city), t = Sun.times(new Date(), p); return p.name + ": sunrise " + Sun.clock(t.rise) + ", noon " + Sun.clock(t.noon) + ", sunset " + Sun.clock(t.set) + "." }
 			}
 			SetBits.Group {
-				SetBits.Row { first: true; link: true; label: "Auto change"; value: Walls.autoOn ? (Walls.autoEvery === 0 ? "At sign-in and wake" : "Every " + (Walls.intervals.find(i => i[0] === Walls.autoEvery) || [0, "hour"])[1].toLowerCase()) : "Off"; onClicked: wp.host.go("wallpaper-auto") }
-				SetBits.Row { link: true; label: "Online gallery"; value: Walls.have.online.length > 0 ? Walls.have.online.length + " saved" : ""; onClicked: wp.host.go("wallpaper-online") }
-				SetBits.Row { link: true; label: "Moving wallpaper downloads"; onClicked: wp.host.go("wallpaper-aerial") }
-				SetBits.Row { link: true; label: "Download location"; value: String(Prefs.opt("wallpaper-download-dir", "")).length === 0 ? "Default" : (Walls.have.reachable ? Walls.dlRoot : "Offline"); onClicked: wp.host.go("wallpaper-location") }
-				SetBits.Row { link: true; label: "Credits"; onClicked: wp.host.go("wallpaper-credits") }
+				SetBits.Row { first: true; link: true; label: "Auto change"; value: Walls.autoOn ? (Walls.autoEvery === 0 ? "At sign-in and wake" : "Every " + (Walls.intervals.find(i => i[0] === Walls.autoEvery) || [0, "hour"])[1].toLowerCase()) : "Off"; onClicked: wp.win.go("wallpaper-auto", 1) }
+				SetBits.Row { link: true; label: "Online gallery"; value: Walls.have.online.length > 0 ? Walls.have.online.length + " saved" : ""; onClicked: wp.win.go("wallpaper-online", 1) }
+				SetBits.Row { link: true; label: "Moving wallpaper downloads"; onClicked: wp.win.go("wallpaper-aerial", 1) }
+				SetBits.Row { link: true; label: "Download location"; value: String(Prefs.opt("wallpaper-download-dir", "")).length === 0 ? "Default" : (Walls.have.reachable ? Walls.dlRoot : "Offline"); onClicked: wp.win.go("wallpaper-location", 1) }
+				SetBits.Row { link: true; label: "Credits"; onClicked: wp.win.go("wallpaper-credits", 1) }
 			}
 		}
 	}
@@ -376,12 +388,11 @@ ColumnLayout {
 				}
 				SetBits.Row {
 					label: "Every"
-					SetBits.Pick { host: wp.host; area: wp.area; options: Walls.intervals; value: Walls.autoEvery; onPicked: v => { Prefs.setOpt("wallpaper-auto-every", v); Walls.stamp() } }
+					SetBits.Pick { options: Walls.intervals; value: Walls.autoEvery; onPicked: v => { Prefs.setOpt("wallpaper-auto-every", v); Walls.stamp() } }
 				}
 				SetBits.Row {
 					label: "Pictures"
 					SetBits.Pick {
-						host: wp.host; area: wp.area
 						options: [["all", "All pictures"], ["builtin", "WacOS"], ["photos", "Photo Stills"], ["folder", "My folder"]]
 						value: Prefs.opt("wallpaper-auto-source", "all")
 						onPicked: v => { Prefs.setOpt("wallpaper-auto-source", v); Walls.folderFiles = [] }
@@ -394,7 +405,7 @@ ColumnLayout {
 				}
 				SetBits.Row {
 					label: "Order"
-					SetBits.Pick { host: wp.host; area: wp.area; options: [["random", "Random"], ["order", "In order"]]; value: Prefs.opt("wallpaper-auto-order", "random"); onPicked: v => Prefs.setOpt("wallpaper-auto-order", v) }
+					SetBits.Pick { options: [["random", "Random"], ["order", "In order"]]; value: Prefs.opt("wallpaper-auto-order", "random"); onPicked: v => Prefs.setOpt("wallpaper-auto-order", v) }
 				}
 			}
 			SetBits.Group {
@@ -461,7 +472,7 @@ ColumnLayout {
 				}
 				SetBits.Row {
 					visible: og.wanted; label: "Topic"
-					SetBits.Pick { host: wp.host; area: wp.area; options: og.topics; value: og.topic; onPicked: v => { og.topic = v; og.found = []; og.next = 0 } }
+					SetBits.Pick { options: og.topics; value: og.topic; onPicked: v => { og.topic = v; og.found = []; og.next = 0 } }
 					SetBits.Button { text: "Browse"; primary: true; onClicked: og.browse(false) }
 				}
 			}
@@ -514,15 +525,15 @@ ColumnLayout {
 				}
 				SetBits.Row {
 					visible: Walls.aerialWanted; label: "Category"
-					SetBits.Pick { host: wp.host; area: wp.area; options: [["All", "All"]].concat(Walls.clipCategories.map(c => [c, c])); value: ap.category; onPicked: v => { ap.category = v; ap.shownCount = 12 } }
+					SetBits.Pick { options: [["All", "All"]].concat(Walls.clipCategories.map(c => [c, c])); value: ap.category; onPicked: v => { ap.category = v; ap.shownCount = 12 } }
 				}
 				SetBits.Row {
 					visible: Walls.aerialWanted; label: "Time of day"
-					SetBits.Pick { host: wp.host; area: wp.area; options: [["any", "Any time"], ["day", "Day"], ["night", "Night"], ["sunset", "Sunset"]]; value: ap.time; onPicked: v => { ap.time = v; ap.shownCount = 12 } }
+					SetBits.Pick { options: [["any", "Any time"], ["day", "Day"], ["night", "Night"], ["sunset", "Sunset"]]; value: ap.time; onPicked: v => { ap.time = v; ap.shownCount = 12 } }
 				}
 				SetBits.Row {
 					visible: Walls.aerialWanted; label: "Storage limit"
-					SetBits.Pick { host: wp.host; area: wp.area; options: [2, 5, 10, 20, 50].map(g => [g, g + " GB"]); value: Number(Prefs.opt("wallpaper-aerial-cap", 5)); onPicked: v => Prefs.setOpt("wallpaper-aerial-cap", v) }
+					SetBits.Pick { options: [2, 5, 10, 20, 50].map(g => [g, g + " GB"]); value: Number(Prefs.opt("wallpaper-aerial-cap", 5)); onPicked: v => Prefs.setOpt("wallpaper-aerial-cap", v) }
 				}
 				SetBits.Row { visible: Walls.aerialWanted; label: "Storage used"; value: ap.size(Walls.have.aerialBytes) }
 				SetBits.Row {

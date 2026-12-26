@@ -6,10 +6,11 @@ import Quickshell.Services.UPower
 import Quickshell.Bluetooth
 import Quickshell.Services.Pipewire
 import Quickshell.Networking
+import Quickshell.Services.SystemTray
 
 // The bar across the top: system menu, the front app's name and menus, status on the right.
 Variants {
-	model: Quickshell.screens
+	model: Prefs.opt("bar-screens", "all") === "main" ? Quickshell.screens.slice(0, 1) : Quickshell.screens
 	PanelWindow {
 		id: bar
 		required property var modelData
@@ -22,6 +23,16 @@ Variants {
 		Behavior on shownH { NumberAnimation { duration: Theme.normal; easing.type: Easing.OutCubic } }
 		implicitHeight: Math.round(shownH)
 		exclusiveZone: autoHide ? 0 : Theme.barHeight
+		readonly property int spread: Number(Prefs.opt("bar-spread", 0))
+		// Order of the items on the right; an item this version adds later goes to the front.
+		readonly property var items: {
+			const all = ["readouts", "tray", "bt", "sound", "network", "battery", "search", "cc", "bell"], kept = (Prefs.opt("bar-order", []) || []).filter(i => all.indexOf(i) >= 0)
+			return all.filter(i => kept.indexOf(i) < 0).concat(kept)
+		}
+		function remove(id) {
+			if (id === "readouts") for (const k of ["cpu", "ram", "disk", "temp", "net"]) Prefs.setOpt("bar-" + k, false)
+			else Prefs.setOpt("bar-" + id, false)
+		}
 		function on(key, fallback) { return Prefs.opt(key, fallback === undefined ? true : fallback) !== false }
 		readonly property string clockText: {
 			const p = []
@@ -135,38 +146,92 @@ Variants {
 			opacity: bar.shownH > 12 ? 1 : 0
 			anchors { right: parent.right; rightMargin: 10; verticalCenter: parent.verticalCenter }
 			spacing: 2
+			// The items stand in the order chosen in Settings > Menu Bar; MacDock's own order is the default.
+			Repeater {
+				model: bar.items
+				Loader {
+					id: slot
+					required property string modelData
+					sourceComponent: ({ readouts: cReadouts, tray: cTray, bt: cBt, sound: cSound, network: cNetwork, battery: cBattery, search: cSearch, cc: cControls, bell: cBell })[modelData] || null
+					visible: item !== null && item.wanted
+					Layout.preferredWidth: visible ? item.implicitWidth : 0
+					Layout.leftMargin: visible ? bar.spread : 0
+					// A right click offers to take the item away, unless the bar is locked.
+					MouseArea {
+						anchors.fill: parent; acceptedButtons: Qt.RightButton; visible: slot.modelData !== "tray"
+						onClicked: Shell.openMenu(slot.mapToItem(null, 0, 0).x, [
+							{ text: "Remove from Menu Bar", off: Prefs.opt("bar-lock", false) === true, action: () => bar.remove(slot.modelData) },
+							{ separator: true },
+							{ text: "Menu Bar Settings…", action: () => Shell.openSettings("menubar") }
+						])
+					}
+				}
+			}
+			BarButton {
+				label: bar.clockText
+				Layout.leftMargin: bar.spread
+				onClicked: { const c = Prefs.opt("clock-click", "cc"); if (c === "calendar") Shell.run(["wacos-app", "calendar"]); else if (c === "clock") Shell.run(["wacos-app", "clock"]); else if (c === "notifications") Shell.showNotes(); else Shell.toggle("cc") }
+			}
+		}
+		Component {
+			id: cReadouts
 			Text {
+				readonly property bool wanted: text.length > 0
 				text: bar.readouts
-				visible: text.length > 0
-				color: Theme.barText; font { family: Theme.font; pixelSize: 12 }
-				Layout.rightMargin: 8
+				color: Theme.barText; rightPadding: 8; font { family: Theme.font; pixelSize: 12; features: ({ tnum: 1 }) }
 			}
-			// Order as in MacDock: Bluetooth, sound, network, battery, search, controls, bell.
+		}
+		Component { id: cBt; BarButton { readonly property bool wanted: Bluetooth.defaultAdapter !== null && bar.on("bar-bt"); icon: "bt"; opacity: Bluetooth.defaultAdapter && Bluetooth.defaultAdapter.enabled ? 1 : 0.45; onClicked: Shell.toggle("cc") } }
+		Component { id: cSound; BarButton { readonly property bool wanted: bar.on("bar-sound"); icon: (Pipewire.defaultAudioSink && Pipewire.defaultAudioSink.audio && Pipewire.defaultAudioSink.audio.muted) ? "mute" : "vol"; onClicked: Shell.toggle("cc") } }
+		Component {
+			id: cNetwork
 			BarButton {
-				icon: "bt"; visible: Bluetooth.defaultAdapter !== null && bar.on("bar-bt")
-				opacity: Bluetooth.defaultAdapter && Bluetooth.defaultAdapter.enabled ? 1 : 0.45
-				onClicked: Shell.toggle("cc")
-			}
-			BarButton { visible: bar.on("bar-sound"); icon: (Pipewire.defaultAudioSink && Pipewire.defaultAudioSink.audio && Pipewire.defaultAudioSink.audio.muted) ? "mute" : "vol"; onClicked: Shell.toggle("cc") }
-			BarButton {
+				readonly property bool wanted: bar.on("bar-network")
 				// Wi-Fi fan when there is a Wi-Fi adapter, cable icon on wired-only computers.
 				readonly property bool hasWifi: Networking.devices.values.some(d => d.type === DeviceType.Wifi)
-				visible: bar.on("bar-network")
 				icon: hasWifi ? "wifi" : "ethernet"
 				opacity: hasWifi && !Networking.wifiEnabled ? 0.45 : 1
 				onClicked: Shell.toggle("cc")
 			}
-			BarButton { icon: "batt"; visible: UPower.displayDevice && UPower.displayDevice.isLaptopBattery && bar.on("bar-battery") }
-			BarButton {
-				visible: UPower.displayDevice && UPower.displayDevice.isLaptopBattery && bar.on("bar-battery") && bar.on("bar-battery-pct")
-				label: visible ? Math.round(UPower.displayDevice.percentage * 100) + "%" : ""
+		}
+		Component {
+			id: cBattery
+			Row {
+				readonly property bool wanted: !!UPower.displayDevice && UPower.displayDevice.isLaptopBattery && bar.on("bar-battery")
+				BarButton { icon: "batt"; onClicked: Shell.openSettings("battery") }
+				BarButton { visible: bar.on("bar-battery-pct"); label: visible && UPower.displayDevice ? Math.round(UPower.displayDevice.percentage * 100) + "%" : ""; onClicked: Shell.openSettings("battery") }
 			}
-			BarButton { visible: bar.on("bar-search"); icon: "search"; onClicked: Shell.toggle("spotlight") }
-			BarButton { visible: bar.on("bar-cc"); icon: "cc"; onClicked: Shell.toggle("cc") }
-			BarButton { visible: bar.on("bar-bell"); icon: "bell"; opacity: Shell.doNotDisturb ? 0.45 : 1; onClicked: Shell.showNotes() }
-			BarButton {
-				label: bar.clockText
-				onClicked: { const c = Prefs.opt("clock-click", "cc"); if (c === "calendar") Shell.run(["wacos-app", "calendar"]); else if (c === "notifications") Shell.showNotes(); else Shell.toggle("cc") }
+		}
+		Component { id: cSearch; BarButton { readonly property bool wanted: bar.on("bar-search"); icon: "search"; onClicked: Shell.toggle("spotlight") } }
+		Component { id: cControls; BarButton { readonly property bool wanted: bar.on("bar-cc"); icon: "cc"; onClicked: Shell.toggle("cc") } }
+		Component { id: cBell; BarButton { readonly property bool wanted: bar.on("bar-bell"); icon: "bell"; opacity: Shell.doNotDisturb ? 0.45 : 1; onClicked: Shell.showNotes() } }
+		// Icons that apps put in the bar themselves (chat apps, cloud storage and so on).
+		Component {
+			id: cTray
+			Row {
+				readonly property var shown: bar.on("bar-tray") ? SystemTray.items.values.filter(i => (Prefs.opt("tray-hidden", []) || []).indexOf(i.id) < 0) : []
+				readonly property bool wanted: shown.length > 0
+				spacing: 2
+				Repeater {
+					model: parent.shown
+					Rectangle {
+						id: ti
+						required property var modelData
+						width: 28; height: 22; radius: 6
+						color: tma.containsMouse ? Qt.rgba(1, 1, 1, 0.16) : "transparent"
+						Image { anchors.centerIn: parent; width: 16; height: 16; sourceSize: Qt.size(32, 32); source: ti.modelData.icon; fillMode: Image.PreserveAspectFit }
+						MouseArea {
+							id: tma; anchors.fill: parent; hoverEnabled: true; acceptedButtons: Qt.LeftButton | Qt.RightButton | Qt.MiddleButton
+							onClicked: e => {
+								const p = ti.mapToItem(null, 0, 0)
+								if (e.button === Qt.MiddleButton) ti.modelData.secondaryActivate()
+								else if (ti.modelData.hasMenu && (e.button === Qt.RightButton || ti.modelData.onlyMenu)) ti.modelData.display(bar, p.x, Theme.barHeight + 2)
+								else ti.modelData.activate()
+							}
+							onWheel: e => ti.modelData.scroll(e.angleDelta.y, false)
+						}
+					}
+				}
 			}
 		}
 		SystemClock { id: clock; precision: Prefs.opt("clock-seconds", false) === true ? SystemClock.Seconds : SystemClock.Minutes }

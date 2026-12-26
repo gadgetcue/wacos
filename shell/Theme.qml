@@ -8,17 +8,19 @@ Singleton {
 	readonly property bool dark: Prefs.dark
 
 	readonly property string font: "Inter"
-	readonly property color text: dark ? "#f5f5f7" : "#1c1c1f"
-	readonly property color text2: dark ? "#b9bbc6" : "#55565e"
+	// "Increase contrast" in Accessibility: full-strength text, clear lines, panels that are nearly solid.
+	readonly property bool contrast: Prefs.opt("contrast", false) === true
+	readonly property color text: contrast ? (dark ? "#ffffff" : "#000000") : dark ? "#f5f5f7" : "#1c1c1f"
+	readonly property color text2: contrast ? (dark ? "#e4e5ec" : "#2c2d33") : dark ? "#b9bbc6" : "#55565e"
 	readonly property color accent: Prefs.accent
 	readonly property color accentText: "#ffffff"
 	// Glass: a tint laid over the blurred backdrop. As in MacDock, the Clear - Tinted level scales it.
-	readonly property real tintAlpha: Math.min(0.92, 0.74 * (0.2 + 0.019 * Prefs.glassLevel))
+	readonly property real tintAlpha: contrast ? 0.94 : Math.min(0.92, 0.74 * (0.2 + 0.019 * Prefs.glassLevel))
 	readonly property color glass: dark ? Qt.rgba(0.11, 0.115, 0.14, tintAlpha) : Qt.rgba(0.96, 0.965, 0.975, tintAlpha)
-	readonly property color glassStrong: dark ? Qt.rgba(0.11, 0.115, 0.14, 0.60) : Qt.rgba(0.96, 0.965, 0.975, 0.66)
+	readonly property color glassStrong: dark ? Qt.rgba(0.11, 0.115, 0.14, contrast ? 0.95 : 0.60) : Qt.rgba(0.96, 0.965, 0.975, contrast ? 0.95 : 0.66)
 	readonly property color rim: dark ? Qt.rgba(1, 1, 1, 0.16) : Qt.rgba(1, 1, 1, 0.55)
 	readonly property color rimDark: dark ? Qt.rgba(0, 0, 0, 0.35) : Qt.rgba(0, 0, 0, 0.10)
-	readonly property color line: dark ? Qt.rgba(1, 1, 1, 0.13) : Qt.rgba(0, 0, 0, 0.10)
+	readonly property color line: dark ? Qt.rgba(1, 1, 1, contrast ? 0.45 : 0.13) : Qt.rgba(0, 0, 0, contrast ? 0.45 : 0.10)
 	readonly property color fill: dark ? Qt.rgba(1, 1, 1, 0.10) : Qt.rgba(0, 0, 0, 0.06)
 	readonly property color fillStrong: dark ? Qt.rgba(1, 1, 1, 0.18) : Qt.rgba(0, 0, 0, 0.11)
 	readonly property color barText: "#ffffff"

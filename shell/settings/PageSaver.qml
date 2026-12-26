@@ -1,13 +1,16 @@
 import QtQuick
 import QtQuick.Layouts
+import ".."
+import "../controls"
 
 // Settings > Wallpaper > Screen Saver, with its StandBy and Photos and Videos pages.
 ColumnLayout {
 	id: sp
-	property string page: "screensaver"
-	property var host: null
-	property Item area: null
+	property var win            // the Settings window: page, go(page, 1)
+	property string page: ""     // read once: this copy of the page stays what it was while it slides out
 	spacing: 0
+
+	Component.onCompleted: page = win.page
 
 	// ================= Screen Saver =================
 	Loader {
@@ -24,12 +27,11 @@ ColumnLayout {
 				}
 				SetBits.Row {
 					label: "Start after being idle for"
-					SetBits.Pick { host: sp.host; area: sp.area; options: [1, 2, 3, 5, 10, 15, 20, 30, 60].map(m => [m, m + " min"]); value: Saver.minutes; onPicked: v => Prefs.setOpt("screensaver-delay", v) }
+					SetBits.Pick { options: [1, 2, 3, 5, 10, 15, 20, 30, 60].map(m => [m, m + " min"]); value: Saver.minutes; onPicked: v => Prefs.setOpt("screensaver-delay", v) }
 				}
 				SetBits.Row {
 					label: "Style"
 					SetBits.Pick {
-						host: sp.host; area: sp.area
 						options: Saver.styles; value: Saver.style
 						onPicked: v => {
 							const standby = v === "standby"
@@ -68,7 +70,7 @@ ColumnLayout {
 								// the scene itself, small and standing still
 								Loader {
 									width: 656; height: 412; scale: parent.width / 656; transformOrigin: Item.TopLeft
-									source: st.modelData[0] === "standby" ? "StandBy.qml" : "SaverScene.qml"
+									source: st.modelData[0] === "standby" ? "../StandBy.qml" : "../SaverScene.qml"
 									onLoaded: { if (st.modelData[0] === "standby") { item.still = true; item.only = "face:analog" } else item.style = st.modelData[0]; item.primary = false }
 								}
 								MouseArea { anchors.fill: parent; onClicked: { const v = st.modelData[0]; const standby = v === "standby"; if (!standby) Prefs.setOpt("screensaver-style", v); Prefs.setOpt("screensaver-standby", standby); if (standby) Prefs.setOpt("screensaver", true) } }
@@ -95,8 +97,8 @@ ColumnLayout {
 
 			SetBits.Group {
 				title: "More settings"
-				SetBits.Row { first: true; link: true; label: "StandBy"; value: Saver.chosen.length + " screens"; onClicked: sp.host.go("screensaver-standby") }
-				SetBits.Row { link: true; label: "Photos and Videos"; onClicked: sp.host.go("screensaver-media") }
+				SetBits.Row { first: true; link: true; label: "StandBy"; value: Saver.chosen.length + " screens"; onClicked: sp.win.go("screensaver-standby", 1) }
+				SetBits.Row { link: true; label: "Photos and Videos"; onClicked: sp.win.go("screensaver-media", 1) }
 			}
 		}
 	}
@@ -131,7 +133,7 @@ ColumnLayout {
 								radius: 6; clip: true; color: "#000000"
 								Loader {
 									width: 768; height: 432; scale: parent.width / 768; transformOrigin: Item.TopLeft
-									source: "StandBy.qml"
+									source: "../StandBy.qml"
 									onLoaded: { item.still = true; item.only = cell.modelData.id }
 								}
 								Rectangle { anchors.fill: parent; visible: !cell.on; color: Qt.rgba(0.2, 0.2, 0.21, 0.5) }
@@ -154,11 +156,11 @@ ColumnLayout {
 				title: "StandBy options"
 				SetBits.Row {
 					first: true; label: "Clock colour"
-					SetBits.Pick { host: sp.host; area: sp.area; options: Saver.colours.map(c => [c[0], c[1]]); value: Saver.colour; onPicked: v => Prefs.setOpt("standby-colour", v) }
+					SetBits.Pick { options: Saver.colours.map(c => [c[0], c[1]]); value: Saver.colour; onPicked: v => Prefs.setOpt("standby-colour", v) }
 				}
 				SetBits.Row {
 					label: "Red night mode"
-					SetBits.Pick { host: sp.host; area: sp.area; options: [["off", "Off"], ["auto", "10 PM to 6 AM"], ["on", "Always"]]; value: Saver.night; onPicked: v => Prefs.setOpt("standby-night", v) }
+					SetBits.Pick { options: [["off", "Off"], ["auto", "10 PM to 6 AM"], ["on", "Always"]]; value: Saver.night; onPicked: v => Prefs.setOpt("standby-night", v) }
 				}
 				SetBits.Row {
 					label: "Weather on StandBy screens"; detail: "Shows what the Weather app last fetched. StandBy asks for nothing itself."

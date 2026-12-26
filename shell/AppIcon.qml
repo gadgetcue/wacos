@@ -27,7 +27,8 @@ Item {
 		"wacos-app-textedit": "pen", "wacos-app-chess": "games", "wacos-app-windows": "win",
 		"wacos-apps": "apps", "wacos-down": "down", "wacos-settings": "settings", "wacos-trash": "trash", "user-trash": "trash",
 		"wacos-notes": "notes", "wacos-calc": "calc", "wacos-cal": "cal", "wacos-remind": "remind",
-		"wacos-activity": "activity", "wacos-clock": "clock", "wacos-music": "music"
+		"wacos-activity": "activity", "wacos-clock": "clock", "wacos-music": "music",
+		"wacos-textedit": "textedit", "wacos-preview": "preview", "wacos-voicememos": "voicememos", "wacos-terminal": "terminal", "wacos-pcmanager": "pcmanager", "wacos-sheets": "sheets", "wacos-stickies": "stickies", "wacos-emoji": "emoji", "wacos-teleprompter": "teleprompter", "wacos-fileshare": "fileshare", "wacos-phone": "phone", "wacos-weather": "weather"
 	})
 	readonly property string mine: own[icon] || ""
 	readonly property bool tileShaped: icon.startsWith("wacos-mac-") || icon.startsWith("/")

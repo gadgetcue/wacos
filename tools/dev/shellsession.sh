@@ -23,7 +23,7 @@ shell() { inr sh -c 'pkill -x qs; sleep 0.5; qs -p /usr/share/wacos/shell >/tmp/
 case "$1" in
 start)
 	copy; sc="${SCALE:-1}"
-	printf 'output HEADLESS-1 mode %sx%s scale %s bg #23314f solid_color\ndefault_border none\nfocus_follows_mouse no\n' $((1440 * sc)) $((900 * sc)) "$sc" > "$R/tmp/sway.conf"
+	printf 'output HEADLESS-1 mode %sx%s scale %s bg #23314f solid_color\ndefault_border none\nfocus_follows_mouse no\n' $((${WIDTH:-1440} * sc)) $((${HEIGHT:-900} * sc)) "$sc" > "$R/tmp/sway.conf"
 	inr env WLR_BACKENDS=headless WLR_RENDERER=pixman WLR_LIBINPUT_NO_DEVICES=1 sway -c /tmp/sway.conf >"$R/tmp/sway.log" 2>&1 &
 	sleep 2
 	inr dbus-daemon --session --fork --print-address > "$R/tmp/xdg/bus.addr" # for the services the shell asks about

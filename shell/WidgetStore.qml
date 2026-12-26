@@ -81,12 +81,12 @@ Singleton {
 		if (ok.length !== (widgets || []).length) widgets = ok
 		if (!file_.seeded) seed()
 	}
-	// The first run: the six widgets WacOS had before, in their old places down the left side.
+	// The first run: the six widgets WacOS had before, down the left side, in two columns so they fit a short screen.
 	function seed() {
 		const l = []
 		const put = (type, size, x, y) => l.push({ id: newId(), type: type, size: size, x: x, y: y, data: "" })
 		put("calendar", 1, 16, 16); put("clock", 0, 16, 196); put("weather", 0, 196, 196)
-		put("timer", 0, 16, 376); put("system", 0, 196, 376); put("music", 1, 16, 556)
+		put("timer", 0, 16, 376); put("system", 0, 196, 376); put("music", 1, 376, 16)
 		widgets = l; file_.seeded = true
 	}
 
@@ -172,16 +172,15 @@ Singleton {
 		change(id, { size: size, x: p.x, y: p.y })
 	}
 	function move(id, x, y) { const i = byId(id); if (!i) return Qt.point(0, 0); const p = snap(i, x, y); change(id, { x: p.x, y: p.y }); return p }
-	// A changed screen or Dock: bring every widget back inside the work area.
+	// A changed screen or Dock: bring every widget back inside the work area, into a free slot so none is covered.
 	function arrange() {
-		let moved = false
-		const l = widgets.map(i => {
+		if (areaW < 400 || areaH < 400) return // the window has no real size yet
+		for (const i of widgets) {
 			const maxX = Math.max(W.gap, Math.floor(areaW) - W.gap - W.w(i.size)), maxY = Math.max(W.gap, Math.floor(areaH) - W.gap - W.h(i.size))
-			if (i.x <= maxX && i.y <= maxY) return i
-			moved = true
-			return Object.assign({}, i, { x: Math.min(i.x, maxX), y: Math.min(i.y, maxY) })
-		})
-		if (moved) widgets = l
+			if (i.x <= maxX && i.y <= maxY) continue
+			const p = snap(i, Math.min(i.x, maxX), Math.min(i.y, maxY))
+			change(i.id, { x: p.x, y: p.y })
+		}
 	}
 
 	// ---- stacks: a widget dropped onto another of the same size shares its slot ----

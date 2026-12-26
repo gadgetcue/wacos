@@ -8,6 +8,8 @@
   wacos-mac remove <path/to/Some.app>   move an app to the Trash and remove its launcher
   wacos-mac list                        print installed apps (JSON)
   wacos-mac shell [command]             open a Mac command line, or run one Mac command
+  wacos-mac warm                        get the Mac layer ready in the background, so the first app opens fast
+  wacos-mac timing [Some.app ...]       measure how long the Mac layer and apps take to start (JSON)
 
 Apps live in ~/Applications as ordinary .app folders. They are started through
 the Mac app layer in /opt/darling.
@@ -261,6 +263,156 @@ def darling_env():
     return env
 
 
+# The parts of the Mac layer every windowed app loads. Reading them once puts them in the file
+# cache, which the system gives back whenever a program needs the memory.
+WARM_FILES = (
+    "usr/lib/dyld", "usr/lib/libSystem.B.dylib", "usr/lib/libobjc.A.dylib", "usr/lib/libc++.1.dylib",
+    "usr/lib/libicucore.A.dylib", "usr/lib/libxml2.2.dylib", "usr/lib/libsqlite3.dylib",
+    "System/Library/Frameworks/CoreFoundation.framework/Versions/A/CoreFoundation",
+    "System/Library/Frameworks/Foundation.framework/Versions/C/Foundation",
+    "System/Library/Frameworks/AppKit.framework/Versions/C/AppKit",
+    "System/Library/Frameworks/CoreGraphics.framework/Versions/A/CoreGraphics",
+    "System/Library/Frameworks/CoreText.framework/Versions/A/CoreText",
+    "System/Library/Frameworks/QuartzCore.framework/Versions/A/QuartzCore",
+    "System/Library/Frameworks/CoreServices.framework/Versions/A/CoreServices",
+    "System/Library/Frameworks/ImageIO.framework/Versions/A/ImageIO",
+    "System/Library/Frameworks/Security.framework/Versions/A/Security",
+    "System/Library/Frameworks/CFNetwork.framework/Versions/A/CFNetwork",
+    "System/Library/Frameworks/OpenGL.framework/Versions/A/OpenGL",
+    "System/Library/Frameworks/Metal.framework/Versions/A/Metal",
+    "System/Library/Frameworks/CoreData.framework/Versions/A/CoreData",
+    "System/Library/Frameworks/Carbon.framework/Versions/A/Carbon",
+)
+MAC_ROOT = Path("/opt/darling/libexec/darling")
+
+
+def keep_ready():
+    """The person's choice in Settings > Mac Apps; on unless they switched it off."""
+    try:
+        with open(Path(os.environ.get("XDG_CONFIG_HOME") or HOME / ".config") / "wacos/settings.json") as f:
+            return json.load(f).get("opts", {}).get("mac-keep-ready", True) is not False
+    except Exception:
+        return True
+
+
+def lower_priority():
+    """Stay out of the way of whatever the person is doing."""
+    try:
+        os.nice(19)
+    except OSError:
+        pass
+    subprocess.run(["ionice", "-c", "3", "-p", str(os.getpid())], stderr=subprocess.DEVNULL, stdout=subprocess.DEVNULL)
+
+
+def warm(force=False):
+    """Start the Mac layer's background services and read its main libraries, so that the first
+    Mac app after sign-in does not pay for either. Returns how long each part took."""
+    if not os.access(DARLING, os.X_OK):
+        return {"ready": False, "reason": "not installed"}
+    if not force and not keep_ready():
+        return {"ready": False, "reason": "switched off in Settings"}
+    lower_priority()
+    start = time.monotonic()
+    code = subprocess.call([DARLING, "shell", "/usr/bin/true"], stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
+                           stderr=subprocess.DEVNULL, env=darling_env())
+    services = time.monotonic() - start
+    start = time.monotonic()
+    read = 0
+    for name in WARM_FILES:
+        try:
+            with open(MAC_ROOT / name, "rb") as f:
+                while True:
+                    block = f.read(1 << 20)
+                    if not block:
+                        break
+                    read += len(block)
+        except OSError:
+            pass
+    return {"ready": code == 0, "services_seconds": round(services, 2), "libraries_seconds": round(time.monotonic() - start, 2),
+            "libraries_mb": round(read / 1048576, 1)}
+
+
+def mac_layer_memory():
+    """Memory held by the Mac layer's own processes, in MB, and how many there are."""
+    total = 0
+    count = 0
+    page = os.sysconf("SC_PAGE_SIZE")
+    for pid in filter(str.isdigit, os.listdir("/proc")):
+        try:
+            if not os.readlink("/proc/%s/exe" % pid).startswith("/opt/darling/"):
+                continue
+        except OSError:
+            # A process of another user (the server runs with more rights): go by its name.
+            try:
+                with open("/proc/%s/comm" % pid) as f:
+                    if f.read().strip() not in ("darlingserver", "mldr"):
+                        continue
+            except OSError:
+                continue
+        try:
+            with open("/proc/%s/smaps_rollup" % pid) as f:
+                kb = [int(line.split()[1]) for line in f if line.startswith("Pss:")]
+            total += kb[0] * 1024
+        except (OSError, IndexError, ValueError):
+            try:
+                with open("/proc/%s/statm" % pid) as f:
+                    total += int(f.read().split()[1]) * page
+            except (OSError, IndexError, ValueError):
+                continue
+        count += 1
+    return {"processes": count, "mb": round(total / 1048576, 1)}
+
+
+def timing(apps):
+    """Start times, for comparing before and after a change. Stops the Mac layer first, so save
+    your work in Mac apps before running it."""
+    env = darling_env()
+    quiet = dict(stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, env=env)
+
+    def shell_seconds():
+        start = time.monotonic()
+        subprocess.call([DARLING, "shell", "/usr/bin/true"], **quiet)
+        return round(time.monotonic() - start, 2)
+
+    def app_seconds(app):
+        meta = read_app(app)
+        program = str(Path(app) / "Contents" / "MacOS" / meta["executable"])
+        start = time.monotonic()
+        subprocess.call([DARLING, "open", str(app)], **quiet)
+        handed = time.monotonic() - start
+        while time.monotonic() - start < 120:
+            if subprocess.run(["pgrep", "-f", program], stdout=subprocess.DEVNULL).returncode == 0:
+                break
+            time.sleep(0.05)
+        running = time.monotonic() - start
+        time.sleep(6)   # let it finish starting before it is closed again
+        subprocess.run(["pkill", "-f", program], stderr=subprocess.DEVNULL)
+        time.sleep(2)
+        return {"handed_over_seconds": round(handed, 2), "process_running_seconds": round(running, 2)}
+
+    subprocess.call([DARLING, "shutdown"], **quiet)
+    time.sleep(2)
+    result = {"layer_version": (Path("/opt/darling/VERSION").read_text().strip() if Path("/opt/darling/VERSION").is_file() else ""),
+              "keep_ready_setting": keep_ready(),
+              "services_cold_seconds": shell_seconds(), "services_warm_seconds": shell_seconds(),
+              "memory_idle": mac_layer_memory(), "apps": {}}
+    if not apps:
+        apps = [str(APPS / name) for name in BUNDLED]
+    for app in apps:
+        if not Path(app).is_dir():
+            result["apps"][Path(app).name] = {"error": "not found"}
+            continue
+        entry = {"archs": read_app(app)["archs"]}
+        subprocess.call([DARLING, "shutdown"], **quiet)
+        time.sleep(2)
+        entry["layer_stopped"] = app_seconds(app)   # what the first app after sign-in pays without warm-up
+        entry["layer_ready"] = app_seconds(app)     # what it pays with the layer already running
+        result["apps"][Path(app).name] = entry
+    result["note"] = ("process_running is when the app's program exists, not when its window is drawn; "
+                      "time the window by eye or by screen recording.")
+    return result
+
+
 def notify(title, body):
     subprocess.run(["notify-send", "-a", "Mac Apps", "-i", "dialog-information", title, body], stderr=subprocess.DEVNULL)
 
@@ -325,6 +477,10 @@ def main(argv):
         run(rest[0], rest[1:])
     elif cmd == "remove" and rest:
         print(json.dumps(remove(rest[0])))
+    elif cmd == "warm":
+        print(json.dumps(warm("--force" in rest)))
+    elif cmd == "timing":
+        print(json.dumps(timing(rest), indent=1))
     elif cmd == "shell":
         os.execve(DARLING, [DARLING, "shell", *rest], darling_env())
     elif cmd == "info" and rest:

@@ -14,6 +14,9 @@ mkdir -p "${XDG_CONFIG_HOME:-$HOME/.config}/wacos"
 /usr/lib/x86_64-linux-gnu/libexec/polkit-kde-authentication-agent-1 &
 # Launchers for Mac apps (the ones that come with WacOS and the ones in Applications).
 (wacos-mac sync >/dev/null 2>&1 &)
+# Get the Mac layer ready a little after sign-in, at the lowest priority, so the first Mac app opens
+# without waiting for it (Settings > Mac Apps > "Keep Mac apps ready" switches this off).
+(sleep 10; wacos-mac warm >/dev/null 2>&1 &)
 SHELL_DIR="${WACOS_SHELL_DIR:-/usr/share/wacos/shell}"
 # Keep the shell alive: restart it whenever it stops, waiting longer after quick failures.
 # Its messages go to the journal (journalctl -t wacos-shell).

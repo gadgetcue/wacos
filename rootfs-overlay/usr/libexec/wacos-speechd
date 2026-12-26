@@ -48,7 +48,7 @@ RATE = 16000
 
 # name -> (kind, url or PyPI names, folder or file it leaves behind, download size in MB)
 CATALOG = {
-    "lib": ("wheels", ["sherpa-onnx", "sherpa-onnx-core"], "lib/sherpa_onnx", 17),
+    "lib": ("wheels", ["sherpa-onnx==1.13.8", "sherpa-onnx-core==1.13.8"], "lib/sherpa_onnx", 17),
     "zipformer": ("tar", REL + "asr-models/sherpa-onnx-streaming-zipformer-en-20M-2023-02-17.tar.bz2", "sherpa-onnx-streaming-zipformer-en-20M-2023-02-17", 122),
     "whisper-en": ("tar", REL + "asr-models/sherpa-onnx-whisper-tiny.en.tar.bz2", "sherpa-onnx-whisper-tiny.en", 113),
     "whisper": ("tar", REL + "asr-models/sherpa-onnx-whisper-base.tar.bz2", "sherpa-onnx-whisper-base", 198),
@@ -101,8 +101,9 @@ def fetch(url, dest, what, done_before=0, total_all=0):
 
 
 def wheel_for(project):
-    """The download address of the newest wheel of a PyPI project that fits this Python."""
-    with urllib.request.urlopen(f"https://pypi.org/pypi/{project}/json", timeout=30) as r:
+    """The download address of the wheel of a PyPI project that fits this Python ("name==version" pins one)."""
+    project, _, version = project.partition("==")
+    with urllib.request.urlopen(f"https://pypi.org/pypi/{project}/{version + '/' if version else ''}json", timeout=30) as r:
         files = json.load(r)["urls"]
     tag = f"cp{sys.version_info.major}{sys.version_info.minor}"
     best = None
@@ -130,7 +131,7 @@ def download(what):
             total, done = sum(s for _, s in wheels), 0
             LIB.mkdir(parents=True, exist_ok=True)
             for url, _ in wheels:
-                part = tmp / "part.whl"
+                part = tmp / (what + ".whl")
                 done = fetch(url, part, what, done, total)
                 with zipfile.ZipFile(part) as z:
                     z.extractall(LIB)
@@ -437,7 +438,7 @@ class Wake(threading.Thread):
             sp = sentencepiece.SentencePieceProcessor(model_file=pick(d, "bpe.model"))
             words = BASE / "tmp" / "wake.txt"
             words.parent.mkdir(parents=True, exist_ok=True)
-            words.write_text(" ".join(sp.encode(self.phrase.upper(), out_type=str)) + " :2.0 #0.25\n")
+            words.write_text(" ".join(sp.encode(self.phrase.upper(), out_type=str)) + " :3.0 #0.1\n")
             spot = s.KeywordSpotter(tokens=pick(d, "tokens.txt"), encoder=pick(d, "encoder*chunk-16*.int8.onnx", "encoder*.onnx"),
                                     decoder=pick(d, "decoder*chunk-16*.onnx", "decoder*.onnx"), joiner=pick(d, "joiner*chunk-16*.int8.onnx", "joiner*.onnx"),
                                     num_threads=1, keywords_file=str(words), provider="cpu")

@@ -298,12 +298,14 @@ Variants {
 				}
 				return m
 			}
+			// This icon's place on the screen.
+			function spot() { const p = face.mapToItem(null, 0, 0); return Qt.rect(p.x, win.screen.height - win.height + p.y, face.width, face.height) }
 			function open() {
 				if (special === "launchpad") { Shell.toggle("launchpad"); return }
 				if (special === "trash") { Shell.run(["wacos-app", "files", Quickshell.env("HOME") + "/.local/share/Trash/files"]); return }
 				if (special === "downloads") { Shell.run(["wacos-app", "files", Quickshell.env("HOME") + "/Downloads"]); return }
 				if (special === "window") { Shell.wm("activate " + win_.id); return }
-				if (!running) Shell.start(app.entry)
+				if (!running) Shell.start(app.entry, it.spot())
 				else Shell.activateApp(app)
 			}
 

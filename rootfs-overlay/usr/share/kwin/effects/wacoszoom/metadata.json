@@ -1,0 +1,15 @@
+{
+    "KPackageStructure": "KWin/Effect",
+    "KPlugin": {
+        "Id": "wacoszoom",
+        "Name": "WacOS zoom from origin",
+        "Description": "Windows grow out of the thing that opened them (a file's icon for Quick Look, a Dock icon for an app) and shrink back into it.",
+        "Category": "Appearance",
+        "EnabledByDefault": true,
+        "License": "GPL-2.0-or-later",
+        "Version": "1.0"
+    },
+    "X-KDE-Ordering": 40,
+    "X-Plasma-API": "javascript",
+    "X-Plasma-MainScript": "code/main.js"
+}

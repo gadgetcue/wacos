@@ -146,8 +146,10 @@ Singleton {
 	// Every way of starting an app goes through here, so its Dock icon starts bouncing at the click, whatever kind
 	// of app it is (Linux, Mac, Windows, Android), and stops when its first window appears.
 	property var launching: []      // ids of apps started and not yet on screen
-	function start(entry) {
+	// spot: where on the screen the app was started from (its Dock icon), so that its window grows out of it
+	function start(entry, spot) {
 		if (!entry) return
+		if (spot && Theme.motion && Prefs.opt("open-effect", "scale") !== "off") run(["wacos-origin", "screen", String(entry.id).toLowerCase(), Math.round(spot.x), Math.round(spot.y), Math.round(spot.width), Math.round(spot.height)])
 		if (launching.indexOf(entry.id) < 0) launching = launching.concat([entry.id])
 		launchTimeout.restart()
 		entry.execute()

@@ -1,0 +1,39 @@
+#!/usr/bin/env python3
+"""Print "sleep" when the computer is about to sleep and "wake" when it is back.
+
+The desktop shell reads this to lock the screen before the computer sleeps. An inhibitor holds the
+sleep back for the moment the lock screen needs to appear.
+"""
+import os
+
+import dbus
+import dbus.mainloop.glib
+from gi.repository import GLib
+
+dbus.mainloop.glib.DBusGMainLoop(set_as_default=True)
+manager = dbus.Interface(dbus.SystemBus().get_object("org.freedesktop.login1", "/org/freedesktop/login1"), "org.freedesktop.login1.Manager")
+held = [None]
+
+
+def hold():
+    held[0] = manager.Inhibit("sleep", "WacOS", "Locks the screen", "delay").take()
+
+
+def release():
+    if held[0] is not None:
+        os.close(held[0])
+        held[0] = None
+    return False
+
+
+def changed(sleeping):
+    print("sleep" if sleeping else "wake", flush=True)
+    if sleeping:
+        GLib.timeout_add(700, release)
+    else:
+        hold()
+
+
+manager.connect_to_signal("PrepareForSleep", changed)
+hold()
+GLib.MainLoop().run()

@@ -82,12 +82,7 @@ Scope {
 				anchors.bottom: parent.bottom
 				anchors.bottomMargin: parent.height * 0.14
 				spacing: 12
-				Rectangle {
-					anchors.horizontalCenter: parent.horizontalCenter
-					width: 72; height: 72; radius: 36
-					color: Qt.rgba(1, 1, 1, 0.18); border.width: 1; border.color: Qt.rgba(1, 1, 1, 0.3)
-					Ico { anchors.centerIn: parent; name: "user"; color: "#ffffff"; size: 34 }
-				}
+				Avatar { anchors.horizontalCenter: parent.horizontalCenter; size: 72 }
 				Text { anchors.horizontalCenter: parent.horizontalCenter; text: Shell.userName; color: "#ffffff"; font { family: Theme.font; pixelSize: 16; weight: Font.DemiBold } }
 				Rectangle {
 					anchors.horizontalCenter: parent.horizontalCenter

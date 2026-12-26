@@ -2,7 +2,6 @@
 Type=Application
 Name=Lock Screen
 Exec=wacos-shellctl lock
-NoDisplay=true
 StartupNotify=false
 X-KDE-GlobalAccel-CommandShortcut=true
 X-KDE-Shortcuts=Meta+L

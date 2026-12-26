@@ -10,6 +10,9 @@ Item {
 	id: root
 	property string icon: ""
 	property real size: 48
+	// Size the drawing is prepared at. Give the largest size when "size" is animated (Dock magnification), so the
+	// picture is prepared once instead of on every frame.
+	property real renderSize: size
 	implicitWidth: size
 	implicitHeight: size
 
@@ -22,7 +25,7 @@ Item {
 		"waydroid": "android", "winetricks": "win", "wine": "win",
 		"system-software-install": "down", "calamares": "down",
 		"wacos-app-textedit": "pen", "wacos-app-chess": "games", "wacos-app-windows": "win",
-		"wacos-apps": "apps", "wacos-trash": "trash", "user-trash": "trash",
+		"wacos-apps": "apps", "wacos-down": "down", "wacos-settings": "settings", "wacos-trash": "trash", "user-trash": "trash",
 		"wacos-notes": "notes", "wacos-calc": "calc", "wacos-cal": "cal", "wacos-remind": "remind",
 		"wacos-activity": "activity", "wacos-clock": "clock", "wacos-music": "music"
 	})
@@ -44,7 +47,7 @@ Item {
 		visible: !root.tileShaped
 		anchors { fill: parent; margins: root.inset }
 		source: Qt.resolvedUrl("assets/icons/wacos-" + (root.mine || "plain") + ".svg")
-		sourceSize: Qt.size(Math.max(64, Math.round(root.size * 2)), Math.max(64, Math.round(root.size * 2)))
+		sourceSize: Qt.size(Math.max(64, Math.round(root.renderSize * 2)), Math.max(64, Math.round(root.renderSize * 2)))
 		smooth: true; mipmap: true; asynchronous: false
 	}
 

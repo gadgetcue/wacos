@@ -211,7 +211,8 @@ Variants {
 				Behavior on opacity { NumberAnimation { duration: Theme.fast; easing.type: Easing.OutCubic } }
 				AppIcon {
 					anchors.fill: parent
-					size: Math.round(win.icon * Math.max(1, win.maxScale))   // drawn once at the largest size, so growing never blurs
+					size: parent.width
+					renderSize: Math.round(win.icon * Math.max(1, win.maxScale))   // prepared once at the largest size
 					icon: it.special === "launchpad" ? "wacos-apps" : it.special === "trash" ? "wacos-trash" : it.special === "downloads" ? "wacos-down"
 						: it.win_ ? ((Shell.entryFor(it.win_.app) || {}).icon || it.win_.icon || "")
 						: it.app ? (it.app.entry ? it.app.entry.icon : (it.app.icon || "")) : ""

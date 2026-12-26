@@ -55,7 +55,9 @@ Item {
 		const mods = store.extra.mods || {}, out = { v: 1, keys: {}, devices: remote.devices || {} }
 		let changed = false
 		for (const k of store.synced) {
-			const r = remote.keys[k], mine = mods[k] || 0
+			const have = store.extra[k], full = Array.isArray(have) ? have.length > 0 : !!have && Object.keys(have).length > 0
+			// things kept from before sync was switched on count as old, so a newer copy elsewhere wins
+			const r = remote.keys[k], mine = mods[k] || (full ? 1 : 0)
 			if (r && r.at > mine) { store.applySynced(k, r.v, r.at); out.keys[k] = r }
 			else if (mine > 0 && (!r || mine > r.at)) { out.keys[k] = { at: mine, v: store.extra[k] }; changed = true }
 			else if (r) out.keys[k] = r

@@ -17,10 +17,11 @@ folder:put) case "$where" in "~"*) where="$HOME${where#\~}" ;; esac
             [ -d "$where" ] || { echo "The folder $where does not exist." >&2; exit 1; }
             cat > "$where/.$name.part" && mv "$where/.$name.part" "$where/$name" ;;
 dav:get)    case "$where" in https://*|http://localhost*|http://127.*) ;; *) echo "The address must start with https://" >&2; exit 1 ;; esac
-            code=$(auth | curl -sS -K - -m 40 -o /tmp/.wacos-websync.$$ -w '%{http_code}' "${where%/}/$name") || { rm -f /tmp/.wacos-websync.$$; exit 1; }
-            case "$code" in 200) cat /tmp/.wacos-websync.$$; rm -f /tmp/.wacos-websync.$$ ;; 404) rm -f /tmp/.wacos-websync.$$ ;;
-              401|403) rm -f /tmp/.wacos-websync.$$; echo "The server did not accept the name and password." >&2; exit 1 ;;
-              *) rm -f /tmp/.wacos-websync.$$; echo "The server answered $code." >&2; exit 1 ;; esac ;;
+            t=$(mktemp) || exit 1
+            code=$(auth | curl -sS -K - -m 40 -o "$t" -w '%{http_code}' "${where%/}/$name") || { rm -f "$t"; exit 1; }
+            case "$code" in 200) cat "$t"; rm -f "$t" ;; 404) rm -f "$t" ;;
+              401|403) rm -f "$t"; echo "The server did not accept the name and password." >&2; exit 1 ;;
+              *) rm -f "$t"; echo "The server answered $code." >&2; exit 1 ;; esac ;;
 dav:put)    case "$where" in https://*|http://localhost*|http://127.*) ;; *) echo "The address must start with https://" >&2; exit 1 ;; esac
             t=$(mktemp) && cat > "$t" || exit 1
             code=$(auth | curl -sS -K - -m 40 -o /dev/null -w '%{http_code}' -T "$t" "${where%/}/$name"); rc=$?; rm -f "$t"

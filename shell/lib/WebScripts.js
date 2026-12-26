@@ -132,7 +132,7 @@ function strongFill(pass) {
 function contactFill(c) {
 	return `(function () { ${setField()}
 	const c = ${JSON.stringify(c)}, parts = c.name.trim().split(/\\s+/), first = parts[0] || "", last = parts.length > 1 ? parts[parts.length - 1] : "";
-	const rules = [[/\\bemail\\b|e-?mail/i, c.email], [/given-name|first.?name|fname/i, first], [/family-name|last.?name|surname|lname/i, last], [/\\bname\\b|full.?name|your.?name/i, c.name],
+	const rules = [[/\\bemail\\b|e-?mail/i, c.email], [/full.?name|your.?name/i, c.name], [/given-name|first.?name|\\bfname/i, first], [/family-name|last.?name|surname|\\blname/i, last], [/\\bname\\b/i, c.name],
 		[/\\btel\\b|phone|mobile/i, c.phone], [/street-address|address-line1|address.?1|street|\\baddress\\b/i, c.street], [/address-level2|city|town/i, c.city], [/postal-code|post.?code|zip|pin.?code/i, c.postcode], [/country/i, c.country]];
 	let n = 0;
 	for (const i of document.querySelectorAll("input")) {

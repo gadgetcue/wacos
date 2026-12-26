@@ -65,7 +65,7 @@ ShellRoot {
 			})
 		}
 		property bool firstFailed: false
-		function zoneCity() { const z = Quickshell.env("TZ") || tzName.text.trim(); return (z.split("/").pop() || "London").replace(/_/g, " ") }
+		function zoneCity() { const z = Quickshell.env("TZ") || tzName.text().trim(); return (z.split("/").pop() || "London").replace(/_/g, " ") }
 		// The first city's forecast is also kept for the desktop's weather widgets.
 		readonly property string cacheDir: (Quickshell.env("XDG_CACHE_HOME") || (Quickshell.env("HOME") + "/.cache")) + "/wacos"
 		FileView { id: cacheFile; path: win.cacheDir + "/weather.json"; printErrors: false }

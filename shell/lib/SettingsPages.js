@@ -1,0 +1,367 @@
+// What System Settings shows: the sidebar, and for every page its groups of rows.
+//
+// A row is one option. Its kind is "t":
+//   toggle  on/off                      pick   a choice from "opts" ([[value, label], ...]; "dyn": ask the system for the list)
+//   slider  a number from min to max    text   a typed value
+//   link    opens another page          button runs "run" (a command) or "act" (a shell action)
+//   info    shows a value read from the system
+// "k" is the option's key. Without "sys" the value lives in the shell's settings file (Prefs.opt); with "sys" it is read
+// from the system by /usr/bin/wacos-setting. Every change is also passed to "wacos-setting set", which applies the
+// system side where there is one.
+.pragma library
+
+var sidebar = [
+	{ id: "wifi", name: "Wi-Fi", icon: "wifi", tint: "#2f7bf6", group: 0 },
+	{ id: "bluetooth", name: "Bluetooth", icon: "bt", tint: "#2f7bf6", group: 0 },
+	{ id: "network", name: "Network", icon: "web", tint: "#2f7bf6", group: 0 },
+	{ id: "battery", name: "Battery", icon: "batt", tint: "#34c759", group: 0 },
+	{ id: "general", name: "General", icon: "settings", tint: "#8e8e93", group: 1 },
+	{ id: "accessibility", name: "Accessibility", icon: "access", tint: "#2f7bf6", group: 1 },
+	{ id: "appearance", name: "Appearance", icon: "moon", tint: "#1c1c1f", group: 1 },
+	{ id: "dock", name: "Desktop & Dock", icon: "dock", tint: "#1c1c1f", group: 1 },
+	{ id: "displays", name: "Displays", icon: "display", tint: "#2f7bf6", group: 1 },
+	{ id: "menubar", name: "Menu Bar", icon: "menubar", tint: "#8e8e93", group: 1 },
+	{ id: "spotlight", name: "Spotlight", icon: "search", tint: "#8e8e93", group: 1 },
+	{ id: "wallpaper", name: "Wallpaper", icon: "photos", tint: "#30b0c7", group: 1 },
+	{ id: "notifications", name: "Notifications", icon: "bell", tint: "#ff3b30", group: 2 },
+	{ id: "sound", name: "Sound", icon: "vol", tint: "#ff2d55", group: 2 },
+	{ id: "focus", name: "Focus", icon: "moon", tint: "#5856d6", group: 2 },
+	{ id: "lock", name: "Lock Screen", icon: "lock", tint: "#1c1c1f", group: 3 },
+	{ id: "privacy", name: "Privacy & Security", icon: "shield", tint: "#2f7bf6", group: 3 },
+	{ id: "password", name: "Login Password", icon: "finger", tint: "#ff3b30", group: 3 },
+	{ id: "users", name: "Users & Groups", icon: "users", tint: "#2f7bf6", group: 3 },
+	{ id: "games", name: "Game Center", icon: "games", tint: "#34c759", group: 4 },
+	{ id: "icloud", name: "iCloud", icon: "cloud", tint: "#30b0c7", group: 4 },
+	{ id: "accounts", name: "Internet Accounts", icon: "at", tint: "#2f7bf6", group: 4 },
+	{ id: "keyboard", name: "Keyboard", icon: "keyboard", tint: "#8e8e93", group: 5 },
+	{ id: "trackpad", name: "Trackpad", icon: "trackpad", tint: "#8e8e93", group: 5 },
+	{ id: "printers", name: "Printers & Scanners", icon: "printer", tint: "#8e8e93", group: 5 },
+	{ id: "mac", name: "Mac Apps", icon: "mac", tint: "#8e8e93", group: 6 },
+	{ id: "windows", name: "Windows Apps", icon: "win", tint: "#2f7bf6", group: 6 },
+	{ id: "android", name: "Android Apps", icon: "android", tint: "#34c759", group: 6 }
+]
+
+var CORNER = [["off", "Off"], ["mission", "Mission Control"], ["desktop", "Show Desktop"], ["launchpad", "Launchpad"], ["notifications", "Notification Centre"], ["cc", "Control Centre"], ["lock", "Lock Screen"], ["sleep", "Put Display to Sleep"]]
+var SPEED = [["slow", "Slow"], ["normal", "Normal"], ["fast", "Fast"], ["veryfast", "Very fast"]]
+var MINUTES = [[0, "Never"], [1, "1 minute"], [2, "2 minutes"], [5, "5 minutes"], [10, "10 minutes"], [15, "15 minutes"], [30, "30 minutes"], [60, "1 hour"]]
+
+var pages = {
+	// ---------- General ----------
+	general: { groups: [
+		{ rows: [
+			{ t: "link", label: "About", page: "about" },
+			{ t: "link", label: "Software Update", page: "update" },
+			{ t: "link", label: "Storage", page: "storage" }
+		] },
+		{ rows: [
+			{ t: "link", label: "Date, Time & Language", page: "datetime" },
+			{ t: "link", label: "Sharing", page: "sharing" },
+			{ t: "link", label: "Finder", page: "finder" },
+			{ t: "link", label: "Transfer or Reset", page: "reset" }
+		] }
+	] },
+	datetime: { parent: "general", name: "Date, Time & Language", groups: [
+		{ rows: [
+			{ t: "toggle", k: "time-auto", sys: true, label: "Set time and date automatically" },
+			{ t: "pick", k: "timezone", sys: true, dyn: true, label: "Time zone" },
+			{ t: "toggle", k: "clock-24h", d: false, label: "24-hour time" }
+		] }
+	] },
+	sharing: { parent: "general", name: "Sharing", groups: [
+		{ rows: [
+			{ t: "text", k: "computer-name", sys: true, label: "Computer name", detail: "Other devices on the network see this name." }
+		] }
+	] },
+	reset: { parent: "general", name: "Transfer or Reset", groups: [
+		{ rows: [
+			{ t: "button", label: "Reset all settings", detail: "Puts every option in System Settings back to how it was at first. Your files and apps stay.", text: "Reset Settings…", act: "resetSettings" },
+			{ t: "button", label: "Install WacOS on this computer", detail: "Opens the installer. Use this from the live system.", text: "Open Installer", run: ["sh", "-c", "pkexec calamares || calamares"] }
+		] }
+	] },
+	finder: { parent: "general", name: "Finder", groups: [
+		{ title: "Windows", rows: [
+			{ t: "pick", k: "finder-new", d: "home", label: "New windows show", opts: [["home", "Home"], ["last", "Last location"], ["recents", "Recents"]] },
+			{ t: "pick", k: "finder-view", d: "icons", label: "Open folders in", opts: [["icons", "Icons"], ["list", "List"], ["columns", "Columns"], ["gallery", "Gallery"]] }
+		] },
+		{ title: "Files", rows: [
+			{ t: "toggle", k: "finder-ext", d: true, label: "Show all filename extensions" },
+			{ t: "toggle", k: "finder-hidden", d: false, label: "Show hidden files" },
+			{ t: "toggle", k: "finder-folders-first", d: true, label: "Keep folders on top when sorting by name" },
+			{ t: "toggle", k: "finder-pathbar", d: true, label: "Show path bar" },
+			{ t: "toggle", k: "finder-info", d: false, label: "Show info on folders", detail: "The number of items under each folder's name." },
+			{ t: "toggle", k: "finder-expand", d: true, label: "Opening an archive unpacks it", detail: "Into a folder beside it, named after the archive." },
+			{ t: "toggle", k: "finder-trash-warn", d: true, label: "Warn before emptying the Trash" }
+		] },
+		{ title: "Show these items in the sidebar", rows: [
+			{ t: "toggle", k: "finder-side-recents", d: true, label: "Recents" },
+			{ t: "toggle", k: "finder-side-favourites", d: true, label: "Favourites" },
+			{ t: "toggle", k: "finder-side-smart", d: true, label: "Smart Folders" },
+			{ t: "toggle", k: "finder-side-tags", d: true, label: "Tags" },
+			{ t: "toggle", k: "finder-side-trash", d: true, label: "Trash" }
+		] }
+	] },
+
+	// ---------- Accessibility ----------
+	accessibility: { groups: [
+		{ title: "Pointer", rows: [
+			{ t: "pick", k: "pointer-size", sys: true, label: "Pointer size", opts: [[24, "Normal"], [32, "Large"], [48, "Larger"], [64, "Largest"]] },
+			{ t: "toggle", k: "shake-pointer", sys: true, label: "Shake mouse pointer to locate", detail: "Move the pointer quickly back and forth to make it bigger." }
+		] },
+		{ title: "Display", rows: [
+			{ t: "toggle", k: "anim-effects", d: true, label: "Animation effects", detail: "Off: windows, menus and panels appear at once." },
+			{ t: "pick", k: "color-filter", d: "off", label: "Colour filter", opts: [["off", "Off"], ["inverted", "Inverted"], ["protanopia", "Red-green (protanopia)"], ["deuteranopia", "Red-green (deuteranopia)"], ["tritanopia", "Blue-yellow (tritanopia)"]] },
+			{ t: "toggle", k: "magnifier", d: false, label: "Magnifier", detail: "Zooms the screen. Hold Super and press + or - to change the zoom." },
+			{ t: "pick", k: "text-size", d: 100, label: "Text size", opts: [[90, "Small"], [100, "Normal"], [115, "Large"], [130, "Larger"]] }
+		] },
+		{ title: "Keyboard", rows: [
+			{ t: "toggle", k: "sticky-keys", sys: true, label: "Sticky keys", detail: "Press Shift, Control, Alt or Super one after another in place of holding them." },
+			{ t: "toggle", k: "slow-keys", sys: true, label: "Slow keys", detail: "A key must be held for a moment before it counts." }
+		] }
+	] },
+
+	// ---------- Appearance (below the built-in rows) ----------
+	appearance: { groups: [
+		{ title: "Windows", rows: [
+			{ t: "pick", k: "win-radius", d: 16, label: "Window corners", opts: [[8, "Small"], [16, "Medium"], [26, "Large"]] },
+			{ t: "toggle", k: "menu-anim", d: true, label: "Animate menus and panels", detail: "Fade, a slight zoom and a short slide. Off: a plain fade." },
+			{ t: "pick", k: "side-icon", d: 22, label: "Sidebar icon size", opts: [[18, "Small"], [22, "Medium"], [26, "Large"]] },
+			{ t: "pick", k: "highlight", d: "accent", label: "Text highlight colour", opts: [["accent", "Accent colour"], ["#3b8dff", "Blue"], ["#a550e6", "Purple"], ["#ff4f8b", "Pink"], ["#ff453a", "Red"], ["#ff9f0a", "Orange"], ["#ffd60a", "Yellow"], ["#30d158", "Green"], ["#8e8e93", "Graphite"]] },
+			{ t: "pick", k: "folder-color", d: "#3b9bff", label: "Folder colour", opts: [["#3b9bff", "Blue"], ["accent", "Accent colour"], ["#a550e6", "Purple"], ["#ff4f8b", "Pink"], ["#ff453a", "Red"], ["#ff9f0a", "Orange"], ["#ffd60a", "Yellow"], ["#30d158", "Green"], ["#8e8e93", "Graphite"]] }
+		] }
+	] },
+
+	// ---------- Desktop & Dock (below the built-in rows) ----------
+	dock: { groups: [
+		{ title: "Dock", rows: [
+			{ t: "slider", k: "dock-mag", d: 1.6, min: 1.15, max: 2.2, label: "Magnification size" },
+			{ t: "slider", k: "dock-radius", d: 24, min: 6, max: 34, label: "Corner rounding" },
+			{ t: "toggle", k: "dock-show", d: true, label: "Show Dock" },
+			{ t: "toggle", k: "dock-autohide", d: false, label: "Automatically hide and show the Dock" },
+			{ t: "toggle", k: "dock-launchpad", d: true, label: "Show Launchpad button in Dock" },
+			{ t: "toggle", k: "dock-trash", d: true, label: "Show Trash in Dock" },
+			{ t: "toggle", k: "dock-downloads", d: true, label: "Show Downloads in Dock" },
+			{ t: "toggle", k: "dock-minimised", d: true, label: "Show minimised windows in Dock" },
+			{ t: "toggle", k: "dock-dots", d: true, label: "Show indicators for open apps" },
+			{ t: "toggle", k: "dock-bounce", d: true, label: "Animate opening apps" }
+		] },
+		{ title: "Windows", rows: [
+			{ t: "toggle", k: "tile-edges", sys: true, label: "Drag windows to screen edges to tile" },
+			{ t: "toggle", k: "tile-top", sys: true, label: "Drag windows to the top of the screen to fill it" },
+			{ t: "pick", k: "min-effect", d: "genie", label: "Minimise windows using", opts: [["genie", "Genie effect"], ["scale", "Scale effect"], ["off", "No effect"]] },
+			{ t: "pick", k: "min-speed", d: "normal", label: "Minimise speed", opts: SPEED },
+			{ t: "pick", k: "open-effect", d: "scale", label: "Open and close windows using", opts: [["scale", "Scale"], ["glide", "Glide"], ["fade", "Fade"], ["off", "No effect"]] },
+			{ t: "pick", k: "default-browser", sys: true, dyn: true, label: "Default web browser" }
+		] },
+		{ title: "Mission Control", rows: [
+			{ t: "slider", k: "desktops", sys: true, min: 1, max: 8, step: 1, label: "Desktops", detail: "How many desktops Mission Control shows." },
+			{ t: "link", label: "Hot Corners", page: "corners" },
+			{ t: "link", label: "Launchpad", page: "launchpad" }
+		] }
+	] },
+	corners: { parent: "dock", name: "Hot Corners", groups: [
+		{ rows: [
+			{ t: "pick", k: "corner-tl", d: "off", label: "Top left", opts: CORNER },
+			{ t: "pick", k: "corner-tr", d: "off", label: "Top right", opts: CORNER },
+			{ t: "pick", k: "corner-bl", d: "off", label: "Bottom left", opts: CORNER },
+			{ t: "pick", k: "corner-br", d: "off", label: "Bottom right", opts: CORNER }
+		] },
+		{ rows: [
+			{ t: "pick", k: "corner-key", d: "none", label: "Hold this key too", detail: "A corner then only acts while the key is held.", opts: [["none", "None"], ["shift", "Shift"], ["ctrl", "Control"], ["alt", "Alt"]] }
+		] }
+	] },
+	launchpad: { parent: "dock", name: "Launchpad", groups: [
+		{ rows: [
+			{ t: "toggle", k: "lp-hover", d: true, label: "Hover animation", detail: "Icons lift under the pointer. Off: a plain highlight." },
+			{ t: "pick", k: "lp-size", d: 64, label: "Icon size", opts: [[52, "Small"], [64, "Medium"], [76, "Large"]] },
+			{ t: "button", label: "Launchpad (all apps)", text: "Open Now", act: "launchpad" }
+		] }
+	] },
+
+	// ---------- Displays (below the built-in rows) ----------
+	displays: { groups: [
+		{ title: "Display", rows: [
+			{ t: "pick", k: "resolution", sys: true, dyn: true, label: "Resolution" },
+			{ t: "pick", k: "refresh-rate", sys: true, dyn: true, label: "Refresh rate" },
+			{ t: "pick", k: "display-scale", sys: true, label: "Scale", opts: [["100", "100%"], ["125", "125%"], ["150", "150%"], ["175", "175%"], ["200", "200%"]] },
+			{ t: "pick", k: "display-rotation", sys: true, label: "Rotation", opts: [["none", "Standard"], ["right", "90°"], ["inverted", "180°"], ["left", "270°"]] }
+		] },
+		{ title: "Night Light", rows: [
+			{ t: "toggle", k: "night-light", d: false, label: "Night Light", detail: "Makes the screen warmer, which is easier on the eyes in the evening." },
+			{ t: "slider", k: "night-strength", d: 50, min: 10, max: 100, label: "Strength" },
+			{ t: "toggle", k: "night-schedule", d: false, label: "Night Light on a schedule" },
+			{ t: "text", k: "night-on", d: "20:00", label: "Turn on at" },
+			{ t: "text", k: "night-off", d: "07:00", label: "Turn off at" }
+		] }
+	] },
+
+	// ---------- Menu Bar ----------
+	menubar: { groups: [
+		{ rows: [
+			{ t: "toggle", k: "bar-autohide", d: false, label: "Automatically hide and show the menu bar" },
+			{ t: "toggle", k: "bar-menus", d: true, label: "Show the front app's menus" },
+			{ t: "toggle", k: "bar-battery-pct", d: true, label: "Show battery percentage" }
+		] },
+		{ title: "Clock", rows: [
+			{ t: "toggle", k: "clock-date", d: true, label: "Show the date" },
+			{ t: "toggle", k: "clock-day", d: true, label: "Show the day of the week" },
+			{ t: "toggle", k: "clock-seconds", d: false, label: "Show seconds" },
+			{ t: "toggle", k: "clock-24h", d: false, label: "24-hour time" },
+			{ t: "pick", k: "clock-click", d: "cc", label: "Clicking the clock opens", opts: [["cc", "Control Centre"], ["calendar", "Calendar"], ["notifications", "Notification Centre"]] }
+		] },
+		{ title: "Show in the menu bar", rows: [
+			{ t: "toggle", k: "bar-cpu", d: true, label: "CPU usage" },
+			{ t: "toggle", k: "bar-ram", d: true, label: "Memory (RAM) usage" },
+			{ t: "toggle", k: "bar-disk", d: false, label: "Disk usage" },
+			{ t: "toggle", k: "bar-net", d: false, label: "Network speed" },
+			{ t: "pick", k: "bar-net-mode", d: "both", label: "Network speed shows", opts: [["both", "Download and upload"], ["down", "Download only"], ["up", "Upload only"]] },
+			{ t: "toggle", k: "bar-temp", d: false, label: "Temperature" },
+			{ t: "toggle", k: "bar-bt", d: true, label: "Bluetooth" },
+			{ t: "toggle", k: "bar-sound", d: true, label: "Sound" },
+			{ t: "toggle", k: "bar-network", d: true, label: "Wi-Fi or network" },
+			{ t: "toggle", k: "bar-battery", d: true, label: "Battery" },
+			{ t: "toggle", k: "bar-search", d: true, label: "Spotlight" },
+			{ t: "toggle", k: "bar-cc", d: true, label: "Control Centre" },
+			{ t: "toggle", k: "bar-bell", d: true, label: "Notification Centre" }
+		] }
+	] },
+
+	spotlight: { groups: [
+		{ rows: [
+			{ t: "toggle", k: "spot-apps", d: true, label: "Applications" },
+			{ t: "toggle", k: "spot-files", d: true, label: "Files and folders" },
+			{ t: "toggle", k: "spot-calc", d: true, label: "Calculator" },
+			{ t: "toggle", k: "spot-web", d: true, label: "Search the web" }
+		] },
+		{ rows: [ { t: "info", label: "Keyboard shortcut", value: "Super + Space" } ] }
+	] },
+
+	// ---------- Notifications, Sound, Focus ----------
+	notifications: { groups: [
+		{ rows: [
+			{ t: "toggle", k: "notif-on", d: true, label: "Show notifications" },
+			{ t: "toggle", k: "notif-sound", d: true, label: "Play a sound for notifications" },
+			{ t: "toggle", k: "notif-lock", d: false, label: "Show notifications on the lock screen" },
+			{ t: "pick", k: "notif-time", d: 5, label: "Banners stay for", opts: [[3, "3 seconds"], [5, "5 seconds"], [8, "8 seconds"], [15, "15 seconds"]] }
+		] }
+	] },
+	sound: { groups: [
+		{ title: "Sound Effects", rows: [
+			{ t: "toggle", k: "sound-startup", d: true, label: "Play a sound on startup" },
+			{ t: "toggle", k: "sound-feedback", d: true, label: "Play feedback when volume is changed" }
+		] }
+	] },
+	focus: { groups: [] },
+
+	// ---------- Lock Screen ----------
+	lock: { groups: [
+		{ rows: [
+			{ t: "button", label: "Lock the screen now", detail: "You can also press Super + L.", text: "Lock Now", act: "lock" },
+			{ t: "pick", k: "lock-after", d: 0, label: "Lock the screen when inactive for", opts: MINUTES },
+			{ t: "pick", k: "display-off-after", d: 0, label: "Turn the display off when inactive for", opts: MINUTES },
+			{ t: "toggle", k: "lock-clock-24h", d: false, label: "24-hour clock on the lock screen" },
+			{ t: "toggle", k: "lock-blur", d: true, label: "Blur the wallpaper on the lock screen" },
+			{ t: "text", k: "lock-message", d: "", label: "Message on the lock screen" }
+		] }
+	] },
+
+	privacy: { groups: [
+		{ title: "Security", rows: [
+			{ t: "toggle", k: "firewall", sys: true, label: "Firewall", detail: "Blocks incoming connections that no app asked for. Asks for your password." }
+		] },
+		{ title: "Privacy", rows: [
+			{ t: "toggle", k: "privacy-recents", d: true, label: "Keep a list of recent files" },
+			{ t: "button", label: "Recent files and searches", text: "Clear History", act: "clearRecents" },
+			{ t: "info", label: "Diagnostics", value: "WacOS sends nothing" }
+		] }
+	] },
+	password: { groups: [
+		{ rows: [
+			{ t: "button", label: "Login password", detail: "Opens a Terminal that asks for the current password, then the new one.", text: "Change…", run: ["konsole", "-e", "passwd"] },
+			{ t: "button", label: "Lock the screen", text: "Lock Now", act: "lock" }
+		] }
+	] },
+	users: { groups: [] },
+
+	games: { groups: [
+		{ rows: [
+			{ t: "toggle", k: "game-quiet", d: true, label: "Silence notifications while a game is in full screen" },
+			{ t: "info", label: "Game Mode", value: "On while a game asks for it (Feral GameMode)" }
+		] }
+	] },
+	icloud: { groups: [
+		{ rows: [
+			{ t: "button", label: "iCloud on the web", detail: "Mail, Photos, Drive and Notes in the browser. Apple has no iCloud app for this system.", text: "Open", run: ["xdg-open", "https://www.icloud.com"] },
+			{ t: "button", label: "iCloud Drive", text: "Open", run: ["xdg-open", "https://www.icloud.com/iclouddrive"] },
+			{ t: "button", label: "OneDrive", text: "Open", run: ["xdg-open", "https://onedrive.live.com"] }
+		] }
+	] },
+	accounts: { groups: [
+		{ rows: [
+			{ t: "button", label: "Apple Account", text: "Open", run: ["xdg-open", "https://account.apple.com"] },
+			{ t: "button", label: "Google Account", text: "Open", run: ["xdg-open", "https://myaccount.google.com"] },
+			{ t: "button", label: "Microsoft account", text: "Open", run: ["xdg-open", "https://account.microsoft.com"] }
+		] }
+	] },
+
+	// ---------- Keyboard, Trackpad ----------
+	keyboard: { groups: [
+		{ rows: [
+			{ t: "slider", k: "key-repeat-rate", sys: true, min: 2, max: 60, step: 1, label: "Key repeat rate", detail: "Repeats a second while a key is held." },
+			{ t: "slider", k: "key-repeat-delay", sys: true, min: 150, max: 1200, step: 10, label: "Delay until repeat", detail: "Shorter on the left." },
+			{ t: "text", k: "key-layouts", sys: true, label: "Keyboard languages", detail: "Layout codes with commas, the first one is used at sign-in. For example: us,in,de" }
+		] },
+		{ rows: [ { t: "link", label: "Mouse", page: "mouse" } ] }
+	] },
+	mouse: { parent: "keyboard", name: "Mouse", groups: [
+		{ rows: [
+			{ t: "slider", k: "mouse-speed", sys: true, min: -1, max: 1, label: "Pointer speed" },
+			{ t: "toggle", k: "mouse-left-handed", sys: true, label: "Primary button on the right", detail: "For left-handed use." },
+			{ t: "toggle", k: "mouse-natural", sys: true, label: "Natural scrolling" },
+			{ t: "toggle", k: "mouse-accel", sys: true, label: "Pointer acceleration", detail: "The pointer moves further when the mouse moves faster." }
+		] }
+	] },
+	trackpad: { groups: [
+		{ title: "Point & Click", rows: [
+			{ t: "toggle", k: "pad-on", sys: true, label: "Trackpad" },
+			{ t: "slider", k: "pad-speed", sys: true, min: -1, max: 1, label: "Tracking speed" },
+			{ t: "toggle", k: "pad-tap", sys: true, label: "Tap to click" },
+			{ t: "toggle", k: "pad-two-finger-click", sys: true, label: "Secondary click with two fingers" },
+			{ t: "toggle", k: "pad-corner-click", sys: true, label: "Click bottom-right corner to right-click" },
+			{ t: "toggle", k: "pad-typing", sys: true, label: "Ignore the trackpad while typing" }
+		] },
+		{ title: "Scroll & Zoom", rows: [
+			{ t: "toggle", k: "pad-natural", sys: true, label: "Natural scrolling" },
+			{ t: "toggle", k: "pad-two-finger-scroll", sys: true, label: "Scroll with two fingers" }
+		] },
+		{ title: "More Gestures", rows: [
+			{ t: "info", label: "Swipe up with three fingers", value: "Mission Control" },
+			{ t: "info", label: "Swipe sideways with three fingers", value: "Switch desktops" },
+			{ t: "link", label: "Hot Corners", page: "corners" }
+		] }
+	] },
+	printers: { groups: [
+		{ rows: [
+			{ t: "button", label: "Add a printer or scanner", detail: "Opens the printing service's page, where printers on the network and on USB are listed.", text: "Add…", run: ["xdg-open", "http://localhost:631/admin"] }
+		] }
+	] }
+}
+
+function page(id) { return pages[id] || { groups: [] } }
+function title(id) {
+	if (pages[id] && pages[id].name) return pages[id].name
+	for (var i = 0; i < sidebar.length; i++) if (sidebar[i].id === id) return sidebar[i].name
+	return ({ about: "About", update: "Software Update", storage: "Storage", login: "Apps & Login Items", capture: "Screenshots & Recording" })[id] || "Settings"
+}
+function parentOf(id) {
+	if (pages[id] && pages[id].parent) return pages[id].parent
+	return ({ about: "general", update: "general", storage: "general", login: "general", capture: "general" })[id] || ""
+}
+// Every row label, for the search field: [{ page, label }].
+function index() {
+	var out = []
+	for (var id in pages) {
+		var gs = pages[id].groups
+		for (var g = 0; g < gs.length; g++) for (var r = 0; r < gs[g].rows.length; r++) out.push({ page: id, label: gs[g].rows[r].label })
+	}
+	return out
+}

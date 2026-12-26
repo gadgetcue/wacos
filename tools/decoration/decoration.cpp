@@ -31,9 +31,10 @@ namespace
 {
 constexpr qreal TitleHeight = 30;
 constexpr qreal Corner = 16;
-constexpr qreal ButtonSize = 12;
-constexpr qreal ButtonGap = 8;
-constexpr qreal ButtonLeft = 12;
+// The window buttons, as in shell/TrafficLights.qml: 15 px discs, 26 px from centre to centre, 18 px in from the corner.
+constexpr qreal ButtonSize = 15;
+constexpr qreal ButtonGap = 11;
+constexpr qreal ButtonLeft = 18;
 constexpr int ShadowSize = 44;
 constexpr int ShadowOffset = 12;
 
@@ -301,49 +302,60 @@ void WacosButton::paint(QPainter *painter, const QRectF &repaintArea)
     const QRectF g = geometry();
     const bool active = m_deco->window()->isActive();
     const bool group = m_deco->anyButtonHovered();
-    QColor fill;
-    if (!isEnabled() || (!active && !group)) {
-        fill = isDark(m_deco->barColor()) ? QColor(255, 255, 255, 56) : QColor(0, 0, 0, 46);
-    } else {
-        switch (type()) {
-        case DecorationButtonType::Close:
-            fill = QColor(0xff, 0x5f, 0x57);
-            break;
-        case DecorationButtonType::Minimize:
-            fill = QColor(0xfe, 0xbc, 0x2e);
-            break;
-        default:
-            fill = QColor(0x28, 0xc8, 0x40);
-            break;
-        }
-        if (isPressed()) {
-            fill = fill.darker(125);
-        }
+    const bool dark = isDark(m_deco->barColor());
+    const bool lit = isEnabled() && (active || group);
+    int i = 2;
+    if (type() == DecorationButtonType::Close) {
+        i = 0;
+    } else if (type() == DecorationButtonType::Minimize) {
+        i = 1;
+    }
+    static const QColor fills[3] = {QColor(255, 95, 87), QColor(254, 188, 46), QColor(40, 200, 64)};
+    static const QColor rims[3] = {QColor(224, 68, 62), QColor(222, 161, 35), QColor(26, 171, 41)};
+    static const QColor inks[3] = {QColor(77, 0, 0), QColor(140, 76, 0), QColor(0, 101, 0)};
+    QColor fill = lit ? fills[i] : (dark ? QColor(77, 77, 80) : QColor(209, 209, 214));
+    QColor rim = lit ? rims[i] : (dark ? QColor(94, 94, 98) : QColor(190, 190, 195));
+    if (lit && isPressed()) { // a pressed disc dims to 76 %
+        fill = QColor(fill.red() * 76 / 100, fill.green() * 76 / 100, fill.blue() * 76 / 100);
+        rim = QColor(rim.red() * 76 / 100, rim.green() * 76 / 100, rim.blue() * 76 / 100);
     }
     painter->save();
     painter->setRenderHint(QPainter::Antialiasing);
+    const qreal d = g.width();
+    const qreal line = 0.75;
     painter->setPen(Qt::NoPen);
     painter->setBrush(fill);
     painter->drawEllipse(g);
+    painter->setPen(QPen(rim, line));
+    painter->setBrush(Qt::NoBrush);
+    painter->drawEllipse(g.adjusted(line / 2, line / 2, -line / 2, -line / 2));
 
-    // Signs appear on all three while the pointer is over any of them.
-    if (group && isEnabled()) {
-        QPen pen(QColor(0, 0, 0, 150), 1.3, Qt::SolidLine, Qt::RoundCap);
-        painter->setPen(pen);
+    // Symbols appear on all three while the pointer is over any of them.
+    if (group && lit) {
+        QColor ink = inks[i];
+        ink.setAlpha(235);
         const QPointF c = g.center();
-        const qreal r = 2.6;
-        switch (type()) {
-        case DecorationButtonType::Close:
-            painter->drawLine(c + QPointF(-r, -r), c + QPointF(r, r));
-            painter->drawLine(c + QPointF(-r, r), c + QPointF(r, -r));
-            break;
-        case DecorationButtonType::Minimize:
-            painter->drawLine(c + QPointF(-r - 0.4, 0), c + QPointF(r + 0.4, 0));
-            break;
-        default:
-            painter->drawLine(c + QPointF(-r - 0.4, 0), c + QPointF(r + 0.4, 0));
-            painter->drawLine(c + QPointF(0, -r - 0.4), c + QPointF(0, r + 0.4));
-            break;
+        if (i == 2) {
+            // two triangles split by a diagonal gap; they point inward when the window is zoomed
+            const bool inward = m_deco->window()->isMaximized();
+            const qreal h = d * 0.23, leg = h * 1.5;
+            painter->setPen(Qt::NoPen);
+            painter->setBrush(ink);
+            for (int side = -1; side <= 1; side += 2) {
+                const qreal at = inward ? side * d * 0.04 : side * h;
+                const qreal to = inward ? side * leg : -side * leg;
+                const QPointF pts[3] = {c + QPointF(at, at), c + QPointF(at + to, at), c + QPointF(at, at + to)};
+                painter->drawPolygon(pts, 3);
+            }
+        } else {
+            painter->setPen(QPen(ink, d * (i == 1 ? 0.12 : 0.095), Qt::SolidLine, Qt::RoundCap));
+            const qreal a = d * (i == 0 ? 0.2 : 0.29);
+            if (i == 1) {
+                painter->drawLine(c + QPointF(-a, 0), c + QPointF(a, 0));
+            } else {
+                painter->drawLine(c + QPointF(-a, -a), c + QPointF(a, a));
+                painter->drawLine(c + QPointF(-a, a), c + QPointF(a, -a));
+            }
         }
     }
     painter->restore();

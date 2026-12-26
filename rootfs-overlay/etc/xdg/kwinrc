@@ -14,7 +14,7 @@ shakecursorEnabled=true
 # The glass behind the Dock, menu bar, panels and app windows (tools/glass). The desktop shell
 # rewrites these in the person's own kwinrc when they change Settings > Appearance.
 [Effect-wacosglass]
-BlurStrength=4
+BlurStrength=7
 Saturation=160
 NoiseStrength=0
 Liquid=true

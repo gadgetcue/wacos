@@ -1,0 +1,90 @@
+# WacOS boot screen. Timing as approved in the logo thread:
+#   black; the front V fades in at 0.5 s over 0.5 s; the back V slides out from behind it 0.25 s later;
+#   the progress bar (200 x 5, track #3a3a3c, fill white) appears at 1.7 s and fills unevenly over 4.5 s.
+# The fade to the login screen is done by the login screen itself.
+
+Window.SetBackgroundTopColor(0, 0, 0);
+Window.SetBackgroundBottomColor(0, 0, 0);
+
+# Large screens get the pictures drawn at twice the size.
+tag = "";
+k = 1;
+if (Window.GetHeight() >= 1600) { tag = "@2"; k = 2; }
+
+front_image = Image("front" + tag + ".png");
+back_image = Image("back" + tag + ".png");
+track_image = Image("track" + tag + ".png");
+fill_image = Image("fill" + tag + ".png");
+
+gap = Math.Min(Window.GetHeight() * 0.09, 72 * k);
+block = front_image.GetHeight() + gap + track_image.GetHeight();
+logo_x = Window.GetX() + Window.GetWidth() / 2 - front_image.GetWidth() / 2;
+logo_y = Window.GetY() + Window.GetHeight() / 2 - block / 2;
+bar_x = Window.GetX() + Window.GetWidth() / 2 - track_image.GetWidth() / 2;
+bar_y = logo_y + front_image.GetHeight() + gap;
+
+back = Sprite(back_image);
+back.SetPosition(logo_x, logo_y, 1);
+back.SetOpacity(0);
+front = Sprite(front_image);
+front.SetPosition(logo_x, logo_y, 2);
+front.SetOpacity(0);
+track = Sprite(track_image);
+track.SetPosition(bar_x, bar_y, 1);
+track.SetOpacity(0);
+fill = Sprite();
+fill.SetPosition(bar_x, bar_y, 2);
+fill.SetOpacity(0);
+
+fun clamp(v) { if (v < 0) return 0; if (v > 1) return 1; return v; }
+fun ease(v) { v = clamp(v); return 1 - (1 - v) * (1 - v) * (1 - v); }
+
+# The bar's pace: a quick start, a pause, then a run to the end (time in seconds, share filled).
+steps_t[0] = 0;   steps_p[0] = 0;
+steps_t[1] = 0.7; steps_p[1] = 0.18;
+steps_t[2] = 1.5; steps_p[2] = 0.30;
+steps_t[3] = 2.3; steps_p[3] = 0.34;
+steps_t[4] = 3.1; steps_p[4] = 0.62;
+steps_t[5] = 3.7; steps_p[5] = 0.70;
+steps_t[6] = 4.5; steps_p[6] = 1;
+fun pace(t) {
+  if (t <= 0) return 0;
+  for (i = 1; i < 7; i++) {
+    if (t <= steps_t[i]) {
+      u = (t - steps_t[i - 1]) / (steps_t[i] - steps_t[i - 1]);
+      return steps_p[i - 1] + (steps_p[i] - steps_p[i - 1]) * (1 - (1 - u) * (1 - u));
+    }
+  }
+  return 1;
+}
+
+t = 0;
+shown_w = -1;
+fun refresh() {
+  t += 1 / 50;    # this is called 50 times a second
+  front.SetOpacity(ease((t - 0.5) / 0.5));
+  back.SetOpacity(0.5 * ease((t - 0.75) / 0.6));
+  back.SetX(logo_x - 34 * k * (1 - ease((t - 0.75) / 0.7)));
+  bar = ease((t - 1.7) / 0.4);
+  track.SetOpacity(bar);
+  fill.SetOpacity(bar);
+  w = Math.Int(fill_image.GetWidth() * pace(t - 1.7));
+  if (w != shown_w && w > 0) {
+    fill.SetImage(fill_image.Crop(0, 0, w, fill_image.GetHeight()));
+    shown_w = w;
+  }
+}
+Plymouth.SetRefreshFunction(refresh);
+
+# Questions asked during start (a disk password): a plain prompt under the bar.
+fun ask(prompt, bullets) {
+  text = prompt + "  ";
+  for (i = 0; i < bullets; i++) text += "•";
+  line_image = Image.Text(text, 1, 1, 1);
+  line.SetImage(line_image);
+  line.SetPosition(Window.GetX() + Window.GetWidth() / 2 - line_image.GetWidth() / 2, bar_y + 40 * k, 3);
+}
+line = Sprite();
+Plymouth.SetDisplayPasswordFunction(ask);
+fun normal() { line.SetImage(Image.Text("", 1, 1, 1)); }
+Plymouth.SetDisplayNormalFunction(normal);

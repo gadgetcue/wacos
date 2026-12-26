@@ -1,0 +1,405 @@
+#!/usr/bin/env python3
+"""Read and apply the system side of System Settings.
+
+usage: wacos-setting get <key>...        print {"key": value, ...} as JSON
+       wacos-setting set <key> <value>   apply one setting now
+       wacos-setting options <key>       print [[value, label], ...] as JSON for a pop-up list
+       wacos-setting restore             apply every saved choice again (run at sign-in)
+
+Settings that only the desktop shell uses are kept by the shell in ~/.config/wacos/settings.json and
+need nothing here; "set" on a key this program does not know is not an error.
+"""
+import configparser
+import glob
+import json
+import os
+import re
+import shutil
+import subprocess
+import sys
+from pathlib import Path
+
+CONFIG = Path(os.environ.get("XDG_CONFIG_HOME") or Path.home() / ".config")
+SAVED = CONFIG / "wacos" / "settings.json"
+
+
+def run(*cmd, text=None):
+    try:
+        return subprocess.run(cmd, input=text, capture_output=True, text=True, timeout=20).stdout.strip()
+    except (OSError, subprocess.SubprocessError):
+        return ""
+
+
+def have(tool):
+    return shutil.which(tool) is not None
+
+
+def truth(value):
+    return str(value).lower() in ("1", "true", "yes", "on")
+
+
+# ---------- KDE-style config files (the compositor reads these) ----------
+
+def kread(file, group, key, fallback=""):
+    ini = configparser.RawConfigParser(strict=False, interpolation=None)
+    ini.optionxform = str
+    for base in ("/etc/xdg", str(CONFIG)):
+        try:
+            ini.read(os.path.join(base, file))
+        except configparser.Error:
+            pass
+    return ini.get(group, key, fallback=fallback)
+
+
+def kwrite(file, group, key, value):
+    if isinstance(value, bool):
+        value = "true" if value else "false"
+    if have("kwriteconfig6"):
+        run("kwriteconfig6", "--file", file, "--group", group, "--key", key, "--notify", str(value))
+        return
+    path = CONFIG / file
+    ini = configparser.RawConfigParser(strict=False, interpolation=None)
+    ini.optionxform = str
+    if path.exists():
+        ini.read(path)
+    if not ini.has_section(group):
+        ini.add_section(group)
+    ini.set(group, key, str(value))
+    path.parent.mkdir(parents=True, exist_ok=True)
+    with open(path, "w") as f:
+        ini.write(f, space_around_delimiters=False)
+
+
+def kwin(*call):
+    return run("qdbus6", "org.kde.KWin", *call)
+
+
+def reconfigure():
+    kwin("/KWin", "org.kde.KWin.reconfigure")
+
+
+def effect(name, on):
+    kwrite("kwinrc", "Plugins", name + "Enabled", bool(on))
+    kwin("/Effects", "org.kde.kwin.Effects.loadEffect" if on else "org.kde.kwin.Effects.unloadEffect", name)
+
+
+def effect_on(name):
+    return kwin("/Effects", "org.kde.kwin.Effects.isEffectLoaded", name) == "true"
+
+
+def shortcut(name):
+    run("qdbus6", "org.kde.kglobalaccel", "/component/kwin", "org.kde.kglobalaccel.Component.invokeShortcut", name)
+
+
+# ---------- pointer devices (set live through the compositor, which also saves them) ----------
+
+def devices(kind):
+    """Yield the D-Bus paths of the touchpads ("touchpad") or mice ("mouse")."""
+    names = kwin("/org/kde/KWin/InputDevice", "org.kde.KWin.InputDeviceManager.devicesSysNames")
+    if not names:
+        names = "\n".join(re.findall(r"event\d+", kwin("/org/kde/KWin/InputDevice")))
+    for name in names.split():
+        path = "/org/kde/KWin/InputDevice/" + name
+        get = lambda prop: kwin(path, "org.freedesktop.DBus.Properties.Get", "org.kde.KWin.InputDevice", prop)
+        pad = get("touchpad") == "true"
+        if kind == "touchpad" and pad or kind == "mouse" and not pad and get("pointer") == "true":
+            yield path
+
+
+def dev_get(kind, prop, fallback=""):
+    for path in devices(kind):
+        return kwin(path, "org.freedesktop.DBus.Properties.Get", "org.kde.KWin.InputDevice", prop)
+    return fallback
+
+
+def dev_set(kind, prop, value):
+    for path in devices(kind):
+        if isinstance(value, bool):
+            run("busctl", "--user", "set-property", "org.kde.KWin", path, "org.kde.KWin.InputDevice", prop, "b", "true" if value else "false")
+        else:
+            run("busctl", "--user", "set-property", "org.kde.KWin", path, "org.kde.KWin.InputDevice", prop, "d", str(value))
+
+
+# ---------- displays ----------
+
+def outputs():
+    if not have("kscreen-doctor"):
+        return []
+    try:
+        return json.loads(run("kscreen-doctor", "-j") or "{}").get("outputs", [])
+    except ValueError:
+        return []
+
+
+def main_output():
+    outs = [o for o in outputs() if o.get("enabled")]
+    return outs[0] if outs else None
+
+
+def mode_of(out):
+    for m in out.get("modes", []):
+        if m["id"] == out.get("currentModeId"):
+            return m
+    return None
+
+
+ROTATIONS = {"1": "none", "2": "left", "4": "inverted", "8": "right"}
+
+
+# ---------- the settings ----------
+
+MIN_SPEED = {"slow": 550, "normal": 380, "fast": 280, "veryfast": 200}
+FILTERS = {"protanopia": 0, "deuteranopia": 1, "tritanopia": 2}
+
+
+def set_min_effect(v):
+    effect("magiclamp", v == "genie")
+    effect("squash", v == "scale")
+
+
+def set_open_effect(v):
+    effect("scale", v == "scale")
+    effect("glide", v == "glide")
+    effect("fade", v in ("fade", "scale", "glide"))
+
+
+def set_filter(v):
+    if effect_on("invert") != (v == "inverted"):
+        effect("invert", True)
+        shortcut("Invert")
+        if v != "inverted":
+            effect("invert", False)
+    if v in FILTERS:
+        kwrite("kwinrc", "Effect-colorblindnesscorrection", "Mode", FILTERS[v])
+        effect("colorblindnesscorrection", False)
+    effect("colorblindnesscorrection", v in FILTERS)
+
+
+def set_night(saved):
+    on = truth(saved.get("night-light", False))
+    kwrite("kwinrc", "NightColor", "Active", on)
+    kwrite("kwinrc", "NightColor", "Mode", "Times" if truth(saved.get("night-schedule", False)) else "Constant")
+    kwrite("kwinrc", "NightColor", "NightTemperature", 6500 - int(float(saved.get("night-strength", 50)) * 38))
+    kwrite("kwinrc", "NightColor", "EveningBeginFixed", str(saved.get("night-on", "20:00")).replace(":", ""))
+    kwrite("kwinrc", "NightColor", "MorningBeginFixed", str(saved.get("night-off", "07:00")).replace(":", ""))
+    reconfigure()
+
+
+def browsers():
+    found = []
+    for folder in ("/usr/share/applications", str(Path.home() / ".local/share/applications")):
+        for path in sorted(glob.glob(folder + "/*.desktop")):
+            try:
+                body = open(path, encoding="utf-8", errors="replace").read()
+            except OSError:
+                continue
+            if "WebBrowser" in body and "NoDisplay=true" not in body:
+                name = re.search(r"^Name=(.*)$", body, re.M)
+                found.append([os.path.basename(path), name.group(1) if name else os.path.basename(path)])
+    return found
+
+
+def res_options():
+    out = main_output()
+    if not out:
+        return []
+    seen, rows = set(), []
+    for m in sorted(out["modes"], key=lambda m: (-m["size"]["width"], -m["size"]["height"])):
+        label = "%d × %d" % (m["size"]["width"], m["size"]["height"])
+        if label not in seen:
+            seen.add(label)
+            rows.append(["%dx%d" % (m["size"]["width"], m["size"]["height"]), label])
+    return rows
+
+
+def rate_options():
+    out = main_output()
+    cur = mode_of(out) if out else None
+    if not cur:
+        return []
+    rates = sorted({round(m["refreshRate"]) for m in out["modes"] if m["size"] == cur["size"]}, reverse=True)
+    return [[str(r), "%d Hz" % r] for r in rates]
+
+
+def set_mode(res=None, rate=None):
+    out = main_output()
+    cur = mode_of(out) if out else None
+    if not cur:
+        return
+    w, h = (int(n) for n in res.split("x")) if res else (cur["size"]["width"], cur["size"]["height"])
+    want = float(rate) if rate else cur["refreshRate"]
+    fits = [m for m in out["modes"] if m["size"]["width"] == w and m["size"]["height"] == h]
+    if fits:
+        best = min(fits, key=lambda m: abs(m["refreshRate"] - want))
+        run("kscreen-doctor", "output.%s.mode.%s" % (out["name"], best["id"]))
+
+
+def zones():
+    return [[z, z.replace("_", " ")] for z in run("timedatectl", "list-timezones").split()]
+
+
+def autostart_dir():
+    d = CONFIG / "autostart"
+    d.mkdir(parents=True, exist_ok=True)
+    return d
+
+
+GET = {
+    "tile-edges": lambda: kread("kwinrc", "Windows", "ElectricBorderTiling", "true") == "true",
+    "tile-top": lambda: kread("kwinrc", "Windows", "ElectricBorderMaximize", "true") == "true",
+    "shake-pointer": lambda: kread("kwinrc", "Plugins", "shakecursorEnabled", "true") == "true",
+    "key-repeat-rate": lambda: float(kread("kcminputrc", "Keyboard", "RepeatRate", "25")),
+    "key-repeat-delay": lambda: float(kread("kcminputrc", "Keyboard", "RepeatDelay", "600")),
+    "pointer-size": lambda: int(kread("kcminputrc", "Mouse", "cursorSize", "24")),
+    "pad-speed": lambda: float(dev_get("touchpad", "pointerAcceleration", "0") or 0),
+    "pad-tap": lambda: dev_get("touchpad", "tapToClick") == "true",
+    "pad-natural": lambda: dev_get("touchpad", "naturalScroll") == "true",
+    "pad-two-finger-scroll": lambda: dev_get("touchpad", "scrollTwoFinger", "true") == "true",
+    "pad-two-finger-click": lambda: dev_get("touchpad", "clickMethodClickfinger") == "true",
+    "pad-corner-click": lambda: dev_get("touchpad", "clickMethodAreas") == "true",
+    "pad-on": lambda: dev_get("touchpad", "enabled", "true") == "true",
+    "pad-typing": lambda: dev_get("touchpad", "disableWhileTyping", "true") == "true",
+    "pad-found": lambda: any(True for _ in devices("touchpad")),
+    "mouse-speed": lambda: float(dev_get("mouse", "pointerAcceleration", "0") or 0),
+    "mouse-left-handed": lambda: dev_get("mouse", "leftHanded") == "true",
+    "mouse-natural": lambda: dev_get("mouse", "naturalScroll") == "true",
+    "mouse-accel": lambda: dev_get("mouse", "pointerAccelerationProfileAdaptive", "true") == "true",
+    "default-browser": lambda: run("xdg-settings", "get", "default-web-browser"),
+    "resolution": lambda: (lambda m: "%dx%d" % (m["size"]["width"], m["size"]["height"]) if m else "")(mode_of(main_output() or {})),
+    "refresh-rate": lambda: (lambda m: str(round(m["refreshRate"])) if m else "")(mode_of(main_output() or {})),
+    "display-scale": lambda: str(round((main_output() or {}).get("scale", 1) * 100)),
+    "display-rotation": lambda: ROTATIONS.get(str((main_output() or {}).get("rotation", 1)), "none"),
+    "timezone": lambda: run("timedatectl", "show", "-p", "Timezone", "--value"),
+    "time-auto": lambda: run("timedatectl", "show", "-p", "NTP", "--value") == "yes",
+    "computer-name": lambda: run("hostname"),
+    "key-layouts": lambda: kread("kxkbrc", "Layout", "LayoutList", "us"),
+    "sticky-keys": lambda: kread("kaccessrc", "Keyboard", "StickyKeys", "false") == "true",
+    "slow-keys": lambda: kread("kaccessrc", "Keyboard", "SlowKeys", "false") == "true",
+    "firewall": lambda: "Status: active" in run("sh", "-c", "LANG=C ufw status 2>/dev/null || LANG=C pkexec ufw status"),
+    "printers": lambda: run("sh", "-c", "LANG=C lpstat -e 2>/dev/null") or "",
+    "desktops": lambda: int(kwin("/VirtualDesktopManager", "org.freedesktop.DBus.Properties.Get", "org.kde.KWin.VirtualDesktopManager", "count") or 1),
+}
+
+
+def set_layouts(v):
+    kwrite("kxkbrc", "Layout", "LayoutList", v)
+    kwrite("kxkbrc", "Layout", "Use", True)
+    run("qdbus6", "org.kde.keyboard", "/Layouts", "org.kde.KeyboardLayouts.reloadConfig") or \
+        run("dbus-send", "--session", "--type=signal", "/Layouts", "org.kde.keyboard.reloadConfig")
+
+
+def set_desktops(v):
+    want = max(1, min(16, int(float(v))))
+    have_now = GET["desktops"]()
+    for i in range(have_now, want):
+        kwin("/VirtualDesktopManager", "org.kde.KWin.VirtualDesktopManager.createDesktop", str(i), "Desktop %d" % (i + 1))
+    if want < have_now:
+        ids = re.findall(r"[0-9a-f]{8}-[0-9a-f-]{27}", run("busctl", "--user", "get-property", "org.kde.KWin", "/VirtualDesktopManager", "org.kde.KWin.VirtualDesktopManager", "desktops"))
+        for ident in ids[want:]:
+            kwin("/VirtualDesktopManager", "org.kde.KWin.VirtualDesktopManager.removeDesktop", ident)
+
+
+def set_pointer_size(v):
+    kwrite("kcminputrc", "Mouse", "cursorSize", int(float(v)))
+    reconfigure()
+
+
+SET = {
+    "tile-edges": lambda v: (kwrite("kwinrc", "Windows", "ElectricBorderTiling", truth(v)), reconfigure()),
+    "tile-top": lambda v: (kwrite("kwinrc", "Windows", "ElectricBorderMaximize", truth(v)), reconfigure()),
+    "min-effect": set_min_effect,
+    "min-speed": lambda v: (kwrite("kwinrc", "Effect-magiclamp", "AnimationDuration", MIN_SPEED.get(v, 380)),
+                            kwrite("kwinrc", "Effect-squash", "AnimationDuration", MIN_SPEED.get(v, 380)),
+                            kwin("/Effects", "org.kde.kwin.Effects.reconfigureEffect", "magiclamp"),
+                            kwin("/Effects", "org.kde.kwin.Effects.reconfigureEffect", "squash")),
+    "open-effect": set_open_effect,
+    "anim-effects": lambda v: (kwrite("kdeglobals", "KDE", "AnimationDurationFactor", "1" if truth(v) else "0"), reconfigure()),
+    "shake-pointer": lambda v: effect("shakecursor", truth(v)),
+    "color-filter": set_filter,
+    "magnifier": lambda v: (effect("zoom", truth(v)), shortcut("view_zoom_in" if truth(v) else "view_actual_size")),
+    "pointer-size": set_pointer_size,
+    "key-repeat-rate": lambda v: kwrite("kcminputrc", "Keyboard", "RepeatRate", round(float(v))),
+    "key-repeat-delay": lambda v: kwrite("kcminputrc", "Keyboard", "RepeatDelay", round(float(v))),
+    "key-layouts": set_layouts,
+    "sticky-keys": lambda v: kwrite("kaccessrc", "Keyboard", "StickyKeys", truth(v)),
+    "slow-keys": lambda v: kwrite("kaccessrc", "Keyboard", "SlowKeys", truth(v)),
+    "pad-speed": lambda v: dev_set("touchpad", "pointerAcceleration", float(v)),
+    "pad-tap": lambda v: dev_set("touchpad", "tapToClick", truth(v)),
+    "pad-natural": lambda v: dev_set("touchpad", "naturalScroll", truth(v)),
+    "pad-two-finger-scroll": lambda v: dev_set("touchpad", "scrollTwoFinger", truth(v)),
+    "pad-two-finger-click": lambda v: dev_set("touchpad", "clickMethodClickfinger", truth(v)),
+    "pad-corner-click": lambda v: dev_set("touchpad", "clickMethodAreas", truth(v)),
+    "pad-on": lambda v: dev_set("touchpad", "enabled", truth(v)),
+    "pad-typing": lambda v: dev_set("touchpad", "disableWhileTyping", truth(v)),
+    "mouse-speed": lambda v: dev_set("mouse", "pointerAcceleration", float(v)),
+    "mouse-left-handed": lambda v: dev_set("mouse", "leftHanded", truth(v)),
+    "mouse-natural": lambda v: dev_set("mouse", "naturalScroll", truth(v)),
+    "mouse-accel": lambda v: (dev_set("mouse", "pointerAccelerationProfileAdaptive", truth(v)),
+                              dev_set("mouse", "pointerAccelerationProfileFlat", not truth(v))),
+    "default-browser": lambda v: run("xdg-settings", "set", "default-web-browser", v),
+    "resolution": lambda v: set_mode(res=v),
+    "refresh-rate": lambda v: set_mode(rate=v),
+    "display-scale": lambda v: run("kscreen-doctor", "output.%s.scale.%s" % ((main_output() or {}).get("name", "1"), float(v) / 100)),
+    "display-rotation": lambda v: run("kscreen-doctor", "output.%s.rotation.%s" % ((main_output() or {}).get("name", "1"), v)),
+    "display-off": lambda v: run("kscreen-doctor", "--dpms", "off"),
+    "timezone": lambda v: run("timedatectl", "set-timezone", v),
+    "time-auto": lambda v: run("timedatectl", "set-ntp", "true" if truth(v) else "false"),
+    "computer-name": lambda v: run("hostnamectl", "set-hostname", re.sub(r"[^A-Za-z0-9-]", "-", v)[:63] or "wacos"),
+    "firewall": lambda v: run("pkexec", "ufw", "enable" if truth(v) else "disable"),
+    "desktops": set_desktops,
+}
+NIGHT = ("night-light", "night-schedule", "night-strength", "night-on", "night-off")
+
+OPTIONS = {
+    "default-browser": browsers,
+    "resolution": res_options,
+    "refresh-rate": rate_options,
+    "timezone": zones,
+}
+
+# Applied again at every sign-in, because the compositor or the session does not keep them itself.
+RESTORE = ("min-effect", "min-speed", "open-effect", "anim-effects", "color-filter")
+
+
+def saved():
+    try:
+        return json.load(open(SAVED)).get("opts", {})
+    except (OSError, ValueError):
+        return {}
+
+
+def main(argv):
+    if len(argv) >= 2 and argv[0] == "get":
+        out = {}
+        for key in argv[1:]:
+            try:
+                out[key] = GET[key]() if key in GET else None
+            except Exception as err:  # one broken reader must not blank the whole page
+                out[key] = None
+                print("wacos-setting: %s: %s" % (key, err), file=sys.stderr)
+        print(json.dumps(out))
+    elif len(argv) == 3 and argv[0] == "set":
+        key, value = argv[1], argv[2]
+        if key in NIGHT:
+            now = saved()
+            now[key] = value
+            set_night(now)
+        elif key in SET:
+            SET[key](value)
+    elif len(argv) == 2 and argv[0] == "options":
+        print(json.dumps(OPTIONS[argv[1]]() if argv[1] in OPTIONS else []))
+    elif argv == ["restore"]:
+        now = saved()
+        for key in RESTORE:
+            if key in now:
+                SET[key](str(now[key]))
+        if any(k in now for k in NIGHT):
+            set_night(now)
+    else:
+        print(__doc__, file=sys.stderr)
+        return 2
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))

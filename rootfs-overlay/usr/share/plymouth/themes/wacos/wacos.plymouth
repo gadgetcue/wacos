@@ -1,0 +1,8 @@
+[Plymouth Theme]
+Name=WacOS
+Description=Black screen, the WacOS logo, a thin progress bar.
+ModuleName=script
+
+[script]
+ImageDir=/usr/share/plymouth/themes/wacos
+ScriptFile=/usr/share/plymouth/themes/wacos/wacos.script

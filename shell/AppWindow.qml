@@ -17,7 +17,10 @@ FloatingWindow {
 	// Height of a plain bar with the window's name, for apps without a sidebar. 0 = the app lays out the top itself
 	// and keeps the first 40 px of its left edge clear for the buttons.
 	property int head: 0
-	readonly property int lightsWidth: 78
+	readonly property int lightsWidth: 90
+	property bool dimWhenInactive: true
+	property bool canMinimise: true
+	property bool canZoom: true
 	color: "transparent"
 	visible: true
 	// Apps that run alone quit on close; windows inside the desktop shell set this false and handle shut().
@@ -44,28 +47,17 @@ FloatingWindow {
 			font { family: Theme.font; pixelSize: 13; weight: Font.DemiBold }
 		}
 		Item { id: body; x: 0; y: win.head; width: parent.width; height: parent.height - win.head }
-		Row {
+		TrafficLights {
 			id: lights
-			x: win.head > 0 ? 14 : 22; y: win.head > 0 ? (win.head - 12) / 2 : 22
-			spacing: 8
+			// 18 px in from the corner, as everywhere; in a plain header bar they sit on its centre line.
+			x: 18; y: win.head > 0 ? Math.max(8, (win.head - d) / 2) : 18
 			z: 100
-			HoverHandler { id: over }
-			Repeater {
-				model: [["#ff5f57", "x"], ["#febc2e", "minus"], ["#28c840", "plus"]]
-				Rectangle {
-					id: dot
-					required property var modelData
-					required property int index
-					width: 12; height: 12; radius: 6
-					color: modelData[0]
-					border { width: 0.5; color: Qt.rgba(0, 0, 0, 0.18) }
-					Ico { visible: over.hovered; anchors.centerIn: parent; name: dot.modelData[1]; size: 8; stroke: 3; color: Qt.rgba(0, 0, 0, 0.6) }
-					MouseArea {
-						anchors { fill: parent; margins: -2 }
-						onClicked: { if (dot.index === 0) win.closeNow(); else if (dot.index === 1) win.minimized = true; else win.maximized = !win.maximized }
-					}
-				}
-			}
+			active: win.activeFocusItem !== null || !win.dimWhenInactive
+			zoomed: win.maximized
+			canMinimise: win.canMinimise; canZoom: win.canZoom
+			onCloseClicked: win.closeNow()
+			onMinimiseClicked: win.minimized = true
+			onZoomClicked: win.maximized = !win.maximized
 		}
 	}
 }

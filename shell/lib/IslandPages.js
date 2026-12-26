@@ -157,6 +157,7 @@ var pages = {
 		{ title: "Shortcuts", rows: [
 			{ t: "info", label: "Open the Island", value: "Super + I" },
 			{ t: "info", label: "Quick Note", value: "Super + N" },
+			{ t: "info", label: "Calculator", value: "Super + Shift + C" },
 			{ t: "info", label: "Siri", value: "Super + S" },
 			{ t: "info", label: "Dictation", value: "Ctrl + Alt + D" }
 		] }

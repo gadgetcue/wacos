@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=Island Calculator
+Exec=qs -p /usr/share/wacos/shell ipc call island calc
+NoDisplay=true
+StartupNotify=false
+X-KDE-GlobalAccel-CommandShortcut=true
+X-KDE-Shortcuts=Meta+Shift+C

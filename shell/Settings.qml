@@ -6,6 +6,7 @@ import Quickshell.Networking
 import Quickshell.Bluetooth
 import Quickshell.Services.Pipewire
 import Quickshell.Services.UPower
+import "lib/SettingsPages.js" as Pages
 
 // System Settings: a sidebar of sections on the left, the chosen section on the right.
 LazyLoader {
@@ -21,28 +22,36 @@ LazyLoader {
 		onShut: Shell.settingsOpen = false
 
 		property string page: Shell.settingsPage || "general"
-		onPageChanged: Shell.settingsPage = page
 		property string query: ""
+		readonly property int sideIcon: Prefs.opt("side-icon", 22)
 
-		readonly property var sections: [
-			{ id: "wifi", name: "Wi-Fi", icon: "wifi", tint: "#2f7bf6", group: 0 },
-			{ id: "bluetooth", name: "Bluetooth", icon: "bt", tint: "#2f7bf6", group: 0 },
-			{ id: "network", name: "Network", icon: "web", tint: "#2f7bf6", group: 0 },
-			{ id: "battery", name: "Battery", icon: "batt", tint: "#34c759", group: 0 },
-			{ id: "general", name: "General", icon: "settings", tint: "#8e8e93", group: 1 },
-			{ id: "appearance", name: "Appearance", icon: "moon", tint: "#1c1c1f", group: 1 },
-			{ id: "dock", name: "Desktop & Dock", icon: "apps", tint: "#1c1c1f", group: 1 },
-			{ id: "displays", name: "Displays", icon: "display", tint: "#2f7bf6", group: 1 },
-			{ id: "wallpaper", name: "Wallpaper", icon: "photos", tint: "#30b0c7", group: 1 },
-			{ id: "notifications", name: "Notifications", icon: "bell", tint: "#ff3b30", group: 2 },
-			{ id: "sound", name: "Sound", icon: "vol", tint: "#ff2d55", group: 2 },
-			{ id: "lock", name: "Lock Screen", icon: "lock", tint: "#1c1c1f", group: 2 },
-			{ id: "mac", name: "Mac Apps", icon: "mac", tint: "#8e8e93", group: 3 },
-			{ id: "windows", name: "Windows Apps", icon: "win", tint: "#2f7bf6", group: 3 },
-			{ id: "android", name: "Android Apps", icon: "android", tint: "#34c759", group: 3 },
-			{ id: "about", name: "About", icon: "info", tint: "#8e8e93", group: 4 }
-		]
-		readonly property var current: sections.find(s => s.id === page) || sections[4]
+		readonly property var sections: Pages.sidebar
+		// The sidebar entry a page belongs to (a page inside General lights up General).
+		function rootOf(id) { let p = id; for (let i = 0; i < 6 && Pages.parentOf(p); i++) p = Pages.parentOf(p); return p }
+		readonly property string rootPage: rootOf(page)
+		// Back and forward, as in a browser.
+		property var hist: [page]
+		property int histAt: 0
+		function go(id) {
+			if (id === page) return
+			hist = hist.slice(0, histAt + 1).concat([id]); histAt = hist.length - 1
+			page = id
+		}
+		function step(by) {
+			const at = histAt + by
+			if (at < 0 || at >= hist.length) return
+			histAt = at; page = hist[at]
+		}
+		onPageChanged: { Shell.settingsPage = page; if (hist[histAt] !== page) { hist = hist.slice(0, histAt + 1).concat([page]); histAt = hist.length - 1 } dropdown = null }
+		// Actions a row's button can ask for by name.
+		function act(name) {
+			if (name === "lock") Shell.locked = true
+			else if (name === "launchpad") Shell.toggle("launchpad")
+			else if (name === "resetSettings") { Prefs.opts = ({}); Shell.run(["wacos-setting", "restore"]) }
+			else if (name === "clearRecents") Shell.run(["sh", "-c", "rm -f \"$HOME/.local/share/recently-used.xbel\"; wacos-fileop view Recents links"])
+		}
+		// The pop-up list of a "pick" row: { x, y, width, options, value, choose }.
+		property var dropdown: null
 
 		// ---------- facts gathered once ----------
 		property var facts: ({})
@@ -73,7 +82,7 @@ LazyLoader {
 			default property alias rows: inner.data
 			property string title: ""
 			Layout.fillWidth: true
-			Layout.topMargin: title ? 22 : 0
+			Layout.topMargin: title ? 30 : 0
 			implicitHeight: inner.implicitHeight
 			radius: 12
 			color: win.card
@@ -123,12 +132,13 @@ LazyLoader {
 				color: "#ffffff"
 				Behavior on x { NumberAnimation { duration: Theme.fast; easing.type: Easing.OutCubic } }
 			}
-			MouseArea { anchors.fill: parent; onClicked: sw.toggled(!sw.on) }
+			MouseArea { anchors { fill: parent; margins: -4 } onClicked: sw.toggled(!sw.on) }
 		}
 		component Slider_: Item {
 			id: sl
 			property real value: 0
 			signal moved(real v)
+			signal released()
 			width: 220; height: 24
 			Rectangle {
 				anchors.verticalCenter: parent.verticalCenter
@@ -147,6 +157,7 @@ LazyLoader {
 				function set(e) { sl.moved(Math.max(0, Math.min(1, (e.x - 10) / (width - 20)))) }
 				onPressed: e => set(e)
 				onPositionChanged: e => set(e)
+				onReleased: sl.released()
 			}
 		}
 		component Button_: Rectangle {
@@ -238,26 +249,26 @@ LazyLoader {
 							required property var modelData
 							required property int index
 							width: list.width
-							height: 32 + (gap ? 10 : 0)
+							height: win.sideIcon + 10 + (gap ? 10 : 0)
 							readonly property bool gap: win.query === "" && index > 0 && win.sections[index - 1].group !== modelData.group
 							Rectangle {
 								anchors { left: parent.left; right: parent.right; bottom: parent.bottom }
-								height: 32; radius: 8
-								color: win.page === entry.modelData.id ? Theme.accent : (ema.containsMouse ? Theme.fill : "transparent")
+								height: win.sideIcon + 10; radius: 8
+								color: win.rootPage === entry.modelData.id ? Theme.accent : (ema.containsMouse ? Theme.fill : "transparent")
 								Rectangle {
 									id: chip
 									x: 6; anchors.verticalCenter: parent.verticalCenter
-									width: 22; height: 22; radius: 6
+									width: win.sideIcon; height: win.sideIcon; radius: 6
 									color: entry.modelData.tint
-									Ico { anchors.centerIn: parent; name: entry.modelData.icon; color: "#ffffff"; size: 14; stroke: 1.9 }
+									Ico { anchors.centerIn: parent; name: entry.modelData.icon; color: "#ffffff"; size: win.sideIcon - 8; stroke: 1.9 }
 								}
 								Text {
 									anchors { left: chip.right; leftMargin: 9; verticalCenter: parent.verticalCenter }
 									text: entry.modelData.name
-									color: win.page === entry.modelData.id ? Theme.accentText : Theme.text
+									color: win.rootPage === entry.modelData.id ? Theme.accentText : Theme.text
 									font { family: Theme.font; pixelSize: 13 }
 								}
-								MouseArea { id: ema; anchors.fill: parent; hoverEnabled: true; onClicked: win.page = entry.modelData.id }
+								MouseArea { id: ema; anchors.fill: parent; hoverEnabled: true; onClicked: win.go(entry.modelData.id) }
 							}
 						}
 					}
@@ -267,28 +278,232 @@ LazyLoader {
 
 		// ---------- content ----------
 		Item {
+			id: contentArea
 			anchors { left: sidebar.right; right: parent.right; top: parent.top; bottom: parent.bottom }
+			// Back and forward capsule, then the page's name.
+			Rectangle {
+				id: nav
+				x: 24; y: 14; width: 60; height: 30; radius: 15
+				color: Theme.fill
+				Repeater {
+					model: [-1, 1]
+					Item {
+						id: half
+						required property int modelData
+						required property int index
+						readonly property bool can: modelData < 0 ? win.histAt > 0 : win.histAt < win.hist.length - 1
+						x: index * 30; width: 30; height: 30
+						Rectangle { anchors { fill: parent; margins: 3 } radius: 12; color: Theme.fillStrong; visible: nma.containsMouse && half.can; scale: nma.pressed ? 0.9 : 1 }
+						Ico {
+							anchors.centerIn: parent; name: half.modelData < 0 ? "back" : "fwd"; size: 15; stroke: 2
+							color: Theme.text; opacity: half.can ? 0.9 : 0.3
+							Behavior on opacity { NumberAnimation { duration: Theme.fast } }
+							x: nma.pressed && half.can ? half.modelData * 2 : 0
+						}
+						MouseArea { id: nma; anchors.fill: parent; hoverEnabled: true; onClicked: win.step(half.modelData) }
+					}
+				}
+			}
 			Text {
 				id: heading
-				x: 28; y: 18
-				text: win.current.name
+				anchors { left: nav.right; leftMargin: 12; verticalCenter: nav.verticalCenter }
+				text: Pages.title(win.page)
 				color: Theme.text
-				font { family: Theme.font; pixelSize: 20; weight: Font.Bold }
+				font { family: Theme.font; pixelSize: 17; weight: Font.Bold }
 			}
 			Flickable {
-				anchors { top: heading.bottom; topMargin: 14; left: parent.left; right: parent.right; bottom: parent.bottom }
-				contentHeight: pages.implicitHeight + 30
+				id: scroller
+				anchors { top: nav.bottom; topMargin: 12; left: parent.left; right: parent.right; bottom: parent.bottom }
+				contentHeight: pageCol.implicitHeight + 30
 				clip: true
 				boundsBehavior: Flickable.StopAtBounds
-				Loader {
-					id: pages
+				onContentYChanged: win.dropdown = null
+				ColumnLayout {
+					id: pageCol
 					x: 28; width: parent.width - 56
-					sourceComponent: ({
-						wifi: wifiPage, bluetooth: btPage, network: netPage, battery: battPage, general: generalPage,
-						appearance: lookPage, dock: dockPage, displays: displayPage, wallpaper: wallPage,
-						notifications: notifPage, sound: soundPage, lock: lockPage, mac: macPage,
-						windows: winPage, android: androidPage, about: aboutPage
-					})[win.page] || generalPage
+					spacing: 0
+					// The hand-made part of a page (lists of networks, devices, pictures), then its rows from the data file.
+					Loader {
+						id: pages
+						Layout.fillWidth: true
+						visible: status === Loader.Ready
+						sourceComponent: ({
+							wifi: wifiPage, bluetooth: btPage, network: netPage, battery: battPage,
+							appearance: lookPage, dock: dockPage, displays: displayPage, wallpaper: wallPage,
+							notifications: notifPage, sound: soundPage, focus: focusPage, mac: macPage,
+							windows: winPage, android: androidPage, about: aboutPage, users: usersPage,
+							storage: storagePage, update: updatePage, printers: printersPage
+						})[win.page] || null
+					}
+					Loader {
+						id: generic
+						Layout.fillWidth: true
+						Layout.topMargin: pages.visible && Pages.page(win.page).groups.length > 0 && !Pages.page(win.page).groups[0].title ? 14 : 0
+						// A new page gets a new set of rows and reads its system values again.
+						property string forPage: win.page
+						sourceComponent: genericPage
+						onForPageChanged: { active = false; active = true; scroller.contentY = 0 }
+					}
+				}
+			}
+			// Pop-up list of a "pick" row.
+			MouseArea { anchors.fill: parent; visible: win.dropdown !== null; onClicked: win.dropdown = null; z: 50 }
+			Rectangle {
+				id: drop
+				z: 51
+				visible: win.dropdown !== null
+				readonly property var d: win.dropdown || { x: 0, y: 0, width: 200, options: [], value: null }
+				width: Math.max(d.width, 180)
+				height: Math.min(dropList.contentHeight + 10, 300)
+				x: Math.max(8, Math.min(parent.width - width - 8, d.x + d.width - width))
+				y: Math.max(8, Math.min(parent.height - height - 8, d.y))
+				radius: 12
+				color: Theme.dark ? Qt.rgba(0.17, 0.175, 0.2, 0.98) : Qt.rgba(0.98, 0.98, 0.99, 0.98)
+				border { width: 1; color: Theme.line }
+				opacity: visible ? 1 : 0
+				scale: visible || !Theme.menuAnim ? 1 : 0.96
+				transformOrigin: Item.Top
+				Behavior on opacity { NumberAnimation { duration: Theme.normal; easing.type: Easing.OutCubic } }
+				Behavior on scale { NumberAnimation { duration: Theme.normal; easing.type: Easing.OutCubic } }
+				ListView {
+					id: dropList
+					anchors { fill: parent; margins: 5 }
+					clip: true
+					boundsBehavior: Flickable.StopAtBounds
+					model: drop.d.options
+					delegate: Rectangle {
+						id: opt
+						required property var modelData
+						width: dropList.width; height: 28; radius: 7
+						color: oma.containsMouse ? Theme.accent : "transparent"
+						Ico { x: 7; anchors.verticalCenter: parent.verticalCenter; name: "check"; size: 13; stroke: 2.2; visible: String(opt.modelData[0]) === String(drop.d.value); color: oma.containsMouse ? Theme.accentText : Theme.text }
+						Text { x: 27; width: parent.width - 34; anchors.verticalCenter: parent.verticalCenter; text: opt.modelData[1]; elide: Text.ElideRight; color: oma.containsMouse ? Theme.accentText : Theme.text; font { family: Theme.font; pixelSize: 13 } }
+						MouseArea { id: oma; anchors.fill: parent; hoverEnabled: true; onClicked: { const v = opt.modelData[0]; const f = win.dropdown.choose; win.dropdown = null; f(v) } }
+					}
+				}
+			}
+		}
+
+		// ---------- rows from the data file ----------
+		Component {
+			id: genericPage
+			ColumnLayout {
+				id: gp
+				spacing: 0
+				readonly property var def: Pages.page(win.page)
+				property var sys: ({})
+				property var dyn: ({})
+				readonly property var sysKeys: { const k = []; for (const g of def.groups) for (const r of g.rows) if (r.sys && k.indexOf(r.k) < 0) k.push(r.k); return k }
+				readonly property var dynKeys: { const k = []; for (const g of def.groups) for (const r of g.rows) if (r.dyn) k.push(r.k); return k }
+				function val(r) {
+					if (r.sys) { const v = sys[r.k]; return v === undefined || v === null ? r.d : v }
+					return Prefs.opt(r.k, r.d)
+				}
+				function put(r, v, quiet) {
+					if (r.sys) { const s = Object.assign({}, sys); s[r.k] = v; sys = s } else Prefs.setOpt(r.k, v)
+					if (!quiet) Quickshell.execDetached(["wacos-setting", "set", r.k, String(v)])
+				}
+				Process {
+					running: gp.sysKeys.length > 0
+					command: ["wacos-setting", "get"].concat(gp.sysKeys)
+					stdout: StdioCollector { onStreamFinished: { try { gp.sys = JSON.parse(text) } catch (e) {} } }
+				}
+				Process {
+					running: gp.dynKeys.length > 0
+					command: ["sh", "-c", "for k in \"$@\"; do printf '%s\\t' \"$k\"; wacos-setting options \"$k\"; done", "sh"].concat(gp.dynKeys)
+					stdout: StdioCollector {
+						onStreamFinished: {
+							const d = {}
+							for (const line of text.split("\n")) { const i = line.indexOf("\t"); if (i > 0) { try { d[line.slice(0, i)] = JSON.parse(line.slice(i + 1)) } catch (e) {} } }
+							gp.dyn = d
+						}
+					}
+				}
+				Repeater {
+					model: gp.def.groups
+					Group {
+						id: grp
+						required property var modelData
+						required property int index
+						title: modelData.title || ""
+						Layout.topMargin: title ? 30 : (index > 0 ? 14 : 0)
+						Repeater {
+							model: grp.modelData.rows
+							Row_ {
+								id: orow
+								required property var modelData
+								required property int index
+								readonly property var r: modelData
+								readonly property var v: gp.val(r)
+								readonly property var options: r.dyn ? (gp.dyn[r.k] || []) : (r.opts || [])
+								readonly property bool segmented: r.t === "pick" && !r.dyn && options.length <= 3 && options.map(o => o[1]).join("").length < 26
+								first: index === 0
+								label: r.label
+								detail: r.detail || ""
+								value: r.t === "info" ? String(r.k ? (orow.v === undefined ? "" : orow.v) : (r.value || "")) : ""
+								Switch_ { visible: orow.r.t === "toggle"; on: orow.v === true || orow.v === "true"; onToggled: nv => gp.put(orow.r, nv) }
+								Picker {
+									visible: orow.segmented
+									options: orow.segmented ? orow.options.map(o => ({ value: o[0], label: o[1] })) : []
+									value: orow.v
+									onPicked: nv => gp.put(orow.r, nv)
+								}
+								Rectangle {
+									id: pop
+									visible: orow.r.t === "pick" && !orow.segmented
+									width: Math.min(260, popText.implicitWidth + 44); height: 26; radius: 13
+									color: pma.containsMouse ? Theme.fillStrong : Theme.fill
+									readonly property string shown: { for (const o of orow.options) if (String(o[0]) === String(orow.v)) return o[1]; return orow.v === undefined || orow.v === null ? "" : String(orow.v) }
+									Text { id: popText; x: 12; width: parent.width - 34; anchors.verticalCenter: parent.verticalCenter; text: pop.shown; elide: Text.ElideRight; color: Theme.text; font { family: Theme.font; pixelSize: 12; weight: Font.Medium } }
+									Ico { anchors { right: parent.right; rightMargin: 8; verticalCenter: parent.verticalCenter } name: "caret"; size: 13; stroke: 2.2; color: Theme.text2 }
+									MouseArea {
+										id: pma; anchors.fill: parent; hoverEnabled: true
+										onClicked: {
+											const at = pop.mapToItem(contentArea, 0, pop.height + 4)
+											win.dropdown = { x: at.x, y: at.y, width: pop.width, options: orow.options, value: orow.v, choose: nv => gp.put(orow.r, nv) }
+										}
+									}
+								}
+								Slider_ {
+									visible: orow.r.t === "slider"
+									width: 200
+									readonly property real lo: orow.r.min || 0
+									readonly property real hi: orow.r.max === undefined ? 1 : orow.r.max
+									value: (Number(orow.v) - lo) / (hi - lo)
+									onMoved: f => { let nv = lo + f * (hi - lo); if (orow.r.step) nv = Math.round(nv / orow.r.step) * orow.r.step; gp.put(orow.r, nv, true) }
+									onReleased: Quickshell.execDetached(["wacos-setting", "set", orow.r.k, String(gp.val(orow.r))])
+								}
+								Text {
+									visible: orow.r.t === "slider" && !!orow.r.step
+									anchors.verticalCenter: parent.verticalCenter
+									text: String(Math.round(Number(orow.v))); color: Theme.text2; font { family: Theme.font; pixelSize: 12 }
+								}
+								Rectangle {
+									visible: orow.r.t === "text"
+									width: 200; height: 26; radius: 8
+									color: Theme.fill
+									border { width: field.activeFocus ? 2 : 0; color: Theme.accent }
+									TextInput {
+										id: field
+										anchors { fill: parent; leftMargin: 9; rightMargin: 9 }
+										verticalAlignment: TextInput.AlignVCenter
+										clip: true; selectByMouse: true
+										color: Theme.text; selectionColor: Theme.highlight
+										font { family: Theme.font; pixelSize: 13 }
+										text: orow.v === undefined || orow.v === null ? "" : String(orow.v)
+										onEditingFinished: if (text !== String(orow.v)) gp.put(orow.r, text)
+									}
+								}
+								Button_ {
+									visible: orow.r.t === "button"
+									text: orow.r.text || "Open"
+									onClicked: { if (orow.r.act) win.act(orow.r.act); else Shell.run(orow.r.run) }
+								}
+								Ico { visible: orow.r.t === "link"; anchors.verticalCenter: parent.verticalCenter; name: "chevron"; size: 14; stroke: 2; color: Theme.text2 }
+								MouseArea { parent: orow; anchors.fill: parent; visible: orow.r.t === "link"; z: -1; onClicked: win.go(orow.r.page) }
+							}
+						}
+					}
 				}
 			}
 		}
@@ -612,14 +827,183 @@ LazyLoader {
 				spacing: 0
 				Group {
 					Row_ {
+						first: true; label: "Waiting notifications"; value: String(Shell.notifications.length)
+						Button_ { text: "Clear All"; onClicked: { for (const n of Shell.notifications.slice()) n.dismiss() } }
+					}
+				}
+			}
+		}
+		Component {
+			id: focusPage
+			ColumnLayout {
+				spacing: 0
+				Group {
+					Row_ {
 						first: true; label: "Do Not Disturb"
 						detail: "Notifications are kept but no banners are shown."
 						Switch_ { on: Shell.doNotDisturb; onToggled: v => Shell.doNotDisturb = v }
 					}
-					Row_ {
-						label: "Waiting notifications"; value: String(Shell.notifications.length)
-						Button_ { text: "Clear All"; onClicked: { for (const n of Shell.notifications.slice()) n.dismiss() } }
+				}
+			}
+		}
+		Component {
+			id: usersPage
+			ColumnLayout {
+				id: up
+				spacing: 0
+				property var people: []
+				property string newName: ""
+				Process {
+					id: peopleProc
+					running: true
+					command: ["sh", "-c", "getent passwd | awk -F: '$3>=1000 && $3<60000 {print $1\"\\t\"$5\"\\t\"$6}'; echo; id -Gn"]
+					stdout: StdioCollector {
+						onStreamFinished: {
+							const parts = text.split("\n\n")
+							up.people = parts[0].split("\n").filter(l => l).map(l => { const f = l.split("\t"); return { login: f[0], name: (f[1] || "").split(",")[0] || f[0], home: f[2] } })
+						}
 					}
+				}
+				Group {
+					Repeater {
+						model: up.people
+						Row_ {
+							id: ur
+							required property var modelData
+							required property int index
+							first: index === 0
+							label: modelData.name
+							detail: modelData.login === Shell.userName ? "This account (" + modelData.login + ")" : modelData.login
+							Rectangle {
+								visible: ur.modelData.login === Shell.userName
+								width: 180; height: 26; radius: 8; color: Theme.fill
+								border { width: nameField.activeFocus ? 2 : 0; color: Theme.accent }
+								TextInput {
+									id: nameField
+									anchors { fill: parent; leftMargin: 9; rightMargin: 9 }
+									verticalAlignment: TextInput.AlignVCenter; clip: true; selectByMouse: true
+									color: Theme.text; selectionColor: Theme.highlight; font { family: Theme.font; pixelSize: 13 }
+									text: ur.modelData.name
+									onEditingFinished: if (text && text !== ur.modelData.name) { Shell.run(["pkexec", "usermod", "-c", text, ur.modelData.login]); refresh.restart() }
+								}
+							}
+							Button_ { visible: ur.modelData.login !== Shell.userName; text: "Delete…"; onClicked: { Shell.run(["konsole", "-e", "sh", "-c", "echo 'Delete the user " + ur.modelData.login + " and their files? Type yes:'; read a; [ \"$a\" = yes ] && pkexec deluser --remove-home " + ur.modelData.login]); refresh.restart() } }
+						}
+					}
+				}
+				Timer { id: refresh; interval: 4000; onTriggered: { peopleProc.running = false; peopleProc.running = true } }
+				Group {
+					title: "Add a User"
+					Row_ {
+						first: true; label: "Account name"; detail: "Small letters and digits. A Terminal then asks for the new person's password."
+						Rectangle {
+							width: 160; height: 26; radius: 8; color: Theme.fill
+							border { width: addField.activeFocus ? 2 : 0; color: Theme.accent }
+							TextInput {
+								id: addField
+								anchors { fill: parent; leftMargin: 9; rightMargin: 9 }
+								verticalAlignment: TextInput.AlignVCenter; clip: true; selectByMouse: true
+								color: Theme.text; selectionColor: Theme.highlight; font { family: Theme.font; pixelSize: 13 }
+								validator: RegularExpressionValidator { regularExpression: /[a-z][a-z0-9]{0,30}/ }
+							}
+						}
+						Button_ { text: "Add User…"; opacity: addField.text ? 1 : 0.45; onClicked: if (addField.text) { Shell.run(["konsole", "-e", "pkexec", "adduser", addField.text]); addField.text = ""; refresh.restart() } }
+					}
+				}
+			}
+		}
+		Component {
+			id: storagePage
+			ColumnLayout {
+				id: stp
+				spacing: 0
+				property var parts: []
+				property var disk: ({ used: 0, size: 1, free: "" })
+				Process {
+					running: true
+					command: ["sh", "-c", "df -B1 --output=used,size,avail \"$HOME\" | tail -1; cd \"$HOME\" && for d in Documents Downloads Pictures Music Videos Desktop Applications .local/share/Trash; do [ -d \"$d\" ] && printf '%s\\t%s\\n' \"$(du -sb \"$d\" 2>/dev/null | cut -f1)\" \"$d\"; done"]
+					stdout: StdioCollector {
+						onStreamFinished: {
+							const lines = text.split("\n").filter(l => l)
+							const d = lines[0].trim().split(/\s+/).map(Number)
+							stp.disk = { used: d[0], size: d[1], free: stp.human(d[2]) }
+							stp.parts = lines.slice(1).map(l => { const f = l.split("\t"); return { bytes: Number(f[0]), name: f[1] === ".local/share/Trash" ? "Trash" : f[1] } }).sort((a, b) => b.bytes - a.bytes)
+						}
+					}
+				}
+				function human(b) { const u = ["bytes", "KB", "MB", "GB", "TB"]; let i = 0; while (b >= 1000 && i < 4) { b /= 1000; i++ } return (i ? b.toFixed(b < 10 ? 1 : 0) : b) + " " + u[i] }
+				Group {
+					Row_ { first: true; label: "This disk"; detail: stp.human(stp.disk.used) + " used of " + stp.human(stp.disk.size); value: stp.disk.free + " free" }
+					Item {
+						Layout.fillWidth: true; implicitHeight: 26
+						Rectangle {
+							x: 14; width: parent.width - 28; height: 10; radius: 5; color: Theme.fill
+							Rectangle { width: parent.width * Math.min(1, stp.disk.used / stp.disk.size); height: 10; radius: 5; color: stp.disk.used / stp.disk.size > 0.9 ? "#ff453a" : Theme.accent }
+						}
+					}
+				}
+				Group {
+					title: "Your Folders"
+					Repeater {
+						model: stp.parts
+						Row_ {
+							id: sr
+							required property var modelData
+							required property int index
+							first: index === 0; label: modelData.name; value: stp.human(modelData.bytes)
+							Button_ { text: "Show"; onClicked: Shell.run(["wacos-app", "files", Quickshell.env("HOME") + "/" + (sr.modelData.name === "Trash" ? ".local/share/Trash/files" : sr.modelData.name)]) }
+						}
+					}
+				}
+			}
+		}
+		Component {
+			id: updatePage
+			ColumnLayout {
+				id: upd
+				spacing: 0
+				property int count: -1
+				Process {
+					id: updCheck
+					running: true
+					command: ["sh", "-c", "apt list --upgradable 2>/dev/null | grep -c upgradable"]
+					stdout: StdioCollector { onStreamFinished: upd.count = parseInt(text) || 0 }
+				}
+				Group {
+					Row_ { first: true; label: "Installed"; value: win.facts.os || "" }
+					Row_ {
+						label: upd.count < 0 ? "Checking…" : upd.count === 0 ? "WacOS is up to date" : upd.count + " updates are ready"
+						detail: "Updates come from the software sources of the system and need the internet."
+						Button_ { text: "Check Now"; onClicked: { upd.count = -1; Shell.run(["konsole", "-e", "sh", "-c", "pkexec apt-get update; echo; echo Done. You can close this window.; read a"]); recheck.restart() } }
+						Button_ { primary: true; visible: upd.count > 0; text: "Update Now"; onClicked: Shell.run(["konsole", "-e", "sh", "-c", "pkexec apt-get -y full-upgrade; echo; echo Done. You can close this window.; read a"]) }
+					}
+				}
+				Timer { id: recheck; interval: 20000; onTriggered: { updCheck.running = false; updCheck.running = true } }
+			}
+		}
+		Component {
+			id: printersPage
+			ColumnLayout {
+				id: prp
+				spacing: 0
+				property var list: []
+				Process {
+					running: true
+					command: ["sh", "-c", "LANG=C lpstat -e 2>/dev/null"]
+					stdout: StdioCollector { onStreamFinished: prp.list = text.split("\n").filter(l => l) }
+				}
+				Group {
+					Repeater {
+						model: prp.list
+						Row_ {
+							id: pr
+							required property string modelData
+							required property int index
+							first: index === 0; label: modelData
+							Button_ { text: "Print Queue"; onClicked: Shell.run(["xdg-open", "http://localhost:631/printers/" + pr.modelData]) }
+						}
+					}
+					Row_ { visible: prp.list.length === 0; first: true; label: "No printers have been added" }
 				}
 			}
 		}

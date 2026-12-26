@@ -12,19 +12,40 @@ import Quickshell.Bluetooth
 // menus, Applications, Spotlight or Control Centre. Clicking outside closes it.
 PanelWindow {
 	id: win
-	visible: Shell.panel !== ""
+	// The panel on screen. It stays here while it fades out, after Shell.panel is already empty.
+	property string cur: ""
+	// 0 = closed, 1 = open. MacDock's timing: open 200 ms, close 120 ms (Launchpad 160 and 100).
+	property real t: 0
+	readonly property real zoom: Theme.popScale + (1 - Theme.popScale) * t
+	readonly property real slide: -Theme.popSlide * (1 - t)
+	visible: cur !== ""
+	Connections {
+		target: Shell
+		function onPanelChanged() {
+			fade.stop()
+			if (Shell.panel !== "") {
+				if (win.cur !== Shell.panel) win.t = 0
+				win.cur = Shell.panel
+				fade.to = 1; fade.duration = Shell.panel === "launchpad" ? Math.round(Theme.popOpen * 0.8) : Theme.popOpen
+			} else {
+				fade.to = 0; fade.duration = win.cur === "launchpad" ? Math.round(Theme.popClose * 0.83) : Theme.popClose
+			}
+			fade.start()
+		}
+	}
+	NumberAnimation { id: fade; target: win; property: "t"; easing.type: Easing.OutCubic; onFinished: if (win.t === 0) win.cur = "" }
 	anchors { top: true; bottom: true; left: true; right: true }
 	exclusionMode: ExclusionMode.Ignore
 	color: "transparent"
 	WlrLayershell.layer: WlrLayer.Overlay
 	WlrLayershell.namespace: "wacos-overlay"
 	WlrLayershell.keyboardFocus: WlrKeyboardFocus.Exclusive
-	BackgroundEffect.blurRegion: Shell.panel === "cc" ? ccBlur : Shell.panel === "launchpad" ? padBlur : panelBlur
+	BackgroundEffect.blurRegion: win.cur === "cc" ? ccBlur : win.cur === "launchpad" ? padBlur : panelBlur
 	Region { id: padBlur; item: pad; radius: 22 }
 	Region {
 		id: panelBlur
-		item: Shell.panel === "spotlight" ? spot : Shell.panel === "menu" ? menu : null
-		radius: Shell.panel === "menu" ? 12 : 28
+		item: win.cur === "spotlight" ? spot : win.cur === "menu" ? menu : win.cur === "notes" ? notes : null
+		radius: win.cur === "menu" ? 12 : win.cur === "notes" ? 22 : 28
 	}
 	Region {
 		id: ccBlur
@@ -48,11 +69,12 @@ PanelWindow {
 	// ---------------- menu ----------------
 	Glass {
 		id: menu
-		visible: Shell.panel === "menu"
+		visible: win.cur === "menu"
 		strong: true
 		radius: 12
+		opacity: win.t; scale: win.zoom; transformOrigin: Item.TopLeft
 		x: Shell.menu ? Math.min(Shell.menu.x, win.width - width - 8) : 0
-		y: Theme.barHeight + 2
+		y: Theme.barHeight + 2 + win.slide
 		width: 250
 		height: menuCol.implicitHeight + 12
 		MouseArea { anchors.fill: parent }
@@ -87,19 +109,20 @@ PanelWindow {
 	// ---------------- Applications ----------------
 	Glass {
 		id: pad
-		visible: Shell.panel === "launchpad"
+		visible: win.cur === "launchpad"
 		anchors { horizontalCenter: parent.horizontalCenter; verticalCenter: parent.verticalCenter; verticalCenterOffset: -10 }
 		width: Math.min(760, win.width - 120)
 		height: Math.min(520, win.height - 220)
 		radius: 22
-		scale: visible ? 1 : 0.96
-		opacity: visible ? 1 : 0
-		Behavior on scale { NumberAnimation { duration: Theme.normal; easing.type: Easing.OutCubic } }
-		Behavior on opacity { NumberAnimation { duration: Theme.fast } }
+		// As in MacDock: slides up a little while it fades in, and drops out quicker.
+		opacity: win.t
+		transform: Translate { y: Theme.menuAnim ? 26 * (1 - win.t) : 0 }
 		MouseArea { anchors.fill: parent }
 		onVisibleChanged: if (visible) { padSearch.text = ""; pad.category = "All" }
 
 		property string category: "All"
+		readonly property int iconSize: Prefs.opt("lp-size", 64)
+		readonly property bool hoverLift: Theme.motion && Prefs.opt("lp-hover", true) !== false
 		readonly property var categories: ({
 			"All": null,
 			"Productivity": ["Office", "TextEditor", "Calendar", "Finance"],
@@ -127,7 +150,7 @@ PanelWindow {
 				TextInput {
 					id: padSearch
 					Layout.fillWidth: true
-					focus: Shell.panel === "launchpad"
+					focus: Shell.panel == "launchpad"
 					color: Theme.text; font { family: Theme.font; pixelSize: 20; weight: Font.Medium }
 					clip: true
 					Keys.onReturnPressed: if (pad.shown.length > 0) Shell.launch(pad.shown[0])
@@ -161,7 +184,7 @@ PanelWindow {
 				id: grid
 				Layout.fillWidth: true; Layout.fillHeight: true
 				clip: true
-				cellWidth: Math.floor((width - 8) / 7); cellHeight: 100
+				cellWidth: Math.floor((width - 8) / (pad.iconSize > 70 ? 6 : pad.iconSize < 60 ? 8 : 7)); cellHeight: pad.iconSize + 36
 				ScrollBar.vertical: ScrollBar { policy: ScrollBar.AsNeeded; width: 6 }
 				model: pad.shown
 				boundsBehavior: Flickable.StopAtBounds
@@ -170,12 +193,17 @@ PanelWindow {
 					required property var modelData
 					required property int index
 					width: grid.cellWidth; height: grid.cellHeight
-					Rectangle { anchors { fill: parent; margins: 4 } radius: 12; color: cma.containsMouse ? Theme.fill : "transparent" }
-					Rectangle { visible: cell.index >= 7; width: parent.width; height: 1; color: Theme.dark ? Qt.rgba(1, 1, 1, 0.07) : Qt.rgba(0, 0, 0, 0.07) }
+					Rectangle { anchors { fill: parent; margins: 4 } radius: 12; color: cma.containsMouse && !pad.hoverLift ? Theme.fill : "transparent" }
+					Rectangle { visible: cell.index >= Math.round(grid.width / grid.cellWidth); width: parent.width; height: 1; color: Theme.dark ? Qt.rgba(1, 1, 1, 0.07) : Qt.rgba(0, 0, 0, 0.07) }
 					Column {
 						anchors.centerIn: parent
 						spacing: 6
-						AppIcon { anchors.horizontalCenter: parent.horizontalCenter; size: 48; icon: cell.modelData.icon; scale: cma.pressed ? 0.94 : 1; Behavior on scale { NumberAnimation { duration: 90 } } }
+						AppIcon {
+							anchors.horizontalCenter: parent.horizontalCenter; size: pad.iconSize - 16; icon: cell.modelData.icon
+							// Hover lift, as in MacDock; pressed dips.
+							scale: cma.pressed ? 0.92 : (cma.containsMouse && pad.hoverLift ? 1.12 : 1)
+							Behavior on scale { NumberAnimation { duration: cma.pressed ? 90 : 220; easing.type: Easing.OutCubic } }
+						}
 						Text {
 							width: cell.width - 16; horizontalAlignment: Text.AlignHCenter
 							text: cell.modelData.name; elide: Text.ElideRight
@@ -196,9 +224,10 @@ PanelWindow {
 	// ---------------- Spotlight ----------------
 	Glass {
 		id: spot
-		visible: Shell.panel === "spotlight"
+		visible: win.cur === "spotlight"
 		anchors.horizontalCenter: parent.horizontalCenter
-		y: Math.round(win.height * 0.22)
+		y: Math.round(win.height * 0.22) + win.slide
+		opacity: win.t; scale: win.zoom; transformOrigin: Item.Top
 		width: 640
 		height: 56 + (results.count > 0 ? results.contentHeight + 14 : 0)
 		radius: 28
@@ -210,7 +239,7 @@ PanelWindow {
 		Ico { id: spIco; name: "search"; size: 22; color: Theme.text2; x: 20; y: 17 }
 		TextInput {
 			id: spotIn
-			focus: Shell.panel === "spotlight"
+			focus: Shell.panel == "spotlight"
 			anchors { left: spIco.right; leftMargin: 12; right: parent.right; rightMargin: 20 }
 			y: 14; height: 28
 			color: Theme.text; font { family: Theme.font; pixelSize: 21 }
@@ -241,13 +270,59 @@ PanelWindow {
 		}
 	}
 
+	// ---------------- Notification Centre ----------------
+	Glass {
+		id: notes
+		visible: win.cur === "notes"
+		anchors { right: parent.right; rightMargin: 12; top: parent.top; topMargin: Theme.barHeight + 8 + win.slide }
+		opacity: win.t; scale: win.zoom; transformOrigin: Item.TopRight
+		width: 340
+		height: Math.min(win.height - 160, Math.max(110, notesList.contentHeight + 58))
+		radius: 22
+		strong: true
+		MouseArea { anchors.fill: parent }
+		Text { x: 18; y: 14; text: "Notification Centre"; color: Theme.text; font { family: Theme.font; pixelSize: 15; weight: Font.Bold } }
+		Rectangle {
+			visible: Shell.notifications.length > 0
+			anchors { right: parent.right; rightMargin: 14 } y: 11
+			width: clearText.implicitWidth + 22; height: 24; radius: 12
+			color: clearMa.containsMouse ? Theme.fillStrong : Theme.fill
+			Text { id: clearText; anchors.centerIn: parent; text: "Clear All"; color: Theme.text; font { family: Theme.font; pixelSize: 12; weight: Font.Medium } }
+			MouseArea { id: clearMa; anchors.fill: parent; hoverEnabled: true; onClicked: { for (const n of Shell.notifications.slice()) n.dismiss() } }
+		}
+		Text { visible: Shell.notifications.length === 0; anchors.centerIn: parent; anchors.verticalCenterOffset: 14; text: "No Notifications"; color: Theme.text2; font { family: Theme.font; pixelSize: 13 } }
+		ListView {
+			id: notesList
+			anchors { fill: parent; topMargin: 46; leftMargin: 10; rightMargin: 10; bottomMargin: 10 }
+			clip: true; spacing: 6
+			boundsBehavior: Flickable.StopAtBounds
+			model: Shell.notifications.slice().reverse()
+			delegate: Rectangle {
+				id: note
+				required property var modelData
+				width: notesList.width; height: Math.max(52, noteBody.implicitHeight + 18); radius: 14
+				color: noteMa.containsMouse ? Theme.fillStrong : Theme.fill
+				AppIcon { id: noteIcon; x: 10; anchors.verticalCenter: parent.verticalCenter; size: 30; icon: note.modelData.appIcon || (Shell.entryFor(note.modelData.desktopEntry) || {}).icon || "preferences-desktop-notification" }
+				Column {
+					id: noteBody
+					anchors { left: noteIcon.right; leftMargin: 9; right: parent.right; rightMargin: 30; verticalCenter: parent.verticalCenter }
+					Text { width: parent.width; text: note.modelData.summary || note.modelData.appName; elide: Text.ElideRight; color: Theme.text; font { family: Theme.font; pixelSize: 13; weight: Font.DemiBold } }
+					Text { width: parent.width; visible: text.length > 0; text: note.modelData.body; textFormat: Text.PlainText; wrapMode: Text.Wrap; maximumLineCount: 3; elide: Text.ElideRight; color: Theme.text2; font { family: Theme.font; pixelSize: 12 } }
+				}
+				MouseArea { id: noteMa; anchors.fill: parent; hoverEnabled: true; onClicked: { const a = note.modelData.actions.find(x => x.identifier === "default"); if (a) a.invoke(); note.modelData.dismiss() } }
+				Ico { visible: noteMa.containsMouse; anchors { right: parent.right; rightMargin: 9; verticalCenter: parent.verticalCenter } name: "x"; size: 12; stroke: 2.2; color: Theme.text2 }
+			}
+		}
+	}
+
 	// ---------------- Control Centre ----------------
 	// Separate glass capsules, as in MacDock: toggles on the left, Now Playing and
 	// round buttons on the right, thin sliders below.
 	Item {
 		id: cc
-		visible: Shell.panel === "cc"
-		anchors { right: parent.right; rightMargin: 12; top: parent.top; topMargin: Theme.barHeight + 8 }
+		visible: win.cur === "cc"
+		anchors { right: parent.right; rightMargin: 12; top: parent.top; topMargin: Theme.barHeight + 8 + win.slide }
+		opacity: win.t; scale: win.zoom; transformOrigin: Item.TopRight
 		width: 310
 		height: ccCol.implicitHeight
 		readonly property var sink: Pipewire.defaultAudioSink
@@ -275,13 +350,21 @@ PanelWindow {
 			signal toggled()
 			implicitHeight: cc.unit
 			scale: tma.pressed ? 0.97 : 1
-			Behavior on scale { NumberAnimation { duration: 90 } }
+			Behavior on scale { NumberAnimation { duration: tma.pressed ? 90 : 260; easing.type: Easing.OutCubic } }
+			// The badge's icon plays a short pulse when the toggle is clicked (550 ms in MacDock).
+			SequentialAnimation {
+				id: pulse
+				NumberAnimation { target: badgeIco; property: "scale"; to: 1.28; duration: Theme.motion ? 180 : 0; easing.type: Easing.OutCubic }
+				NumberAnimation { target: badgeIco; property: "scale"; to: 1; duration: Theme.motion ? 370 : 0; easing.type: Easing.OutCubic }
+			}
+			onToggled: if (Prefs.opt("cc-icon-anim", true) !== false) pulse.restart()
 			Rectangle {
 				id: badge
 				x: 11; anchors.verticalCenter: parent.verticalCenter
 				width: 36; height: 36; radius: 18
 				color: tg.on ? tg.tint : Qt.rgba(1, 1, 1, 0.24)
-				Ico { anchors.centerIn: parent; name: tg.icon; size: 18; color: "#ffffff"; stroke: 1.9 }
+				Ico { id: badgeIco; anchors.centerIn: parent; name: tg.icon; size: 18; color: "#ffffff"; stroke: 1.9 }
+				Behavior on color { ColorAnimation { duration: Theme.normal } }
 			}
 			Column {
 				anchors { left: badge.right; leftMargin: 9; right: parent.right; rightMargin: tg.more ? 22 : 10; verticalCenter: parent.verticalCenter }

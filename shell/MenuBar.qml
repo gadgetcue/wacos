@@ -15,14 +15,41 @@ Variants {
 		required property var modelData
 		screen: modelData
 		anchors { top: true; left: true; right: true }
-		implicitHeight: Theme.barHeight
-		exclusiveZone: Theme.barHeight
+		readonly property bool autoHide: Prefs.opt("bar-autohide", false) === true
+		// Hidden, the bar keeps a 2 px strip at the top edge that brings it back.
+		readonly property bool tucked: autoHide && !over.hovered && Shell.panel === ""
+		property real shownH: tucked ? 2 : Theme.barHeight
+		Behavior on shownH { NumberAnimation { duration: Theme.normal; easing.type: Easing.OutCubic } }
+		implicitHeight: Math.round(shownH)
+		exclusiveZone: autoHide ? 0 : Theme.barHeight
+		function on(key, fallback) { return Prefs.opt(key, fallback === undefined ? true : fallback) !== false }
+		readonly property string clockText: {
+			const p = []
+			if (on("clock-day")) p.push("ddd")
+			if (on("clock-date")) p.push("d MMM")
+			const secs = Prefs.opt("clock-seconds", false) === true ? ":ss" : ""
+			const time = Prefs.opt("clock-24h", false) === true ? "HH:mm" + secs : "h:mm" + secs + " AP"
+			return Qt.formatDateTime(clock.date, (p.length ? p.join(" ") + "   " : "") + time)
+		}
+		readonly property string readouts: {
+			const p = []
+			if (on("bar-cpu")) p.push("CPU " + Shell.cpu + "%")
+			if (on("bar-ram")) p.push("RAM " + Shell.mem + "%")
+			if (on("bar-disk", false)) p.push("Disk " + Shell.disk + "%")
+			if (on("bar-temp", false) && Shell.temp > 0) p.push(Shell.temp + "°C")
+			if (on("bar-net", false)) {
+				const m = Prefs.opt("bar-net-mode", "both")
+				if (m !== "up") p.push("↓ " + Shell.speed(Shell.netDown))
+				if (m !== "down") p.push("↑ " + Shell.speed(Shell.netUp))
+			}
+			return p.join("   ")
+		}
 		color: "transparent"
 		WlrLayershell.layer: WlrLayer.Top
 		WlrLayershell.namespace: "wacos-menubar"
 		BackgroundEffect.blurRegion: Region { item: tint }
 
-		Rectangle { id: tint; anchors.fill: parent; color: Qt.rgba(0.05, 0.06, 0.09, 0.22) }
+		Rectangle { id: tint; anchors.fill: parent; color: Qt.rgba(0.05, 0.06, 0.09, 0.22); HoverHandler { id: over } }
 
 		readonly property var systemMenu: [
 			{ text: "About This Computer", action: () => Shell.openSettings("about") },
@@ -88,12 +115,13 @@ Variants {
 		}
 
 		RowLayout {
+			opacity: bar.shownH > 12 ? 1 : 0
 			anchors { left: parent.left; leftMargin: 8; verticalCenter: parent.verticalCenter }
 			spacing: 0
 			BarButton { id: logo; icon: "logo"; onClicked: Shell.openMenu(logo.mapToItem(null, 0, 0).x, bar.systemMenu) }
 			BarButton { id: appBtn; label: Shell.activeAppName; bold: true; onClicked: Shell.openMenu(appBtn.mapToItem(null, 0, 0).x, bar.appMenu("app")) }
 			Repeater {
-				model: ["File", "Window", "Help"]   // only menus whose items do something
+				model: bar.on("bar-menus") ? ["File", "Window", "Help"] : []   // only menus whose items do something
 				BarButton {
 					id: mb
 					required property string modelData
@@ -104,40 +132,43 @@ Variants {
 		}
 
 		RowLayout {
+			opacity: bar.shownH > 12 ? 1 : 0
 			anchors { right: parent.right; rightMargin: 10; verticalCenter: parent.verticalCenter }
 			spacing: 2
 			Text {
-				text: "CPU " + Shell.cpu + "%   RAM " + Shell.mem + "%"
+				text: bar.readouts
+				visible: text.length > 0
 				color: Theme.barText; font { family: Theme.font; pixelSize: 12 }
 				Layout.rightMargin: 8
 			}
 			// Order as in MacDock: Bluetooth, sound, network, battery, search, controls, bell.
 			BarButton {
-				icon: "bt"; visible: Bluetooth.defaultAdapter !== null
+				icon: "bt"; visible: Bluetooth.defaultAdapter !== null && bar.on("bar-bt")
 				opacity: Bluetooth.defaultAdapter && Bluetooth.defaultAdapter.enabled ? 1 : 0.45
 				onClicked: Shell.toggle("cc")
 			}
-			BarButton { icon: (Pipewire.defaultAudioSink && Pipewire.defaultAudioSink.audio && Pipewire.defaultAudioSink.audio.muted) ? "mute" : "vol"; onClicked: Shell.toggle("cc") }
+			BarButton { visible: bar.on("bar-sound"); icon: (Pipewire.defaultAudioSink && Pipewire.defaultAudioSink.audio && Pipewire.defaultAudioSink.audio.muted) ? "mute" : "vol"; onClicked: Shell.toggle("cc") }
 			BarButton {
 				// Wi-Fi fan when there is a Wi-Fi adapter, cable icon on wired-only computers.
 				readonly property bool hasWifi: Networking.devices.values.some(d => d.type === DeviceType.Wifi)
+				visible: bar.on("bar-network")
 				icon: hasWifi ? "wifi" : "ethernet"
 				opacity: hasWifi && !Networking.wifiEnabled ? 0.45 : 1
 				onClicked: Shell.toggle("cc")
 			}
-			BarButton { icon: "batt"; visible: UPower.displayDevice && UPower.displayDevice.isLaptopBattery }
+			BarButton { icon: "batt"; visible: UPower.displayDevice && UPower.displayDevice.isLaptopBattery && bar.on("bar-battery") }
 			BarButton {
-				visible: UPower.displayDevice && UPower.displayDevice.isLaptopBattery
+				visible: UPower.displayDevice && UPower.displayDevice.isLaptopBattery && bar.on("bar-battery") && bar.on("bar-battery-pct")
 				label: visible ? Math.round(UPower.displayDevice.percentage * 100) + "%" : ""
 			}
-			BarButton { icon: "search"; onClicked: Shell.toggle("spotlight") }
-			BarButton { icon: "cc"; onClicked: Shell.toggle("cc") }
-			BarButton { icon: "bell"; opacity: Shell.doNotDisturb ? 0.45 : 1; onClicked: { Shell.close(); Shell.showNotes() } }
+			BarButton { visible: bar.on("bar-search"); icon: "search"; onClicked: Shell.toggle("spotlight") }
+			BarButton { visible: bar.on("bar-cc"); icon: "cc"; onClicked: Shell.toggle("cc") }
+			BarButton { visible: bar.on("bar-bell"); icon: "bell"; opacity: Shell.doNotDisturb ? 0.45 : 1; onClicked: Shell.showNotes() }
 			BarButton {
-				label: Qt.formatDateTime(clock.date, "ddd d MMM   h:mm AP")
-				onClicked: Shell.toggle("cc")
+				label: bar.clockText
+				onClicked: { const c = Prefs.opt("clock-click", "cc"); if (c === "calendar") Shell.run(["wacos-app", "calendar"]); else if (c === "notifications") Shell.showNotes(); else Shell.toggle("cc") }
 			}
 		}
-		SystemClock { id: clock; precision: SystemClock.Minutes }
+		SystemClock { id: clock; precision: Prefs.opt("clock-seconds", false) === true ? SystemClock.Seconds : SystemClock.Minutes }
 	}
 }

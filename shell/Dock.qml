@@ -11,14 +11,25 @@ Variants {
 		screen: modelData
 		anchors { bottom: true; left: true; right: true }
 		readonly property int icon: Theme.dockIcon
-		readonly property real maxScale: Prefs.magnify ? 1.6 : 1.0
+		readonly property real maxScale: Prefs.magnify ? Number(Prefs.opt("dock-mag", 1.6)) : 1.0
+		visible: Prefs.opt("dock-show", true) !== false
+		readonly property bool autoHide: Prefs.opt("dock-autohide", false) === true
+		// With auto-hide the Dock slides below the screen edge and comes back when the pointer reaches the edge.
+		property bool revealed: false
+		readonly property bool wanted: hovering || edge.containsMouse
+		onWantedChanged: { if (wanted) { leave.stop(); revealed = true } else leave.restart() }
+		Timer { id: leave; interval: 450; onTriggered: win.revealed = false }
+		readonly property bool tucked: autoHide && !revealed
+		property real drop: tucked ? icon + 30 : 0
+		Behavior on drop { NumberAnimation { duration: Theme.slow; easing.type: Easing.OutCubic } }
 		implicitHeight: Math.round(icon * maxScale) + 44
-		exclusiveZone: icon + 22
+		exclusiveZone: autoHide ? 0 : icon + 22
 		color: "transparent"
 		WlrLayershell.layer: WlrLayer.Top
 		WlrLayershell.namespace: "wacos-dock"
-		BackgroundEffect.blurRegion: Region { item: shelf; radius: shelf.radius }
-		mask: Region { item: hit }
+		BackgroundEffect.blurRegion: Region { item: win.drop > win.icon ? null : shelf; radius: shelf.radius }
+		mask: Region { item: hit; Region { item: edge } }
+		MouseArea { id: edge; anchors { left: parent.left; right: parent.right; bottom: parent.bottom } height: 3; hoverEnabled: true; acceptedButtons: Qt.NoButton }
 
 		property real pointerX: -1
 		property bool hovering: false
@@ -29,6 +40,7 @@ Variants {
 			z: 1
 			anchors.horizontalCenter: parent.horizontalCenter
 			anchors.bottom: parent.bottom
+			anchors.bottomMargin: -win.drop
 			width: shelf.width + 40
 			height: win.hovering ? parent.height : win.icon + 22
 			HoverHandler {
@@ -42,10 +54,10 @@ Variants {
 			id: shelf
 			anchors.horizontalCenter: parent.horizontalCenter
 			anchors.bottom: parent.bottom
-			anchors.bottomMargin: 6
+			anchors.bottomMargin: 6 - win.drop
 			height: win.icon + 14
 			width: row.width + 16
-			radius: 24
+			radius: Math.min(height / 2, Number(Prefs.opt("dock-radius", 24)))
 			Behavior on width { NumberAnimation { duration: Theme.fast; easing.type: Easing.OutCubic } }
 		}
 
@@ -57,17 +69,18 @@ Variants {
 			anchors.bottomMargin: 13
 			spacing: 0
 
-			DockItem { special: "launchpad"; label: "Applications" }
+			DockItem { special: "launchpad"; label: "Applications"; visible: Prefs.opt("dock-launchpad", true) !== false }
 			Repeater {
 				model: Shell.dockApps
 				DockItem { required property var modelData; app: modelData }
 			}
 			Item {
+				visible: Prefs.opt("dock-trash", true) !== false
 				width: 17; height: win.icon
 				anchors.bottom: parent.bottom
 				Rectangle { anchors.centerIn: parent; width: 1; height: win.icon - 12; color: Theme.line }
 			}
-			DockItem { special: "trash"; label: "Trash" }
+			DockItem { special: "trash"; label: "Trash"; visible: Prefs.opt("dock-trash", true) !== false }
 		}
 
 		component DockItem: Item {
@@ -103,6 +116,8 @@ Variants {
 				width: parent.height; height: parent.height
 				anchors.horizontalCenter: parent.horizontalCenter
 				y: it.bounce
+				scale: ma.pressed ? 0.88 : 1
+				Behavior on scale { NumberAnimation { duration: ma.pressed ? 90 : 260; easing.type: Easing.OutCubic } }
 				AppIcon {
 					anchors.fill: parent
 					size: parent.width
@@ -112,7 +127,7 @@ Variants {
 			}
 
 			Rectangle {
-				visible: it.running
+				visible: it.running && Prefs.opt("dock-dots", true) !== false
 				anchors.horizontalCenter: parent.horizontalCenter
 				anchors.top: parent.bottom
 				anchors.topMargin: 2
@@ -142,7 +157,7 @@ Variants {
 					if (it.special === "launchpad") { Shell.toggle("launchpad"); return }
 					if (it.special === "trash") { Shell.run(["wacos-app", "files", Quickshell.env("HOME") + "/.local/share/Trash/files"]); return }
 					if (e.button === Qt.MiddleButton || !it.running) {
-						bounceAnim.restart()
+						if (Theme.motion && Prefs.opt("dock-bounce", true) !== false) bounceAnim.restart()
 						if (it.app.entry) it.app.entry.execute()
 					} else Shell.activateApp(it.app)
 				}

@@ -11,7 +11,6 @@ Singleton {
 
 	// "" or one of: launchpad, spotlight, cc, menu
 	property string panel: ""
-	signal showNotes()
 	function toggle(name) { panel = (panel === name) ? "" : name }
 	function close() { panel = "" }
 
@@ -166,6 +165,51 @@ Singleton {
 		}
 	}
 
+	// Extra menu bar readouts, read only while one of them is switched on.
+	property int disk: 0
+	property real netDown: 0   // bytes a second
+	property real netUp: 0
+	property int temp: 0       // °C, 0 = no sensor
+	property var _netPrev: null
+	readonly property bool wantExtra: Prefs.opt("bar-disk", false) === true || Prefs.opt("bar-net", false) === true || Prefs.opt("bar-temp", false) === true
+	Process {
+		id: extraProc
+		command: ["sh", "-c", "df --output=pcent / | tail -1 | tr -dc 0-9; echo; awk 'NR>2 && $1 !~ /^lo:/ {d+=$2; u+=$10} END {print d+0, u+0}' /proc/net/dev; cat /sys/class/thermal/thermal_zone*/temp 2>/dev/null | sort -n | tail -1"]
+		stdout: StdioCollector {
+			onStreamFinished: {
+				const l = text.split("\n")
+				root.disk = parseInt(l[0]) || 0
+				const n = (l[1] || "").split(" ").map(Number), now = Date.now()
+				if (root._netPrev && now > root._netPrev.t) {
+					const dt = (now - root._netPrev.t) / 1000
+					root.netDown = Math.max(0, (n[0] - root._netPrev.d) / dt); root.netUp = Math.max(0, (n[1] - root._netPrev.u) / dt)
+				}
+				root._netPrev = { t: now, d: n[0], u: n[1] }
+				root.temp = Math.round((parseInt(l[2]) || 0) / 1000)
+			}
+		}
+	}
+	Timer { interval: 2000; repeat: true; running: root.wantExtra; triggeredOnStart: true; onTriggered: extraProc.running = true }
+	function speed(b) { return b >= 1048576 ? (b / 1048576).toFixed(1) + " MB/s" : Math.round(b / 1024) + " KB/s" }
+
+	// Notification Centre: the list of waiting notifications.
+	function showNotes() { toggle("notes") }
+
+	// Hot corners and the keyboard both end here.
+	property bool desktopShown: false
+	function cornerAction(name) {
+		if (name === "mission") missionControl()
+		else if (name === "desktop") { desktopShown = !desktopShown; wm("showdesktop " + (desktopShown ? "on" : "off")) }
+		else if (name === "launchpad") toggle("launchpad")
+		else if (name === "notifications") showNotes()
+		else if (name === "cc") toggle("cc")
+		else if (name === "lock") locked = true
+		else if (name === "sleep") run(["wacos-setting", "set", "display-off", "1"])
+	}
+
+	// Saved choices the compositor does not keep by itself are applied again at sign-in.
+	Component.onCompleted: run(["wacos-setting", "restore"])
+
 	// ---- commands from outside (keyboard shortcuts call `qs ipc call shell ...`) ----
 	IpcHandler {
 		target: "shell"
@@ -193,7 +237,10 @@ Singleton {
 
 	property bool powerSaver: false
 	readonly property bool nightLight: Prefs.nightLight
-	onNightLightChanged: run(["wacos-nightlight", nightLight ? "on" : "off"])
+	// The Control Centre tile and the row in Displays are the same switch.
+	readonly property bool nightOpt: Prefs.opt("night-light", false) === true
+	onNightOptChanged: if (Prefs.nightLight !== nightOpt) Prefs.nightLight = nightOpt
+	onNightLightChanged: { if (nightOpt !== nightLight) Prefs.setOpt("night-light", nightLight); run(["wacos-setting", "set", "night-light", nightLight ? "true" : "false"]) }
 
 	// Tell the compositor's glass effect about the glass settings.
 	readonly property string glassKey: [Prefs.glassLevel, Prefs.glassBend, Prefs.glassLiquid, Prefs.glassGrain].join(" ")

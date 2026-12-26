@@ -23,7 +23,14 @@ Singleton {
 	property alias appGlass: store.appGlass
 	property alias nightLight: store.nightLight
 	property alias weatherCity: store.weatherCity
-	property alias reduceMotion: store.reduceMotion
+	// Every other choice made in Settings, by key ("dock-position": "left"). Read with opt(), write with setOpt().
+	property alias opts: store.opts
+	function opt(key, fallback) { const v = store.opts[key]; return v === undefined ? fallback : v }
+	function setOpt(key, value) {
+		const o = Object.assign({}, store.opts)
+		o[key] = value
+		store.opts = o
+	}
 
 	FileView {
 		path: (Quickshell.env("XDG_CONFIG_HOME") || (Quickshell.env("HOME") + "/.config")) + "/wacos/settings.json"
@@ -49,8 +56,8 @@ Singleton {
 			property bool glassGrain: true
 			property string appGlass: "liquid" // liquid, frosted or off
 			property bool nightLight: false
-			property bool reduceMotion: false // true = no movement, changes appear at once
 			property string weatherCity: ""   // empty = the city of the time zone
+			property var opts: ({})
 			property list<string> pinned: ["org.wacos.Files", "org.wacos.Web", "org.wacos.Settings", "org.kde.konsole", "org.kde.kwrite", "org.kde.gwenview"]
 		}
 	}

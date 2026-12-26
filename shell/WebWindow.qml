@@ -68,8 +68,7 @@ AppWindow {
 	property var sugg: []
 	property int suggIndex: -1
 
-	readonly property int bar: 52
-	lightsY: bar / 2
+	readonly property int bar: 51
 	readonly property int sideW: sidebar && !pageFull ? 264 : 0
 	readonly property bool tabBarShown: layout === "separate" && (tabs.length > 1 || store.opt("alwaysTabBar"))
 	readonly property bool favBarShown: store.opt("favBar") && layout !== "app"
@@ -477,7 +476,7 @@ AppWindow {
 		visible: !win.pageFull
 		z: 50
 		x: win.sideW; width: parent.width - x; height: win.bar
-		readonly property real lead: win.sideW > 0 ? 12 : 92
+		readonly property real lead: win.sideW > 0 ? 12 : win.lightsWidth + 8
 		Row {
 			id: leftRow
 			x: tools.lead; anchors.verticalCenter: parent.verticalCenter; spacing: 8

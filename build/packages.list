@@ -38,3 +38,5 @@ libkf6config-bin libkscreen-bin ufw wf-recorder slurp
 qml6-module-qtquick-pdf
 libarchive-tools
 # Wine comes from WineHQ (build/wine.sh), the NVIDIA packages from build/nvidia.sh
+python3-qrcode
+kdeconnect

@@ -1,0 +1,529 @@
+pragma Singleton
+import Quickshell
+import Quickshell.Io
+import Quickshell.Services.Mpris
+import Quickshell.Services.Pipewire
+import Quickshell.Services.UPower
+import QtQuick
+import "lib/Lyrics.js" as Lrc
+
+// Everything the Dynamic Island knows: what is playing, pop-ups, live activities, alerts, timers,
+// clipboard and shelf. The window (Island.qml) only draws this. Option names are MacDock's.
+Singleton {
+	id: root
+
+	// ---------- options ----------
+	function on(key, d) { const v = Prefs.opt(key, d === undefined ? true : d); return v === true || v === "true" }
+	function num(key, d) { const v = Number(Prefs.opt(key, d)); return isNaN(v) ? d : v }
+	function str(key, d) { const v = Prefs.opt(key, d); return v === undefined || v === null ? d : String(v) }
+	readonly property bool net: on("island-net", false)
+	readonly property real scale: Math.max(0.8, Math.min(1.5, num("island-size", 100) / 100))
+	readonly property string glass: str("island-glass", "frosted")       // liquid, frosted, off
+	readonly property bool classic: str("island-layout", "macdock") === "classic"
+	readonly property real tile: ({ small: 0.86, medium: 1, large: 1.14 })[str("island-tile-size", "medium")] || 1
+
+	// ---------- what is showing ----------
+	property bool open: false                 // the expanded sheet
+	property string tab: "alerts"
+	property string view: ""                  // "", "siri", "dictation", "edit"
+	property var pop: null                    // the pop-up on show: { kind, icon, title, sub, level, tint, fx }
+	property var toast: null                  // a notification shown for a moment
+	property bool hovering: false
+	property bool startup: true               // the first seconds after sign-in show no pop-ups
+	Timer { interval: 4000; running: true; onTriggered: root.startup = false }
+
+	function toggle() { if (view !== "") { view = ""; return } open = !open; if (open) { pop = null; toast = null; openTab() } }
+	function close() { open = false; view = ""; }
+	function openTab(t) {
+		if (t) tab = t
+		else if (on("island-open-alerts", true)) tab = str("island-tab-default", "alerts")
+		if (tabs.indexOf(tab) < 0) tab = tabs[0]
+	}
+	function show(t) { view = ""; openTab(t); open = true; pop = null; toast = null }
+	Connections { target: Shell; function onPanelChanged() { if (Shell.panel !== "" && root.view === "") root.open = false }
+		function onLockedChanged() { if (Shell.locked) root.close() } }
+
+	// ---------- tabs ----------
+	readonly property var tabNames: ({ alerts: "Alerts", clipboard: "Clipboard", timer: "Focus", files: "Files", apps: "Apps", nowplaying: "Playing", weather: "Weather",
+		calendar: "Calendar", stopwatch: "Timers", activity: "Activity", battery: "Battery", note: "Note", controls: "Controls", worldclock: "Clock" })
+	readonly property var tabIcons: ({ alerts: "bell", clipboard: "clip", timer: "focus", files: "tray", apps: "apps", nowplaying: "music", weather: "cloud",
+		calendar: "cal", stopwatch: "stopwatch", activity: "pulse", battery: "batt", note: "pen", controls: "cc", worldclock: "clock" })
+	readonly property var tabDefault: ["alerts", "nowplaying", "timer", "stopwatch", "clipboard", "files", "apps", "weather", "calendar", "activity", "battery", "note", "controls", "worldclock"]
+	// "island-tabs": keys in order, a leading "-" hides one.
+	readonly property var tabs: {
+		const saved = str("island-tabs", "").split(",").map(s => s.trim()).filter(s => s !== "")
+		const out = [], seen = {}
+		for (const s of saved) { const k = s.replace(/^-/, ""); if (tabNames[k] && !seen[k]) { seen[k] = true; if (s[0] !== "-") out.push(k) } }
+		for (const k of tabDefault) if (!seen[k]) out.push(k)
+		const ok = out.filter(k => (k !== "files" || on("island-shelf")) && (k !== "clipboard" || on("island-clipboard", false)) && (k !== "apps" || on("island-pinned")))
+		return ok.length > 0 ? ok : ["alerts"]
+	}
+	function tabCards(t) {
+		return ({ nowplaying: ["media"], weather: ["weather", "sun"], calendar: ["calendar", "month"], stopwatch: ["multitimer", "liveactivity"], activity: ["system", "network"],
+			battery: ["battery", "screentime"], note: ["note", "reminders"], worldclock: ["worldclock", "yearprogress"], controls: ["controls", "tools"] })[t] || []
+	}
+
+	// ---------- Smart Stack cards ----------
+	// id, name, the switch that turns it on (and its default), and the desktop widget that draws it where there is one.
+	readonly property var cardDefs: [
+		{ id: "media", name: "Now Playing", key: "island-media" },
+		{ id: "activities", name: "Live activities", key: "island-activities" },
+		{ id: "calendar", name: "Calendar", key: "island-calendar", face: "agenda" },
+		{ id: "weather", name: "Weather and clocks", key: "island-weather", face: "weather" },
+		{ id: "reminders", name: "Reminders", key: "island-notes", face: "reminders" },
+		{ id: "worldclock", name: "Clock", key: "island-worldclock", face: "worldclock" },
+		{ id: "screenshot", name: "Screenshot", key: "island-screenshot" },
+		{ id: "rings", name: "Focus and habit rings", key: "island-rings" },
+		{ id: "tools", name: "Tools", key: "island-toggles" },
+		{ id: "battery", name: "Batteries", key: "island-battery", face: "battery" },
+		{ id: "system", name: "System activity", key: "island-glance", face: "system" },
+		{ id: "storage", name: "Storage", key: "island-storage-categories", face: "storage" },
+		{ id: "calculator", name: "Calculator", key: "island-calc" },
+		{ id: "network", name: "Connectivity", key: "island-network", face: "netdisk" },
+		{ id: "month", name: "Month calendar", key: "island-month", face: "month" },
+		{ id: "sun", name: "Sunrise and sunset", key: "island-sun", face: "sun" },
+		{ id: "moonphase", name: "Moon phase", key: "island-moon", face: "moonphase" },
+		{ id: "screentime", name: "Screen Time", key: "screentime-on", face: "screentime" },
+		{ id: "aiusage", name: "AI Usage", key: "aiusage-on", face: "aiusage" },
+		{ id: "note", name: "Quick Note", key: "island-notes" },
+		{ id: "yearprogress", name: "Time progress", key: "island-yearprogress", face: "yearprogress" },
+		{ id: "countdown", name: "Countdown", key: "island-countdown", face: "countdown" },
+		{ id: "converter", name: "Unit converter", key: "island-calc" },
+		{ id: "recentfiles", name: "Recent files", key: "island-recentfiles" },
+		{ id: "liveactivity", name: "Live activity", key: "island-liveactivity" },
+		{ id: "multitimer", name: "Timers and laps", key: "island-multitimer" },
+		{ id: "shotstrip", name: "Recent screenshots", key: "island-shotstrip" },
+		{ id: "controls", name: "Controls", key: "island-controls" },
+		{ id: "siri", name: "Siri", key: "island-siri" },
+		{ id: "search", name: "Search", key: "island-search" },
+		{ id: "translate", name: "Translate and currency", key: "island-translate" }
+	]
+	function cardDef(id) { return cardDefs.find(c => c.id === id) || null }
+	readonly property var cardsOff: str("island-cards-off", "sun,moonphase,yearprogress,countdown,recentfiles,translate,converter,month,storage,network,screentime,aiusage").split(",").filter(s => s !== "")
+	readonly property var cardOrder: {
+		const saved = str("island-card-order", "").split(",").filter(s => s !== ""), out = []
+		for (const id of saved) if (cardDef(id) && out.indexOf(id) < 0) out.push(id)
+		for (const c of cardDefs) if (out.indexOf(c.id) < 0) out.push(c.id)
+		return out
+	}
+	function cardShown(id) { const d = cardDef(id); return !!d && on(d.key) && cardsOff.indexOf(id) < 0 }
+	// The stack: cards that are on, with nothing to say left out (no music: no Now Playing card).
+	readonly property var stack: cardOrder.filter(id => cardShown(id) && (id !== "media" || (player !== null && !on("island-np-strip"))) && (id !== "activities" || activities.length > 0))
+	function setCardShown(id, shown) {
+		const l = cardsOff.filter(c => c !== id); if (!shown) l.push(id)
+		Prefs.setOpt("island-cards-off", l.join(","))
+	}
+	function moveCard(id, to) {
+		const l = cardOrder.filter(c => c !== id); l.splice(Math.max(0, Math.min(l.length, to)), 0, id)
+		Prefs.setOpt("island-card-order", l.join(","))
+	}
+	function resetCards() { Prefs.setOpt("island-card-order", ""); Prefs.setOpt("island-cards-off", undefined) }
+	readonly property var tintValues: ({ blue: "#0a84ff", green: "#30d158", orange: "#ff9f0a", pink: "#ff375f", purple: "#bf5af2", teal: "#40c8e0" })
+	function cardTint(id) {
+		const v = str("island-tint-" + id, str("island-tint", "none"))
+		return v === "wallpaper" ? String(Theme.accent) : (tintValues[v] || "")
+	}
+
+	// ---------- now playing ----------
+	readonly property var player: {
+		const all = Mpris.players.values
+		for (const p of all) if (p.isPlaying) return p
+		return all.length > 0 ? all[0] : null
+	}
+	readonly property bool playing: player !== null && player.isPlaying
+	readonly property string trackKey: player ? (player.trackTitle || "") + "\n" + (player.trackArtist || "") + "\n" + (player.trackAlbum || "") : ""
+	property real position: 0                 // seconds, refreshed while something is looking
+	readonly property real length: player && player.length > 0 ? player.length : 0
+	property int watchers: 0                  // views that need the position
+	Timer {
+		interval: 250; repeat: true
+		running: root.player !== null && (root.watchers > 0 || root.lyricLines.length > 0) && root.playing
+		onTriggered: { root.player.positionChanged(); root.position = root.player.position }
+	}
+	onPlayerChanged: position = player ? player.position : 0
+	function playPause() {
+		if (player && player.canTogglePlaying) { player.togglePlaying(); return }
+		const app = str("island-music-app", "")
+		const e = app !== "" ? DesktopEntries.byId(app) : null
+		if (e) e.execute()
+	}
+	function seekTo(sec) { if (player && player.canSeek) { player.position = sec; position = sec } }
+	onTrackKeyChanged: {
+		lyricLines = []; lyricState = ""
+		if (player === null || (player.trackTitle || "") === "") return
+		if (!startup && playing && on("island-pop-track") && on("island-media") && !open)
+			showPop({ kind: "track", icon: "music", art: player.trackArtUrl, title: player.trackTitle, sub: player.trackArtist || player.identity || "" }, 3200)
+		lyricTimer.restart()
+	}
+
+	// ---------- lyrics (lrclib.net; only with internet features on) ----------
+	property var lyricLines: []               // [{ t: seconds, text }]
+	property string lyricState: ""            // "", loading, none, plain, synced, error
+	property var lyricCache: ({})
+	readonly property bool lyricsWanted: net && (on("island-lyrics") || on("island-lyrics-pill"))
+	onLyricsWantedChanged: lyricTimer.restart()
+	Timer { id: lyricTimer; interval: 700; onTriggered: root.fetchLyrics() }
+	readonly property int lyricIndex: {
+		const l = lyricLines; if (l.length === 0 || lyricState !== "synced") return -1
+		const p = position + 0.25; let lo = 0, hi = l.length - 1, at = -1
+		while (lo <= hi) { const m = (lo + hi) >> 1; if (l[m].t <= p) { at = m; lo = m + 1 } else hi = m - 1 }
+		return at
+	}
+	readonly property string lyricLine: lyricIndex >= 0 ? lyricLines[lyricIndex].text : ""
+	function fetchLyrics() {
+		if (!lyricsWanted || player === null || !player.trackTitle) return
+		const key = trackKey, hit = lyricCache[key]
+		if (hit && (hit.state !== "error" || Date.now() - hit.at < 60000)) { lyricLines = hit.lines; lyricState = hit.state; return }
+		lyricState = "loading"
+		const q = "track_name=" + encodeURIComponent(player.trackTitle) + "&artist_name=" + encodeURIComponent(player.trackArtist || "")
+			+ (player.trackAlbum ? "&album_name=" + encodeURIComponent(player.trackAlbum) : "") + (length > 0 ? "&duration=" + Math.round(length) : "")
+		const x = new XMLHttpRequest()
+		x.onreadystatechange = () => {
+			if (x.readyState !== XMLHttpRequest.DONE) return
+			let got = { lines: [], state: x.status === 404 ? "none" : "error", at: Date.now() }
+			if (x.status === 200) {
+				try {
+					const j = JSON.parse(x.responseText)
+					if (j.syncedLyrics) got = { lines: Lrc.parse(j.syncedLyrics), state: "synced", at: Date.now() }
+					else if (j.plainLyrics) got = { lines: j.plainLyrics.split("\n").map(s => ({ t: -1, text: s })), state: "plain", at: Date.now() }
+					else got.state = "none"
+				} catch (e) { got.state = "error" }
+			}
+			const c = Object.keys(lyricCache).length > 40 ? {} : lyricCache
+			c[key] = got; lyricCache = c
+			if (key === root.trackKey) { lyricLines = got.lines; lyricState = got.state }
+		}
+		x.open("GET", "https://lrclib.net/api/get?" + q)
+		x.setRequestHeader("User-Agent", "WacOS Island")
+		x.send()
+	}
+
+	// ---------- pop-ups ----------
+	Timer { id: popTimer; onTriggered: root.pop = null }
+	function showPop(p, ms) {
+		if (startup || Shell.locked || !Prefs.showIsland) return
+		if (open && p.kind !== "volume" && p.kind !== "brightness") return
+		pop = p; toast = null
+		popTimer.interval = ms || 1800; popTimer.restart()
+		if (on("island-sounds", false) && p.sound !== false) sound("pop")
+	}
+	function sound(name) { Quickshell.execDetached(["pw-play", "--volume", "0.6", Qt.resolvedUrl("assets/sounds/" + name + ".wav").toString().replace("file://", "")]) }
+
+	// volume, mute, microphone, output device
+	PwObjectTracker { objects: [Pipewire.defaultAudioSink, Pipewire.defaultAudioSource] }
+	readonly property var sink: Pipewire.defaultAudioSink
+	readonly property var source: Pipewire.defaultAudioSource
+	readonly property real volume: sink && sink.audio ? sink.audio.volume : 0
+	readonly property bool muted: sink && sink.audio ? sink.audio.muted : false
+	readonly property bool micMuted: source && source.audio ? source.audio.muted : false
+	property bool ownVolume: false            // the change came from the Island's own slider
+	function setVolume(v) { if (sink && sink.audio) { ownVolume = true; sink.audio.muted = false; sink.audio.volume = Math.max(0, Math.min(1, v)); ownVolume = false } }
+	function volumePop() { if (on("island-volume") && !ownVolume) showPop({ kind: "volume", icon: muted || volume < 0.005 ? "mute" : "vol", title: "Volume", level: muted ? 0 : volume, sound: false }, 1600) }
+	onVolumeChanged: volumePop()
+	onMutedChanged: volumePop()
+	onMicMutedChanged: if (on("island-pop-micmute")) showPop({ kind: "mic", icon: micMuted ? "micoff" : "mic", title: micMuted ? "Microphone Muted" : "Microphone On", tint: micMuted ? "#ff453a" : "#30d158" })
+	property string sinkName: ""
+	onSinkChanged: {
+		const n = sink ? (sink.description || sink.nickname || sink.name || "") : ""
+		if (sinkName !== "" && n !== "" && n !== sinkName && on("island-devpop-audio")) showPop({ kind: "audio", icon: "headphones", title: n, sub: "Sound output" }, 2400)
+		sinkName = n
+	}
+
+	// brightness: read from the backlight; the Island's own slider writes it
+	property real brightness: -1
+	function setBrightness(v) { brightness = Math.max(0.02, Math.min(1, v)); Quickshell.execDetached(["brightnessctl", "-q", "set", Math.round(brightness * 100) + "%"]) }
+
+	// Do Not Disturb
+	Connections { target: Shell; function onDoNotDisturbChanged() { if (root.on("island-dndpop")) root.showPop({ kind: "dnd", icon: "moon", title: "Do Not Disturb", sub: Shell.doNotDisturb ? "On" : "Off", tint: "#7d7aff" }) } }
+
+	// power
+	readonly property var battery: UPower.displayDevice && UPower.displayDevice.isLaptopBattery ? UPower.displayDevice : null
+	readonly property real batteryLevel: battery ? battery.percentage : 0
+	readonly property bool charging: battery !== null && !UPower.onBattery
+	property bool lowShown: false
+	property bool veryLowShown: false
+	property bool fullShown: false
+	onChargingChanged: {
+		if (battery === null) return
+		lowShown = false; veryLowShown = false
+		if (on("island-power")) showPop({ kind: "power", icon: "bolt", title: charging ? "Charging" : "On Battery", sub: Math.round(batteryLevel * 100) + "%", tint: charging ? "#30d158" : "#ffffff", level: batteryLevel, fx: charging ? str("island-charge-fx", "particles") : "off" }, 3000)
+		if (!charging) { fullShown = false; endActivity("charging") }
+	}
+	onBatteryLevelChanged: {
+		if (battery === null) return
+		const p = Math.round(batteryLevel * 100)
+		if (charging) {
+			if (p >= 100 && !fullShown && on("island-pop-full")) { fullShown = true; showPop({ kind: "power", icon: "batt", title: "Fully Charged", sub: "100%", tint: "#30d158", level: 1 }, 3000) }
+			return
+		}
+		if (p <= 10 && !veryLowShown && on("island-battery-10")) { veryLowShown = true; showPop({ kind: "power", icon: "batt", title: "Low Battery", sub: p + "%", tint: "#ff453a", level: batteryLevel }, 4000) }
+		else if (p <= 20 && !lowShown && on("island-lowbattery")) { lowShown = true; showPop({ kind: "power", icon: "batt", title: "Low Battery", sub: p + "%", tint: "#ff9f0a", level: batteryLevel }, 4000) }
+	}
+
+	// ---------- what the watcher reports (usr/libexec/wacos-islandd) ----------
+	property var uses: []                     // [{ kind: mic|camera|screen, app }]
+	property var clips: []                    // newest first: { text, pinned }
+	property var shots: []                    // recent screenshot paths
+	property bool recording: false
+	property bool capsLock: false
+	property var netState: ({})
+	Process {
+		id: watcher
+		command: ["/usr/libexec/wacos-islandd"]
+		running: Prefs.showIsland
+		stdout: SplitParser { onRead: line => { try { root.event(JSON.parse(line)) } catch (e) { console.warn("islandd:", line) } } }
+		onExited: watcherRestart.start()
+	}
+	Timer { id: watcherRestart; interval: 3000; onTriggered: if (Prefs.showIsland) watcher.running = true }
+	function event(e) {
+		switch (e.e) {
+		case "brightness":
+			if (brightness >= 0 && Math.abs(e.v - brightness) > 0.004 && on("island-brightness")) showPop({ kind: "brightness", icon: "sun", title: "Brightness", level: e.v, sound: false }, 1600)
+			brightness = e.v; break
+		case "lockstate": capsLock = e.caps; break
+		case "lock":
+			if (e.k === "caps") capsLock = e.on
+			if (on("island-locks")) showPop({ kind: "lock", icon: e.on ? "capson" : "capsoff", title: (e.k === "caps" ? "Caps Lock" : "Num Lock"), sub: e.on ? "On" : "Off", tint: e.on ? "#30d158" : "#ffffff" })
+			break
+		case "net":
+			if (e.k === "wifi" && on("island-pop-wifi")) showPop({ kind: "wifi", icon: e.on ? "wifi" : "wifioff", title: e.on ? (e.name || "Wi-Fi") : "Wi-Fi", sub: e.on ? "Connected" : "Disconnected", tint: e.on ? "#0a84ff" : "#ffffff" }, 2400)
+			if (e.k === "vpn" && on("island-pop-vpn")) showPop({ kind: "vpn", icon: "shield", title: e.name || "VPN", sub: e.on ? "Connected" : "Disconnected", tint: e.on ? "#30d158" : "#ffffff" }, 2400)
+			if (e.k === "airplane" && on("island-pop-airplane")) showPop({ kind: "airplane", icon: "airplane", title: "Airplane Mode", sub: e.on ? "On" : "Off", tint: e.on ? "#ff9f0a" : "#ffffff" }, 2400)
+			break
+		case "usb": if (on("island-pop-usb")) showPop({ kind: "usb", icon: "usb", title: e.name || "USB device", sub: e.on ? "Connected" : "Removed" }, 2400); break
+		case "drive": if (on("island-pop-drive")) showPop({ kind: "drive", icon: "disk", title: e.name || "External storage", sub: e.on ? "Connected" : "Removed" }, 2600); break
+		case "bt": if (on("island-devpop-bt")) showPop({ kind: "bt", icon: "bt", title: e.name || "Bluetooth device", sub: e.on ? (e.battery >= 0 ? "Connected, " + e.battery + "%" : "Connected") : "Disconnected", tint: "#0a84ff" }, 2600); break
+		case "btlow": if (on("island-devpop-battery")) showPop({ kind: "bt", icon: "batt", title: e.name || "Bluetooth device", sub: "Battery " + e.battery + "%", tint: "#ff9f0a" }, 3000); break
+		case "layout": if (on("island-pop-layout")) showPop({ kind: "layout", icon: "keyboard", title: e.name, sub: "Keyboard layout" }); break
+		case "clip":
+			if (on("island-clipboard", false) && e.text) addClip(e.text)
+			if (on("island-copypop") && !ownCopy) showPop({ kind: "copy", icon: "clip", title: "Copied", sub: (e.text || e.kind || "").replace(/\s+/g, " ").slice(0, 60) })
+			ownCopy = false; break
+		case "shot":
+			shots = [e.path].concat(shots.filter(p => p !== e.path)).slice(0, 12)
+			if (e.fresh && on("island-pop-screenshot")) showPop({ kind: "shot", icon: "image", art: "file://" + e.path, title: "Screenshot Saved", sub: e.path.split("/").pop() }, 3000)
+			break
+		case "rec":
+			recording = e.on
+			if (on("island-pop-recording")) showPop({ kind: "rec", icon: "record", title: e.on ? "Recording Started" : "Recording Saved", tint: "#ff453a" }, 2400)
+			if (e.on && on("island-capture")) setActivity({ id: "recording", icon: "record", tint: "#ff453a", title: "Screen Recording", clock: Date.now(), actions: [{ label: "Stop", run: ["pkill", "-INT", "-x", "wf-recorder"] }] })
+			else endActivity("recording")
+			break
+		case "privacy": uses = e.uses; meetingCheck(); break
+		case "download":
+			if (!on("island-downloads")) break
+			if (e.end) { endActivity("dl-" + e.id); if (e.ok) showPop({ kind: "download", icon: "down", title: "Download Finished", sub: e.name }, 2800) }
+			else setActivity({ id: "dl-" + e.id, icon: "down", tint: "#0a84ff", title: e.name, sub: human(e.done) + (e.rate > 0 ? ", " + human(e.rate) + "/s" : ""), progress: e.total > 0 ? e.done / e.total : -1 })
+			break
+		case "load": if (on("island-load-alert")) showPop({ kind: "load", icon: "cpu", title: "High Processor Load", sub: e.app ? e.app + " is busy" : e.v + "%", tint: "#ff9f0a" }, 3200); break
+		}
+	}
+	function human(b) { const u = ["B", "KB", "MB", "GB"]; let i = 0; while (b >= 1000 && i < 3) { b /= 1000; i++ } return (i ? b.toFixed(b < 10 ? 1 : 0) : b) + " " + u[i] }
+
+	// ---------- live activities ----------
+	// { id, icon, tint, title, sub, progress (0..1, or -1 for unknown), clock (ms it began), until (ms it ends), actions: [{ label, run | act }] }
+	property var activities: []
+	function setActivity(a) {
+		if (!on("island-activities")) return
+		const l = activities.filter(x => x.id !== a.id)
+		const at = activities.findIndex(x => x.id === a.id)
+		if (at >= 0) l.splice(at, 0, a); else l.unshift(a)
+		activities = l
+	}
+	function endActivity(id) { if (activities.some(a => a.id === id)) activities = activities.filter(a => a.id !== id) }
+	function activityAct(a, action) {
+		if (action.run) Quickshell.execDetached(action.run)
+		else if (action.act === "timer-toggle") Shell.timerToggle()
+		else if (action.act === "timer-stop") Shell.timerReset()
+		else if (action.act === "mic") { if (source && source.audio) source.audio.muted = !source.audio.muted }
+		else if (action.act === "end") endActivity(a.id)
+		else if (action.act === "pomo-toggle") pomoToggle()
+	}
+	// The timer shared with the desktop widget and Control Centre is a live activity while it runs.
+	readonly property bool timerLive: Shell.timerRunning && on("island-timer")
+	readonly property int timerSecs: Shell.timerSecs
+	onTimerLiveChanged: if (!timerLive) { endActivity("timer"); if (Shell.timerSecs === 0) timeUp("Timer") }
+	onTimerSecsChanged: if (timerLive) setActivity({ id: "timer", icon: "timer", tint: "#ff9f0a", title: "Timer", value: Shell.timerText, actions: [{ label: "Pause", act: "timer-toggle" }, { label: "Cancel", act: "timer-stop" }] })
+	function timeUp(what) {
+		showPop({ kind: "timer", icon: "timer", title: what, sub: "Time is up", tint: "#ff9f0a", sound: false }, 5000)
+		if (on("island-mac-sounds")) sound("chime")
+	}
+	// A meeting: the microphone is held by a calling app.
+	function meetingCheck() {
+		const mic = uses.find(u => u.kind === "mic" && /zoom|teams|meet|discord|slack|skype|webex|jitsi|signal|telegram|whatsapp|firefox|chrom|web/i.test(u.app || ""))
+		if (mic && on("island-meeting")) setActivity({ id: "meeting", icon: "mic", tint: "#30d158", title: mic.app, sub: micMuted ? "Microphone muted" : "Microphone on", clock: meetingStart || (meetingStart = Date.now()), actions: [{ label: micMuted ? "Unmute" : "Mute", act: "mic" }] })
+		else { meetingStart = 0; endActivity("meeting") }
+	}
+	property real meetingStart: 0
+	// The manual live activity (a title and a count the person sets).
+	function manualActivity(title, minutes) {
+		if (title === "") { endActivity("manual"); return }
+		setActivity({ id: "manual", icon: "flag", tint: "#bf5af2", title: title, until: minutes > 0 ? Date.now() + minutes * 60000 : 0, clock: Date.now(), actions: [{ label: "End", act: "end" }] })
+	}
+	// What the closed pill shows: the most pressing activity, else the music.
+	readonly property var headline: activities.length > 0 ? activities[0] : null
+
+	// ---------- alerts ----------
+	property var seen: ({})
+	property var snoozed: ({})                 // app name -> time the snooze ends
+	readonly property var notes: Shell.notifications.slice().reverse()
+	// Groups: [{ app, icon, items: [notification] }]
+	readonly property var noteGroups: {
+		if (!on("island-notifs-group")) return notes.map(n => ({ app: n.appName, items: [n] }))
+		const out = [], by = {}
+		for (const n of notes) { const k = n.appName || "?"; if (!by[k]) { by[k] = { app: k, items: [] }; out.push(by[k]) } by[k].items.push(n) }
+		return out
+	}
+	Connections {
+		target: Shell
+		function onNotificationsChanged() {
+			const now = {}; let fresh = null
+			for (const n of Shell.notifications) { now[n.id] = true; if (!root.seen[n.id]) fresh = n }
+			root.seen = now
+			if (fresh === null || root.startup || Shell.doNotDisturb || !root.on("island-notifs") || root.str("notif-style", "island") === "banner") return
+			if ((root.snoozed[fresh.appName] || 0) > Date.now()) return
+			if (root.open) return
+			root.pop = null; root.toast = fresh
+			toastTimer.interval = Math.max(2500, 1000 * root.num("notif-time", 5)); toastTimer.restart()
+		}
+	}
+	Timer { id: toastTimer; onTriggered: root.toast = null }
+	function holdToast(hold) { if (hold) toastTimer.stop(); else if (toast) toastTimer.restart() }
+	function snooze(app) { const s = Object.assign({}, snoozed); s[app] = Date.now() + 3600000; snoozed = s; for (const n of Shell.notifications.slice()) if (n.appName === app) n.dismiss() }
+	function openNote(n) {
+		const act = n.actions.find(a => a.identifier === "default")
+		if (act) act.invoke()
+		else { const e = Shell.entryFor(n.desktopEntry) || Shell.entryFor(n.appName); if (e) e.execute() }
+		n.dismiss()
+	}
+	function initials(name) {
+		const w = String(name || "").replace(/[^\p{L}\p{N} ]/gu, "").trim().split(/\s+/).filter(s => s !== "")
+		return w.length === 0 ? "" : (w[0][0] + (w.length > 1 ? w[w.length - 1][0] : "")).toUpperCase()
+	}
+
+	// ---------- clipboard and shelf ----------
+	property bool ownCopy: false
+	property var pins: { try { return JSON.parse(str("island-clip-pins", "[]")) } catch (e) { return [] } }
+	function addClip(text) {
+		const t = String(text); if (t.trim() === "") return
+		clips = [{ text: t }].concat(clips.filter(c => c.text !== t)).slice(0, 30)
+	}
+	function copy(text) { ownCopy = true; Quickshell.execDetached(["wl-copy", "--", text]) }
+	function pinClip(text, pin) { const l = pins.filter(p => p !== text); if (pin) l.unshift(text); Prefs.setOpt("island-clip-pins", JSON.stringify(l.slice(0, 20))) }
+	property var shelf: []                    // file paths dropped on the Island
+	function shelve(urls) {
+		const l = shelf.slice()
+		for (const u of urls) { const p = decodeURIComponent(String(u).replace(/^file:\/\//, "")); if (p !== "" && l.indexOf(p) < 0) l.push(p) }
+		shelf = l
+	}
+	function unshelve(p) { shelf = shelf.filter(x => x !== p) }
+	function dropAction(name) {
+		if (shelf.length === 0) return
+		if (name === "zip") Quickshell.execDetached(["sh", "-c", 'cd "$(dirname "$1")" && out="$HOME/Desktop/Archive $(date +%H%M%S).zip" && zip -qrj "$out" "$@" && notify-send -a Files "Archive created" "$out"', "sh"].concat(shelf))
+		else if (name === "path") copy(shelf.join("\n"))
+		else if (name === "open") for (const p of shelf) Quickshell.execDetached(["wacos-open", p])
+		else if (name === "reveal") Quickshell.execDetached(["wacos-app", "files", shelf[0].replace(/\/[^/]*$/, "")])
+		else if (name === "trash") { Quickshell.execDetached(["wacos-fileop", "trash"].concat(shelf)); shelf = [] }
+		else if (name === "clear") shelf = []
+	}
+
+	// ---------- focus: Pomodoro, water, standing up, rings ----------
+	property bool pomoRunning: false
+	property bool pomoBreak: false
+	property int pomoLeft: num("island-pomo-focus", 25) * 60
+	readonly property int pomoTotal: (pomoBreak ? num("island-pomo-break", 5) : num("island-pomo-focus", 25)) * 60
+	onPomoTotalChanged: if (!pomoRunning) pomoLeft = pomoTotal
+	function pomoToggle() { pomoRunning = !pomoRunning }
+	function pomoReset() { pomoRunning = false; pomoBreak = false; pomoLeft = num("island-pomo-focus", 25) * 60; endActivity("pomodoro") }
+	function mmss(s) { s = Math.max(0, Math.round(s)); return String(Math.floor(s / 60)).padStart(2, "0") + ":" + String(s % 60).padStart(2, "0") }
+	// Today's counts, kept across restarts: { day, water, stand, focus (minutes) }
+	readonly property var day: {
+		let d = {}; try { d = JSON.parse(str("island-day", "{}")) } catch (e) {}
+		const today = Qt.formatDate(new Date(), "yyyyMMdd")
+		return d.day === today ? d : { day: today, water: 0, stand: 0, focus: 0 }
+	}
+	function dayAdd(what, by) { const d = Object.assign({}, day); d[what] = Math.max(0, (d[what] || 0) + by); Prefs.setOpt("island-day", JSON.stringify(d)) }
+	property real lastWater: Date.now()
+	property real lastStand: Date.now()
+	Timer {
+		interval: 1000; repeat: true
+		running: root.pomoRunning || root.stopwatchOn || root.timers.some(t => t.running)
+		onTriggered: {
+			if (root.pomoRunning) {
+				root.pomoLeft -= 1
+				if (root.on("island-pomodoro")) root.setActivity({ id: "pomodoro", icon: "focus", tint: root.pomoBreak ? "#30d158" : "#ff453a", title: root.pomoBreak ? "Break" : "Focus", value: root.mmss(root.pomoLeft), progress: 1 - root.pomoLeft / root.pomoTotal, actions: [{ label: "Pause", act: "pomo-toggle" }] })
+				if (root.pomoLeft <= 0) {
+					if (!root.pomoBreak) root.dayAdd("focus", root.num("island-pomo-focus", 25))
+					root.timeUp(root.pomoBreak ? "Break over" : "Focus done")
+					root.pomoBreak = !root.pomoBreak; root.pomoLeft = root.pomoTotal
+				}
+			} else root.endActivity("pomodoro")
+			root.tickTimers()
+		}
+	}
+	Timer {
+		interval: 60000; repeat: true; running: Prefs.showIsland
+		onTriggered: {
+			const now = Date.now()
+			if (root.on("island-water") && now - root.lastWater >= root.num("island-water-every", 60) * 60000 && root.day.water < root.num("island-water-goal", 8)) {
+				root.lastWater = now; root.showPop({ kind: "water", icon: "drop", title: "Time for Water", sub: root.day.water + " of " + root.num("island-water-goal", 8) + " glasses", tint: "#40c8e0" }, 5000)
+			}
+			if (root.on("island-stand") && now - root.lastStand >= root.num("island-stand-every", 45) * 60000) {
+				root.lastStand = now; root.showPop({ kind: "stand", icon: "stand", title: "Time to Stand", sub: "Move for a minute", tint: "#30d158" }, 5000)
+			}
+		}
+	}
+
+	// ---------- timers and the stopwatch ----------
+	property var timers: []                   // { id, label, total, left, running }
+	property int timerSeq: 0
+	function addTimer(minutes, label) { timerSeq += 1; timers = timers.concat([{ id: timerSeq, label: label || (minutes + " min"), total: minutes * 60, left: minutes * 60, running: true }]) }
+	function toggleTimer(id) { timers = timers.map(t => t.id === id ? Object.assign({}, t, { running: !t.running }) : t) }
+	function removeTimer(id) { timers = timers.filter(t => t.id !== id); endActivity("mt-" + id) }
+	function tickTimers() {
+		if (stopwatchOn) stopwatch = (Date.now() - stopwatchFrom) / 1000
+		if (!timers.some(t => t.running)) return
+		const out = []
+		for (const t of timers) {
+			if (!t.running) { out.push(t); continue }
+			const n = Object.assign({}, t, { left: t.left - 1 })
+			if (n.left <= 0) { timeUp(t.label); endActivity("mt-" + t.id); continue }
+			setActivity({ id: "mt-" + t.id, icon: "timer", tint: "#ff9f0a", title: t.label, value: mmss(n.left), progress: 1 - n.left / t.total })
+			out.push(n)
+		}
+		timers = out
+	}
+	property bool stopwatchOn: false
+	property real stopwatch: 0
+	property real stopwatchFrom: 0
+	property var laps: []
+	function stopwatchToggle() { if (stopwatchOn) stopwatchOn = false; else { stopwatchFrom = Date.now() - stopwatch * 1000; stopwatchOn = true } }
+	function stopwatchReset() { stopwatchOn = false; stopwatch = 0; laps = [] }
+	function lap() { laps = [stopwatch].concat(laps).slice(0, 20) }
+
+	// ---------- quick note ----------
+	property string note: str("island-note-text", "")
+	onNoteChanged: noteSave.restart()
+	Timer { id: noteSave; interval: 900; onTriggered: if (root.note !== root.str("island-note-text", "")) Prefs.setOpt("island-note-text", root.note) }
+
+	// ---------- commands from outside: `qs ipc call island ...` (keyboard shortcuts and other parts of the system) ----------
+	IpcHandler {
+		target: "island"
+		function toggle(): void { root.toggle() }
+		function open(tab: string): void { root.show(tab) }
+		function close(): void { root.close() }
+		function note(): void { if (root.open && root.tab === "note") root.close(); else root.show("note") }
+		function calc(): void { if (root.open && root.view === "calc") root.close(); else { root.show("controls"); root.view = "calc" } }
+		function search(): void { root.show("alerts"); root.view = "search" }
+		function siri(): void { if (!root.on("island-siri")) return; if (root.view === "siri") root.close(); else { root.open = false; root.view = "siri" } }
+		function dictate(): void { if (!root.on("dictation")) return; root.view = root.view === "dictation" ? "" : "dictation" }
+		function pop(kind: string, title: string, sub: string, icon: string): void { root.showPop({ kind: kind, icon: icon || "info", title: title, sub: sub }, 2600) }
+		function level(kind: string, title: string, value: real, icon: string): void { root.showPop({ kind: kind, icon: icon || "info", title: title, level: value }, 1600) }
+		// A live activity from any program: JSON with id, title and optionally sub, progress, icon, tint.
+		function activity(json: string): void { try { root.setActivity(JSON.parse(json)) } catch (e) { console.warn("island activity:", e) } }
+		function end(id: string): void { root.endActivity(id) }
+		function event(json: string): void { try { root.startup = false; root.event(JSON.parse(json)) } catch (e) { console.warn("island event:", e) } }
+		function shelve(path: string): void { root.shelve([path]); root.show("files") }
+		function state(): string { return JSON.stringify({ open: root.open, tab: root.tab, view: root.view, pop: root.pop ? root.pop.kind : "", toast: root.toast !== null, activities: root.activities.map(a => a.id), stack: root.stack, lyrics: root.lyricState, playing: root.playing }) }
+	}
+}

@@ -35,7 +35,6 @@ Item {
 		y: pop.ay
 		radius: 18
 		color: Theme.dark ? Qt.rgba(0.165, 0.17, 0.195, 0.985) : Qt.rgba(0.975, 0.975, 0.985, 0.985)
-		border { width: 1; color: Theme.line }
 		opacity: pop.open ? 1 : 0
 		scale: pop.open ? 1 : 0.96
 		transformOrigin: pop.align === 0 ? Item.Top : pop.align > 0 ? Item.TopRight : Item.TopLeft

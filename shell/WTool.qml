@@ -29,7 +29,7 @@ Rectangle {
 		visible: tool.tip !== "" && tma.containsMouse && !rest.running && !tma.pressed
 		anchors { top: parent.bottom; topMargin: 8; horizontalCenter: parent.horizontalCenter }
 		width: tipText.implicitWidth + 16; height: 22; radius: 11; z: 900
-		color: Theme.dark ? Qt.rgba(0.2, 0.205, 0.23, 0.98) : Qt.rgba(0.98, 0.98, 0.99, 0.98); border { width: 1; color: Theme.line }
+		color: Theme.dark ? Qt.rgba(0.2, 0.205, 0.23, 0.98) : Qt.rgba(0.98, 0.98, 0.99, 0.98)
 		Text { id: tipText; anchors.centerIn: parent; text: tool.tip; color: Theme.text; font { family: Theme.font; pixelSize: 11 } }
 	}
 	MouseArea {

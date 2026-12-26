@@ -69,6 +69,7 @@ AppWindow {
 	property int suggIndex: -1
 
 	readonly property int bar: 52
+	lightsY: bar / 2
 	readonly property int sideW: sidebar && !pageFull ? 264 : 0
 	readonly property bool tabBarShown: layout === "separate" && (tabs.length > 1 || store.opt("alwaysTabBar"))
 	readonly property bool favBarShown: store.opt("favBar") && layout !== "app"
@@ -736,7 +737,7 @@ AppWindow {
 			visible: !!win.page && win.page.hover !== "" && !win.overview
 			anchors { left: parent.left; bottom: parent.bottom; margins: 8 } z: 6
 			width: Math.min(hoverText.implicitWidth + 20, parent.width * 0.6); height: 24; radius: 12
-			color: Theme.dark ? Qt.rgba(0.16, 0.165, 0.19, 0.96) : Qt.rgba(0.97, 0.97, 0.98, 0.96); border { width: 1; color: Theme.line }
+			color: Theme.dark ? Qt.rgba(0.16, 0.165, 0.19, 0.96) : Qt.rgba(0.97, 0.97, 0.98, 0.96)
 			Text { id: hoverText; anchors { fill: parent; leftMargin: 10; rightMargin: 10 } verticalAlignment: Text.AlignVCenter; elide: Text.ElideMiddle; text: win.page ? win.page.hover : ""; color: Theme.text2; font { family: Theme.font; pixelSize: 11 } }
 		}
 		// find on page
@@ -745,7 +746,7 @@ AppWindow {
 			visible: win.findOpen && !!win.page
 			anchors { right: parent.right; top: parent.top; margins: 10 } z: 7
 			width: 360; height: 40; radius: 20
-			color: Theme.dark ? Qt.rgba(0.165, 0.17, 0.195, 0.98) : Qt.rgba(0.975, 0.975, 0.985, 0.98); border { width: 1; color: Theme.line }
+			color: Theme.dark ? Qt.rgba(0.165, 0.17, 0.195, 0.98) : Qt.rgba(0.975, 0.975, 0.985, 0.98)
 			WIco { x: 13; anchors.verticalCenter: parent.verticalCenter; name: "search"; size: 14; color: Theme.text2 }
 			TextInput {
 				id: findInput
@@ -784,7 +785,7 @@ AppWindow {
 			visible: !!ask
 			anchors { horizontalCenter: parent.horizontalCenter; top: parent.top; topMargin: 10 } z: 8
 			width: Math.min(parent.width - 20, 520); height: 52; radius: 26
-			color: Theme.dark ? Qt.rgba(0.165, 0.17, 0.195, 0.985) : Qt.rgba(0.975, 0.975, 0.985, 0.985); border { width: 1; color: Theme.line }
+			color: Theme.dark ? Qt.rgba(0.165, 0.17, 0.195, 0.985) : Qt.rgba(0.975, 0.975, 0.985, 0.985)
 			function answer(yes) { const p = win.page, a = ask; if (yes) a.grant(); else a.deny(); p.asks = p.asks.slice(1) }
 			WIco { x: 18; anchors.verticalCenter: parent.verticalCenter; name: askBar.kind[0]; size: 18; color: Theme.accent }
 			Text { x: 46; width: parent.width - 46 - 190; anchors.verticalCenter: parent.verticalCenter; wrapMode: Text.Wrap; maximumLineCount: 2; elide: Text.ElideRight; text: askBar.ask ? "“" + win.store.host(askBar.ask.origin.toString()) + "” would like to " + askBar.kind[1] + "." : ""; color: Theme.text; font { family: Theme.font; pixelSize: 12 } }
@@ -809,7 +810,7 @@ AppWindow {
 			visible: win.typing && win.sugg.length > 0
 			x: tools.x + addr.x - (width - addr.width) / 2; y: win.bar - 4
 			width: Math.max(addr.width, Math.min(560, win.width - 40)); height: suggCol.height + 12; radius: 18
-			color: Theme.dark ? Qt.rgba(0.165, 0.17, 0.195, 0.985) : Qt.rgba(0.975, 0.975, 0.985, 0.985); border { width: 1; color: Theme.line }
+			color: Theme.dark ? Qt.rgba(0.165, 0.17, 0.195, 0.985) : Qt.rgba(0.975, 0.975, 0.985, 0.985)
 			RectangularShadow { anchors.fill: parent; z: -1; radius: 18; blur: 30; offset: Qt.vector2d(0, 8); color: Qt.rgba(0, 0, 0, Theme.dark ? 0.45 : 0.2) }
 			Column {
 				id: suggCol
@@ -859,7 +860,7 @@ AppWindow {
 			MouseArea { anchors.fill: parent; acceptedButtons: Qt.AllButtons; onWheel: w => w.accepted = true }
 			Rectangle {
 				anchors.centerIn: parent; width: 380; height: sheetCol.height + 40; radius: 22
-				color: Theme.dark ? Qt.rgba(0.165, 0.17, 0.195, 0.99) : Qt.rgba(0.975, 0.975, 0.985, 0.99); border { width: 1; color: Theme.line }
+				color: Theme.dark ? Qt.rgba(0.165, 0.17, 0.195, 0.99) : Qt.rgba(0.975, 0.975, 0.985, 0.99)
 				Column {
 					id: sheetCol
 					x: 20; y: 20; width: parent.width - 40; spacing: 10

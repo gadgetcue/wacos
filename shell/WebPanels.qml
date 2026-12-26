@@ -63,7 +63,7 @@ Item {
 							required property var modelData
 							width: 30; height: 30; radius: 15; color: modelData[1]
 							readonly property bool lit: (panels.store.opt("readerTheme") === "auto" ? (Theme.dark ? "night" : "white") : panels.store.opt("readerTheme")) === modelData[0]
-							border { width: lit ? 2.5 : 1; color: lit ? Theme.accent : Theme.line }
+							border { width: lit ? 2.5 : 0; color: Theme.accent }
 							Text { anchors.centerIn: parent; text: "A"; color: parent.modelData[2]; font { family: Theme.font; pixelSize: 13; weight: Font.DemiBold } }
 							MouseArea { anchors.fill: parent; onClicked: { panels.store.setOpt("readerTheme", parent.modelData[0]); panels.page.restyleReader() } }
 						}

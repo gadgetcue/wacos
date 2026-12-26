@@ -63,7 +63,7 @@ Rectangle {
 	Rectangle {
 		anchors.centerIn: parent
 		width: Math.min(700, parent.width - 40); height: Math.min(600, parent.height - 40); radius: 24
-		color: Theme.dark ? Qt.rgba(0.135, 0.14, 0.16, 0.995) : Qt.rgba(0.955, 0.955, 0.965, 0.995); border { width: 1; color: Theme.line }
+		color: Theme.dark ? Qt.rgba(0.135, 0.14, 0.16, 0.995) : Qt.rgba(0.955, 0.955, 0.965, 0.995)
 		scale: win.settingsOpen ? 1 : 0.97
 		Behavior on scale { NumberAnimation { duration: Theme.normal; easing.type: Easing.OutCubic } }
 		MouseArea { anchors.fill: parent; acceptedButtons: Qt.AllButtons }

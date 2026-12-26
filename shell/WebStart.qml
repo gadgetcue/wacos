@@ -191,7 +191,7 @@ Item {
 					Rectangle {
 						required property string modelData
 						width: 60; height: 42; radius: 12
-						border { width: start.look === modelData ? 2.5 : 1; color: start.look === modelData ? Theme.accent : Theme.line }
+						border { width: start.look === modelData ? 2.5 : 0; color: Theme.accent }
 						gradient: Gradient {
 							GradientStop { position: 0; color: start.looks[modelData][0] || (Theme.dark ? "#2a2a2f" : "#e9e9ee") }
 							GradientStop { position: 1; color: start.looks[modelData][1] || (Theme.dark ? "#2a2a2f" : "#e9e9ee") }

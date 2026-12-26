@@ -1,4 +1,5 @@
 import QtQuick
+import QtQuick.Effects
 
 // Tab overview: every tab of the window as a small picture of its page, with a search field.
 Rectangle {
@@ -10,7 +11,7 @@ Rectangle {
 	readonly property real cardW: Math.min(320, (width - 60 - (cols - 1) * 22) / cols)
 	visible: opacity > 0
 	opacity: win.overview ? 1 : 0
-	color: Theme.dark ? Qt.rgba(0.10, 0.105, 0.125, 0.985) : Qt.rgba(0.93, 0.935, 0.945, 0.985)
+	color: Theme.dark ? "#1a1b20" : "#edeef1"
 	Behavior on opacity { NumberAnimation { duration: Theme.normal; easing.type: Easing.OutCubic } }
 	onVisibleChanged: if (visible) { query = ""; field.text = ""; field.forceActiveFocus() }
 	MouseArea { anchors.fill: parent; acceptedButtons: Qt.AllButtons; onClicked: win.overview = false; onWheel: w => w.accepted = true }
@@ -52,10 +53,13 @@ Rectangle {
 					Behavior on scale { NumberAnimation { duration: Theme.normal; easing.type: Easing.OutCubic } }
 					Rectangle {
 						id: pic
-						width: parent.width; height: parent.height - 30; radius: 14; clip: true
+						width: parent.width; height: parent.height - 30; radius: 14
 						color: Theme.dark ? "#2a2a2f" : "#ffffff"
-						border { width: card.active ? 3 : 1; color: card.active ? Theme.accent : Theme.line }
-						Image { anchors { fill: parent; margins: card.active ? 3 : 1 } source: card.modelData.thumb; fillMode: Image.PreserveAspectCrop; verticalAlignment: Image.AlignTop; visible: card.modelData.thumb !== ""; asynchronous: false }
+						// rounded on every corner, with no outline; the open tab is told by its bold title
+						layer.enabled: true
+						layer.effect: MultiEffect { maskEnabled: true; maskSource: round; maskThresholdMin: 0.5; maskSpreadAtMin: 1 }
+						Rectangle { id: round; anchors.fill: parent; radius: 14; visible: false; layer.enabled: true }
+						Image { anchors.fill: parent; source: card.modelData.thumb; fillMode: Image.PreserveAspectCrop; verticalAlignment: Image.AlignTop; visible: card.modelData.thumb !== ""; asynchronous: false }
 						Column {
 							visible: card.modelData.thumb === ""; anchors.centerIn: parent; spacing: 8
 							Image { anchors.horizontalCenter: parent.horizontalCenter; width: 32; height: 32; sourceSize: Qt.size(64, 64); source: card.modelData.icon; visible: status === Image.Ready }

@@ -161,6 +161,7 @@ Variants {
 				visible: UPower.displayDevice && UPower.displayDevice.isLaptopBattery && bar.on("bar-battery") && bar.on("bar-battery-pct")
 				label: visible ? Math.round(UPower.displayDevice.percentage * 100) + "%" : ""
 			}
+			BarButton { visible: Prefs.opt("dictation-menubar", false) === true && Prefs.showIsland; icon: "mic"; onClicked: Isle.view = Isle.view === "dictation" ? "" : "dictation" }
 			BarButton { visible: bar.on("bar-search"); icon: "search"; onClicked: Shell.toggle("spotlight") }
 			BarButton { visible: bar.on("bar-cc"); icon: "cc"; onClicked: Shell.toggle("cc") }
 			BarButton { visible: bar.on("bar-bell"); icon: "bell"; opacity: Shell.doNotDisturb ? 0.45 : 1; onClicked: Shell.showNotes() }

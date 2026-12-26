@@ -340,8 +340,54 @@ def privacy():
         time.sleep(3)
 
 
+def copy_job(pid):
+    """(name, done, total) for a copy or move in progress: how far its biggest open source file has been read."""
+    args = read(f"/proc/{pid}/cmdline").split("\0")
+    base = os.path.basename(args[0]) if args else ""
+    fileop = any(a.endswith("wacos-fileop") for a in args[:2]) and any(a in ("copy", "move") for a in args)
+    if not (fileop or base in ("cp", "mv", "rsync")):
+        return None
+    best = None
+    for fd in glob.glob(f"/proc/{pid}/fd/*"):
+        try:
+            path = os.readlink(fd)
+            if not path.startswith("/") or path.startswith(("/dev", "/proc", "/usr", "/sys")):
+                continue
+            info = dict(line.split(":", 1) for line in read(f"/proc/{pid}/fdinfo/{os.path.basename(fd)}").splitlines() if ":" in line)
+            if int(info.get("flags", "1").strip(), 8) & 3:  # open for writing: the destination, not the source
+                continue
+            size = os.path.getsize(path)
+            if size >= 20_000_000 and (best is None or size > best[2]):
+                best = (os.path.basename(path), int(info.get("pos", "0").strip()), size)
+        except (OSError, ValueError):
+            continue
+    return best
+
+
+def copies():
+    live = set()
+    me = os.getuid()
+    while True:
+        seen = set()
+        for d in glob.glob("/proc/[0-9]*"):
+            try:
+                if os.stat(d).st_uid != me:
+                    continue
+                pid = d[6:]
+                job = copy_job(pid)
+            except OSError:
+                continue
+            if job:
+                seen.add(pid)
+                emit(e="copy", id=pid, name=job[0], done=job[1], total=job[2], end=False)
+        for pid in live - seen:
+            emit(e="copy", id=pid, end=True)
+        live = seen
+        time.sleep(1)
+
+
 if __name__ == "__main__":
-    for watcher in (fast, network, devices, bluetooth, clipboard, layout, folders, privacy):
+    for watcher in (fast, network, devices, bluetooth, clipboard, layout, folders, privacy, copies):
         thread(watcher)
     parent = os.getppid()
     try:

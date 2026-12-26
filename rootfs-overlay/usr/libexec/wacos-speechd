@@ -199,8 +199,8 @@ def streaming():
     return cache["zip"]
 
 
-def whisper(lang):
-    name = "whisper-en" if lang.startswith("en") else "whisper"
+def whisper(lang, careful=False):
+    name = "whisper-en" if lang.startswith("en") and not careful else "whisper"
     key = "wh-" + name + lang
     if key not in cache:
         d = place(name)
@@ -278,9 +278,12 @@ class Mic:
 
 
 class Listener(threading.Thread):
-    def __init__(self, engine, lang, correct):
+    def __init__(self, engine, lang, correct, again=False, careful=False):
         super().__init__(daemon=True)
         self.engine, self.lang, self.correct = engine, lang or "en", correct
+        self.again = again and engine == "zipformer"  # hear each phrase a second time with Whisper
+        self.careful = careful  # the larger Whisper model
+        self.audio = []
         self.stop_now = threading.Event()
         self.cancelled = False
         self.first = True
@@ -292,7 +295,8 @@ class Listener(threading.Thread):
             emit(e="final", text=t)
 
     def run(self):
-        need = ["lib"] + (["zipformer"] if self.engine == "zipformer" else ["vad", "whisper-en" if self.lang.startswith("en") else "whisper"])
+        wname = "whisper-en" if self.lang.startswith("en") and not self.careful else "whisper"
+        need = ["lib"] + (["zipformer"] + ([wname] if self.again else []) if self.engine == "zipformer" else ["vad", wname])
         missing = [n for n in need if not have(n)]
         if missing:
             emit(e="state", s="need", what=missing, msg="")
@@ -304,8 +308,9 @@ class Listener(threading.Thread):
             if self.engine == "zipformer":
                 rec = streaming()
                 stream = rec.create_stream()
+                better = whisper(self.lang, self.careful) if self.again else None
             else:
-                rec = whisper(self.lang)
+                rec = whisper(self.lang, self.careful)
                 cut = vad()
             mic = Mic()
             emit(e="state", s="listening")
@@ -317,6 +322,8 @@ class Listener(threading.Thread):
                 rms = math.sqrt(sum(s * s for s in chunk) / max(1, len(chunk)))
                 emit(e="level", v=round(min(1.0, rms * 9), 3))
                 if self.engine == "zipformer":
+                    if self.again:
+                        self.audio.extend(chunk)
                     stream.accept_waveform(RATE, np.asarray(chunk, dtype=np.float32))
                     while rec.is_ready(stream):
                         rec.decode_stream(stream)
@@ -325,7 +332,11 @@ class Listener(threading.Thread):
                         last = text
                         emit(e="partial", text=tidy(text, self.correct, self.first))
                     if rec.is_endpoint(stream):
-                        self.final(text)
+                        if self.again and text.strip():
+                            self.offline(better, np.asarray(self.audio, dtype=np.float32))
+                        else:
+                            self.final(text)
+                        self.audio = []
                         rec.reset(stream)
                         last = ""
                         emit(e="partial", text="")
@@ -345,7 +356,10 @@ class Listener(threading.Thread):
                     stream.input_finished()
                     while rec.is_ready(stream):
                         rec.decode_stream(stream)
-                    self.final(rec.get_result(stream))
+                    if self.again and rec.get_result(stream).strip():
+                        self.offline(better, np.asarray(self.audio, dtype=np.float32))
+                    else:
+                        self.final(rec.get_result(stream))
                 else:
                     cut.flush()
                     while not cut.empty():
@@ -377,7 +391,7 @@ def shutup():
     player = None
 
 
-def speak(text, voice, speed):
+def speak(text, voice, speed, pitch=1.0):
     global player
     shutup()
     text = re.sub(r"[*_#`]", "", text).strip()
@@ -394,13 +408,14 @@ def speak(text, voice, speed):
                     vits=s.OfflineTtsVitsModelConfig(model=pick(d, "*.onnx"), tokens=pick(d, "tokens.txt"), data_dir=str(d / "espeak-ng-data")),
                     num_threads=2))
                 cache[key] = s.OfflineTts(cfg)
-            audio = cache[key].generate(text, sid=0, speed=speed)
+            # a higher or lower voice: speak slower or faster, then play that much faster or slower
+            audio = cache[key].generate(text, sid=0, speed=speed / pitch)
             path = BASE / "tmp" / "say.wav"
             path.parent.mkdir(parents=True, exist_ok=True)
             with wave.open(str(path), "wb") as w:
                 w.setnchannels(1)
                 w.setsampwidth(2)
-                w.setframerate(audio.sample_rate)
+                w.setframerate(int(audio.sample_rate * pitch))
                 w.writeframes(b"".join(struct.pack("<h", max(-32767, min(32767, int(x * 32767)))) for x in audio.samples))
             player = subprocess.Popen(["pw-play", str(path)])
         elif shutil.which("espeak-ng"):
@@ -489,7 +504,7 @@ def main():
             shutup()
             if waker:
                 waker.paused = True
-            listener = Listener(c.get("engine", "zipformer"), c.get("lang", "en"), c.get("correct", True))
+            listener = Listener(c.get("engine", "zipformer"), c.get("lang", "en"), c.get("correct", True), c.get("again", False), c.get("careful", False))
             listener.start()
         elif cmd in ("stop", "cancel"):
             if listener and listener.is_alive():
@@ -500,7 +515,14 @@ def main():
             if waker:
                 waker.paused = False
         elif cmd == "speak":
-            threading.Thread(target=speak, args=(c.get("text", ""), c.get("voice", "system"), float(c.get("speed", 1.0))), daemon=True).start()
+            threading.Thread(target=speak, args=(c.get("text", ""), c.get("voice", "system"), float(c.get("speed", 1.0)), float(c.get("pitch", 1.0))), daemon=True).start()
+        elif cmd == "remove":
+            name = c.get("what", "")
+            if have(name) and CATALOG[name][0] != "wheels":
+                p = place(name)
+                shutil.rmtree(p) if p.is_dir() else p.unlink()
+                cache.clear()
+            status()
         elif cmd == "shutup":
             shutup()
         elif cmd == "wake":

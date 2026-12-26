@@ -29,15 +29,16 @@ Singleton {
 	readonly property bool busy: state === "loading" || state === "listening" || speaking || Object.keys(downloads).length > 0
 
 	function send(o) { if (!helper.running) helper.running = true; helper.write(JSON.stringify(o) + "\n"); idle.restart() }
-	function listen(who, engine, lang, correct) {
+	function listen(who, engine, lang, correct, again, careful) {
 		user = who; partial = ""; level = 0; message = ""; state = "loading"
-		send({ cmd: "listen", engine: engine || "zipformer", lang: lang || "en", correct: correct !== false })
+		send({ cmd: "listen", engine: engine || "zipformer", lang: lang || "en", correct: correct !== false, again: again === true, careful: careful === true })
 	}
 	function stop() { if (helper.running) send({ cmd: "stop" }) }
 	function cancel() { if (helper.running) send({ cmd: "cancel" }); state = "idle"; partial = "" }
 	function download(what) { downloadError = ""; const d = Object.assign({}, downloads); d[what] = { done: 0, total: 0 }; downloads = d; send({ cmd: "download", what: what }) }
 	function downloadAll(list) { for (const w of list) if (!have[w]) download(w) }
-	function speak(text, voice, speed) { speaking = true; send({ cmd: "speak", text: text, voice: voice || "system", speed: speed || 1 }) }
+	function speak(text, voice, speed, pitch) { speaking = true; send({ cmd: "speak", text: text, voice: voice || "system", speed: speed || 1, pitch: pitch || 1 }) }
+	function remove(what) { send({ cmd: "remove", what: what }) }
 	function shutup() { if (helper.running) send({ cmd: "shutup" }); speaking = false }
 	function refresh() { send({ cmd: "status" }) }
 	function megabytes(list) { let n = 0; for (const w of list) if (!have[w]) n += sizes[w] || 0; return n }

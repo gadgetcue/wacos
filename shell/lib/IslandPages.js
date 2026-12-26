@@ -85,6 +85,7 @@ var pages = {
 	"island-alerts": { parent: "island", name: "Alerts", groups: [
 		{ rows: [
 			{ t: "pick", k: "notif-style", d: "island", label: "Show notifications in", opts: [["island", "Island"], ["banner", "Banner"], ["both", "Both"]] },
+			{ t: "text", k: "island-glow-apps", d: "", label: "Glow for these apps", detail: "App names, separated by commas" },
 			{ t: "toggle", k: "island-notifs", d: true, label: "Alerts in the Island" },
 			{ t: "toggle", k: "island-notifs-group", d: true, label: "Group by app" },
 			{ t: "toggle", k: "island-notifs-stack", d: true, label: "Stack a group" },
@@ -97,6 +98,7 @@ var pages = {
 			{ t: "toggle", k: "island-activities", d: true, label: "Live activities" },
 			{ t: "toggle", k: "island-timer", d: true, label: "Timer" },
 			{ t: "toggle", k: "island-downloads", d: true, label: "Downloads" },
+			{ t: "toggle", k: "island-copyprogress", d: true, label: "Copy progress" },
 			{ t: "toggle", k: "island-meeting", d: true, label: "Calls" },
 			{ t: "toggle", k: "island-capture", d: true, label: "Screen recording" },
 			{ t: "toggle", k: "island-privacy", d: true, label: "Microphone, camera and screen use" },
@@ -194,6 +196,8 @@ var pages = {
 			{ t: "button", label: "API key for the chosen service", text: "Enter key", run: ["qs", "-p", "/usr/share/wacos/shell", "ipc", "call", "island", "siriKey"] },
 			{ t: "pick", k: "siri-model", d: "qwen", label: "Model on this computer", opts: [["qwen", "Qwen 1.5B (1.1 GB)"], ["gemma", "Gemma 1B (0.8 GB)"], ["smollm", "SmolLM2 360M (0.4 GB)"]] },
 			{ t: "button", label: "Model on this computer", text: "Download", run: ["qs", "-p", "/usr/share/wacos/shell", "ipc", "call", "island", "siriModel"] },
+			{ t: "text", k: "siri-model-name", d: "", label: "Model name at the service", detail: "Empty picks one by itself" },
+			{ t: "button", label: "Delete the model on this computer", text: "Delete", run: ["qs", "-p", "/usr/share/wacos/shell", "ipc", "call", "island", "siriModelDelete"] },
 			{ t: "toggle", k: "siri-web", d: false, label: "Look things up on the web", detail: "Gemini, OpenAI and Claude" },
 			{ t: "text", k: "siri-instructions", d: "", label: "Custom instructions" },
 			{ t: "toggle", k: "siri-continue", d: true, label: "Continue conversations" },
@@ -207,7 +211,9 @@ var pages = {
 			{ t: "pick", k: "siri-voice", d: "amy", label: "Voice", opts: [["amy", "Amy"], ["ryan", "Ryan"], ["alba", "Alba"], ["system", "Simple"], ["alloy", "Alloy (OpenAI)"], ["Kore", "Kore (Gemini)"]] },
 			{ t: "text", k: "siri-voice-style", d: "", label: "Speaking style", detail: "Online voices only" },
 			{ t: "pick", k: "siri-voice-speed", d: 1, label: "Speed", opts: [[0.8, "Slow"], [1, "Normal"], [1.2, "Fast"], [1.5, "Faster"]] },
-			{ t: "button", label: "Download the chosen voice", text: "Download", run: ["qs", "-p", "/usr/share/wacos/shell", "ipc", "call", "island", "siriVoice"] }
+			{ t: "button", label: "Download the chosen voice", text: "Download", run: ["qs", "-p", "/usr/share/wacos/shell", "ipc", "call", "island", "siriVoice"] },
+			{ t: "pick", k: "siri-voice-pitch", d: 1, label: "Pitch", opts: [[0.85, "Low"], [1, "Normal"], [1.15, "High"]] },
+			{ t: "button", label: "Hear a sample", text: "Play", run: ["qs", "-p", "/usr/share/wacos/shell", "ipc", "call", "island", "siriSample"] }
 		] }
 	] },
 	"dictation": { parent: "keyboard", name: "Dictation", groups: [
@@ -218,6 +224,12 @@ var pages = {
 			{ t: "pick", k: "dictation-engine", d: "zipformer", label: "Engine", opts: [["zipformer", "Fast (live words)"], ["whisper", "Whisper (more accurate)"]] },
 			{ t: "pick", k: "dictation-language", d: "en", label: "Language", opts: [["en", "English"], ["hi", "Hindi"], ["es", "Spanish"], ["fr", "French"], ["de", "German"], ["it", "Italian"], ["pt", "Portuguese"], ["ja", "Japanese"], ["zh", "Chinese"]] },
 			{ t: "pick", k: "dictation-mode", d: "realtime", label: "Typing", opts: [["realtime", "As you speak"], ["accurate", "All at the end"]] },
+			{ t: "pick", k: "dictation-speed", d: "fast", label: "Whisper", opts: [["fast", "Fast"], ["careful", "Careful"]] },
+			{ t: "toggle", k: "dictation-whisper-correct", d: false, label: "Correct each phrase with Whisper", detail: "Runs on the processor" },
+			{ t: "toggle", k: "dictation-menubar", d: false, label: "Show a microphone in the menu bar" },
+			{ t: "button", label: "Speech models", text: "Download", run: ["qs", "-p", "/usr/share/wacos/shell", "ipc", "call", "island", "dictationModels"] },
+			{ t: "button", label: "Delete speech models", text: "Delete", run: ["qs", "-p", "/usr/share/wacos/shell", "ipc", "call", "island", "speechDelete"] },
+			{ t: "button", label: "Speech files", text: "Open folder", run: ["sh", "-c", "mkdir -p \"$HOME/.local/share/wacos/speech\" && wacos-app files \"$HOME/.local/share/wacos/speech\""] },
 			{ t: "toggle", k: "dictation-correct", d: true, label: "Punctuation words and capitals" },
 			{ t: "toggle", k: "dictation-live", d: true, label: "Show words while you speak" },
 			{ t: "info", label: "Spoken marks", value: "period, comma, question mark, new line" }

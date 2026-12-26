@@ -8,7 +8,10 @@ Item {
 	readonly property string engine: Isle.str("dictation-engine", "zipformer")
 	readonly property string lang: Isle.str("dictation-language", "en")
 	readonly property bool whole: Isle.str("dictation-mode", "realtime") === "accurate"     // type everything at the end
-	readonly property var parts: ["lib"].concat(engine === "whisper" ? ["vad", lang.startsWith("en") ? "whisper-en" : "whisper"] : ["zipformer"])
+	readonly property bool careful: Isle.str("dictation-speed", "fast") === "careful"
+	readonly property bool again: engine === "zipformer" && Isle.on("dictation-whisper-correct", false)
+	readonly property string whisperPart: lang.startsWith("en") && !careful ? "whisper-en" : "whisper"
+	readonly property var parts: ["lib"].concat(engine === "whisper" ? ["vad", whisperPart] : ["zipformer"].concat(again ? [whisperPart] : []))
 	readonly property bool downloading: parts.some(p => Speech.downloads[p] !== undefined)
 	readonly property bool needs: Speech.state === "need" || downloading
 	readonly property string shown: Speech.state === "error" ? Speech.message
@@ -28,7 +31,7 @@ Item {
 		const term = /konsole|terminal|kitty|foot|alacritty|xterm/i.test(app)
 		Quickshell.execDetached(term ? ["wacos-type", "--terminal", text] : ["wacos-type", text])
 	}
-	function start() { said = ""; closing = false; Speech.listen("dictation", engine, lang, Isle.on("dictation-correct")) }
+	function start() { said = ""; closing = false; Speech.listen("dictation", engine, lang, Isle.on("dictation-correct"), again, careful) }
 	Component.onCompleted: start()
 	Component.onDestruction: if (Speech.user === "dictation" && !closing) Speech.cancel()
 

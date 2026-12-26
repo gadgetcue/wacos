@@ -9,7 +9,7 @@ usage:
   wacos-siri keys            which services have a key
   wacos-siri models SERVICE  the models the service offers
   wacos-siri voice SERVICE   text as JSON on stdin, spoken by the service's own voice (OpenAI, Gemini)
-  wacos-siri device status|get MODEL|stop
+  wacos-siri device status|get MODEL|delete MODEL|stop
 
 ask request: {"service", "model", "messages": [{"role", "content"}], "instructions", "web": bool}
 events:      {"e": "delta", "text"} ... {"e": "done", "model"}   or {"e": "error", "msg", "need": "key"|"model"}
@@ -372,6 +372,9 @@ def main():
             print(json.dumps(device_status()))
         elif cmd == "device" and args[1:2] == ["get"] and len(args) == 3:
             get_device(args[2])
+        elif cmd == "device" and args[1:2] == ["delete"] and len(args) == 3 and args[2] in DEVICE_MODELS:
+            stop_device()
+            model_file(args[2]).unlink(missing_ok=True)
         elif cmd == "device" and args[1:2] == ["stop"]:
             stop_device()
         else:

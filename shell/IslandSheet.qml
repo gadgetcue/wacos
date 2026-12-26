@@ -1,5 +1,6 @@
 import QtQuick
 import Quickshell
+import Quickshell.Io
 import Quickshell.Widgets
 
 // The opened Island: the clock and battery, a Now Playing strip, live activities, the Smart Stack,
@@ -421,11 +422,20 @@ Item {
 				return Shell.apps.filter(a => a.name.toLowerCase().indexOf(q) >= 0).sort((a, b) => a.name.toLowerCase().indexOf(q) - b.name.toLowerCase().indexOf(q)).slice(0, 6)
 			}
 			readonly property string sum: Isle.calc(Isle.query)
+			property var files: []
+			readonly property string term: Isle.query.trim()
+			onTermChanged: seek.restart()
+			Timer { id: seek; interval: 250; running: true; onTriggered: { find.running = false; if (sv.term.length >= 2) find.running = true; else sv.files = [] } }
+			Process {
+				id: find
+				command: ["sh", "-c", 'cd "$HOME" && find Desktop Documents Downloads Pictures Music Videos -maxdepth 4 -not -path "*/.*" -iname "*$1*" -print 2>/dev/null | head -4', "sh", sv.term.replace(/[\\*?\[\]]/g, "")]
+				stdout: StdioCollector { onStreamFinished: sv.files = text.trim() === "" ? [] : text.trim().split("\n") }
+			}
 			IslandField {
 				width: parent.width; icon: "search"; hint: "Search apps, or type a sum"
 				text: Isle.query
 				onEdited: t => Isle.query = t
-				onAccepted: { if (sv.hits.length > 0) { Shell.launch(sv.hits[0]); Isle.close() } else if (sv.sum !== "") Isle.copy(sv.sum) }
+				onAccepted: { if (sv.hits.length > 0) { Shell.launch(sv.hits[0]); Isle.close() } else if (sv.files.length > 0) sv.openFile(sv.files[0]); else if (sv.sum !== "") Isle.copy(sv.sum) }
 				Component.onCompleted: focusNow()
 			}
 			Rectangle {
@@ -444,7 +454,18 @@ Item {
 					MouseArea { id: ha; anchors.fill: parent; hoverEnabled: true; onClicked: { Shell.launch(parent.modelData); Isle.close() } }
 				}
 			}
-			IslandText { visible: Isle.query.trim() !== "" && sv.hits.length === 0 && sv.sum === ""; text: "Nothing found"; dim: true }
+			function openFile(f) { Quickshell.execDetached(["sh", "-c", 'exec wacos-open "$HOME/$1"', "sh", f]); Isle.close() }
+			Repeater {
+				model: sv.files
+				Rectangle {
+					required property string modelData
+					width: sv.width; height: 34; radius: 12; color: Qt.rgba(1, 1, 1, fa.containsMouse ? 0.12 : 0)
+					Ico { x: 14; anchors.verticalCenter: parent.verticalCenter; name: "doc"; size: 16; color: "#ffffff" }
+					IslandText { x: 46; width: parent.width - 56; anchors.verticalCenter: parent.verticalCenter; text: parent.modelData.split("/").pop(); size: 12 }
+					MouseArea { id: fa; anchors.fill: parent; hoverEnabled: true; onClicked: sv.openFile(parent.modelData) }
+				}
+			}
+			IslandText { visible: Isle.query.trim() !== "" && sv.hits.length === 0 && sv.files.length === 0 && sv.sum === ""; text: "Nothing found"; dim: true }
 		}
 	}
 

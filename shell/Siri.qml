@@ -71,7 +71,7 @@ Item {
 		mode = "thinking"
 		if (!Isle.on("siri-continue", true)) Isle.siriHistory = []
 		const messages = Isle.siriHistory.concat([{ role: "user", content: question }])
-		brain.request = JSON.stringify({ service: service, model: service === "device" ? Isle.str("siri-model", "qwen") : Isle.str("siri-cloud-model-" + service, ""),
+		brain.request = JSON.stringify({ service: service, model: service === "device" ? Isle.str("siri-model", "qwen") : Isle.str("siri-cloud-model-" + service, Isle.str("siri-model-name", "")),
 			messages: messages, instructions: Isle.str("siri-instructions", ""), web: Isle.on("siri-web", false) })
 		brain.stdinEnabled = true
 		brain.running = false
@@ -103,7 +103,7 @@ Item {
 		const when = Isle.str("siri-speak", "talk")
 		if (text === "" || when === "never" || (when === "talk" && !spoken)) return
 		const source = Isle.str("siri-voice-source", "device")
-		if (source === "device") Speech.speak(text, Isle.str("siri-voice", "amy"), Isle.num("siri-voice-speed", 1))
+		if (source === "device") Speech.speak(text, Isle.str("siri-voice", "amy"), Isle.num("siri-voice-speed", 1), Isle.num("siri-voice-pitch", 1))
 		else {
 			voice.request = JSON.stringify({ text: text, voice: Isle.str("siri-voice", ""), style: Isle.str("siri-voice-style", ""), speed: Isle.num("siri-voice-speed", 1) })
 			voice.command = ["wacos-siri", "voice", source]; voice.stdinEnabled = true; voice.running = false; voice.running = true

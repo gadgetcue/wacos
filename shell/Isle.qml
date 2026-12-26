@@ -315,6 +315,11 @@ Singleton {
 			if (e.end) { endActivity("dl-" + e.id); if (e.ok) showPop({ kind: "download", icon: "down", title: "Download Finished", sub: e.name }, 2800) }
 			else setActivity({ id: "dl-" + e.id, icon: "down", tint: "#0a84ff", title: e.name, sub: human(e.done) + (e.rate > 0 ? ", " + human(e.rate) + "/s" : ""), progress: e.total > 0 ? e.done / e.total : -1 })
 			break
+		case "copy":
+			if (!on("island-copyprogress")) break
+			if (e.end) { endActivity("cp-" + e.id); break }
+			setActivity({ id: "cp-" + e.id, icon: "copy", tint: "#0a84ff", title: "Copying " + e.name, sub: human(e.done) + " of " + human(e.total), progress: e.total > 0 ? e.done / e.total : -1 })
+			break
 		case "load": if (on("island-load-alert")) showPop({ kind: "load", icon: "cpu", title: "High Processor Load", sub: e.app ? e.app + " is busy" : e.v + "%", tint: "#ff9f0a" }, 3200); break
 		}
 	}
@@ -625,6 +630,10 @@ Singleton {
 		function siriKey(): void { root.wantKey = true; root.askSiri(false) }
 		function siriModel(): void { root.getModel(root.str("siri-model", "qwen")) }
 		function siriVoice(): void { const v = root.str("siri-voice", "amy"); Speech.downloadAll(v === "amy" || v === "ryan" || v === "alba" ? ["lib", "voice-" + v] : ["lib"]) }
+		function siriSample(): void { Speech.speak("Hi, I am Siri. This is how I sound.", root.str("siri-voice", "amy"), root.num("siri-voice-speed", 1), root.num("siri-voice-pitch", 1)) }
+		function siriModelDelete(): void { Quickshell.execDetached(["wacos-siri", "device", "delete", root.str("siri-model", "qwen")]); root.showToastLine("Model deleted") }
+		function speechDelete(): void { for (const p of ["zipformer", "whisper-en", "whisper", "vad", "kws", "voice-amy", "voice-ryan", "voice-alba"]) Speech.remove(p); root.showToastLine("Speech models deleted") }
+		function dictationModels(): void { const w = root.str("dictation-speed", "fast") !== "careful" && root.str("dictation-language", "en") === "en" ? "whisper-en" : "whisper"; Speech.downloadAll(["lib", "zipformer", "vad", w]) }
 		function dictate(): void { if (!root.on("dictation")) return; root.view = root.view === "dictation" ? "" : "dictation" }
 		function pop(kind: string, title: string, sub: string, icon: string): void { root.showPop({ kind: kind, icon: icon || "info", title: title, sub: sub }, 2600) }
 		function level(kind: string, title: string, value: real, icon: string): void { root.showPop({ kind: kind, icon: icon || "info", title: title, level: value }, 1600) }

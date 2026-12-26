@@ -116,6 +116,14 @@ Scope {
 				Behavior on opacity { NumberAnimation { duration: Theme.normal } }
 				clip: true
 
+				// an app you chose sends a notification: the edge breathes in the accent colour
+				Rectangle {
+					id: glow
+					readonly property bool glows: Isle.toast !== null && Isle.str("island-glow-apps", "").toLowerCase().split(",").map(s => s.trim()).indexOf(String(Isle.toast.appName).toLowerCase()) >= 0
+					anchors.fill: parent; z: 5; radius: shape.radius; color: "transparent"; visible: glows
+					border { width: 2; color: Theme.accent }
+					SequentialAnimation on opacity { running: glow.visible && Theme.motion; loops: Animation.Infinite; NumberAnimation { from: 1; to: 0.25; duration: 700 } NumberAnimation { to: 1; duration: 700 } }
+				}
 				Loader {
 					anchors.fill: parent
 					active: Isle.glass === "liquid" && Prefs.glassRim && shape.openness > 0.5

@@ -1,7 +1,6 @@
 import sys,subprocess,time
 from playwright.sync_api import sync_playwright
-__import__('os').makedirs('shots',exist_ok=True)
-srv=subprocess.Popen(['python3','-m','http.server','8765','-d',__import__('os').path.join(__import__('os').path.dirname(__import__('os').path.abspath(__file__)),'..')],stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL)
+srv=subprocess.Popen(['python3','-m','http.server','8765','-d','/home/user/wacos-repo/web'],stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL)
 time.sleep(1); errs=[]; log=[]
 def ok(name,cond): log.append(('PASS ' if cond else 'FAIL ')+name)
 try:
@@ -11,9 +10,9 @@ try:
     pg.on('pageerror',lambda e:errs.append('PAGEERR '+str(e)))
     pg.on('console',lambda m:errs.append('CONSOLE '+m.text+' '+str(m.location.get('url',''))) if m.type=='error' else None)
     pg.goto('http://localhost:8765/index.html'); pg.wait_for_timeout(2200)
-    pg.screenshot(path='shots/01-login.png')
+    pg.screenshot(path='n/01-login.png')
     pg.keyboard.press('Enter'); pg.wait_for_timeout(800)
-    shot=lambda n: pg.screenshot(path='shots/'+n+'.png')
+    shot=lambda n: pg.screenshot(path='n/'+n+'.png')
     esc=lambda: (pg.keyboard.press('Escape'), pg.wait_for_timeout(150))
     def dock(n): pg.click(f'#dock button[aria-label="{n}"]'); pg.wait_for_timeout(500)
     mb=lambda n: (pg.click(f'#mbar button[aria-label="{n}"]'), pg.wait_for_timeout(300))
@@ -79,7 +78,7 @@ try:
     # reminders, monitor, store, terminal, spotlight, mission control
     dock('Reminders'); pg.fill('.win[aria-label="Reminders"] form input','Buy milk'); pg.keyboard.press('Enter'); pg.wait_for_timeout(300); ok('reminder added', 'Buy milk' in pg.inner_text('.win[aria-label="Reminders"]')); shot('21-reminders')
     dock('App Store'); pg.click('.win[aria-label="App Store"] button:has-text("Get") >> nth=0'); pg.wait_for_timeout(1300); shot('22-store')
-    dock('Terminal'); pg.keyboard.type('layers'); pg.keyboard.press('Enter'); pg.wait_for_timeout(300)
+    pg.click('#dock button[aria-label="Utilities folder"]'); pg.wait_for_timeout(300); pg.click('.dfold .item:has-text("Terminal")'); pg.wait_for_timeout(500); pg.keyboard.type('layers'); pg.keyboard.press('Enter'); pg.wait_for_timeout(300)
     mb('Search'); pg.keyboard.type('activity'); pg.wait_for_timeout(300); shot('23-search'); pg.keyboard.press('Enter'); pg.wait_for_timeout(800); ok('spotlight opens Activity Monitor', pg.query_selector('.win[aria-label="Activity Monitor"]') is not None); shot('24-monitor')
     pg.keyboard.press('F3'); pg.wait_for_timeout(600); shot('25-mission'); pg.keyboard.press('F3'); pg.wait_for_timeout(400)
     pg.click('#mbar .lg'); pg.wait_for_timeout(200); shot('26-menu'); esc()
@@ -94,7 +93,7 @@ try:
     # mobile
     m=b.new_page(viewport={'width':390,'height':800}); m.on('pageerror',lambda e:errs.append('M PAGEERR '+str(e)))
     m.goto('http://localhost:8765/index.html'); m.wait_for_timeout(2200); m.keyboard.press('Enter'); m.wait_for_timeout(600)
-    m.screenshot(path='shots/30-mobile.png'); m.click('#dock button[aria-label="System Settings"]'); m.wait_for_timeout(600); m.screenshot(path='shots/31-mobile-settings.png')
+    m.screenshot(path='n/30-mobile.png'); m.click('#dock button[aria-label="System Settings"]'); m.wait_for_timeout(600); m.screenshot(path='n/31-mobile-settings.png')
     ok('mobile no horizontal scroll', m.evaluate('document.documentElement.scrollWidth<=390'))
     b.close()
 except Exception as e:

@@ -36,13 +36,15 @@ function fileLook(f) {
   if (f.kids) return ['files', 'c1'];
   if (f.install) return f.name.endsWith('.apk') ? ['android', 'c2'] : ['win', 'c1'];
   if (f.dmg) return ['disk', 'c5'];
-  if (f.img != null) return ['image', 'c7'];
+  if (f.img != null || f.kind === 'png') return ['image', 'c7'];
+  if (f.kind === 'video') return ['record', 'c4'];
   return ['doc', 'c9'];
 }
 function openFile(f) {
   if (f.install) return askInstall(f.install, f.name);
   if (f.dmg) return WM.open('dmg', { id: f.dmg, file: f.name });
   if (f.img != null) return WM.open('photos', { show: f.img });
+  if (f.url) return WM.open('viewer', { f });
   WM.open('text', { name: f.name, text: f.text || '' });
 }
 app('files', { name: 'Files', icon: 'files', color: 'c1', w: 820, h: 500, chrome: 'none', render(win, args) {
@@ -75,7 +77,7 @@ app('files', { name: 'Files', icon: 'files', color: 'c1', w: 820, h: 500, chrome
       h('span', { class: 'sp' }),
       h('div', { class: 'mut sm', style: 'padding:8px;text-align:center;border-top:1px solid var(--line)' }, items.length + (items.length === 1 ? ' item' : ' items') + (matchMedia('(pointer:coarse)').matches ? '' : isTrash ? '. Double-click to put back.' : '. Double-click to open. Right-click or drag to the Trash to delete.')));
   }
-  ['apps', 'trash'].forEach((e) => { on(e, draw); win.cleanup.push(() => off(e, draw)); });
+  ['apps', 'trash', 'files'].forEach((e) => { on(e, draw); win.cleanup.push(() => off(e, draw)); });
   win.onargs = (a) => { if (a && a.path) go(a.path); };
   draw();
 } });
@@ -147,6 +149,14 @@ app('photos', { name: 'Photos', icon: 'photos', color: 'c2', w: 640, h: 460, ren
     h('div', { class: 'pic p' + i, style: 'flex:1;margin:0 14px 14px;border-radius:16px;min-height:120px' }));
   win.onargs = (a) => { if (a && a.show != null) show(a.show); };
   args.show != null ? show(args.show) : grid();
+} });
+
+// ---------- Preview: opens screenshots and screen recordings ----------
+app('viewer', { name: 'Preview', icon: 'image', color: 'c7', w: 760, h: 520, hidden: true, multi: true, render(win, args) {
+  const f = args.f, main = h('div', { class: 'main', style: 'padding:0' }); win.body.append(main); win.setTitle(f.name);
+  const kb = f.size > 1e6 ? (f.size / 1e6).toFixed(1) + ' MB' : Math.max(1, Math.round(f.size / 1000)) + ' KB';
+  put(main, h('div', { class: 'tbar' }, h('span', { class: 'b', style: 'overflow:hidden;text-overflow:ellipsis;white-space:nowrap' }, f.name), h('span', { class: 'mut' }, kb), h('span', { class: 'sp' }), h('a', { class: 'pill pri', href: f.url, download: f.name, style: 'text-decoration:none' }, svg('down'), 'Download')),
+    h('div', { style: 'flex:1;min-height:0;display:grid;place-items:center;padding:0 14px 14px' }, f.kind === 'video' ? h('video', { src: f.url, controls: true, style: 'max-width:100%;max-height:100%;border-radius:10px;background:#000' }) : h('img', { src: f.url, alt: f.name, style: 'max-width:100%;max-height:100%;border-radius:10px;box-shadow:0 0 0 1px var(--line)' })));
 } });
 
 // ---------- Browser (offline) ----------

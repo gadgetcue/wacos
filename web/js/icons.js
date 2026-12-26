@@ -71,6 +71,15 @@ const ICONS = {
  "windows_": "M4 6h7v7H4zM13 6h7v7h-7zM4 15h7v3H4zM13 15h7v3h-7z",
  "send": "M4 12l16-8-6 16-3-7z",
  "image": "M4 5h16v14H4zM4 16l5-5 4 4 3-3 4 4",
+ "mic": "M12 3a3 3 0 0 0-3 3v5a3 3 0 0 0 6 0V6a3 3 0 0 0-3-3zM6 11a6 6 0 0 0 12 0M12 17v4M9 21h6",
+ "phone": "M8 2.5h8a1.500 1.500 0 0 1 1.500 1.500v16a1.500 1.500 0 0 1-1.500 1.500H8A1.500 1.500 0 0 1 6.500 20V4A1.500 1.500 0 0 1 8 2.500zM10.500 5h3",
+ "camera": "M4 7.500h3.500L9 5h6l1.500 2.500H20v11.500H4zM12 10a3.500 3.500 0 1 0 0 7 3.500 3.500 0 0 0 0-7z",
+ "stage": "M9 5h12v14H9zM3 7.500h3v3H3zM3 13.500h3v3H3z",
+ "standby": "M3 5h18v12H3zM8 20.500h8M8.500 9v4M8.500 11h2.500M11 9v4M14 9.500h2.500L14 12.500h2.500",
+ "resize": "M14 20h6v-6M20 20l-8-8",
+ "stop": "M7 7h10v10H7z",
+ "crop": "M7 3v14h14M3 7h14v14",
+ "chat": "M4 5h16v11H10l-4 3.500V16H4z",
  "info": "M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM12 11v6M12 7.5h.01"
 };
 
@@ -84,4 +93,42 @@ function svg(name, cls) {
   p.setAttribute("d", ICONS[name] || ICONS.info);
   s.appendChild(p);
   return s;
+}
+
+// App icons in the macOS 27 style: a rounded tile with a few filled, layered shapes.
+// All artwork here is original. Key: icon name, or "name:colour" when two apps share a glyph.
+// Value: [tile background, artwork on a 32 px grid (markup, or a function that returns it)].
+const SK = 'fill="none" stroke-linecap="round" stroke-linejoin="round"';
+const PAPER = 'linear-gradient(180deg,#ffffff,#e9eaf0)', INK = 'linear-gradient(180deg,#4a4d59,#141519)';
+const ART = {
+  files: ['linear-gradient(180deg,#72ccff,#1877f2)', '<path d="M5 10.500A2.500 2.500 0 0 1 7.500 8h5.200l2.300 2.500h9.500A2.500 2.500 0 0 1 27 13v1.500H5z" fill="#fff" opacity=".62"/><path d="M5 13.500h22v9A2.500 2.500 0 0 1 24.500 25h-17A2.500 2.500 0 0 1 5 22.500z" fill="#fff"/>'],
+  notes: [PAPER, '<path d="M0 0h32v10H0z" fill="#ffcc2f"/><path d="M0 10h32v.8H0z" fill="#d9a400" opacity=".5"/><path d="M7 16.500h18M7 21h18M7 25.500h11" stroke="#b4b8c4" stroke-width="1.700" ' + SK + '/>'],
+  check: [PAPER, [[9.500, '#0a84ff'], [16, '#ff453a'], [22.500, '#ff9f0a']].map(([y, c]) => `<circle cx="9" cy="${y}" r="2.700" fill="${c}"/><path d="M15 ${y}h10" stroke="#b4b8c4" stroke-width="1.700" ${SK}/>`).join('')],
+  cal: [PAPER, () => `<path d="M0 0h32v9.500H0z" fill="#ff3b30"/><text x="16" y="25.300" text-anchor="middle" font-size="14.500" font-weight="600" fill="#1c1c20" font-family="Inter,system-ui,sans-serif">${new Date().getDate()}</text>`],
+  'photos:c2': ['linear-gradient(180deg,#9bdcff,#4a97ff)', '<circle cx="22.500" cy="9.500" r="3.600" fill="#ffe27a"/><path d="M-1 27l10-12 6 7 5-5 13 13v4H-1z" fill="#58cf86"/><path d="M-1 33v-8l8.500-6 9 8 6-4.500L33 29v4z" fill="#1f9d55"/>'],
+  'photos:c1': ['linear-gradient(180deg,#8f8cff,#3a36d8)', [[10, 20], [16, 11], [22, 17]].map(([y, x]) => `<path d="M6 ${y}h20" stroke="#fff" stroke-width="2" opacity=".5" ${SK}/><circle cx="${x}" cy="${y}" r="2.800" fill="#fff"/>`).join('')],
+  image: ['linear-gradient(180deg,#58dbd8,#0c8f9c)', '<rect x="5.500" y="7.500" width="21" height="17" rx="3" fill="#fff"/><circle cx="11.500" cy="13" r="2" fill="#ffc83d"/><path d="M8 22l5.500-6 3.500 3.500 2.500-2.500L24 22z" fill="#16a3a8"/>'],
+  web: ['linear-gradient(180deg,#63d4ff,#0a78ee)', '<circle cx="16" cy="16" r="9.500" fill="#fff" opacity=".22"/><g stroke="#fff" stroke-width="1.900" ' + SK + '><circle cx="16" cy="16" r="9.500"/><ellipse cx="16" cy="16" rx="4.200" ry="9.500"/><path d="M6.500 16h19M8.200 11h15.600M8.200 21h15.600"/></g>'],
+  calc: [INK, '<rect x="7" y="6.500" width="18" height="6" rx="2.200" fill="#fff" opacity=".92"/>' + [17.500, 23.500].map((y) => [9.500, 16, 22.500].map((x, i) => `<circle cx="${x}" cy="${y}" r="2.300" fill="${i === 2 ? '#ff9f0a' : '#fff'}" opacity="${i === 2 ? 1 : 0.72}"/>`).join('')).join('')],
+  term: [INK, '<path d="M8 11l5 5-5 5" stroke="#fff" stroke-width="2.500" ' + SK + '/><path d="M16.500 21.500H24" stroke="#30d158" stroke-width="2.500" ' + SK + '/>'],
+  pulse: [INK, '<path d="M4 17h6l2.500-7 4 13 3-9 1.500 3H28" stroke="#30d158" stroke-width="2.300" ' + SK + '/>'],
+  store: ['linear-gradient(180deg,#41c6ff,#0a68f5)', '<path d="M12 12.500V11a4 4 0 0 1 8 0v1.500" stroke="#fff" stroke-width="2" opacity=".7" ' + SK + '/><path d="M8 12h16l-1.200 12.200a2.200 2.200 0 0 1-2.200 2H11.400a2.200 2.200 0 0 1-2.200-2z" fill="#fff"/>'],
+  'gear:c9': ['linear-gradient(180deg,#c0c4d0,#666b7a)', '<circle cx="16" cy="16" r="9" fill="none" stroke="#fff" stroke-width="3.600" stroke-dasharray="3.534 3.534"/><circle cx="16" cy="16" r="6.800" fill="none" stroke="#fff" stroke-width="3"/><circle cx="16" cy="16" r="2.300" fill="#fff" opacity=".85"/>'],
+  'doc:c7': [PAPER, '<path d="M7 9.500h12M7 14.500h8M7 19.500h5" stroke="#b4b8c4" stroke-width="1.700" ' + SK + '/><path d="M25.500 11.500l-9.500 9.500-4 1.200 1.200-4 9.500-9.500a2 2 0 0 1 2.800 2.800z" fill="#12a39a"/>'],
+  'doc:c3': ['linear-gradient(180deg,#6bb2ff,#1c5fd8)', '<path d="M9 6h9l5 5v13a2 2 0 0 1-2 2H9a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2z" fill="#fff"/><path d="M18 6l5 5h-5z" fill="#1c5fd8" opacity=".35"/><path d="M10.500 15.500h9M10.500 19h9M10.500 22.500h5.500" stroke="#3d7de6" stroke-width="1.500" ' + SK + '/>'],
+  'mail:c2': ['linear-gradient(180deg,#74e894,#10a341)', '<path d="M16 7c6 0 10.500 3.800 10.500 8.500S22 24 16 24c-1.200 0-2.300-.150-3.400-.400L8 26l1.200-4.100C7 20.400 5.500 18.100 5.500 15.500 5.500 10.800 10 7 16 7z" fill="#fff"/>'],
+  'pen:c5': ['linear-gradient(180deg,#cbb0ff,#6638de)', '<path d="M6 21c4-10 7 6 10-3s5-8 10-6" stroke="#fff" stroke-width="3.200" ' + SK + '/>'],
+  'code:c3': ['linear-gradient(180deg,#ffbd66,#ee6d00)', '<path d="M12 10l-6 6 6 6M20 10l6 6-6 6" stroke="#fff" stroke-width="2.500" ' + SK + '/><path d="M17.800 8l-3.600 16" stroke="#fff" stroke-width="2.500" opacity=".65" ' + SK + '/>'],
+  games: ['linear-gradient(180deg,#ff6a5c,#b3141f)', '<circle cx="16" cy="16" r="7.500" stroke="#fff" stroke-width="2.200" ' + SK + '/><path d="M16 4.500v6M16 21.500v6M4.500 16h6M21.500 16h6" stroke="#fff" stroke-width="2.200" ' + SK + '/><circle cx="16" cy="16" r="1.800" fill="#fff"/>'],
+  disk: ['linear-gradient(180deg,#eef0f5,#b4b9c7)', '<rect x="5.500" y="11" width="21" height="11" rx="3" fill="#fff"/><path d="M9 18.500h9" stroke="#8b90a0" stroke-width="1.800" ' + SK + '/><circle cx="22.500" cy="18.500" r="1.300" fill="#30d158"/>'],
+  'apps4:c6': [INK, ['#ff5f57', '#ffbd2e', '#28c840', '#0a84ff', '#bf5af2', '#ff9f0a', '#5ac8fa', '#ff375f', '#8e8e93'].map((c, i) => `<rect x="${6.500 + (i % 3) * 6.800}" y="${6.500 + Math.floor(i / 3) * 6.800}" width="5.400" height="5.400" rx="1.600" fill="${c}"/>`).join('')],
+  'down:c9': ['linear-gradient(180deg,#72ccff,#1877f2)', '<circle cx="16" cy="16" r="10" fill="#fff" opacity=".22"/><path d="M16 9.500v11M11 16l5 5 5-5" stroke="#fff" stroke-width="2.600" ' + SK + '/>'],
+  trash: ['linear-gradient(180deg,#f3f4f8,#c3c7d3)', '<path d="M9.500 11.500h13l-1.100 13a2 2 0 0 1-2 1.800h-6.800a2 2 0 0 1-2-1.800z" fill="#8a8f9d"/><path d="M8 9.500h16" stroke="#6c7180" stroke-width="2.200" ' + SK + '/><path d="M13 9V7.500h6V9" stroke="#6c7180" stroke-width="1.800" ' + SK + '/><path d="M14 15v7M18 15v7" stroke="#fff" stroke-width="1.400" opacity=".7" ' + SK + '/>'],
+};
+function artIcon(name, color) {
+  const a = ART[name + ':' + color] || ART[name]; if (!a) return null;
+  const s = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+  s.setAttribute('viewBox', '0 0 32 32'); s.setAttribute('aria-hidden', 'true');
+  s.innerHTML = typeof a[1] === 'function' ? a[1]() : a[1];
+  return [a[0], s];
 }

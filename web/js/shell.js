@@ -59,12 +59,12 @@ const Shell = (() => {
   function menuItems(name) {
     const w = WM.front(), a = w ? APPS[w.app] : null;
     return {
-      logo: [['About WacOS', settings('General')], '-', ['System Settings…', settings('Appearance')], ['App Store…', () => WM.open('store')], '-', ['Sleep', lock], ['Restart…', () => { WM.list().forEach(WM.close); boot(); }], ['Shut Down…', shutDown], '-', ['Lock Screen', lock]],
+      logo: [['About WacOS', settings('General')], '-', ['System Settings…', settings('Appearance')], ['App Store…', () => WM.open('store')], '-', ['Sleep', lock], ['StandBy', () => Extras.standBy()], ['Restart…', () => { WM.list().forEach(WM.close); boot(); }], ['Shut Down…', shutDown], '-', ['Lock Screen', lock]],
       app: a ? [['About ' + a.name, () => dialog({ icon: a.icon, color: a.color, title: a.name, text: a.system ? 'A built-in WacOS app.' : 'A ' + PLATFORM[a.platform] + ' app running through its layer.' })], '-', ['Quit ' + a.name, () => WM.list().filter((x) => x.app === w.app).forEach(WM.close)]]
         : [['Edit Widgets…', editWidgets], ['Change Wallpaper…', settings('Wallpaper')], '-', ['Desktop & Dock Settings…', settings('Dock')]],
       File: [['New Files Window', () => WM.open('files')], ['New Note', () => WM.open('notes')], '-', ['Close Window', w ? () => WM.close(w) : null]],
-      Edit: [['Undo', null], ['Redo', null], '-', ['Cut', null], ['Copy', null], ['Paste', null]],
-      View: [['Mission Control', WM.toggleOverview], ['Applications', launcher], '-', [isDark() ? 'Use Light Appearance' : 'Use Dark Appearance', () => { state.theme = isDark() ? 'light' : 'dark'; applyLook(); }], [state.widgetsOn ? 'Hide Widgets' : 'Show Widgets', () => { state.widgetsOn = !state.widgetsOn; applyLook(); }]],
+      Edit: [['Undo', null], ['Redo', null], '-', ['Cut', null], ['Copy', null], ['Paste', null], '-', [Extras.dictating() ? 'Stop Dictation' : 'Start Dictation…', () => Extras.dictate()]],
+      View: [['Mission Control', WM.toggleOverview], ['Applications', launcher], ['Stage Manager', () => { state.stage = !state.stage; applyLook(); }, state.stage], ['Screenshot and Recording…', () => Extras.shotBar()], '-', [isDark() ? 'Use Light Appearance' : 'Use Dark Appearance', () => { state.theme = isDark() ? 'light' : 'dark'; applyLook(); }], [state.widgetsOn ? 'Hide Widgets' : 'Show Widgets', () => { state.widgetsOn = !state.widgetsOn; applyLook(); }]],
       Window: [['Minimize', w ? () => WM.minimize(w) : null], ['Zoom', w ? () => WM.zoom(w) : null]].concat(WM.list().length ? ['-'] : [], WM.list().map((x) => [APPS[x.app].name, () => WM.focus(x), x === w])),
       Help: [['WacOS Help', () => WM.open('browser')]],
     }[name];
@@ -81,6 +81,7 @@ const Shell = (() => {
       h('div', { class: 'half' }, sys, mb('app', w ? APPS[w.app].name : 'Desktop', 'app'), ['File', 'Edit', 'View', 'Window', 'Help'].map((n) => mb(n, n))),
       h('span', { id: 'islgap', style: 'flex:none;width:100px' }),
       h('div', { class: 'half r' },
+        state.rec ? pb('Stop Recording', svg('stop', 'f'), () => Extras.record(), 'recstop') : null,
         state.stats ? [stat('st-net', 'x n'), stat('st-cpu', 'x c'), stat('st-ram')] : null,
         pb('Quick Note', svg('note'), () => WM.open('notes'), 'opt'),
         pb('Weather', [svg('sunny'), '25°'], weatherPanel, 'opt'),
@@ -170,7 +171,7 @@ const Shell = (() => {
       notifications.length ? notifications.slice(0, 10).map(noteRow) : h('div', { class: 'mut', style: 'padding:14px;text-align:center' }, 'No notifications'));
     draw(); showPop(p, owner);
   }
-  const noteRow = (n) => h('div', { style: 'display:flex;gap:10px;padding:8px;border-radius:12px;background:var(--fill)' }, ic(n.icon, n.color, 's'), h('div', { style: 'flex:1;min-width:0' }, h('div', { style: 'display:flex' }, h('span', { class: 'xs mut b' }, n.app.toUpperCase()), h('span', { class: 'sp' }), h('span', { class: 'mut xs' }, time(n.at))), h('div', { class: 'b' }, n.title), h('div', { class: 'mut sm' }, n.text)));
+  const noteRow = (n) => h('div', { style: 'display:flex;gap:10px;padding:8px;border-radius:12px;background:var(--fill)' }, h('span', { style: 'position:relative;display:flex;flex:none;align-self:flex-start' }, ic(n.icon, n.color, 's'), n.phone ? h('span', { class: 'pbadge', title: 'From your phone' }, svg('phone')) : null), h('div', { style: 'flex:1;min-width:0' }, h('div', { style: 'display:flex' }, h('span', { class: 'xs mut b' }, n.app.toUpperCase()), h('span', { class: 'sp' }), h('span', { class: 'mut xs' }, time(n.at))), h('div', { class: 'b' }, n.title), h('div', { class: 'mut sm' }, n.text)));
 
   // ----- island -----
   const clips = [];
@@ -255,25 +256,71 @@ const Shell = (() => {
     if (!files.length) s.append(h('div', { class: 'mut', style: 'padding:8px' }, 'Downloads is empty'));
     showPop(s, owner);
   }
+  // App folders in the Dock. A folder is the entry "folder:<id>" in the pinned list.
+  const fid = (k) => (k.startsWith('folder:') ? k.slice(7) : null);
+  function newFolder(apps, at) {
+    const id = 'f' + Date.now().toString(36);
+    state.folders[id] = { name: 'Folder', apps };
+    state.pinned = state.pinned.filter((x) => !apps.includes(x));
+    state.pinned.splice(Math.max(0, Math.min(at, state.pinned.length)), 0, 'folder:' + id);
+    save(); drawDock();
+    const b = dockEl.querySelector('[data-app="folder:' + id + '"]'); if (b) folderPop(b, id, true);
+  }
+  function intoFolder(id, appId) {
+    Object.values(state.folders).forEach((f) => { f.apps = f.apps.filter((a) => a !== appId); });
+    state.pinned = state.pinned.filter((x) => x !== appId);
+    state.folders[id].apps.push(appId); tidyFolders(); save(); drawDock();
+  }
+  function outOfFolder(id, appId) {
+    const f = state.folders[id]; f.apps = f.apps.filter((a) => a !== appId);
+    state.pinned.splice(state.pinned.indexOf('folder:' + id) + 1, 0, appId); tidyFolders(); save(); closePop(); drawDock();
+  }
+  function ungroup(id) {
+    const at = state.pinned.indexOf('folder:' + id);
+    state.pinned.splice(at, 1, ...state.folders[id].apps); delete state.folders[id]; save(); closePop(); drawDock();
+  }
+  function tidyFolders() { Object.keys(state.folders).forEach((k) => { if (!state.folders[k].apps.length) { delete state.folders[k]; state.pinned = state.pinned.filter((x) => x !== 'folder:' + k); } }); }
+  function folderPop(owner, id, rename) {
+    const f = state.folders[id]; if (!f) return;
+    const r = owner.getBoundingClientRect(), apps = f.apps.filter((a) => APPS[a] && isInstalled(a));
+    const name = h('input', { class: 'fname', value: f.name, 'aria-label': 'Folder name', maxlength: 24, onchange: () => { f.name = name.value.trim() || 'Folder'; save(); drawDock(); }, onkeydown: (e) => { if (e.key === 'Enter') name.blur(); } });
+    const p = h('div', { class: 'stack dfold glass soft panel', role: 'dialog', 'aria-label': f.name + ' folder', style: `left:${Math.max(8, Math.min(innerWidth - 308, r.left + r.width / 2 - 150))}px;bottom:${innerHeight - r.top + 12}px` }, name,
+      h('div', { class: 'grid2', style: 'display:grid;grid-template-columns:repeat(3,88px);gap:6px' }, apps.map((a) => { const A = APPS[a];
+        const b = h('button', { class: 'item', style: 'color:inherit', onclick: () => { closePop(); WM.open(a); },
+          oncontextmenu: (e) => { e.preventDefault(); menuAt(e.clientX, e.clientY - 8, [['Open', () => WM.open(a)], ['Remove from Folder', () => outOfFolder(id, a)]]); } }, ic(A.icon, A.color), h('span', { class: 'nm' }, A.name), h('span', { class: 'out', role: 'button', tabindex: 0, 'aria-label': 'Remove ' + A.name + ' from folder', title: 'Remove from folder', onclick: (e) => { e.stopPropagation(); outOfFolder(id, a); } }, svg('minus')));
+        return b; })),
+      h('div', { class: 'mut xs', style: 'text-align:center;padding-top:6px' }, 'Drag a Dock icon onto another to make a folder.'));
+    showPop(p, owner);
+    if (rename) { name.focus(); name.select(); }
+  }
   function drawDock() {
     const open = WM.list().map((w) => w.app).filter((id, i, a) => a.indexOf(id) === i);
-    const pinned = state.pinned.filter((id) => APPS[id] && isInstalled(id));
-    const extra = open.filter((id) => !pinned.includes(id) && !APPS[id].hidden);
+    const pinned = state.pinned.filter((k) => (fid(k) ? state.folders[fid(k)] : APPS[k] && isInstalled(k)));
+    const inFolder = Object.values(state.folders).flatMap((f) => f.apps);
+    const extra = open.filter((id) => !pinned.includes(id) && !inFolder.includes(id) && !APPS[id].hidden);
+    const dragProps = (key, b) => ({ 'data-app': key, draggable: state.dockLock ? null : 'true',
+      ondragstart: (e) => { dragApp = key; dockEl.querySelectorAll('button').forEach((x) => x.style.setProperty('--s', 1)); e.dataTransfer.effectAllowed = 'move'; e.dataTransfer.setData('text/plain', key); b().classList.add('drag'); },
+      ondragend: (e) => { b().classList.remove('drag'); if (dragApp && !fid(key) && e.clientY < dockEl.getBoundingClientRect().top - 60 && state.pinned.includes(key)) { state.pinned = state.pinned.filter((x) => x !== key); save(); drawDock(); } dragApp = null; } });
+    const lockItem = [state.dockLock ? 'Unlock Dock Position' : 'Lock Dock Position', () => { state.dockLock = !state.dockLock; save(); drawDock(); }];
+    const folderBtn = (id) => { const f = state.folders[id], apps = f.apps.filter((a) => APPS[a] && isInstalled(a));
+      const b = h('button', Object.assign({ 'aria-label': f.name + ' folder', 'aria-expanded': 'false', 'data-apps': apps.join(' '), class: apps.some((a) => open.includes(a)) ? 'run' : '', onclick: () => (popOwner === b ? closePop() : folderPop(b, id)),
+        oncontextmenu: (e) => { e.preventDefault(); const r = b.getBoundingClientRect(); menuAt(r.left, r.top - 8, [['Open', () => folderPop(b, id)], ['Rename…', () => folderPop(b, id, true)], ['Ungroup', () => ungroup(id)], '-', lockItem]); } }, dragProps('folder:' + id, () => b)),
+        h('span', { class: 'ic fold' }, apps.slice(0, 4).map((a) => ic(APPS[a].icon, APPS[a].color))), h('span', { class: 'tip' }, f.name));
+      return b; };
     const btn = (label, icon, color, run, o) => h('button', Object.assign({ 'aria-label': label, onclick: run }, o || {}), ic(icon, color), h('span', { class: 'tip' }, label));
     const fileDrop = (fn) => ({ ondragover: (e) => { if (window.dragFile) { e.preventDefault(); e.currentTarget.classList.add('over'); } }, ondragleave: (e) => e.currentTarget.classList.remove('over'), ondrop: (e) => { e.preventDefault(); e.currentTarget.classList.remove('over'); if (window.dragFile) fn(window.dragFile); window.dragFile = null; } });
     const appBtn = (id) => { const a = APPS[id], isOpen = open.includes(id), isPinned = pinned.includes(id);
-      const b = btn(a.name, a.icon, a.color, () => WM.open(id), Object.assign(fileDrop((d) => openFile(d.f)), { 'data-app': id, class: isOpen ? 'run' : '', draggable: state.dockLock ? null : 'true',
-        ondragstart: (e) => { dragApp = id; dockEl.querySelectorAll('button').forEach((x) => x.style.setProperty('--s', 1)); e.dataTransfer.effectAllowed = 'move'; e.dataTransfer.setData('text/plain', id); b.classList.add('drag'); },
-        ondragend: (e) => { b.classList.remove('drag'); if (dragApp && e.clientY < dockEl.getBoundingClientRect().top - 60 && state.pinned.includes(id)) { state.pinned = state.pinned.filter((x) => x !== id); save(); drawDock(); } dragApp = null; },
+      const b = btn(a.name, a.icon, a.color, () => WM.open(id), Object.assign(fileDrop((d) => openFile(d.f)), dragProps(id, () => b), { class: isOpen ? 'run' : '',
         oncontextmenu: (e) => { e.preventDefault(); const r = b.getBoundingClientRect();
           menuAt(r.left, r.top - 8, [[isOpen ? 'Show Window' : 'Open', () => WM.open(id)], '-', isPinned ? ['Remove from Dock', () => { state.pinned = state.pinned.filter((x) => x !== id); save(); drawDock(); }] : ['Keep in Dock', () => { state.pinned.push(id); save(); drawDock(); }],
-            [state.dockLock ? 'Unlock Dock Position' : 'Lock Dock Position', () => { state.dockLock = !state.dockLock; save(); drawDock(); }], '-', ['Quit', isOpen ? () => WM.list().filter((w) => w.app === id).forEach(WM.close) : null]]); } }));
+            ['New Folder with ' + a.name, () => { newFolder([id], state.pinned.indexOf(id)); }], ...Object.keys(state.folders).map((k) => ['Move to “' + state.folders[k].name + '”', () => intoFolder(k, id)]),
+            lockItem, '-', ['Quit', isOpen ? () => WM.list().filter((w) => w.app === id).forEach(WM.close) : null]]); } }));
       return b; };
     const mins = state.minInDock ? WM.list().filter((w) => w.minimized) : [];
     const dl = btn('Downloads', 'down', 'c9', () => (popOwner === dl ? closePop() : stack(dl)), { 'data-id': 'downloads', 'aria-expanded': 'false' });
     const tr = btn(trash.length ? 'Trash (' + trash.length + ')' : 'Trash', 'trash', trash.length ? 'c0' : 'c9', () => WM.open('files', { path: ['@trash'] }), Object.assign(fileDrop((d) => trashFile(d.f, d.dir)), { 'data-id': 'trash',
       oncontextmenu: (e) => { e.preventDefault(); const r = tr.getBoundingClientRect(); menuAt(r.left - 60, r.top - 8, [['Open', () => WM.open('files', { path: ['@trash'] })], ['Empty Trash', trash.length ? () => { trash.length = 0; emit('trash'); } : null]]); } }));
-    put(dockEl, ...[state.lpBtn ? btn('Applications', 'apps4', 'c6', launcher, { 'data-id': 'launchpad' }) : null, ...pinned.map(appBtn),
+    put(dockEl, ...[state.lpBtn ? btn('Applications', 'apps4', 'c6', launcher, { 'data-id': 'launchpad' }) : null, ...pinned.map((k) => (fid(k) ? folderBtn(fid(k)) : appBtn(k))),
       extra.length ? h('span', { class: 'dv' }) : null, ...extra.map(appBtn), h('span', { class: 'dv' }), dl,
       ...mins.map((w) => { const a = APPS[w.app]; return h('button', { 'aria-label': 'Restore ' + a.name, onclick: () => WM.focus(w) }, h('span', { class: 'thumb' }, ic(a.icon, a.color)), h('span', { class: 'tip' }, a.name)); }), tr].filter(Boolean));
   }
@@ -285,6 +332,13 @@ const Shell = (() => {
     if (!dragApp) return; e.preventDefault();
     let best = null, bd = 1e9, right = false;
     dockEl.querySelectorAll('button[data-app]').forEach((b) => { const r = b.getBoundingClientRect(), c = r.left + r.width / 2, d = Math.abs(e.clientX - c); if (b.dataset.app !== dragApp && state.pinned.includes(b.dataset.app) && d < bd) { bd = d; best = b.dataset.app; right = e.clientX > c; } });
+    // Dropped on the middle of another icon: put the two in a folder, or add to the folder that is there.
+    const hit = [...dockEl.querySelectorAll('button[data-app]')].find((b) => { const r = b.getBoundingClientRect(); return b.dataset.app !== dragApp && Math.abs(e.clientX - (r.left + r.width / 2)) < r.width * 0.22; });
+    if (hit && !fid(dragApp) && APPS[dragApp]) {
+      const app = dragApp; dragApp = null;
+      if (fid(hit.dataset.app)) return intoFolder(fid(hit.dataset.app), app);
+      if (state.pinned.includes(hit.dataset.app)) return newFolder([hit.dataset.app, app], state.pinned.indexOf(hit.dataset.app));
+    }
     const list = state.pinned.filter((x) => x !== dragApp);
     list.splice(best ? list.indexOf(best) + (right ? 1 : 0) : list.length, 0, dragApp);
     state.pinned = list; dragApp = null; save(); drawDock();
@@ -359,7 +413,12 @@ const Shell = (() => {
     focus: ['Focus', 'moon', () => state.focus ? 'On' : 'Off', () => state.focus, flip('focus')],
     night: ['Night Light', 'sunny', () => state.night ? 'On' : 'Off', () => state.night, flip('night')],
     mirror: ['Mirroring', 'mirror', null, () => false, go(() => dialog({ icon: 'mirror', color: 'c6', title: 'No displays found', text: 'Screen mirroring looks for nearby displays. There are none in this preview.' }))],
-    record: ['Record', 'record', () => state.rec ? 'Stop' : 'Screen', () => state.rec, () => { state.rec = !state.rec; recAt = Date.now(); drawIsland(); if (!state.rec) notify('record', 'c4', 'Screen Recording', 'Recording stopped', 'Nothing was saved. The preview only shows how recording looks.'); }],
+    record: ['Record', 'record', () => state.rec ? 'Stop' : 'Screen', () => state.rec, () => { closePop(); Extras.record(); }],
+    stage: ['Stage', 'stage', () => 'Manager', () => state.stage, flip('stage')],
+    shot: ['Capture', 'camera', () => 'Screen', () => false, go(() => Extras.shotBar())],
+    standby: ['StandBy', 'standby', null, () => false, go(() => Extras.standBy())],
+    dictate: ['Dictation', 'mic', () => Extras.dictating() ? 'Listening' : 'Off', () => Extras.dictating(), go(() => Extras.dictate())],
+    phone: ['Phone', 'phone', () => state.phone.paired ? (state.phone.on ? 'Connected' : 'Paused') : 'Not paired', () => state.phone.paired && state.phone.on, go(() => WM.open('settings', { pane: 'Phone' }))],
     dark: ['Dark Mode', 'contrast', () => isDark() ? 'On' : 'Off', () => isDark(), () => { state.theme = isDark() ? 'light' : 'dark'; applyLook(); }, null, 'full'],
     note: ['Quick', 'note', () => 'Note', () => false, go(() => WM.open('notes'))],
     settings: ['System', 'gear', () => 'Settings', () => false, go(() => WM.open('settings'))],
@@ -373,7 +432,7 @@ const Shell = (() => {
     hidedock: ['Hide Dock', 'down', () => state.dockHide ? 'On' : 'Off', () => state.dockHide, flip('dockHide')],
     media: ['Now Playing'], display: ['Display'], sound: ['Sound'],
   };
-  const CC_NAMES = { share: 'File Share', note: 'Quick Note', settings: 'System Settings', saver: 'Battery Saver', lock: 'Lock Screen', mission: 'Mission Control' };
+  const CC_NAMES = { shot: 'Screenshot', stage: 'Stage Manager', phone: 'Phone Notifications', share: 'File Share', note: 'Quick Note', settings: 'System Settings', saver: 'Battery Saver', lock: 'Lock Screen', mission: 'Mission Control' };
   const CC_ALL = Object.keys(CC).map((id) => [id, CC_NAMES[id] || CC[id][0]]);
   function controlCenter(owner) {
     let editing = false, dragId = null;
@@ -381,20 +440,42 @@ const Shell = (() => {
     const wrap = h('div', { style: 'display:contents' }, grid, add);
     const sc = showPop(wrap, owner), sub = popSub;
     const setCC = (list) => { state.cc = list; save(); draw(); };
+    // Tile sizes: s = one column, w = two columns, l = two columns and two rows. The player is s or w.
+    const fixed = (id) => id === 'display' || id === 'sound';
+    const sizeOf = (id) => { const z = state.ccSize[id] || 's'; return id === 'media' && z === 'l' ? 'w' : z; };
+    const dims = (id) => { const z = sizeOf(id); return id === 'media' ? [z === 'w' ? 2 : 1, 2] : fixed(id) ? [2, 1] : z === 'l' ? [2, 2] : z === 'w' ? [2, 1] : [1, 1]; };
+    const setSize = (id, z) => { if (z === 's') delete state.ccSize[id]; else state.ccSize[id] = z; save(); draw(); };
+    function sizer(id) {
+      const b = h('button', { class: 'rz', 'aria-label': 'Resize ' + (CC_NAMES[id] || CC[id][0]) + '. Drag, or press to change size.', title: 'Drag to resize' }, svg('resize'));
+      b.addEventListener('click', (e) => { if (e.detail === 0) setSize(id, id === 'media' ? (sizeOf(id) === 's' ? 'w' : 's') : { s: 'w', w: 'l', l: 's' }[sizeOf(id)]); });
+      b.addEventListener('pointerdown', (e) => {
+        e.preventDefault(); b.setPointerCapture(e.pointerId);
+        const sx = e.clientX, sy = e.clientY, [c0, r0] = dims(id), hold = b.parentNode;
+        const want = (ev) => { const dx = ev.clientX - sx, dy = ev.clientY - sy;
+          if (Math.abs(dx) < 6 && Math.abs(dy) < 6) return id === 'media' ? (sizeOf(id) === 's' ? 'w' : 's') : { s: 'w', w: 'l', l: 's' }[sizeOf(id)];
+          const cols = Math.max(1, Math.min(2, c0 + Math.round(dx / 110))), rows = Math.max(1, Math.min(2, r0 + Math.round(dy / 56)));
+          return id === 'media' ? (cols === 2 ? 'w' : 's') : cols === 1 ? 's' : rows === 2 ? 'l' : 'w'; };
+        const move = (ev) => { const dx = ev.clientX - sx, dy = ev.clientY - sy; hold.style.outline = Math.abs(dx) + Math.abs(dy) > 6 ? '2px dashed rgba(255,255,255,.7)' : ''; hold.style.outlineOffset = '2px'; hold.dataset.to = want(ev); };
+        const up = (ev) => { b.removeEventListener('pointermove', move); b.removeEventListener('pointerup', up); b.removeEventListener('pointercancel', up); setSize(id, want(ev)); };
+        b.addEventListener('pointermove', move); b.addEventListener('pointerup', up); b.addEventListener('pointercancel', up);
+      });
+      return b;
+    }
     function tileFor(id) {
       const c = CC[id]; let el;
-      if (id === 'media') el = h('div', { class: 'tile media glass' }, playerBox(sub));
+      if (id === 'media') el = h('div', { class: 'tile media glass sz-' + sizeOf(id) }, playerBox(sub));
       else if (id === 'display' || id === 'sound') { const key = id === 'display' ? 'brightness' : 'volume';
         el = h('div', { class: 'tile wide glass' }, h('div', { class: 'b' }, c[0]), h('div', { style: 'display:flex;align-items:center;gap:10px' }, svg(id === 'display' ? 'sun' : 'vol'), range(id === 'display' ? 30 : 0, 100, state[key], c[0], (v) => { state[key] = v; if (id === 'display') $('#dim').style.opacity = (100 - v) / 100 * 0.6; save(); }), svg(id === 'display' ? 'sunny' : 'vol')));
       } else { const subt = c[2] && c[2]();
-        el = h('button', { class: 'tile glass ' + (c[6] || ''), 'aria-label': CC_NAMES[id] || c[0], 'aria-pressed': String(!!c[3]()), onclick: () => { if (editing) return; c[4](); if (pop === wrap) draw(); },
+        el = h('button', { class: 'tile glass sz-' + sizeOf(id) + ' ' + (c[6] || ''), 'aria-label': CC_NAMES[id] || c[0], 'aria-pressed': String(!!c[3]()), onclick: () => { if (editing) return; c[4](); if (pop === wrap) draw(); },
           oncontextmenu: (e) => { if (c[5] && !editing) { e.preventDefault(); c[5](owner); } } }, h('span', { class: 'dot' }, svg(c[1])), h('div', { class: 'tx' }, h('div', { class: 'b' }, c[0]), subt ? h('div', { class: 'mut xs', 'data-t': id === 'timer' ? '' : null }, subt) : null)); }
       if (editing) {
         el.draggable = true; el.style.cursor = 'grab';
         el.addEventListener('dragstart', (e) => { dragId = id; e.dataTransfer.setData('text/plain', id); });
         el.addEventListener('dragover', (e) => { if (dragId && dragId !== id) e.preventDefault(); });
         el.addEventListener('drop', (e) => { e.preventDefault(); const list = state.cc.filter((x) => x !== dragId); list.splice(list.indexOf(id), 0, dragId); dragId = null; setCC(list); });
-        const hold = h('div', { style: 'position:relative;display:grid;' + (id === 'media' ? 'grid-row:span 2' : id === 'display' || id === 'sound' ? 'grid-column:span 2' : '') }, el, h('button', { class: 'rm', 'aria-label': 'Remove ' + (CC_NAMES[id] || c[0]), onclick: () => setCC(state.cc.filter((x) => x !== id)) }, svg('minus')));
+        const [cs, rs] = dims(id);
+        const hold = h('div', { class: 'hold', style: `grid-column:span ${cs};grid-row:span ${rs}` }, el, h('button', { class: 'rm', 'aria-label': 'Remove ' + (CC_NAMES[id] || c[0]), onclick: () => setCC(state.cc.filter((x) => x !== id)) }, svg('minus')), fixed(id) ? null : sizer(id));
         return hold;
       }
       return el;
@@ -402,11 +483,11 @@ const Shell = (() => {
     function draw() {
       sub.end();
       put(grid, ...state.cc.filter((id) => CC[id]).map(tileFor),
-        h('div', { style: 'grid-column:span 2;display:flex;justify-content:center;gap:8px' }, editing ? [h('button', { class: 'pill glass sm', onclick: () => setCC(defaults.cc.slice()) }, 'Reset to Default'), h('button', { class: 'pill pri sm', onclick: () => { editing = false; draw(); } }, 'Done')]
+        h('div', { style: 'grid-column:span 2;display:flex;justify-content:center;gap:8px' }, editing ? [h('button', { class: 'pill glass sm', onclick: () => { state.ccSize = {}; setCC(defaults.cc.slice()); } }, 'Reset to Default'), h('button', { class: 'pill pri sm', onclick: () => { editing = false; draw(); } }, 'Done')]
           : h('button', { class: 'pill glass sm', onclick: () => { editing = true; draw(); } }, 'Edit Controls')));
       add.hidden = !editing;
       if (editing) { const free = CC_ALL.filter(([id]) => !state.cc.includes(id));
-        put(add, h('div', { class: 'b', style: 'font-size:15px' }, 'Edit Controls'), h('div', { class: 'mut sm' }, 'Drag a tile to move it. Use the minus badge to remove it. Add more from here.'),
+        put(add, h('div', { class: 'b', style: 'font-size:15px' }, 'Edit Controls'), h('div', { class: 'mut sm' }, 'Drag a tile to move it. Drag its corner handle to resize it. Use the minus badge to remove it. Add more from here.'),
           free.length ? h('div', { style: 'display:grid;grid-template-columns:1fr 1fr;gap:8px' }, free.map(([id, n]) => h('button', { class: 'pill', style: 'justify-content:flex-start;height:34px', onclick: () => setCC(state.cc.concat(id)) }, svg('plus'), n))) : h('div', { class: 'mut' }, 'Every control is already in Control Center.')); }
       sub.on('timer', () => { const t = grid.querySelector('[data-t]'); if (t && Timer.on) t.textContent = fmtClock(Timer.left); else if (!editing && state.cc.includes('timer') && !!t !== Timer.on) draw(); });
     }
@@ -517,5 +598,6 @@ const Shell = (() => {
   on('wins', () => { os.classList.toggle('maxed', WM.list().some((w) => w.restore && !w.minimized)); hideDock(); });
   on('look', hideDock);
   applyLook(); boot();
-  return { lock, boot, launcher, spotlight, menuAt, editWidgets, CC_ALL };
+  const setRec = (v) => { state.rec = v; recAt = Date.now(); drawMenuBar(); };
+  return { lock, boot, launcher, spotlight, menuAt, editWidgets, CC_ALL, closePop, showPop, setRec, clockFace, monthGrid, drawDock };
 })();

@@ -19,7 +19,7 @@ function h(tag, props, ...kids) {
 }
 // put(el, ...kids) replaces an element's children; nested arrays are flattened and empty values skipped.
 function put(el, ...kids) { el.replaceChildren(...kids.flat(Infinity).filter((k) => k != null && k !== false)); }
-const ic = (name, color, size) => h('span', { class: 'ic ' + color + ' ' + (size || '') }, svg(name));
+const ic = (name, color, size) => { const a = artIcon(name, color); return a ? h('span', { class: 'ic art ' + (size || ''), style: 'background:' + a[0] }, a[1]) : h('span', { class: 'ic ' + color + ' ' + (size || '') }, svg(name)); };
 const tagFor = (p) => p ? h('span', { class: 'tag t-' + p }, PLATFORM[p]) : null;
 const PLATFORM = { win: 'Windows', and: 'Android', mac: 'Mac', lin: 'Linux' };
 
@@ -27,20 +27,34 @@ const KEY = 'wacos-preview-v2';
 const defaults = {
   theme: 'dark', accent: 0, glass: 'clear', noglass: false, nomotion: false, wallpaper: 0,
   dockSize: 38, magnify: true, magAmount: 1.6, dockShow: true, dockHide: false, dockLock: false, lpBtn: true, minInDock: true,
-  island: true, stats: true, widgetsOn: true,
+  island: true, stats: true, widgetsOn: true, stage: false, ccSize: {},
+  folders: { util: { name: 'Utilities', apps: ['terminal', 'calc', 'monitor'] } },
+  phone: { paired: false, on: true, apps: { Messages: true, Calls: true, Mail: true, Chat: true } },
   installed: [], notes: 'Welcome to WacOS.\n\nThis note is saved in your browser.',
   layers: { win: true, and: true, mac: false }, focus: false, wifi: true, bt: true, saver: false, share: false, rec: false, mute: false,
   brightness: 100, volume: 45, night: false, prefs: {},
-  pinned: ['files', 'notes', 'browser', 'calendar', 'photos', 'reminders', 'store', 'terminal', 'calc', 'settings'],
+  pinned: ['files', 'notes', 'browser', 'calendar', 'photos', 'reminders', 'store', 'folder:util', 'settings'],
   widgets: [{ k: 'calendar', s: 'm' }, { k: 'clock', s: 's' }, { k: 'weather', s: 's' }, { k: 'timer', s: 's' }, { k: 'memory', s: 's' }, { k: 'music', s: 'm' }],
-  cc: ['wifi', 'media', 'bt', 'share', 'focus', 'night', 'mirror', 'record', 'dark', 'note', 'settings', 'saver', 'timer', 'display', 'sound'],
+  cc: ['wifi', 'media', 'bt', 'share', 'focus', 'night', 'mirror', 'record', 'dark', 'note', 'settings', 'saver', 'timer', 'stage', 'shot', 'display', 'sound'],
+  v: 3,
   reminders: [{ t: 'Drag a Dock icon to reorder it', done: false, list: 'Reminders' }, { t: 'Click the island at the top of the screen', done: false, flag: true, list: 'Reminders' }],
   lists: ['Reminders'],
 };
 let state = JSON.parse(JSON.stringify(defaults));
 try {
   const saved = JSON.parse(localStorage.getItem(KEY) || '{}');
-  state = Object.assign(state, saved, { layers: Object.assign({}, defaults.layers, saved.layers), prefs: Object.assign({}, saved.prefs) });
+  state = Object.assign(state, saved, { layers: Object.assign({}, defaults.layers, saved.layers), prefs: Object.assign({}, saved.prefs), phone: Object.assign({}, defaults.phone, saved.phone) });
+  // Settings saved by an earlier version of the preview: add the newer controls and the Utilities folder once.
+  if (saved.pinned && saved.v !== 3) {
+    state.v = 3; state.rec = false;
+    const at = state.cc.indexOf('display');
+    ['stage', 'shot'].forEach((id) => { if (!state.cc.includes(id)) state.cc.splice(at < 0 ? state.cc.length : at, 0, id); });
+    if (!saved.folders) {
+      const i = state.pinned.indexOf('terminal'), j = state.pinned.indexOf('calc');
+      if (i >= 0 && j >= 0) { state.pinned[Math.min(i, j)] = 'folder:util'; state.pinned.splice(Math.max(i, j), 1); } else state.folders = {};
+    }
+  }
+  state.rec = false;
 } catch (e) { /* storage unavailable: run with defaults */ }
 function save() { try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) {} }
 
@@ -130,15 +144,24 @@ const fmtMem = (mb) => mb >= 1000 ? (mb / 1000).toFixed(1) + ' GB' : mb + ' MB';
 
 const notifications = [];
 // Banners drop from the island at the top centre, like MacDock's.
-function notify(icon, color, app, title, text) {
-  notifications.unshift({ icon, color, app, title, text, at: new Date() });
+// opts.phone marks a notification passed on from the paired phone; opts.reply(text) adds a reply field.
+function notify(icon, color, app, title, text, opts) {
+  opts = opts || {};
+  notifications.unshift({ icon, color, app, title, text, at: new Date(), phone: !!opts.phone });
   emit('notes');
   if (state.focus) return;
   document.querySelectorAll('.banner').forEach((b) => b.remove());
-  const t = h('button', { class: 'banner', 'aria-label': 'Dismiss notification', onclick: () => t.remove() }, ic(icon, color),
-    h('div', { style: 'min-width:0' }, h('div', { class: 'xs', style: 'opacity:.6;letter-spacing:.04em' }, app.toUpperCase()), h('div', { class: 'b' }, title), h('div', { style: 'opacity:.8' }, text)));
+  const badge = h('span', { style: 'position:relative;display:flex;flex:none' }, ic(icon, color), opts.phone ? h('span', { class: 'pbadge', title: 'From your phone' }, svg('phone')) : null);
+  const words = h('div', { style: 'min-width:0;flex:1' }, h('div', { class: 'xs', style: 'opacity:.6;letter-spacing:.04em' }, app.toUpperCase()), h('div', { class: 'b' }, title), h('div', { style: 'opacity:.8' }, text));
+  let t, timer;
+  const gone = () => { t.style.opacity = 0; setTimeout(() => t.remove(), 250); };
+  if (opts.reply) {
+    const inp = h('input', { class: 'field', placeholder: 'Reply', 'aria-label': 'Reply to ' + title, style: 'flex:1;height:30px;border-radius:999px;background:#2a2a2e;padding:0 12px', onfocus: () => clearTimeout(timer) });
+    t = h('div', { class: 'banner reply', role: 'status' }, h('button', { class: 'bmain', 'aria-label': 'Dismiss notification', onclick: () => t.remove() }, badge, words),
+      h('form', { onsubmit: (e) => { e.preventDefault(); if (!inp.value.trim()) return; const said = inp.value.trim(); t.remove(); opts.reply(said); } }, inp, h('button', { class: 'pill pri', style: 'height:30px' }, 'Send')));
+  } else t = h('button', { class: 'banner', 'aria-label': 'Dismiss notification', onclick: () => t.remove() }, badge, words);
   $('#toasts').append(t);
-  setTimeout(() => { t.style.opacity = 0; setTimeout(() => t.remove(), 250); }, 4200);
+  timer = setTimeout(gone, opts.reply ? 9000 : 4200);
 }
 
 // A small in-page dialog. buttons: [{label, primary, run}]

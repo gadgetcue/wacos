@@ -93,14 +93,29 @@ def stack(pg):
     dock(pg, 'Notes'); pg.click('.win.front .tl button >> nth=1'); pg.wait_for_timeout(600)
     pg.click('#dock button[data-id="downloads"]'); pg.wait_for_timeout(400)
 def overview(pg):
-    for a in ['Files', 'Notes', 'Calendar', 'Calculator', 'Reminders', 'Terminal']: dock(pg, a)
+    for a in ['files', 'notes', 'calendar', 'calc', 'reminders', 'terminal']: pg.evaluate(f"WM.open('{a}')"); pg.wait_for_timeout(450)
     pg.keyboard.press('F3'); pg.wait_for_timeout(700)
 def apps(pg):
-    dock(pg, 'Reminders'); dock(pg, 'Calculator')
+    dock(pg, 'Reminders'); pg.evaluate("WM.open('calc')"); pg.wait_for_timeout(450)
     for k in ['7', '×', '6', '=']: pg.click(f'.calc button:text-is("{k}")')
     pg.evaluate("WM.list().forEach((w, i) => { w.el.style.left = [380, 1060][i] + 'px'; w.el.style.top = '200px'; })"); pg.wait_for_timeout(300)
 def settings(pane):
     return lambda pg: (pg.evaluate(f"WM.open('settings', {{ pane: '{pane}' }})"), pg.wait_for_timeout(500))
+
+def stage(pg):
+    for a in ['files', 'notes', 'calendar', 'calc']: pg.evaluate(f"WM.open('{a}')"); pg.wait_for_timeout(450)
+    pg.evaluate("state.stage = true; applyLook()"); pg.wait_for_timeout(600)
+def genie(pg):
+    pg.evaluate("WM.open('calendar')"); pg.wait_for_timeout(500); pg.evaluate("setTimeout(() => WM.minimize(WM.front()), 0)"); pg.wait_for_timeout(290)
+def ccsize(pg):
+    pg.evaluate("state.ccSize = { wifi: 'l', dark: 'w', media: 'w' }"); mb(pg, 'Control Center'); pg.click('.cc button:has-text("Edit Controls")'); pg.wait_for_timeout(300)
+def phone(pg):
+    pg.evaluate("state.phone.paired = true; WM.open('settings', { pane: 'Phone' })"); pg.wait_for_timeout(500); pg.evaluate("Extras.phoneSample(0)"); pg.wait_for_timeout(400)
+def dictation(pg):
+    pg.evaluate("window.SpeechRecognition = window.webkitSpeechRecognition = function () { this.start = () => {}; this.stop = () => {}; }")
+    dock(pg, 'Notes'); pg.click('.win[aria-label="Notes"] textarea'); pg.keyboard.press('F5'); pg.wait_for_timeout(300)
+def standby(page):
+    return seq(desk, js(f"setPref('sbnight', false); setPref('sbpage', {page}); Extras.standBy()", 500))
 
 # file, title, steps (None = stay on that early screen), row, extra options
 BOARDS = [
@@ -128,10 +143,20 @@ BOARDS = [
   ('Installer', 'Opening a Windows installer', seq(desk, installer), 4, {}),
   ('Dmg', 'Installing a Mac app from a disk image', seq(desk, dmg), 4, {}),
   ('Apps', 'Reminders and Calculator', seq(desk, apps), 4, {}),
-  ('MenuBar', 'Menu bar and island', seq(desk), 5, {'w': 1440, 'h': 64, 'drop': ['#widgets', '#dock']}),
-  ('Dock', 'Dock', seq(desk, lambda pg: (pg.evaluate("WM.open('files')"), pg.wait_for_timeout(500), pg.evaluate("document.querySelector('#windows').replaceChildren()"))), 5, {'w': 820, 'h': 110, 'drop': ['#widgets', '#mbar', '.island', '#windows']}),
+  ('Stage', 'Stage Manager', seq(desk, stage), 5, {}),
+  ('Genie', 'Genie effect, part way into the Dock', seq(desk, genie), 5, {}),
+  ('Folder', 'App folder in the Dock', seq(desk, lambda pg: dock(pg, 'Utilities folder')), 5, {}),
+  ('CCSize', 'Control Center tiles in three sizes', seq(desk, ccsize), 5, {}),
+  ('ShotBar', 'Screenshot and recording toolbar', seq(desk, files, js('Extras.shotBar()')), 5, {}),
+  ('Dictation', 'Dictation', seq(desk, dictation), 5, {}),
+  ('Phone', 'Phone notification with reply', seq(desk, phone), 6, {}),
+  ('StandBy', 'StandBy, clock and calendar', standby(0), 6, {}),
+  ('StandByPhoto', 'StandBy, photo', standby(1), 6, {}),
+  ('StandByClock', 'StandBy, large clock', standby(2), 6, {}),
+  ('MenuBar', 'Menu bar and island', seq(desk), 7, {'w': 1440, 'h': 64, 'drop': ['#widgets', '#dock']}),
+  ('Dock', 'Dock', seq(desk, lambda pg: (pg.evaluate("WM.open('files')"), pg.wait_for_timeout(500), pg.evaluate("document.querySelector('#windows').replaceChildren()"))), 7, {'w': 820, 'h': 110, 'drop': ['#widgets', '#mbar', '.island', '#windows']}),
 ]
-ROWS = ['1. Starting up', '2. The desktop and Dock', '3. Menu bar, island and panels', '4. System Settings and tools', '5. Apps from every platform', '6. Shared parts']
+ROWS = ['1. Starting up', '2. The desktop and Dock', '3. Menu bar, island and panels', '4. System Settings and tools', '5. Apps from every platform', '6. Stage Manager, genie, folders, capture and dictation', '7. Phone notifications and StandBy', '8. Shared parts']
 
 def main():
     srv = subprocess.Popen([sys.executable, '-m', 'http.server', '8766', '-d', WEB], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)

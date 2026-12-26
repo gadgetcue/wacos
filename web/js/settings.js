@@ -2,11 +2,11 @@
 // Rows that change the preview are real; the rest are saved choices only.
 const SETTINGS_GROUPS = [
   ['WacOS', [['General', 'gear', 'c9'], ['Appearance', 'contrast', 'c6']]],
-  ['Desktop & Dock', [['Dock', 'display', 'c1'], ['Windows', 'windows_', 'c1'], ['Launchpad', 'apps4', 'c5'], ['Widgets', 'grid', 'c2']]],
-  ['Wallpaper & Lock Screen', [['Wallpaper', 'image', 'c7'], ['Lock Screen', 'lock', 'c6']]],
+  ['Desktop & Dock', [['Dock', 'display', 'c1'], ['Windows', 'windows_', 'c1'], ['Stage Manager', 'stage', 'c6'], ['Launchpad', 'apps4', 'c5'], ['Widgets', 'grid', 'c2']]],
+  ['Wallpaper & Lock Screen', [['Wallpaper', 'image', 'c7'], ['Lock Screen', 'lock', 'c6'], ['StandBy', 'standby', 'c8']]],
   ['Menu Bar & Island', [['Menu Bar', 'mac', 'c9'], ['Control Center', 'cc', 'c9'], ['Dynamic Island', 'minus', 'c6'], ['Now Playing', 'music', 'c4'], ['Notifications', 'bell', 'c4'], ['Focus', 'moon', 'c5']]],
   ['Apps', [['App Compatibility', 'layers', 'c3']]],
-  ['System', [['Wi-Fi', 'wifi', 'c1'], ['Bluetooth', 'bt', 'c1'], ['Network', 'web', 'c1'], ['Battery', 'batt', 'c2'], ['Displays', 'sun', 'c1'], ['Sound', 'vol', 'c4'], ['Accessibility', 'user', 'c1'], ['Privacy & Security', 'shield', 'c1'], ['Users & Groups', 'user', 'c9']]],
+  ['System', [['Phone', 'phone', 'c2'], ['Keyboard & Dictation', 'mic', 'c5'], ['Screenshots', 'camera', 'c9'], ['Wi-Fi', 'wifi', 'c1'], ['Bluetooth', 'bt', 'c1'], ['Network', 'web', 'c1'], ['Battery', 'batt', 'c2'], ['Displays', 'sun', 'c1'], ['Sound', 'vol', 'c4'], ['Accessibility', 'user', 'c1'], ['Privacy & Security', 'shield', 'c1'], ['Users & Groups', 'user', 'c9']]],
 ];
 const SETTINGS_ALL = SETTINGS_GROUPS.flatMap((g) => g[1]);
 const pref = (k, d) => (k in state.prefs ? state.prefs[k] : d);
@@ -63,8 +63,20 @@ app('settings', { name: 'System Settings', icon: 'gear', color: 'c9', w: 860, h:
         real('Magnification', '', 'magnify'),
         row('Magnification amount', '', range(100, 220, state.magAmount * 100, 'Magnification amount', (v) => { state.magAmount = v / 100; save(); }, 'max-width:220px'))), note('The preview follows your pointer.'),
         sec('Visibility'), group(real('Show Dock', '', 'dockShow'), real('Auto-hide Dock', '', 'dockHide')), note('Auto-hide slides the Dock away while an app is in front. Move the pointer to the bottom edge to bring it back.'),
-        sec('Buttons and folders'), group(real('Show Applications button in Dock', '', 'lpBtn'), pick('Open the Downloads folder as', '', 'stack', ['Fan', 'Grid', 'List']), real('Show minimized windows in Dock', '', 'minInDock'), real('Lock Dock position', 'Stops icons from being dragged to a new place.', 'dockLock'))]; },
-    'Windows': () => [sec('Minimizing'), group(pick('Minimize windows using', '', 'mineffect', ['Genie Effect']), tog('Double-click a title bar to zoom', '', 'dblzoom', true)), sec('Mission Control'), group(val('Shortcut', 'F3'), tog('Group windows by app', '', 'groupwins', false))],
+        sec('Buttons and folders'), group(real('Show Applications button in Dock', '', 'lpBtn'), pick('Open the Downloads folder as', '', 'stack', ['Fan', 'Grid', 'List']), real('Show minimized windows in Dock', '', 'minInDock'), real('Lock Dock position', 'Stops icons from being dragged to a new place.', 'dockLock')), note('To make a folder, drag one Dock icon onto another, or right-click an icon. Click a folder to open it.')]; },
+    'Windows': () => [sec('Minimizing'), group(pick('Minimize windows using', 'Genie pours the window into its Dock icon. Scale shrinks it.', 'mineffect', ['Genie Effect', 'Scale Effect']), tog('Double-click a title bar to zoom', '', 'dblzoom', true)), sec('Mission Control'), group(val('Shortcut', 'F3'), tog('Group windows by app', '', 'groupwins', false))],
+    'Stage Manager': () => [sec('Stage Manager'), group(real('Stage Manager', 'Keeps the window you are using in the middle and lines the others up on the left.', 'stage')), note('Click a window on the left to swap it onto the stage. Desktop widgets hide while windows are open. You can also turn it on from Control Center or the View menu.')],
+    'StandBy': () => [sec('StandBy'), group(pick('Start when the computer is idle for', '', 'sbidle', ['5 minutes', '1 minute', '15 minutes', 'Never']), row('Show first', '', seg([[0, 'Clock and calendar'], [1, 'Photo'], [2, 'Large clock']], pref('sbpage', 0), (v) => { setPref('sbpage', v); draw(); })), tog('Night mode', 'Turns the display red late at night or when Night Light is on.', 'sbnight', true)), h('button', { class: 'pill', style: 'align-self:flex-start', onclick: () => Extras.standBy() }, svg('standby'), 'Start StandBy Now'), note('StandBy fills the screen with a clock while you are away. Click anywhere to come back. Shortcut: F6.')],
+    'Phone': () => { const p = state.phone;
+      return [sec('Your phone'), group(row(p.paired ? 'Sample phone' : 'No phone paired', p.paired ? 'Paired. Its notifications appear here.' : 'Pair a phone to see its messages and calls on this computer.', p.paired ? h('button', { class: 'pill', onclick: () => { Extras.unpair(); draw(); } }, 'Unpair') : h('button', { class: 'pill pri', onclick: () => Extras.pair(draw) }, 'Pair a Phone'))),
+        p.paired ? [group(row('Show phone notifications', '', toggle(p.on, 'Show phone notifications', (v) => { p.on = v; save(); emit('look'); })), row('Send a sample notification', 'Messages and Chat samples can be answered from the banner.', h('button', { class: 'pill', onclick: () => Extras.phoneSample() }, 'Send'))),
+          sec('Apps on the phone'), group(...Object.keys(p.apps).map((a) => row(a, '', toggle(p.apps[a], a, (v) => { p.apps[a] = v; save(); }))))] : null,
+        note('No phone is connected in this preview. Pairing is acted out and the notifications are samples.')]; },
+    'Keyboard & Dictation': () => [sec('Dictation'), group(tog('Dictation', 'Speak to type in any text field.', 'dictation', true), pick('Language', '', 'dictlang', ['English (US)', 'English (UK)', 'English (India)', 'Hindi']), val('Shortcut', 'F5')), h('button', { class: 'pill', style: 'align-self:flex-start', onclick: () => Extras.dictate() }, svg('mic'), 'Start Dictation'),
+      note('Click in a text field, then press F5 or choose Edit, Start Dictation. It uses the browser\'s speech recognition, so it needs Chrome, Edge or Safari and permission to use the microphone.'), sec('Keyboard'), group(pick('Key repeat', '', 'keyrepeat', ['Fast', 'Normal', 'Slow']), tog('Use F1, F2 and so on as standard function keys', '', 'fnkeys', true))],
+    'Screenshots': () => [sec('Saving'), group(pick('Save to', 'The folder in Files.', 'shotdir', ['Desktop', 'Documents', 'Downloads']), tog('Also download a copy to this device', '', 'shotdl', true), tog('Show a floating thumbnail', '', 'shotthumb', true)),
+      sec('Shortcuts'), group(val('Entire screen', 'Ctrl Shift 3'), val('Selected area', 'Ctrl Shift 4'), val('Screenshot toolbar', 'Ctrl Shift 5')), h('button', { class: 'pill', style: 'align-self:flex-start', onclick: () => Extras.shotBar() }, svg('camera'), 'Open Screenshot Toolbar'),
+      note('Pictures are PNG files and recordings are WebM videos of the preview itself, at a few frames a second. Text in them uses your device\'s own font. Recordings stop after two minutes.')],
     'Launchpad': () => [sec('Applications panel'), group(row('Style', 'A floating panel with categories, or the full screen.', seg([['Panel', 'Panel'], ['Full screen', 'Full screen']], pref('lpstyle', 'Panel'), (v) => { setPref('lpstyle', v); draw(); })), val('Shortcut', 'F4')), h('button', { class: 'pill', style: 'align-self:flex-start', onclick: () => Shell.launcher() }, 'Open Applications')],
     'Widgets': () => [sec('Desktop widgets'), group(real('Show widgets on the desktop', '', 'widgetsOn'), row('Widget gallery', 'Add, resize and remove widgets.', h('button', { class: 'pill', onclick: () => Shell.editWidgets() }, 'Edit Widgets'))), note('Drag a widget on the desktop to move it. Right-click it to change its size.')],
     'Menu Bar': () => [sec('Readouts'), group(real('Show network, CPU and RAM', 'These figures are simulated in the preview.', 'stats')), sec('Clock'), group(tog('Show the date', '', 'showdate', true), tog('Show the day of the week', '', 'showday', true))],
@@ -100,6 +112,7 @@ app('settings', { name: 'System Settings', icon: 'gear', color: 'c9', w: 860, h:
     main.scrollTop = 0;
   }
   on('layers', draw); win.cleanup.push(() => off('layers', draw));
+  const relook = () => { if (pane === 'Phone' || pane === 'Stage Manager') draw(); }; on('look', relook); win.cleanup.push(() => off('look', relook));
   win.onargs = (a) => { if (a && a.pane && panes[a.pane]) goto(a.pane); };
   draw();
 } });

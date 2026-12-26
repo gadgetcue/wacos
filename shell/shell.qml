@@ -14,6 +14,7 @@ ShellRoot {
 	Overlay {}
 	Lock {}
 	HotCorners {}
+	Screensaver {}
 	SettingsAgent {}
 	Settings {}
 	MacInstall {}

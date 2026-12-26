@@ -492,7 +492,16 @@ var pages = {
 		{ rows: [
 			{ t: "button", label: "Add a printer or scanner", detail: "Opens the printing service's page, where printers on the network and on USB are listed.", text: "Add…", run: ["xdg-open", "http://localhost:631/admin"] }
 		] }
-	] }
+	] }	,
+	// ---------- Wallpaper and Screen Saver (drawn by settings/PageWallpaper.qml and PageSaver.qml) ----------
+	"wallpaper-auto": { parent: "wallpaper", name: "Auto Change", groups: [] },
+	"wallpaper-online": { parent: "wallpaper", name: "Online Gallery", groups: [] },
+	"wallpaper-aerial": { parent: "wallpaper", name: "Moving Wallpapers", groups: [] },
+	"wallpaper-location": { parent: "wallpaper", name: "Download Location", groups: [] },
+	"wallpaper-credits": { parent: "wallpaper", name: "Credits", groups: [] },
+	"screensaver": { parent: "wallpaper", name: "Screen Saver", groups: [] },
+	"screensaver-standby": { parent: "screensaver", name: "StandBy", groups: [] },
+	"screensaver-media": { parent: "screensaver", name: "Photos and Videos", groups: [] }
 }
 
 // The card at the top of a page: what the page is for.
@@ -521,7 +530,10 @@ var faces = {
 	sharing: ["airdrop", "#2f7bf6"], finder: ["files", "#2f7bf6"], reset: ["rotate", "#8e8e93"], corners: ["expand", "#2f7bf6"],
 	launchpad: ["apps", "#8e8e93"], mouse: ["pin", "#8e8e93"], login: ["apps", "#2f7bf6"], address: ["web", "#2f7bf6"], hotspot: ["wifi", "#34c759"], usage: ["web", "#8e8e93"], proxy: ["web", "#8e8e93"],
 	defaults: ["apps", "#8e8e93"], autoplay: ["disk", "#2f7bf6"], backup: ["rotate", "#34c759"], startup: ["disk", "#8e8e93"], advanced: ["settings", "#8e8e93"],
-	details: ["shield", "#34c759"], barorder: ["menubar", "#8e8e93"], layouts: ["keyboard", "#2f7bf6"], shortcuts: ["keyboard", "#8e8e93"], capture: ["photos", "#30b0c7"]
+	details: ["shield", "#34c759"], barorder: ["menubar", "#8e8e93"], layouts: ["keyboard", "#2f7bf6"], shortcuts: ["keyboard", "#8e8e93"], capture: ["photos", "#30b0c7"],
+	"wallpaper-auto": ["rotate", "#30b0c7"], "wallpaper-online": ["web", "#30b0c7"], "wallpaper-aerial": ["photos", "#30b0c7"],
+	"wallpaper-location": ["disk", "#30b0c7"], "wallpaper-credits": ["info", "#8e8e93"],
+	screensaver: ["photos", "#5e5ce6"], "screensaver-standby": ["clock", "#5e5ce6"], "screensaver-media": ["photos", "#5e5ce6"]
 }
 // The hand-made part of a page: a file in shell/settings/.
 var files = {
@@ -532,13 +544,18 @@ var files = {
 	storage: "PageStorage.qml", update: "PageUpdate.qml", printers: "PagePrinters.qml",
 	vpn: "PageVpn.qml", screentime: "PageTime.qml", password: "PagePassword.qml", lock: "PageLock.qml", games: "PageGames.qml", address: "PageAddress.qml",
 	hotspot: "PageHotspot.qml", usage: "PageUsage.qml", login: "PageLogin.qml", backup: "PageBackup.qml", startup: "PageStartup.qml",
-	advanced: "PageAdvanced.qml", details: "PageDetails.qml", barorder: "PageBarOrder.qml", layouts: "PageLayouts.qml", shortcuts: "PageShortcuts.qml", capture: "PageCapture.qml"
+	advanced: "PageAdvanced.qml", details: "PageDetails.qml", barorder: "PageBarOrder.qml", layouts: "PageLayouts.qml", shortcuts: "PageShortcuts.qml", capture: "PageCapture.qml",
+	"wallpaper-auto": "PageWallpaper.qml", "wallpaper-online": "PageWallpaper.qml", "wallpaper-aerial": "PageWallpaper.qml",
+	"wallpaper-location": "PageWallpaper.qml", "wallpaper-credits": "PageWallpaper.qml",
+	screensaver: "PageSaver.qml", "screensaver-standby": "PageSaver.qml", "screensaver-media": "PageSaver.qml"
 }
 // What the hand-made parts hold, so that search finds it.
 var extra = {
 	wifi: ["Wi-Fi", "Networks", "Password of a network"], bluetooth: ["Bluetooth", "Devices", "Pair a device"], network: ["IP address", "Computer name"],
 	battery: ["Battery level", "Power source", "Energy mode"], appearance: ["Light or dark appearance", "Accent colour", "Settings style", "Liquid Glass", "Clear or tinted glass", "Edge bending", "Glass in app windows", "Glass rim"],
-	dock: ["Dock size", "Magnification", "Show widgets on the desktop"], displays: ["Brightness", "Resolution", "Main display", "Mirror displays", "Arrange displays", "HDR", "Colour profile"], wallpaper: ["Wallpaper"],
+	dock: ["Dock size", "Magnification", "Show widgets on the desktop"], displays: ["Brightness", "Resolution", "Main display", "Mirror displays", "Arrange displays", "HDR", "Colour profile"], wallpaper: ["Wallpaper", "Screen saver", "Moving wallpapers", "Colours", "Fill screen"],
+	"wallpaper-auto": ["Change the wallpaper automatically"], "wallpaper-online": ["Online gallery"], "wallpaper-aerial": ["Moving wallpaper downloads"],
+	screensaver: ["Start after being idle", "Screen saver style"], "screensaver-standby": ["StandBy screens", "Clock faces"], "screensaver-media": ["Photo folder", "Video folder"],
 	notifications: ["Clear all notifications"], sound: ["Output volume", "Mute", "Output device", "Microphone"], focus: ["Do Not Disturb"],
 	mac: ["Install a Mac app"], windows: ["Install a Windows app"], android: ["Install an Android app"], about: ["Processor", "Memory", "Graphics"],
 	users: ["Add a user", "Your name", "Your picture", "Delete a user"], vpn: ["VPN connections", "Import a VPN file", "WireGuard", "OpenVPN"],

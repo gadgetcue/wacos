@@ -7,7 +7,7 @@ import QtQuick
 Singleton {
 	id: root
 
-	readonly property string wallpaper: Prefs.wallpaper !== "" ? "file://" + Prefs.wallpaper : Qt.resolvedUrl("assets/wallpaper.jpg")
+	readonly property string wallpaper: Walls.still !== "" ? Walls.still : Walls.fallback   // the still picture now on the desktop
 
 	// "" or one of: launchpad, spotlight, cc, menu
 	property string panel: ""

@@ -1018,7 +1018,7 @@ QString NoteDoc::title() const
 QStringList NoteDoc::links(bool selectionOnly) const
 {
 	QStringList out;
-	static const QRegularExpression re("https?://[^\\s<>\"]+");
+	static const QRegularExpression re("(https?://|www\\.)[^\\s<>\"\\x{fffc}]+");
 	auto it = re.globalMatch(plain(selectionOnly));
 	while (it.hasNext()) {
 		QString u = it.next().captured(0);

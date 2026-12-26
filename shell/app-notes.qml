@@ -16,7 +16,7 @@ ShellRoot {
 	AppWindow {
 		id: win
 		title: "Notes"
-		implicitWidth: 1040
+		implicitWidth: 1100
 		implicitHeight: 620
 		minimumSize: Qt.size(990, 500)
 

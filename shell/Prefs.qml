@@ -58,7 +58,7 @@ Singleton {
 			property bool nightLight: false
 			property string weatherCity: ""   // empty = the city of the time zone
 			property var opts: ({})
-			property list<string> pinned: ["org.wacos.Files", "org.wacos.Web", "org.wacos.Settings", "org.kde.konsole", "org.kde.kwrite", "org.kde.gwenview"]
+			property list<string> pinned: ["org.wacos.Files", "org.wacos.Web", "org.wacos.Settings", "org.wacos.Terminal", "org.kde.kwrite", "org.kde.gwenview"]
 		}
 	}
 }

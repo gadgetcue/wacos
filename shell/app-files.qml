@@ -162,7 +162,7 @@ ShellRoot {
 				["Sort by Date Modified", () => { sortBy = "date"; remember("sortBy", "date") }], ["Sort by Size", () => { sortBy = "size"; remember("sortBy", "size") }],
 				null,
 				[hidden ? "Hide Hidden Files" : "Show Hidden Files", () => { hidden = !hidden; remember("hidden", hidden) }],
-				["Open in Terminal", () => Quickshell.execDetached(["konsole", "--workdir", path])],
+				["Open in Terminal", () => Quickshell.execDetached(["wacos-app", "terminal", path])],
 				["Get Info", () => { info = path }],
 				path === trash ? ["Empty Trash…", () => emptyTrash()] : null
 			].filter((it, i, l) => it !== null || (i > 0 && l[i - 1] !== null && l.slice(i).some(x => x !== null))) }
@@ -413,7 +413,7 @@ ShellRoot {
 				Tool { icon: "info"; onClicked: win.info = win.sel[0] || win.path }
 				Tool { icon: "search"; dim: win.sel.length !== 1; onClicked: win.look = win.sel[0] }
 				Tool { icon: "plus"; onClicked: win.newTab(win.path) }
-				Tool { icon: "term"; onClicked: Quickshell.execDetached(["konsole", "--workdir", win.path]) }
+				Tool { icon: "term"; onClicked: Quickshell.execDetached(["wacos-app", "terminal", win.path]) }
 				Tool { icon: "focus"; on: win.hidden; onClicked: { win.hidden = !win.hidden; win.remember("hidden", win.hidden) } }
 				Tool { icon: "trash"; tint: "#ff453a"; dim: win.sel.length === 0; onClicked: win.toTrash() }
 				Rectangle {

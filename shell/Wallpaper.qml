@@ -98,7 +98,8 @@ Variants {
 			enabled: Prefs.opt("desk-menu", true) !== false
 			onClicked: e => Shell.openMenu(e.x, [
 				{ text: "Change Wallpaper…", action: () => Shell.openSettings("wallpaper") },
-				{ text: "Next Wallpaper", action: () => { if (!Walls.scanned) Walls.scan(); Walls.next() } }
+				{ text: "Next Wallpaper", action: () => { if (!Walls.scanned) Walls.scan(); Walls.next() } },
+				{ text: "Edit Widgets…", action: () => Shell.run(["qs", "-p", Quickshell.shellDir, "ipc", "call", "widgets", "gallery"]) }
 			])
 		}
 	}

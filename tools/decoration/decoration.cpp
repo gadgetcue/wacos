@@ -216,7 +216,7 @@ private:
             // The bar draws its own top corners; KWin rounds the bottom of the content.
             setBorderRadius(BorderRadius(0, 0, Corner, Corner));
             const bool dark = isDark(barColor());
-            setBorderOutline(BorderOutline(1, dark ? QColor(255, 255, 255, 46) : QColor(0, 0, 0, 40), BorderRadius(Corner)));
+            setBorderOutline(BorderOutline(1, dark ? QColor(255, 255, 255, 30) : QColor(0, 0, 0, 34), BorderRadius(Corner)));
             static std::shared_ptr<DecorationShadow> activeShadow;
             static std::shared_ptr<DecorationShadow> idleShadow;
             auto &shadow = w->isActive() ? activeShadow : idleShadow;

@@ -59,6 +59,7 @@ Singleton {
 		return all.find(e => (e.startupClass || "").toLowerCase() === want)
 			|| all.find(e => (e.name || "").toLowerCase() === want)
 			|| all.find(e => (e.id || "").toLowerCase().endsWith("." + want))
+			|| all.find(e => e.id && want.endsWith("." + e.id.toLowerCase()))
 			|| null
 	}
 	function wm(cmd) { windowd.write(cmd + "\n") }

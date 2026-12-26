@@ -1,0 +1,7 @@
+// Live system only: the live user has no password to type, so the installer and other
+// administrator tasks start without asking for one. The installer deletes this file.
+polkit.addRule(function(action, subject) {
+    if (subject.user == "wacos" && subject.local && subject.active) {
+        return polkit.Result.YES;
+    }
+});

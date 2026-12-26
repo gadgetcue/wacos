@@ -7,7 +7,6 @@
 //   match: part of the new window's class, or empty for "the next window to open"
 // An origin is used once, for a window that opens soon after it was given.
 var origin = null;
-var from = {};      // window -> the rectangle it grew out of, for the way back
 
 function readOrigin() {
 	var raw = String(effect.readConfig("Origin", ""));
@@ -48,15 +47,14 @@ effects.windowAdded.connect(function (w) {
 	if (origin.match ? (age > 20000 || cls.indexOf(origin.match) < 0) : age > 1500) return;
 	if (effect.isGrabbed(w, Effect.WindowAddedGrabRole)) return;
 	w.setData(Effect.WindowAddedGrabRole, effect);
-	from[w] = origin.rect;
+	w.wacosFrom = origin.rect;      // for the way back
 	run(w, origin.rect, true);
 	origin = null;
 });
 
 effects.windowClosed.connect(function (w) {
-	var rect = from[w];
+	var rect = w.wacosFrom;
 	if (!rect) return;
-	delete from[w];
 	if (effect.isGrabbed(w, Effect.WindowClosedGrabRole)) return;
 	w.setData(Effect.WindowClosedGrabRole, effect);
 	run(w, rect, false);

@@ -13,7 +13,11 @@ Scope {
 		actionsSupported: true
 		imageSupported: true
 		keepOnReload: true
-		onNotification: n => { n.tracked = true }
+		onNotification: n => {
+			n.tracked = true
+			if (Prefs.opt("notif-on", true) === false) root.expire(n)
+			else if (Prefs.opt("notif-sound", true) !== false && !Shell.doNotDisturb) Quickshell.execDetached(["pw-play", "/usr/share/sounds/freedesktop/stereo/message.oga"])
+		}
 	}
 	// Banners are the live notifications that have not timed out yet.
 	property var expired: ({})
@@ -24,7 +28,7 @@ Scope {
 
 	PanelWindow {
 		id: pw
-		visible: Shell.banners.length > 0 && !Shell.doNotDisturb && !Shell.locked
+		visible: Shell.banners.length > 0 && !Shell.doNotDisturb && (!Shell.locked || Prefs.opt("notif-lock", false) === true)
 		anchors { top: true; right: true }
 		margins { top: Theme.barHeight + 8; right: 10 }
 		implicitWidth: 360
@@ -49,9 +53,15 @@ Scope {
 					height: Math.max(64, body.implicitHeight + 24)
 					radius: Theme.tileRadius
 					strong: true
+					// Slides in from the right edge and fades, as banners do on a Mac.
+					property real shown: 0
+					Component.onCompleted: shown = 1
+					Behavior on shown { NumberAnimation { duration: Theme.slow; easing.type: Easing.OutCubic } }
+					opacity: shown
+					transform: Translate { x: 40 * (1 - card.shown) }
 					Timer {
 						// expireTimeout is in milliseconds; zero or less means the sender left it to us.
-						interval: card.modelData.expireTimeout > 0 ? Math.max(2500, card.modelData.expireTimeout) : 6000
+						interval: card.modelData.expireTimeout > 0 ? Math.max(2500, card.modelData.expireTimeout) : 1000 * Number(Prefs.opt("notif-time", 5))
 						running: !hover.hovered
 						onTriggered: root.expire(card.modelData)
 					}

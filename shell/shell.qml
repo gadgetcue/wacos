@@ -13,6 +13,7 @@ ShellRoot {
 	Notifications {}
 	Overlay {}
 	Lock {}
+	HotCorners {}
 	Settings {}
 	MacInstall {}
 }

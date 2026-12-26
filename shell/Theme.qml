@@ -29,7 +29,18 @@ Singleton {
 	readonly property int dockIcon: Prefs.dockIcon
 
 	// Motion: quick ease-out, nothing above 300 ms.
-	readonly property int fast: 120
-	readonly property int normal: 200
-	readonly property int slow: 280
+	// "Animation effects" off in Accessibility turns every one of them off.
+	readonly property bool motion: Prefs.opt("anim-effects", true) !== false
+	readonly property int fast: motion ? 120 : 0
+	readonly property int normal: motion ? 200 : 0
+	readonly property int slow: motion ? 280 : 0
+	// Menus and panels, as in MacDock: open 200 ms, close 120 ms, zoom from 0.96 and a 7 px slide. Off: a plain fade.
+	readonly property bool menuAnim: motion && Prefs.opt("menu-anim", true) !== false
+	readonly property int popOpen: motion ? 200 : 0
+	readonly property int popClose: motion ? 120 : 0
+	readonly property real popScale: menuAnim ? 0.96 : 1
+	readonly property int popSlide: menuAnim ? 7 : 0
+	readonly property color highlight: { const h = Prefs.opt("highlight", "accent"); return h === "accent" ? Qt.alpha(accent, 0.45) : Qt.alpha(h, 0.45) }
+	readonly property color folder: { const f = Prefs.opt("folder-color", "#3b9bff"); return f === "accent" ? accent : f }
+	readonly property real textScale: Number(Prefs.opt("text-size", 100)) / 100
 }

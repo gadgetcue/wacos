@@ -29,6 +29,18 @@ Scope {
 		pam.start()
 	}
 
+	// Lock, or turn the display off, after the chosen time without keyboard or mouse use.
+	IdleMonitor {
+		enabled: Number(Prefs.opt("lock-after", 0)) > 0
+		timeout: 60 * Number(Prefs.opt("lock-after", 0))
+		onIsIdleChanged: if (isIdle) Shell.locked = true
+	}
+	IdleMonitor {
+		enabled: Number(Prefs.opt("display-off-after", 0)) > 0
+		timeout: 60 * Number(Prefs.opt("display-off-after", 0))
+		onIsIdleChanged: if (isIdle) Quickshell.execDetached(["wacos-setting", "set", "display-off", "1"])
+	}
+
 	// KWin has no session-lock protocol for outside lockers, so the lock is a
 	// full-screen top-most window on every screen that takes all keyboard input.
 	Variants {
@@ -51,7 +63,7 @@ Scope {
 				anchors.fill: parent
 				source: Shell.wallpaper
 				fillMode: Image.PreserveAspectCrop
-				sourceSize.width: 48
+				sourceSize.width: Prefs.opt("lock-blur", true) === false ? 1920 : 48
 				smooth: true
 			}
 			Rectangle { anchors.fill: parent; color: Qt.rgba(0.03, 0.04, 0.09, 0.32) }
@@ -62,7 +74,7 @@ Scope {
 				y: parent.height * 0.12
 				spacing: 2
 				Text { anchors.horizontalCenter: parent.horizontalCenter; text: Qt.formatDate(clock.date, "dddd, d MMMM"); color: "#ffffff"; opacity: 0.9; font { family: Theme.font; pixelSize: 22; weight: Font.Medium } }
-				Text { anchors.horizontalCenter: parent.horizontalCenter; text: Qt.formatTime(clock.date, "h:mm AP").replace(/ ?[AP]M$/i, ""); color: "#ffffff"; font { family: Theme.font; pixelSize: 108; weight: Font.DemiBold } }
+				Text { anchors.horizontalCenter: parent.horizontalCenter; text: Prefs.opt("lock-clock-24h", false) === true ? Qt.formatTime(clock.date, "HH:mm") : Qt.formatTime(clock.date, "h:mm AP").replace(/ ?[AP]M$/i, ""); color: "#ffffff"; font { family: Theme.font; pixelSize: 108; weight: Font.DemiBold } }
 			}
 
 			Column {
@@ -96,6 +108,7 @@ Scope {
 					}
 				}
 				Text { anchors.horizontalCenter: parent.horizontalCenter; text: root.error; visible: text.length > 0; color: "#ffd0cc"; font { family: Theme.font; pixelSize: 13 } }
+				Text { anchors.horizontalCenter: parent.horizontalCenter; text: String(Prefs.opt("lock-message", "")); visible: text.length > 0; color: "#ffffff"; opacity: 0.85; font { family: Theme.font; pixelSize: 13 } }
 			}
 		}
 	}

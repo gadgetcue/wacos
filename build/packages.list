@@ -33,3 +33,5 @@ libglu1-mesa libllvm21 libfmt10 zip unzip
 # Hardware that should just work: USB drives and Windows-formatted disks, laptop sound,
 # Bluetooth file transfer, cooling on Intel laptops, printers
 udisks2 ntfs-3g exfatprogs kio-extras firmware-sof-signed alsa-ucm-conf bluez-obexd thermald cups
+# System Settings: writes the compositor's settings and tells it, display modes, firewall, screen recording
+libkf6config-bin libkscreen-bin ufw wf-recorder slurp

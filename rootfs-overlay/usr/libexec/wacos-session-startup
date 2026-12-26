@@ -17,6 +17,10 @@ mkdir -p "${XDG_CONFIG_HOME:-$HOME/.config}/wacos"
 # Get the Mac layer ready a little after sign-in, at the lowest priority, so the first Mac app opens
 # without waiting for it (Settings > Mac Apps > "Keep Mac apps ready" switches this off).
 (sleep 10; wacos-mac warm >/dev/null 2>&1 &)
+# Alarms, reminders and calendar alerts.
+command -v wacos-clockd >/dev/null && wacos-clockd --ensure 9>&-
+# Phone notifications run only when switched on in the Phone app.
+[ -e "${XDG_CONFIG_HOME:-$HOME/.config}/wacos/phone-on" ] && command -v kdeconnectd >/dev/null && (kdeconnectd >/dev/null 2>&1 9>&- &)
 SHELL_DIR="${WACOS_SHELL_DIR:-/usr/share/wacos/shell}"
 # Keep the shell alive: restart it whenever it stops, waiting longer after quick failures.
 # Its messages go to the journal (journalctl -t wacos-shell).

@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=Emoji & Symbols
+Comment=Pick an emoji or GIF
+Exec=wacos-app emoji
+Icon=wacos-emoji
+StartupWMClass=org.wacos.Emoji
+Categories=Utility;

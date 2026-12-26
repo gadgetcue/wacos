@@ -1,0 +1,281 @@
+#!/usr/bin/env python3
+"""Reads and writes spreadsheets for the Sheets app: csv, tsv and xlsx.
+
+  wacos-sheet read FILE          print { kind, sheets: [{name, cells: [[row, col, value, formula]], rows, cols}], ... }
+  wacos-sheet save FILE [OUT]    apply changes given as JSON on standard input, writing over FILE or to OUT
+                                 csv/tsv:  { "rows": [[...], ...] }
+                                 xlsx:     { "edits": { "<sheet index>": [[row, col, text]] } }
+
+An xlsx keeps everything that was not touched (styles, formulas, other parts); only edited cells are
+rewritten. The original is backed up before it is written over, and the new file is built beside it first.
+"""
+import csv, io, json, os, re, shutil, sys, time, zipfile
+from xml.dom import minidom
+
+MAX_ROWS, MAX_COLS = 20000, 256
+NS = "http://schemas.openxmlformats.org/spreadsheetml/2006/main"
+RELNS = "http://schemas.openxmlformats.org/officeDocument/2006/relationships"
+
+
+def col_index(ref):
+    n = 0
+    for ch in ref:
+        if not ch.isalpha():
+            break
+        n = n * 26 + ord(ch.upper()) - 64
+    return n - 1
+
+
+def col_name(i):
+    s = ""
+    i += 1
+    while i:
+        i, r = divmod(i - 1, 26)
+        s = chr(65 + r) + s
+    return s
+
+
+def delimiter(path, text):
+    if path.lower().endswith(".tsv"):
+        return "\t"
+    head = text[:4096]
+    return max((",", ";", "\t"), key=lambda d: head.count(d)) if head.strip() else ","
+
+
+def read_csv(path):
+    raw = open(path, "rb").read()
+    readonly = ""
+    try:
+        text = raw.decode("utf-8-sig")
+    except UnicodeDecodeError:
+        text = raw.decode("latin-1")
+        readonly = "This file isn't UTF-8, so it opens read-only."
+    d = delimiter(path, text)
+    cells, rows, cols = [], 0, 0
+    for r, line in enumerate(csv.reader(io.StringIO(text), delimiter=d)):
+        if r >= MAX_ROWS:
+            readonly = "Too large to edit here: only the first part is shown."
+            break
+        rows = r + 1
+        cols = max(cols, len(line))
+        if len(line) > MAX_COLS:
+            readonly = "Too large to edit here: only the first part is shown."
+        for c, v in enumerate(line[:MAX_COLS]):
+            if v != "":
+                cells.append([r, c, "", v] if v.startswith("=") and len(v) > 1 else [r, c, v, ""])
+    return {"kind": "csv", "readonly": readonly, "sheets": [{"name": os.path.basename(path), "cells": cells, "rows": rows, "cols": min(cols, MAX_COLS)}]}
+
+
+def text_of(node):
+    return "".join(t.firstChild.data if t.firstChild else "" for t in node.getElementsByTagName("t") if t.parentNode.tagName.split(":")[-1] != "rPh")
+
+
+def sheet_parts(z):
+    """[(name, path inside the zip)] in the order of the workbook."""
+    wb = minidom.parseString(z.read("xl/workbook.xml"))
+    rels = minidom.parseString(z.read("xl/_rels/workbook.xml.rels"))
+    target = {}
+    for r in rels.getElementsByTagName("Relationship"):
+        t = r.getAttribute("Target")
+        target[r.getAttribute("Id")] = t.lstrip("/") if t.startswith("/") else "xl/" + t
+    out = []
+    for s in wb.getElementsByTagNameNS(NS, "sheet"):
+        rid = s.getAttributeNS(RELNS, "id")
+        if rid in target and target[rid] in z.namelist():
+            out.append((s.getAttribute("name"), target[rid]))
+    return out
+
+
+def read_xlsx(path):
+    readonly = ""
+    with zipfile.ZipFile(path) as z:
+        if sum(i.file_size for i in z.infolist()) > 200 * 1024 * 1024:
+            sys.exit("too large")
+        shared = []
+        if "xl/sharedStrings.xml" in z.namelist():
+            doc = minidom.parseString(z.read("xl/sharedStrings.xml"))
+            shared = [text_of(si) for si in doc.getElementsByTagNameNS(NS, "si")]
+        sheets = []
+        for name, part in sheet_parts(z):
+            doc = minidom.parseString(z.read(part))
+            cells, rows, cols = [], 0, 0
+            r = -1
+            for row in doc.getElementsByTagNameNS(NS, "row"):
+                r = int(row.getAttribute("r")) - 1 if row.getAttribute("r") else r + 1
+                if r >= MAX_ROWS:
+                    readonly = "Too large to edit here: only the first part is shown."
+                    break
+                c = -1
+                for cell in row.getElementsByTagNameNS(NS, "c"):
+                    c = col_index(cell.getAttribute("r")) if cell.getAttribute("r") else c + 1
+                    if c >= MAX_COLS:
+                        continue
+                    kind = cell.getAttribute("t")
+                    v = cell.getElementsByTagNameNS(NS, "v")
+                    val = v[0].firstChild.data if v and v[0].firstChild else ""
+                    f = cell.getElementsByTagNameNS(NS, "f")
+                    formula = "=" + f[0].firstChild.data if f and f[0].firstChild else ""
+                    if kind == "s" and val.isdigit() and int(val) < len(shared):
+                        val = shared[int(val)]
+                    elif kind == "inlineStr":
+                        val = text_of(cell)
+                    elif kind == "b":
+                        val = "TRUE" if val == "1" else "FALSE"
+                    if val != "" or formula:
+                        cells.append([r, c, val, formula])
+                        rows, cols = max(rows, r + 1), max(cols, c + 1)
+            sheets.append({"name": name, "cells": cells, "rows": rows, "cols": cols})
+    return {"kind": "xlsx", "readonly": readonly, "sheets": sheets}
+
+
+NUMBER = re.compile(r"^[+-]?(\d+(\.\d*)?|\.\d+)([eE][+-]?\d+)?$")
+
+
+def apply_cell(doc, data, rows, r, c, text):
+    ref = col_name(c) + str(r + 1)
+    prefix = data.tagName.split(":")[0] + ":" if ":" in data.tagName else ""
+    new = lambda tag: doc.createElementNS(NS, prefix + tag)
+    row = rows.get(r)
+    if row is None:
+        row = new("row")
+        row.setAttribute("r", str(r + 1))
+        later = sorted(k for k in rows if k > r)
+        data.insertBefore(row, rows[later[0]] if later else None)
+        rows[r] = row
+    if row.hasAttribute("spans"):
+        row.removeAttribute("spans")
+    cell, after = None, None
+    for e in row.getElementsByTagNameNS(NS, "c"):
+        at = col_index(e.getAttribute("r"))
+        if at == c:
+            cell = e
+            break
+        if at > c:
+            after = e
+            break
+    if cell is None:
+        if text == "":
+            return
+        cell = new("c")
+        cell.setAttribute("r", ref)
+        row.insertBefore(cell, after)
+    for child in list(cell.childNodes):
+        cell.removeChild(child)
+    if cell.hasAttribute("t"):
+        cell.removeAttribute("t")
+    if text == "":
+        return
+    if text.startswith("=") and len(text) > 1:
+        f = new("f")
+        f.appendChild(doc.createTextNode(text[1:]))
+        cell.appendChild(f)
+    elif NUMBER.match(text):
+        v = new("v")
+        v.appendChild(doc.createTextNode(text))
+        cell.appendChild(v)
+    else:
+        cell.setAttribute("t", "inlineStr")
+        holder, t = new("is"), new("t")
+        t.setAttribute("xml:space", "preserve")
+        t.appendChild(doc.createTextNode("".join(ch for ch in text if ch in "\t\n\r" or ord(ch) >= 32)))
+        holder.appendChild(t)
+        cell.appendChild(holder)
+
+
+def save_xlsx(src, out, edits):
+    with zipfile.ZipFile(src) as z:
+        parts = sheet_parts(z)
+        changed, formulas = {}, False
+        for index, list_ in edits.items():
+            part = parts[int(index)][1]
+            doc = minidom.parseString(z.read(part))
+            data = doc.getElementsByTagNameNS(NS, "sheetData")[0]
+            rows, r = {}, -1
+            for row in data.getElementsByTagNameNS(NS, "row"):
+                r = int(row.getAttribute("r")) - 1 if row.getAttribute("r") else r + 1
+                rows[r] = row
+            for r, c, text in list_:
+                apply_cell(doc, data, rows, int(r), int(c), str(text))
+                formulas = True
+            changed[part] = doc.toxml(encoding="UTF-8")
+        tmp = out + ".saving"
+        with zipfile.ZipFile(tmp, "w", zipfile.ZIP_DEFLATED) as new:
+            for info in z.infolist():
+                name = info.filename
+                if formulas and name == "xl/calcChain.xml":
+                    continue
+                data = changed.get(name)
+                if data is None:
+                    data = z.read(name)
+                    if formulas and name == "[Content_Types].xml":
+                        data = re.sub(rb'<Override[^>]*PartName="/xl/calcChain.xml"[^>]*/>', b"", data)
+                    elif formulas and name == "xl/_rels/workbook.xml.rels":
+                        data = re.sub(rb'<Relationship[^>]*Target="[^"]*calcChain.xml"[^>]*/>', b"", data)
+                    elif formulas and name == "xl/workbook.xml":
+                        data = data if b"fullCalcOnLoad" in data else data.replace(b"<calcPr", b'<calcPr fullCalcOnLoad="1"', 1)
+                new.writestr(info, data)
+    os.replace(tmp, out)
+
+
+def save_csv(src, out, rows):
+    d, ending, bom = ",", "\r\n", b""
+    if src and os.path.exists(src):
+        raw = open(src, "rb").read(65536)
+        if raw.startswith(b"\xef\xbb\xbf"):
+            bom = raw[:3]
+        d = delimiter(src, raw.decode("utf-8", "replace"))
+        ending = "\r\n" if b"\r\n" in raw else "\n"
+    if out.lower().endswith(".tsv"):
+        d = "\t"
+    buf = io.StringIO()
+    csv.writer(buf, delimiter=d, lineterminator=ending).writerows(rows)
+    tmp = out + ".saving"
+    with open(tmp, "wb") as f:
+        f.write(bom + buf.getvalue().encode("utf-8"))
+    os.replace(tmp, out)
+
+
+NEW_XLSX = {
+    "[Content_Types].xml": '<?xml version="1.0" encoding="UTF-8"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/></Types>',
+    "_rels/.rels": '<?xml version="1.0" encoding="UTF-8"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>',
+    "xl/workbook.xml": '<?xml version="1.0" encoding="UTF-8"?><workbook xmlns="%s" xmlns:r="%s"><sheets><sheet name="Sheet 1" sheetId="1" r:id="rId1"/></sheets><calcPr/></workbook>' % (NS, RELNS),
+    "xl/_rels/workbook.xml.rels": '<?xml version="1.0" encoding="UTF-8"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/></Relationships>',
+    "xl/worksheets/sheet1.xml": '<?xml version="1.0" encoding="UTF-8"?><worksheet xmlns="%s"><sheetData/></worksheet>' % NS,
+}
+
+
+def save(path, out, payload):
+    exists = os.path.exists(path)
+    if exists and os.path.abspath(out) == os.path.abspath(path):
+        keep = os.path.join(os.environ.get("XDG_DATA_HOME") or os.path.expanduser("~/.local/share"), "wacos", "sheet-backups")
+        os.makedirs(keep, exist_ok=True)
+        stem, ext = os.path.splitext(os.path.basename(path))
+        target = os.path.join(keep, "%s %s%s" % (stem, time.strftime("%Y-%m-%d"), ext))
+        if not os.path.exists(target):      # one a day keeps the version from before today's editing
+            shutil.copy2(path, target)
+    if out.lower().endswith(".xlsx"):
+        src = path
+        if not exists:
+            src = out + ".blank"
+            with zipfile.ZipFile(src, "w") as z:
+                for name, body in NEW_XLSX.items():
+                    z.writestr(name, body)
+        save_xlsx(src, out, payload.get("edits", {}))
+        if not exists:
+            os.remove(src)
+    else:
+        save_csv(path, out, payload.get("rows", []))
+
+
+def main():
+    a = sys.argv[1:]
+    if len(a) == 2 and a[0] == "read":
+        print(json.dumps(read_xlsx(a[1]) if a[1].lower().endswith(".xlsx") else read_csv(a[1])))
+    elif len(a) in (2, 3) and a[0] == "save":
+        save(a[1], a[2] if len(a) == 3 else a[1], json.load(sys.stdin))
+    else:
+        sys.exit(__doc__)
+
+
+if __name__ == "__main__":
+    main()

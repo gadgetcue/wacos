@@ -1,0 +1,195 @@
+#!/usr/bin/env python3
+"""File Share's server: a page on the local network that a phone opens by scanning a QR code.
+
+  wacos-share [--port N]
+
+Reads one JSON value per line on standard input: {"files": [paths]} sets what is offered.
+Prints one JSON value per line: {"url", "code", "qr"} when ready, then {"event": ...} for each transfer.
+Stops when standard input closes. Only files that were offered can be fetched, everything sits behind a
+random code in the address, and uploads go to Downloads without replacing anything.
+"""
+import html, json, os, secrets, shutil, socket, sys, threading, urllib.parse
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+
+files = []
+lock = threading.Lock()
+CODE = secrets.token_urlsafe(9)
+DOWNLOADS = os.path.join(os.path.expanduser("~"), "Downloads")
+MAX_UPLOAD = 8 * 1024 ** 3
+
+
+def say(**kw):
+    with lock:
+        sys.stdout.write(json.dumps(kw) + "\n")
+        sys.stdout.flush()
+
+
+PAGE = """<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>File Share</title><style>
+:root{color-scheme:light dark}body{font:16px system-ui,sans-serif;margin:0;padding:20px;max-width:560px;margin:auto}
+h1{font-size:26px}a.f,label.b,button{display:flex;gap:12px;align-items:center;justify-content:space-between;padding:14px 18px;margin:8px 0;border-radius:22px;background:rgba(127,127,127,.14);color:inherit;text-decoration:none;border:0;font:inherit;width:100%%;box-sizing:border-box}
+label.b{justify-content:center;background:#0a84ff;color:#fff;font-weight:600}small{opacity:.6;white-space:nowrap}progress{width:100%%}input{display:none}
+</style></head><body><h1>File Share</h1><div>%s</div><label class="b">Send to the computer<input id="up" type="file" multiple></label><progress id="p" hidden max="1"></progress><p id="s"></p>
+<script>
+var up=document.getElementById('up'),p=document.getElementById('p'),s=document.getElementById('s');
+up.onchange=function(){var list=Array.prototype.slice.call(up.files),n=0;function next(){if(n>=list.length){s.textContent='Sent '+list.length+(list.length===1?' file':' files');p.hidden=true;up.value='';return}
+var f=list[n],x=new XMLHttpRequest();p.hidden=false;s.textContent='Sending '+f.name;
+x.upload.onprogress=function(e){if(e.lengthComputable)p.value=e.loaded/e.total};
+x.onload=function(){if(x.status!==200){s.textContent='Sending stopped: '+x.responseText;p.hidden=true;return}n++;next()};
+x.onerror=function(){s.textContent='Sending stopped';p.hidden=true};
+x.open('POST','upload?name='+encodeURIComponent(f.name));x.send(f)}next()};
+</script></body></html>"""
+
+
+def size_text(n):
+    for unit in ("B", "KB", "MB", "GB"):
+        if n < 1024 or unit == "GB":
+            return "%.0f %s" % (n, unit) if unit in ("B", "KB") else "%.1f %s" % (n, unit)
+        n /= 1024
+
+
+class Handler(BaseHTTPRequestHandler):
+    server_version = "WacOSShare"
+    timeout = 60
+
+    def log_message(self, *a):
+        pass
+
+    def reply(self, code, body, kind="text/plain; charset=utf-8", extra=()):
+        self.send_response(code)
+        self.send_header("Content-Type", kind)
+        self.send_header("Content-Length", str(len(body)))
+        self.send_header("Cache-Control", "no-store")
+        for k, v in extra:
+            self.send_header(k, v)
+        self.end_headers()
+        self.wfile.write(body)
+
+    def path_parts(self):
+        u = urllib.parse.urlsplit(self.path)
+        parts = u.path.split("/")[1:]
+        if not parts or not secrets.compare_digest(parts[0].encode(), CODE.encode()):
+            return None, u
+        return parts[1:], u
+
+    def do_GET(self):
+        parts, _ = self.path_parts()
+        if parts is None:
+            return self.reply(404, b"Not found")
+        with lock:
+            offered = list(files)
+        if not parts:
+            self.send_response(302)
+            self.send_header("Location", "/%s/" % CODE)
+            self.send_header("Content-Length", "0")
+            self.end_headers()
+            return
+        if parts == [""]:
+            rows = "".join('<a class="f" href="f/%d"><span>%s</span><small>%s</small></a>' % (i, html.escape(os.path.basename(p)), size_text(os.path.getsize(p))) for i, p in enumerate(offered) if os.path.isfile(p))
+            return self.reply(200, (PAGE % (rows or "<p>No files yet: add some to send</p>")).encode(), "text/html; charset=utf-8")
+        if len(parts) == 2 and parts[0] == "f" and parts[1].isdigit() and int(parts[1]) < len(offered):
+            p = offered[int(parts[1])]
+            try:
+                f = open(p, "rb")
+            except OSError:
+                return self.reply(404, b"Missing")
+            with f:
+                name = os.path.basename(p)
+                self.send_response(200)
+                self.send_header("Content-Type", "application/octet-stream")
+                self.send_header("Content-Length", str(os.fstat(f.fileno()).st_size))
+                self.send_header("Content-Disposition", "attachment; filename*=UTF-8''" + urllib.parse.quote(name))
+                self.end_headers()
+                say(event="sending", name=name)
+                shutil.copyfileobj(f, self.wfile, 1 << 20)
+                say(event="sent", name=name)
+            return
+        self.reply(404, b"Not found")
+
+    def do_POST(self):
+        parts, u = self.path_parts()
+        if parts != ["upload"]:
+            return self.reply(404, b"Not found")
+        try:
+            length = int(self.headers.get("Content-Length", ""))
+        except ValueError:
+            return self.reply(411, b"Length required")
+        os.makedirs(DOWNLOADS, exist_ok=True)
+        if length < 0 or length > MAX_UPLOAD or length > shutil.disk_usage(DOWNLOADS).free - 200 * 1024 ** 2:
+            return self.reply(413, b"Not enough space")
+        name = urllib.parse.parse_qs(u.query).get("name", ["File"])[0]
+        name = os.path.basename(name.replace("\\", "/")).lstrip(".")[:200] or "File"
+        stem, ext = os.path.splitext(name)
+        n, target = 2, os.path.join(DOWNLOADS, name)
+        while True:
+            try:
+                f = open(target, "xb")
+                break
+            except FileExistsError:
+                target = os.path.join(DOWNLOADS, "%s %d%s" % (stem, n, ext))
+                n += 1
+        say(event="receiving", name=name)
+        left = length
+        try:
+            with f:
+                while left > 0:
+                    chunk = self.rfile.read(min(left, 1 << 20))
+                    if not chunk:
+                        raise OSError("the connection closed")
+                    f.write(chunk)
+                    left -= len(chunk)
+        except OSError:
+            os.remove(target)
+            say(event="stopped", name=name)
+            return
+        say(event="received", name=os.path.basename(target), path=target)
+        self.reply(200, b"OK")
+
+
+def address():
+    """The address other devices on the network reach this computer at."""
+    s = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+    try:
+        s.connect(("10.255.255.255", 1))     # sends nothing; only picks the outgoing interface
+        return s.getsockname()[0]
+    except OSError:
+        return ""
+    finally:
+        s.close()
+
+
+def qr(text):
+    try:
+        import qrcode
+        q = qrcode.QRCode(border=2)
+        q.add_data(text)
+        q.make(fit=True)
+        return ["".join("1" if c else "0" for c in row) for row in q.get_matrix()]
+    except ImportError:
+        return []
+
+
+def main():
+    port = int(sys.argv[2]) if len(sys.argv) == 3 and sys.argv[1] == "--port" else 0
+    ip = address()
+    try:
+        server = ThreadingHTTPServer(("0.0.0.0", port), Handler)
+    except OSError:
+        say(error="No free network port")
+        return
+    server.daemon_threads = True
+    threading.Thread(target=server.serve_forever, daemon=True).start()
+    url = "http://%s:%d/%s/" % (ip or "127.0.0.1", server.server_address[1], CODE)
+    say(url=url, code=CODE, qr=qr(url), network=bool(ip) and not ip.startswith("127."))
+    for line in sys.stdin:
+        try:
+            v = json.loads(line)
+        except ValueError:
+            continue
+        with lock:
+            files[:] = [p for p in v.get("files", []) if isinstance(p, str) and os.path.isfile(p)]
+    server.shutdown()
+
+
+if __name__ == "__main__":
+    main()

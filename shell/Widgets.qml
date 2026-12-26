@@ -1,275 +1,205 @@
 import QtQuick
 import Quickshell
-import Quickshell.Io
 import Quickshell.Wayland
-import Quickshell.Services.Mpris
+import "widgets"
+import "lib/Widgets.js" as W
 
-// Desktop widgets: calendar, clock, weather, timer, system load and now playing, on dark glass tiles above the wallpaper.
-PanelWindow {
-	id: win
-	visible: Shell.showWidgets
-	anchors { top: true; left: true }
-	margins { top: 20; left: 22 }
-	implicitWidth: 2 * 164 + 14
-	implicitHeight: 3 * 164 + 3 * 14 + 132
-	exclusionMode: ExclusionMode.Normal
-	color: "transparent"
-	WlrLayershell.layer: WlrLayer.Bottom
-	WlrLayershell.namespace: "wacos-widgets"
-	BackgroundEffect.blurRegion: Region {
-		Region { item: w1; radius: 22 }
-		Region { item: w2; radius: 22 }
-		Region { item: w3; radius: 22 }
-		Region { item: w4; radius: 22 }
-		Region { item: w5; radius: 22 }
-		Region { item: w6; radius: 22 }
-	}
+// Desktop widgets, after MacDock: glass tiles on the wallpaper, below every app window. Drag one to move it (it
+// snaps to a grid), drop it onto another of the same size to stack them, right-click to resize or remove, click to
+// open its large view. "Edit Widgets..." opens the gallery (widgets/Gallery.qml). The layout is WidgetStore's.
+Scope {
+	id: scope
 
-	SystemClock { id: clock; precision: SystemClock.Seconds; enabled: win.visible }
+	PanelWindow {
+		id: win
+		visible: WidgetStore.shown
+		anchors { top: true; bottom: true; left: true; right: true }
+		exclusionMode: ExclusionMode.Ignore
+		color: "transparent"
+		WlrLayershell.layer: WlrLayer.Bottom
+		WlrLayershell.namespace: "wacos-widgets"
 
-	component Tile: Glass { width: 164; height: 164; radius: 22 }
+		// Only the tiles take clicks; the rest of the desktop stays the wallpaper's. In edit mode, while a widget
+		// is held or its menu is open, the whole desktop is ours.
+		readonly property bool whole: WidgetStore.editMode || area.holding !== null || WidgetStore.menu !== null
+		mask: whole ? null : tileMask
+		Region { id: tileMask; regions: area.maskRegions }
+		BackgroundEffect.blurRegion: Region { regions: area.blurRegions.concat(menuBox.visible ? [menuBlur] : []) }
+		Region { id: menuBlur; item: menuBox; radius: 12 }
 
-	// Calendar: today on the left, the month on the right.
-	Tile {
-		id: w1
-		x: 0; y: 0
-		width: 342; height: 164
-		Column {
-			x: 16; y: 22
-			spacing: 2
-			Text { text: Qt.formatDate(clock.date, "dddd").toUpperCase(); color: "#ff5f57"; font { family: Theme.font; pixelSize: 11; weight: Font.Bold; letterSpacing: 0.6 } }
-			Text { text: Qt.formatDate(clock.date, "d"); color: Theme.text; font { family: Theme.font; pixelSize: 52; weight: Font.Light } }
-			Text { text: Qt.formatDate(clock.date, "MMMM yyyy"); color: Theme.text2; font { family: Theme.font; pixelSize: 12 } }
-		}
-		Grid {
-			id: month
-			anchors { right: parent.right; rightMargin: 14; verticalCenter: parent.verticalCenter }
-			columns: 7
-			readonly property date today: clock.date
-			readonly property int first: new Date(today.getFullYear(), today.getMonth(), 1).getDay()
-			readonly property int count: new Date(today.getFullYear(), today.getMonth() + 1, 0).getDate()
-			Repeater {
-				model: ["S", "M", "T", "W", "T", "F", "S"]
-				Text { required property string modelData; width: 24; height: 20; text: modelData; color: Theme.text2; horizontalAlignment: Text.AlignHCenter; verticalAlignment: Text.AlignVCenter; font { family: Theme.font; pixelSize: 10; weight: Font.DemiBold } }
-			}
-			Repeater {
-				model: month.first + month.count
-				Item {
-					required property int index
-					readonly property int day: index - month.first + 1
-					readonly property bool isToday: day === month.today.getDate()
-					width: 24; height: 21
-					Rectangle { visible: parent.isToday; anchors.centerIn: parent; width: 20; height: 20; radius: 10; color: "#ff453a" }
-					Text { visible: parent.day > 0; anchors.centerIn: parent; text: parent.day; color: parent.isToday ? "#ffffff" : Theme.text; opacity: parent.isToday ? 1 : 0.85; font { family: Theme.font; pixelSize: 10; weight: parent.isToday ? Font.Bold : Font.Medium } }
-				}
-			}
-		}
-	}
+		// A click on the empty desktop closes the menu and, as on the Mac, leaves edit mode alone.
+		MouseArea { anchors.fill: parent; acceptedButtons: Qt.AllButtons; enabled: win.whole; onPressed: WidgetStore.menu = null }
 
-	// Clock
-	Tile {
-		id: w2
-		x: 0; y: 178
 		Item {
-			id: face
-			anchors.centerIn: parent
-			width: 132; height: 132
-			Rectangle { anchors.fill: parent; radius: width / 2; color: Theme.dark ? Qt.rgba(1, 1, 1, 0.07) : Qt.rgba(0, 0, 0, 0.05) }
+			id: area
+			x: 0; y: Theme.barHeight
+			width: parent.width
+			height: parent.height - Theme.barHeight - (Prefs.opt("dock-autohide", false) === true ? 10 : Prefs.dockIcon + 30)
+			onWidthChanged: { WidgetStore.areaW = width; arrangeSoon.restart() }
+			onHeightChanged: { WidgetStore.areaH = height; arrangeSoon.restart() }
+			Timer { id: arrangeSoon; interval: 400; onTriggered: WidgetStore.arrange() }
+
+			// One tile per widget; a tile lives as long as its widget, whatever else changes.
+			ListModel { id: tiles }
+			function sync() {
+				const ids = WidgetStore.ids
+				for (let k = tiles.count - 1; k >= 0; k--) if (ids.indexOf(tiles.get(k).wid) < 0) tiles.remove(k)
+				const have = []
+				for (let k = 0; k < tiles.count; k++) have.push(tiles.get(k).wid)
+				for (const id of ids) if (have.indexOf(id) < 0) tiles.append({ wid: id })
+			}
+			Connections { target: WidgetStore; function onIdsChanged() { area.sync() } }
+			Component.onCompleted: { WidgetStore.areaW = width; WidgetStore.areaH = height; sync() }
+
+			property var maskRegions: []
+			property var blurRegions: []
+			function regions() {
+				const m = [], b = []
+				for (let k = 0; k < rep.count; k++) { const t = rep.itemAt(k); if (t) { m.push(t.maskRegion); b.push(t.blurRegion) } }
+				maskRegions = m; blurRegions = b
+			}
+
+			// Where the held widget would land, and the widget it would stack onto.
+			property Item holding: null
+			property point slot: Qt.point(0, 0)
+			property string onto: ""
+			function under(t) {
+				// the widget whose middle the held one's middle is over, when the two are the same size
+				if (!WidgetStore.stacksOn) return ""
+				const cx = t.x + t.width / 2, cy = t.y + t.height / 2
+				for (const o of WidgetStore.widgets) {
+					if (o.id === t.wid || o.size !== t.size) continue
+					const ow = W.w(o.size), oh = W.h(o.size)
+					if (Math.abs(cx - (o.x + ow / 2)) < ow * 0.3 && Math.abs(cy - (o.y + oh / 2)) < oh * 0.3) return o.id
+				}
+				return ""
+			}
+			function held(t) { holding = t; onto = under(t); slot = WidgetStore.snap(t.item, Math.round(t.x), Math.round(t.y)) }
+			function dropped(t) {
+				const target = under(t)
+				holding = null; onto = ""
+				if (target !== "" && WidgetStore.stack(t.wid, target)) return
+				WidgetStore.move(t.wid, Math.round(t.x), Math.round(t.y))
+			}
+
+			// The snap guide: a quiet shape where the widget will come to rest.
+			Rectangle {
+				visible: opacity > 0
+				opacity: area.holding !== null && area.onto === "" ? 1 : 0
+				Behavior on opacity { NumberAnimation { duration: 140 } }
+				x: area.slot.x; y: area.slot.y
+				width: area.holding ? area.holding.width : 0; height: area.holding ? area.holding.height : 0
+				radius: WidgetStore.radius
+				color: Qt.rgba(1, 1, 1, 0.10)
+				Behavior on x { enabled: Theme.motion; NumberAnimation { duration: 120; easing.type: Easing.OutCubic } }
+				Behavior on y { enabled: Theme.motion; NumberAnimation { duration: 120; easing.type: Easing.OutCubic } }
+			}
+
 			Repeater {
-				model: 12
-				Item {
-					required property int index
-					anchors.fill: parent
-					rotation: index * 30
-					Rectangle { anchors.horizontalCenter: parent.horizontalCenter; y: 3; width: 1; height: 4; color: Theme.text2; opacity: 0.6 }
+				id: rep
+				model: tiles
+				onCountChanged: area.regions()
+				Tile {
+					id: t
+					required property var model
+					wid: model.wid
+					grid: area
+					lit: area.onto === wid
+					property Region maskRegion: Region { item: t; radius: WidgetStore.radius }
+					property Region blurRegion: Region { item: t; radius: WidgetStore.radius }
+					onMenuAsked: (mx, my) => scope.tileMenu(t, mx, my)
 				}
 			}
-			Repeater {
-				model: 12
-				Text {
-					required property int index
-					readonly property real ang: (index + 1) * Math.PI / 6
-					x: face.width / 2 + Math.sin(ang) * 44 - width / 2
-					y: face.height / 2 - Math.cos(ang) * 44 - height / 2
-					text: index + 1
-					color: Theme.text
-					font { family: Theme.font; pixelSize: 11; weight: Font.DemiBold }
-				}
-			}
-			component Hand: Item {
-				property real angle
-				property real len
-				property real thick
-				property color tint: Theme.text
-				anchors.fill: parent
-				rotation: angle
-				Rectangle { anchors.horizontalCenter: parent.horizontalCenter; y: parent.height / 2 - parent.len; width: parent.thick; height: parent.len; radius: width / 2; color: parent.tint; antialiasing: true }
-			}
-			Hand { angle: (clock.hours % 12 + clock.minutes / 60) * 30; len: 34; thick: 4 }
-			Hand { angle: (clock.minutes + clock.seconds / 60) * 6; len: 50; thick: 3 }
-			Hand { angle: clock.seconds * 6; len: 54; thick: 1.2; tint: "#ff9f0a" }
-			Rectangle { anchors.centerIn: parent; width: 7; height: 7; radius: 3.5; color: Theme.text }
 		}
-	}
 
-	// Weather (Open-Meteo, no account needed). Shows a quiet tile when offline.
-	Tile {
-		id: w5
-		x: 178; y: 178
-		property string city: ""
-		property var now: null
-		readonly property var names: ({ 0: "Clear", 1: "Mostly Clear", 2: "Partly Cloudy", 3: "Cloudy", 45: "Fog", 48: "Fog", 51: "Drizzle", 53: "Drizzle", 55: "Drizzle", 61: "Rain", 63: "Rain", 65: "Heavy Rain", 71: "Snow", 73: "Snow", 75: "Heavy Snow", 80: "Showers", 81: "Showers", 82: "Showers", 95: "Thunderstorm", 96: "Thunderstorm", 99: "Thunderstorm" })
-		function get(url, done) {
-			const r = new XMLHttpRequest()
-			r.onreadystatechange = () => { if (r.readyState === XMLHttpRequest.DONE) { try { done(r.status === 200 ? JSON.parse(r.responseText) : null) } catch (e) { done(null) } } }
-			r.open("GET", url); r.send()
-		}
-		function refresh() {
-			const tz = w5.zone
-			const name = Prefs.weatherCity !== "" ? Prefs.weatherCity : (tz.split("/").pop() || "").replace(/_/g, " ")
-			if (name === "") return
-			get("https://geocoding-api.open-meteo.com/v1/search?count=1&name=" + encodeURIComponent(name), g => {
-				if (!g || !g.results || g.results.length === 0) return
-				const p = g.results[0]
-				get("https://api.open-meteo.com/v1/forecast?latitude=" + p.latitude + "&longitude=" + p.longitude + "&current=temperature_2m,weather_code&daily=temperature_2m_max,temperature_2m_min&forecast_days=1&timezone=auto", f => {
-					if (!f || !f.current) return
-					w5.city = p.name
-					w5.now = { t: Math.round(f.current.temperature_2m), code: f.current.weather_code, hi: Math.round(f.daily.temperature_2m_max[0]), lo: Math.round(f.daily.temperature_2m_min[0]) }
-				})
-			})
-		}
-		property string zone: ""
-		Process { running: true; command: ["readlink", "-f", "/etc/localtime"]; stdout: StdioCollector { onStreamFinished: { w5.zone = text.trim(); w5.refresh() } } }
-		Timer { interval: 30 * 60 * 1000; repeat: true; running: win.visible; triggeredOnStart: true; onTriggered: w5.refresh() }
-		Timer { interval: 60 * 1000; repeat: true; running: win.visible && w5.now === null; onTriggered: w5.refresh() }
-		Connections { target: Prefs; function onWeatherCityChanged() { w5.now = null; w5.refresh() } }
-		Rectangle {
-			anchors.fill: parent; radius: 22; opacity: 0.55
-			gradient: Gradient { GradientStop { position: 0; color: "#3a5a9a" } GradientStop { position: 1; color: "#b0705a" } }
-		}
-		Column {
-			x: 14; y: 14
-			spacing: 0
-			Text { text: w5.now ? w5.city : "Weather"; color: "#ffffff"; font { family: Theme.font; pixelSize: 13; weight: Font.DemiBold } }
-			Text { text: w5.now ? w5.now.t + "\u00b0" : "--"; color: "#ffffff"; font { family: Theme.font; pixelSize: 40; weight: Font.Light } }
-		}
-		Column {
-			x: 14; anchors { bottom: parent.bottom; bottomMargin: 14 }
-			spacing: 2
-			Ico { name: w5.now && w5.now.code < 2 ? "sun" : "cloud"; size: 16; color: w5.now && w5.now.code < 2 ? "#ffd60a" : "#ffffff" }
-			Text { text: w5.now ? (w5.names[w5.now.code] || "") : "No connection"; color: "#ffffff"; font { family: Theme.font; pixelSize: 12; weight: Font.DemiBold } }
-			Text { visible: w5.now !== null; text: w5.now ? "H:" + w5.now.hi + "\u00b0  L:" + w5.now.lo + "\u00b0" : ""; color: "#ffffff"; opacity: 0.85; font { family: Theme.font; pixelSize: 11 } }
-		}
-	}
-
-	// Timer
-	Tile {
-		id: w4
-		x: 0; y: 356
-		Text { anchors.horizontalCenter: parent.horizontalCenter; y: 26; text: "Timer"; color: "#ff9f0a"; font { family: Theme.font; pixelSize: 12; weight: Font.DemiBold } }
-		Text {
-			anchors.horizontalCenter: parent.horizontalCenter; y: 50
-			text: Shell.timerText
-			color: Theme.text; font { family: Theme.font; pixelSize: 36; weight: Font.Light }
-		}
+		// Edit mode with the gallery closed: "+" and "Done" at the top of the screen, as MacDock shows them.
 		Row {
-			anchors { horizontalCenter: parent.horizontalCenter; bottom: parent.bottom; bottomMargin: 16 }
-			spacing: 8
-			Repeater {
-				model: [Shell.timerRunning ? "Pause" : "Start", "Reset"]
-				Rectangle {
-					required property string modelData
-					required property int index
-					width: 64; height: 28; radius: 14; color: tm.pressed ? Theme.fillStrong : Theme.fill
-					Text { anchors.centerIn: parent; text: parent.modelData; color: Theme.text; font { family: Theme.font; pixelSize: 12; weight: Font.DemiBold } }
-					MouseArea { id: tm; anchors.fill: parent; onClicked: { if (parent.index === 0) Shell.timerToggle(); else Shell.timerReset() } }
-				}
-			}
+			visible: opacity > 0
+			opacity: WidgetStore.editMode && !WidgetStore.galleryOpen ? 1 : 0
+			Behavior on opacity { NumberAnimation { duration: 160 } }
+			anchors.horizontalCenter: parent.horizontalCenter
+			y: Theme.barHeight + 12
+			spacing: 10
+			Pill { width: 44; height: 32; icon: "plus"; tint: Qt.rgba(0.1, 0.1, 0.12, 0.7); onClicked: WidgetStore.openGallery() }
+			Pill { width: 76; height: 32; text: "Done"; primary: true; onClicked: WidgetStore.done() }
 		}
-	}
 
-	// Now Playing
-	Tile {
-		id: w6
-		x: 0; y: 534
-		width: 342; height: 132
-		readonly property var player: Mpris.players.values.length > 0 ? Mpris.players.values[0] : null
-		FrameAnimation { running: win.visible && w6.player !== null && w6.player.isPlaying; onTriggered: w6.player.positionChanged() }
-		function mmss(s) { s = Math.max(0, Math.floor(s)); return Math.floor(s / 60) + ":" + String(s % 60).padStart(2, "0") }
-		Rectangle {
-			id: cover
-			x: 12; y: 12; width: 108; height: 108; radius: 12; color: Theme.fill; clip: true
-			Ico { anchors.centerIn: parent; name: "music"; size: 34; color: Theme.text2; visible: coverImg.status !== Image.Ready }
-			Image { id: coverImg; anchors.fill: parent; source: w6.player && w6.player.trackArtUrl ? w6.player.trackArtUrl : ""; fillMode: Image.PreserveAspectCrop; asynchronous: true }
-		}
-		Ico { anchors { right: parent.right; rightMargin: 14 } y: 14; name: "music"; size: 16; color: "#ff375f" }
-		Column {
-			anchors { left: cover.right; leftMargin: 12; right: parent.right; rightMargin: 36 } y: 18
-			spacing: 2
-			Text { width: parent.width; elide: Text.ElideRight; text: w6.player && w6.player.trackTitle ? w6.player.trackTitle : "Not Playing"; color: Theme.text; font { family: Theme.font; pixelSize: 14; weight: Font.DemiBold } }
-			Text { width: parent.width; elide: Text.ElideRight; text: w6.player && w6.player.trackArtist ? w6.player.trackArtist : ""; color: "#ff375f"; font { family: Theme.font; pixelSize: 12 } }
-		}
-		Item {
-			anchors { left: cover.right; leftMargin: 12; right: parent.right; rightMargin: 14 } y: 62; height: 20
-			readonly property real frac: w6.player && w6.player.length > 0 ? Math.min(1, w6.player.position / w6.player.length) : 0
-			Rectangle { width: parent.width; height: 3; radius: 1.5; color: Theme.fillStrong }
-			Rectangle { width: parent.width * parent.frac; height: 3; radius: 1.5; color: "#ff375f" }
-			Text { y: 7; text: w6.player ? w6.mmss(w6.player.position) : "0:00"; color: Theme.text2; font { family: Theme.font; pixelSize: 10 } }
-			Text { y: 7; anchors.right: parent.right; text: w6.player && w6.player.length > 0 ? "-" + w6.mmss(w6.player.length - w6.player.position) : ""; color: Theme.text2; font { family: Theme.font; pixelSize: 10 } }
-		}
-		Row {
-			x: cover.x + cover.width + 12 + (parent.width - cover.width - 38 - 3 * 24 - 2 * 26) / 2
-			anchors { bottom: parent.bottom; bottomMargin: 14 }
-			spacing: 26
-			Repeater {
-				model: [["prev", () => { if (w6.player) w6.player.previous() }],
-					[w6.player && w6.player.isPlaying ? "pause" : "play", () => { if (w6.player) w6.player.togglePlaying() }],
-					["next", () => { if (w6.player) w6.player.next() }]]
-				Item {
-					id: mb
-					required property var modelData
-					width: 24; height: 24
-					opacity: w6.player ? 1 : 0.5
-					Ico { anchors.centerIn: parent; name: mb.modelData[0]; size: 20; color: "#ff375f"; stroke: 2 }
-					MouseArea { anchors.fill: parent; onClicked: mb.modelData[1]() }
-				}
+		// The right-click menu, in the shell's own menu style.
+		Glass {
+			id: menuBox
+			readonly property var m: WidgetStore.menu
+			property int blink: -1
+			visible: opacity > 0
+			opacity: m ? 1 : 0
+			scale: m ? 1 : Theme.popScale
+			transformOrigin: Item.TopLeft
+			Behavior on opacity { NumberAnimation { duration: menuBox.m ? Theme.popOpen : Theme.popClose; easing.type: Easing.OutCubic } }
+			Behavior on scale { NumberAnimation { duration: Theme.popOpen; easing.type: Easing.OutCubic } }
+			strong: true; radius: 12
+			width: 230; height: menuCol.implicitHeight + 12
+			property real px: 0
+			property real py: 0
+			onMChanged: if (m) { px = Math.max(8, Math.min(m.x, win.width - width - 8)); py = Math.max(Theme.barHeight + 4, Math.min(m.y, win.height - height - 8)); items = m.items }
+			property var items: []
+			x: px; y: py
+			MouseArea { anchors.fill: parent }
+			SequentialAnimation {
+				id: blinker
+				property var run: null
+				property int row: -1
+				ScriptAction { script: menuBox.blink = -2 }
+				PauseAnimation { duration: Theme.motion ? 55 : 0 }
+				ScriptAction { script: menuBox.blink = blinker.row }
+				PauseAnimation { duration: Theme.motion ? 70 : 0 }
+				ScriptAction { script: { menuBox.blink = -1; WidgetStore.menu = null; if (blinker.run) blinker.run() } }
 			}
-		}
-	}
-
-	// System
-	Tile {
-		id: w3
-		x: 178; y: 356
-		Column {
-			anchors { fill: parent; margins: 14 }
-			spacing: 11
-			Text { text: "System"; color: Theme.text; font { family: Theme.font; pixelSize: 13; weight: Font.DemiBold } }
-			Repeater {
-				model: [
-					{ name: "Processor", value: Shell.cpu / 100, label: Shell.cpu + "%" },
-					{ name: "Memory", value: Shell.mem / 100, label: Shell.memUsedGb.toFixed(1) + " GB" }
-				]
-				Column {
-					id: meter
-					required property var modelData
-					width: parent.width
-					spacing: 6
+			Column {
+				id: menuCol
+				anchors { left: parent.left; right: parent.right; top: parent.top; margins: 6 }
+				Repeater {
+					model: menuBox.items
 					Item {
-						width: parent.width; height: 15
-						Text { text: meter.modelData.name; color: Theme.text2; font { family: Theme.font; pixelSize: 12 } }
-						Text { anchors.right: parent.right; text: meter.modelData.label; color: Theme.text; font { family: Theme.font; pixelSize: 12; weight: Font.Medium } }
-					}
-					Rectangle {
-						width: parent.width; height: 6; radius: 3; color: Theme.fill
+						id: mi
+						required property var modelData
+						required property int index
+						readonly property bool plain: !modelData.separator
+						readonly property bool on: plain && (menuBox.blink === -1 ? mma.containsMouse : menuBox.blink === index)
+						width: menuCol.width; height: modelData.separator ? 11 : 26
+						Rectangle { visible: !mi.plain; anchors.centerIn: parent; width: parent.width - 16; height: 1; color: Theme.line }
 						Rectangle {
-							width: Math.max(6, parent.width * Math.min(1, meter.modelData.value)); height: 6; radius: 3
-							color: meter.modelData.value > 0.85 ? "#ff5f57" : Theme.accent
-							Behavior on width { NumberAnimation { duration: Theme.slow; easing.type: Easing.OutCubic } }
+							visible: mi.plain; anchors.fill: parent; radius: 7
+							color: mi.on ? Theme.accent : "transparent"
+							Text { visible: !!mi.modelData.check; x: 8; anchors.verticalCenter: parent.verticalCenter; text: "✓"; color: mi.on ? Theme.accentText : Theme.text; font { family: Theme.font; pixelSize: 12; weight: Font.DemiBold } }
+							Text { x: 24; width: parent.width - 34; anchors.verticalCenter: parent.verticalCenter; text: mi.modelData.text || ""; elide: Text.ElideRight; color: mi.on ? Theme.accentText : Theme.text; font { family: Theme.font; pixelSize: 13 } }
+							MouseArea { id: mma; anchors.fill: parent; hoverEnabled: true; onClicked: { if (blinker.running) return; blinker.row = mi.index; blinker.run = mi.modelData.action || null; blinker.restart() } }
 						}
 					}
 				}
 			}
 		}
 	}
+
+	// A widget's menu, as in MacDock: sizes, the gallery, hide, the stack's own rows, remove.
+	function tileMenu(t, mx, my) {
+		const i = t.item; if (!i) return
+		const items = []
+		const names = ["Small", "Medium", "Large"]
+		for (let s = 0; s < 3; s++) { const size = s; if (!(WidgetStore.face(i).type === "islandcard" && s === 0)) items.push({ text: names[s], check: i.size === s, action: () => WidgetStore.resize(i.id, size) }) }
+		items.push({ separator: true })
+		items.push({ text: "Edit Widgets…", action: () => WidgetStore.openGallery() })
+		items.push({ text: "Hide Widgets", action: () => WidgetStore.setHidden(true) })
+		items.push({ separator: true })
+		if (i.cards) {
+			items.push({ text: "Next Widget", action: () => WidgetStore.turn(i.id, (i.front || 0) + 1) })
+			items.push({ text: "Smart Stack", check: i.smart === true, action: () => WidgetStore.change(i.id, { smart: !i.smart }) })
+			items.push({ text: "Take This Widget Out", action: () => WidgetStore.unstack(i.id, false) })
+			items.push({ text: "Unstack All", action: () => WidgetStore.unstack(i.id, true) })
+			items.push({ separator: true })
+		}
+		items.push({ text: i.cards ? "Remove Stack" : "Remove Widget", action: () => t.removeNow() })
+		WidgetStore.menu = { x: mx, y: my + Theme.barHeight, items: items }
+	}
+
+	Gallery {}
+	Expanded {}
 }

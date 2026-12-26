@@ -1,5 +1,5 @@
 #!/bin/sh
-# Open one of the apps that come with WacOS (files, calculator, notes, reminders, calendar, activity).
+# Open one of the apps that come with WacOS (shell/app-<name>.qml: files, calculator, notes, clock, ...).
 # A second launch brings no second copy: the running one keeps its window. Files is the
 # exception: each launch is a new window, opened at the folder given.
 dir="${WACOS_SHELL_DIR:-/usr/share/wacos/shell}"

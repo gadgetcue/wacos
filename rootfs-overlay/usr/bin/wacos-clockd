@@ -1,0 +1,163 @@
+#!/usr/bin/env python3
+"""Rings Clock's alarms and timers, also while the Clock window is closed.
+
+Reads ~/.local/share/wacos/clock.json (written by the Clock app) once a second. When an alarm or a timer is due it
+writes $XDG_RUNTIME_DIR/wacos-clock-ring.json, opens Clock (which shows Snooze and Stop), sends a notification and
+plays the chosen sound until it is stopped, for at most a minute.
+
+  wacos-clockd --ensure         start in the background unless it is already running
+  wacos-clockd --stop           stop what is ringing
+  wacos-clockd --snooze         stop it and ring again in 9 minutes
+  wacos-clockd --preview NAME   play a sound once (Radar, Chime, Bells, Pulse)
+"""
+import fcntl, json, math, os, shutil, struct, subprocess, sys, time, wave
+
+HOME = os.path.expanduser("~")
+DATA = os.path.join(os.environ.get("XDG_DATA_HOME", HOME + "/.local/share"), "wacos", "clock.json")
+RUN = os.environ.get("XDG_RUNTIME_DIR", "/tmp")
+RING = os.path.join(RUN, "wacos-clock-ring.json")
+SNOOZE = os.path.join(RUN, "wacos-clock-snooze.json")
+LOCK = os.path.join(RUN, "wacos-clockd.lock")
+SOUNDS = os.path.join(os.environ.get("XDG_CACHE_HOME", HOME + "/.cache"), "wacos", "sounds")
+RATE = 44100
+
+# Each sound: notes as (frequency, start, length) within one loop, and the loop's length in seconds.
+TUNES = {
+    "Radar": ([(1320, i * 0.11, 0.07) for i in range(4)] + [(1320, 0.7 + i * 0.11, 0.07) for i in range(4)], 1.6),
+    "Chime": ([(880, 0.0, 0.9), (1108.7, 0.25, 0.9), (1318.5, 0.5, 1.2)], 2.2),
+    "Bells": ([(659.3, 0.0, 0.8), (523.3, 0.4, 0.8), (587.3, 0.8, 0.8), (392, 1.2, 1.2)], 2.8),
+    "Pulse": ([(440, i * 0.5, 0.22) for i in range(3)], 1.8),
+}
+
+
+def sound_file(name):
+    if name not in TUNES:
+        return None
+    path = os.path.join(SOUNDS, name.lower() + ".wav")
+    if os.path.exists(path):
+        return path
+    os.makedirs(SOUNDS, exist_ok=True)
+    notes, length = TUNES[name]
+    buf = [0.0] * int(RATE * length)
+    for freq, start, dur in notes:
+        a = int(start * RATE)
+        for i in range(int(dur * RATE)):
+            if a + i >= len(buf):
+                break
+            t = i / RATE
+            env = min(1.0, t / 0.008) * math.exp(-3.2 * t / dur)   # quick attack, bell-like decay
+            buf[a + i] += env * (math.sin(2 * math.pi * freq * t) + 0.3 * math.sin(4 * math.pi * freq * t))
+    peak = max(1e-6, max(abs(v) for v in buf))
+    with wave.open(path, "wb") as w:
+        w.setnchannels(1); w.setsampwidth(2); w.setframerate(RATE)
+        w.writeframes(b"".join(struct.pack("<h", int(v / peak * 0.7 * 32767)) for v in buf))
+    return path
+
+
+def player(path):
+    for tool in (["pw-play"], ["paplay"], ["aplay", "-q"]):
+        if shutil.which(tool[0]):
+            return subprocess.Popen(tool + [path], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    return None
+
+
+def read(path, fallback):
+    try:
+        with open(path) as f:
+            return json.load(f)
+    except (OSError, ValueError):
+        return fallback
+
+
+def ring(kind, label, sound, snooze=True, when=""):
+    with open(RING, "w") as f:
+        json.dump({"kind": kind, "label": label, "time": when, "snooze": snooze}, f)
+    body = "Timer finished" if kind == "timer" else when
+    subprocess.Popen(["notify-send", "-a", "Clock", "-i", "wacos-clock", label or ("Timer" if kind == "timer" else "Alarm"), body],
+                     stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL) if shutil.which("notify-send") else None
+    if shutil.which("wacos-app"):
+        subprocess.Popen(["wacos-app", "clock"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    path = sound_file(sound)
+    end = time.time() + 60
+    play = None
+    while os.path.exists(RING) and time.time() < end:
+        if path and (play is None or play.poll() is not None):
+            play = player(path)
+        time.sleep(0.2)
+    if play and play.poll() is None:
+        play.terminate()
+    try:
+        os.remove(RING)
+    except OSError:
+        pass
+
+
+def loop():
+    fired = set()
+    started = time.time()
+    while True:
+        time.sleep(1 - time.time() % 1 + 0.02)
+        now = time.time()
+        lt = time.localtime(now)
+        extra = read(DATA, {}).get("extra", {})
+        minute = time.strftime("%Y-%m-%d %H:%M", lt)
+        for a in extra.get("alarms", []):
+            if not a.get("on") or a.get("h") != lt.tm_hour or a.get("m") != lt.tm_min:
+                continue
+            days = a.get("days") or []
+            key = ("alarm", a.get("id"), minute)
+            if key in fired or (days and (lt.tm_wday + 1) % 7 not in days):
+                continue
+            # An alarm with no repeat days rings once, the first time its minute comes after it was set.
+            if not days and now - a.get("armed", 0) / 1000 > 86400 + 90:
+                continue
+            fired.add(key)
+            ring("alarm", a.get("label", ""), a.get("sound", "Radar"), a.get("snooze", True), time.strftime("%H:%M", lt))
+        for t in extra.get("timers", []):
+            end = t.get("end", 0) / 1000
+            key = ("timer", t.get("id"), t.get("end"))
+            if end and end <= now and key not in fired:
+                fired.add(key)
+                if end > started - 5:      # not the ones that ran out while the computer was off
+                    ring("timer", t.get("label", ""), t.get("sound", "Radar"), False)
+        s = read(SNOOZE, None)
+        if s and s.get("at", 0) <= now:
+            os.remove(SNOOZE)
+            ring("alarm", s.get("label", ""), s.get("sound", "Radar"), True, time.strftime("%H:%M", lt))
+
+
+def main():
+    arg = sys.argv[1] if len(sys.argv) > 1 else ""
+    if arg == "--preview":
+        path = sound_file(sys.argv[2] if len(sys.argv) > 2 else "")
+        if path:
+            player(path)
+        return
+    if arg in ("--stop", "--snooze"):
+        cur = read(RING, None)
+        if arg == "--snooze" and cur:
+            sound = "Radar"
+            for a in read(DATA, {}).get("extra", {}).get("alarms", []):
+                if a.get("label", "") == cur.get("label", ""):
+                    sound = a.get("sound", "Radar")
+            with open(SNOOZE, "w") as f:
+                json.dump({"label": cur.get("label", ""), "sound": sound, "at": time.time() + 540}, f)
+        try:
+            os.remove(RING)
+        except OSError:
+            pass
+        return
+    if arg == "--ensure" and os.fork() > 0:
+        return
+    lock = open(LOCK, "w")
+    try:
+        fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+    except OSError:
+        return                                  # already running
+    if arg == "--ensure":
+        os.setsid()
+    loop()
+
+
+if __name__ == "__main__":
+    main()

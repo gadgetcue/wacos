@@ -32,6 +32,8 @@ ICONS = DATA / "icons/hicolor/256x256/apps"
 CACHE = Path(os.environ.get("XDG_CACHE_HOME") or HOME / ".cache") / "wacos/mac"
 DARLING = "/opt/darling/bin/darling"
 PREFIX = "wacos-mac-"
+BUNDLED = ("TextEdit.app", "Chess.app")
+OWN_ICONS = {"com.apple.TextEdit": "wacos-app-textedit", "com.apple.Chess": "wacos-app-chess"}
 
 CPU = {0x01000007: "x86_64", 0x0100000C: "arm64", 7: "i386", 18: "ppc", 0x01000012: "ppc64"}
 
@@ -124,7 +126,8 @@ CATEGORY = {
 
 def write_launcher(meta):
     LAUNCHERS.mkdir(parents=True, exist_ok=True)
-    icon = make_icon(meta)
+    # The apps that come with the Mac layer get a WacOS tile instead of their own artwork.
+    icon = OWN_ICONS.get(meta["id"]) or make_icon(meta)
     cat = "Utility;"
     for key, value in CATEGORY.items():
         if key in meta["category"]:
@@ -164,6 +167,11 @@ def installed():
             for app in sorted(root.glob("*.app")):
                 if app.is_dir():
                     apps.append(read_app(app))
+    # The Mac apps that come with the Mac layer itself.
+    for name in BUNDLED:
+        app = Path(DARLING).parent.parent / "libexec/darling/Applications" / name
+        if app.is_dir():
+            apps.append(read_app(app))
     return apps
 
 

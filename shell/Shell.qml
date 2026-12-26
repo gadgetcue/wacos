@@ -105,7 +105,7 @@ Singleton {
 			const e = entryFor(w.app)
 			const item = add(e ? e.id : (w.app || w.resource || w.id), e, w.app)
 			item.windows.push(w)
-			if (!item.entry && !item.icon) item.icon = w.icon
+			if (!item.entry && !item.icon) item.icon = w.icon || (String(w.app || "").toLowerCase().endsWith(".exe") ? "wacos-app-windows" : "")
 		}
 		return out
 	}
@@ -177,6 +177,8 @@ Singleton {
 		function macinstall(path: string): void { root.macSource = ""; root.macSource = path }
 		function state(): string { return JSON.stringify({ panel: root.panel, windows: root.windows.length, banners: root.banners.length, notifications: root.notifications.length, apps: root.apps.length, locked: root.locked, dark: Theme.dark }) }
 		function widgets(on: bool): void { Prefs.showWidgets = on }
+		// For tests: the open windows with the app each one was matched to.
+		function windows(): string { return JSON.stringify(root.windows.map(w => ({ app: w.app, title: w.title, name: (root.entryFor(w.app) || {}).name || "", icon: (root.entryFor(w.app) || {}).icon || "" }))) }
 	}
 
 	function run(cmd) { Quickshell.execDetached(cmd) }

@@ -22,7 +22,9 @@ Item {
 		"kwrite": ["notes", "#ffe27a", "#ffb100"], "kate": ["code", "#b79cff", "#6b46e5"],
 		"gwenview": ["photos", "#ff9f6b", "#ff3d77"], "ark": ["doc", "#d9b78c", "#a8774a"],
 		"waydroid": ["android", "#6fe39a", "#17a34a"], "winetricks": ["win", "#6cc4ff", "#1f6fe0"],
-		"system-software-install": ["down", "#55b4ff", "#1668e8"], "calamares": ["down", "#55b4ff", "#1668e8"]
+		"system-software-install": ["down", "#55b4ff", "#1668e8"], "calamares": ["down", "#55b4ff", "#1668e8"],
+		"wacos-app-textedit": ["pen", "#74e3d3", "#12998f"], "wacos-app-chess": ["games", "#8d8f9c", "#3c3e49"],
+		"wacos-app-windows": ["win", "#6cc4ff", "#1f6fe0"]
 	})
 	readonly property var mine: own[icon] || null
 	readonly property bool tileShaped: icon.startsWith("wacos-mac-") || icon.startsWith("/")

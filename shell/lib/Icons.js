@@ -65,6 +65,8 @@ var paths = {
  "image": "M4 5h16v14H4zM4 16l5-5 4 4 3-3 4 4",
  "info": "M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM12 11v5M12 8h.01",
  "chevron": "M9 6l6 6-6 6",
+ "rotate": "M4 12a8 8 0 1 0 2.6-5.9M4 4v4.5h4.5",
+ "expand": "M14 4h6v6M10 20H4v-6M20 4l-7 7M4 20l7-7",
  "play": "M8 5.5v13l11-6.5z",
  "pause": "M8 5v14M16 5v14",
  "next": "M5 6v12l9-6zM17 6v12",

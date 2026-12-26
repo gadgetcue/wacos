@@ -683,47 +683,19 @@ ShellRoot {
 		}
 
 		// ---------- things that float over the window: menu, Quick Look, Get Info ----------
+		// Quick Look is its own floating panel; the arrow keys there move this window's selection too.
+		onLookChanged: { if (look !== "") { if (!panel.visible || panel.file !== look) panel.show(paths.length ? paths : [look], Math.max(0, paths.indexOf(look))) } else if (panel.visible) panel.hide() }
+		QuickLook {
+			id: panel
+			onMoved: p => { win.sel = [p]; win.anchor = p; win.look = p }
+			onVisibleChanged: if (!visible) win.look = ""
+			onOpenFile: p => win.open(p, win.isDirPath(p))
+		}
 		Item {
 			id: overlay
 			anchors.fill: parent
 			z: 50
-			MouseArea { anchors.fill: parent; visible: win.menu !== null || win.look !== "" || win.info !== ""; acceptedButtons: Qt.AllButtons; onClicked: { win.menu = null; win.look = ""; win.info = "" } }
-
-			// Quick Look
-			Rectangle {
-				id: ql
-				visible: win.look !== ""
-				anchors.centerIn: parent
-				width: Math.min(parent.width - 80, 720); height: Math.min(parent.height - 60, 520); radius: 16
-				color: Theme.dark ? Qt.rgba(0.13, 0.135, 0.155, 0.97) : Qt.rgba(0.97, 0.97, 0.98, 0.97)
-				border { width: 1; color: win.sep }
-				readonly property string file: win.name(win.look)
-				MouseArea { anchors.fill: parent }
-				Text { x: 16; y: 12; width: parent.width - 150; elide: Text.ElideMiddle; text: ql.file; color: Theme.text; font { family: Theme.font; pixelSize: 13; weight: Font.DemiBold } }
-				Rectangle {
-					anchors { right: parent.right; rightMargin: 12 } y: 8; width: openT.implicitWidth + 22; height: 24; radius: 12; color: Theme.fill
-					Text { id: openT; anchors.centerIn: parent; text: "Open"; color: Theme.text; font { family: Theme.font; pixelSize: 12; weight: Font.Medium } }
-					MouseArea { anchors.fill: parent; onClicked: { const p = win.look; win.look = ""; win.open(p, win.isDirPath(p)) } }
-				}
-				Item {
-					id: qlBody
-					anchors { fill: parent; topMargin: 40; margins: 12 }
-					clip: true
-					Image { visible: win.isImage(ql.file); anchors.fill: parent; source: visible ? "file://" + win.look : ""; fillMode: Image.PreserveAspectFit; asynchronous: true; sourceSize: Qt.size(1440, 1040) }
-					FileView { id: qlText; path: ql.visible && win.isText(ql.file) ? win.look : ""; printErrors: false }
-					Flickable {
-						visible: win.isText(ql.file); anchors.fill: parent; contentHeight: qlT.implicitHeight; clip: true
-						Text { id: qlT; width: parent.width; wrapMode: Text.WrapAnywhere; text: win.isText(ql.file) ? qlText.text().substring(0, 20000) : ""; color: Theme.text; font { family: "monospace"; pixelSize: 12 } }
-					}
-					Column {
-						visible: !win.isImage(ql.file) && !win.isText(ql.file)
-						anchors.centerIn: parent; spacing: 10
-						Art { anchors.horizontalCenter: parent.horizontalCenter; s: 128; file: ql.file; full: win.look; dir: win.isDirPath(win.look) }
-						Text { anchors.horizontalCenter: parent.horizontalCenter; text: ql.file; color: Theme.text; font { family: Theme.font; pixelSize: 15; weight: Font.DemiBold } }
-						Text { anchors.horizontalCenter: parent.horizontalCenter; text: win.kind(ql.file, win.isDirPath(win.look)); color: Theme.text2; font { family: Theme.font; pixelSize: 12 } }
-					}
-				}
-			}
+			MouseArea { anchors.fill: parent; visible: win.menu !== null || win.info !== ""; acceptedButtons: Qt.AllButtons; onClicked: { win.menu = null; win.info = "" } }
 
 			// Get Info
 			Rectangle {

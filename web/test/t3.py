@@ -15,6 +15,7 @@ try:
     shot=lambda n: pg.screenshot(path='n/x-'+n+'.png')
     esc=lambda: (pg.keyboard.press('Escape'), pg.wait_for_timeout(150))
     def dock(n): pg.click(f'#dock button[aria-label="{n}"]'); pg.wait_for_timeout(500)
+    ok('lens filters applied', pg.evaluate("document.querySelectorAll('[data-lens]').length")>3)
     # folders
     pg.click('#dock button[aria-label="Utilities folder"]'); pg.wait_for_timeout(300); ok('folder opens', pg.query_selector('.dfold') is not None); shot('folder')
     pg.click('.dfold .item:has-text("Calculator")'); pg.wait_for_timeout(500); ok('app opens from folder', pg.query_selector('.win[aria-label="Calculator"]') is not None)

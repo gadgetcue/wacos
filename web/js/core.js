@@ -28,6 +28,7 @@ const defaults = {
   theme: 'dark', accent: 0, glass: 'clear', noglass: false, nomotion: false, wallpaper: 0,
   dockSize: 38, magnify: true, magAmount: 1.6, dockShow: true, dockHide: false, dockLock: false, lpBtn: true, minInDock: true,
   island: true, stats: true, widgetsOn: true, stage: false, ccSize: {},
+  tint: 0, lens: true, rim: true, grain: true, winglass: true,
   folders: { util: { name: 'Utilities', apps: ['terminal', 'calc', 'monitor'] } },
   phone: { paired: false, on: true, apps: { Messages: true, Calls: true, Mail: true, Chat: true } },
   installed: [], notes: 'Welcome to WacOS.\n\nThis note is saved in your browser.',
@@ -54,6 +55,7 @@ try {
       if (i >= 0 && j >= 0) { state.pinned[Math.min(i, j)] = 'folder:util'; state.pinned.splice(Math.max(i, j), 1); } else state.folders = {};
     }
   }
+  if (saved.tint == null && saved.glass === 'tinted') state.tint = 70;
   state.rec = false;
 } catch (e) { /* storage unavailable: run with defaults */ }
 function save() { try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) {} }
@@ -73,7 +75,12 @@ function isDark() { return state.theme === 'dark' || (state.theme === 'auto' && 
 function applyLook() {
   const os = $('#os'), dark = isDark();
   os.classList.toggle('dark', dark);
-  os.classList.toggle('tinted', state.glass === 'tinted');
+  // Clear to Tinted: the glass and panels take more of their own colour as the amount goes up.
+  const t = Math.max(0, Math.min(100, state.tint)) / 100, rgb = dark ? ['32,32,36', '36,38,48'] : ['246,246,249', '246,246,249'];
+  ['--glass', '--panel'].forEach((v, i) => (state.noglass ? os.style.removeProperty(v) : os.style.setProperty(v, `rgba(${rgb[i]},${(0.5 + i * 0.07 + t * 0.36).toFixed(2)})`)));
+  os.style.setProperty('--lensblur', (9 + t * 16).toFixed(0) + 'px');
+  os.classList.toggle('norim', !state.rim);
+  os.classList.toggle('solidwin', !state.winglass);
   os.classList.toggle('noglass', state.noglass);
   os.classList.toggle('nomotion', state.nomotion);
   os.style.setProperty('--acc', ACCENTS[state.accent] || ACCENTS[0]);

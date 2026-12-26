@@ -52,7 +52,11 @@ app('settings', { name: 'System Settings', icon: 'gear', color: 'c9', w: 860, h:
       row('Theme', 'Auto follows your device.', seg([['light', 'Light'], ['dark', 'Dark'], ['auto', 'Auto']], state.theme, (v) => set('theme', v))),
       row('Accent color', '', h('div', { style: 'display:flex;gap:9px' }, ACCENTS.map((c, i) => h('button', { 'aria-label': 'Accent ' + (i + 1), 'aria-pressed': String(i === state.accent), style: `width:20px;height:20px;border-radius:50%;border:0;background:${c};${i === state.accent ? 'box-shadow:0 0 0 2px var(--solid),0 0 0 4px ' + c : ''}`, onclick: () => set('accent', i) }))))),
       sec('Liquid Glass'), group(
-      row('Glass style', 'Clear lets more of the wallpaper through. Tinted is easier to read.', seg([['clear', 'Clear'], ['tinted', 'Tinted']], state.glass, (v) => set('glass', v))),
+      row('Clear to Tinted', 'Clear lets more of the wallpaper through. Tinted is easier to read.', h('div', { style: 'display:flex;align-items:center;gap:8px' }, h('span', { class: 'mut sm' }, 'Clear'), range(0, 100, state.tint, 'Clear to Tinted', (v) => { state.tint = v; applyLook(); }, 'width:170px'), h('span', { class: 'mut sm' }, 'Tinted'))),
+      real('Edge bending', Glass.supported ? 'Bends what is behind the glass near its edges, like a lens.' : 'Needs Chrome or Edge. This browser shows the glass without bending.', 'lens'),
+      real('Glass rim', 'A bright line along the top and bottom edges.', 'rim'),
+      row('Remove grain', 'Takes away the fine grain in the glass.', toggle(!state.grain, 'Remove grain', (v) => { state.grain = !v; applyLook(); })),
+      real('Glass in app windows', 'Lets the wallpaper show softly through windows.', 'winglass'),
       real('Reduce transparency', 'Turns the glass into solid panels.', 'noglass')),
       sec('Windows'), group(pick('Sidebar icon size', '', 'sidebaricons', ['Medium', 'Small', 'Large']), pick('Show scroll bars', '', 'scrollbars', ['Automatically', 'When scrolling', 'Always']))],
     'Control Center': () => [sec('Controls'), group(...Shell.CC_ALL.map(([id, n]) => row(n, '', toggle(state.cc.includes(id), n, (v) => { state.cc = v ? state.cc.concat(id) : state.cc.filter((x) => x !== id); save(); })))), note('Open Control Center from the switches icon in the menu bar. Edit Controls there lets you drag tiles into a new order.')],

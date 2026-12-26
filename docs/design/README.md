@@ -2,8 +2,7 @@
 
 How WacOS should look and behave. The shell team builds against these.
 
-- **Live canvas (36 screens):** https://claude.ai/artifact/Rs1avg5jBimYzWPMRn3orv (private to the project owner)
-- **Interactive web preview:** see `/web` in this repo, or https://claude.ai/artifact/HSwET9pAwHbihoMDDA72RH (private to the project owner)
+- **Interactive web preview:** see `/web` in this repo
 - `mockups/` holds every screen (`*.dc.html`), the shared stylesheet `wacos.css` and `canvas.json` with the layout.
 - The screens are not drawn by hand. `mockups/build/snap.py` opens the web preview in Chrome, puts it in each state and saves a frozen copy, so the mockups and the preview cannot drift apart. After changing `/web`, run `python3 docs/design/mockups/build/snap.py` (needs Playwright and Chrome).
 

@@ -82,7 +82,7 @@ Variants {
 				{ text: "Show Desktop", action: () => Shell.wm("showdesktop on") }
 			]
 			if (title === "File") return [
-				{ text: "New Window", action: () => { if (Shell.activeEntry) Shell.activeEntry.execute() } },
+				{ text: "New Window", action: () => { Shell.start(Shell.activeEntry) } },
 				{ separator: true },
 				{ text: "Close Window", action: () => { if (w) Shell.wm("close " + w.id) } }
 			]

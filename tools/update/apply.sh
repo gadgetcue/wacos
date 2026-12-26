@@ -15,6 +15,17 @@ cp -a --no-preserve=ownership files/. /
 (cd files && find . -mindepth 1 -print0) | while IFS= read -r -d '' p; do chown -h root:root "/${p#./}" 2>/dev/null; done
 chown root:root / /etc /usr /usr/bin /usr/lib /usr/libexec /usr/share 2>/dev/null
 chmod 755 / /etc /usr /usr/bin /usr/lib /usr/share
+# Launchers that the image setup hides, so that an updated system matches a fresh one.
+hide() {  # <launcher id>
+	local src=/usr/share/applications/$1.desktop dst=/usr/local/share/applications/$1.desktop
+	[ -f "$src" ] || return 0
+	mkdir -p /usr/local/share/applications
+	{ sed '/^NoDisplay=/d' "$src" | sed '0,/^\[Desktop Entry\]/s//[Desktop Entry]\nNoDisplay=true/'; } > "$dst"
+}
+[ -f /usr/share/wacos/shell/app-terminal.qml ] && hide org.kde.konsole
+[ -f /usr/share/wacos/shell/app-phone.qml ] && for a in app sms nonplasma; do hide org.kde.kdeconnect.$a; done
+[ -f /usr/share/wacos/shell/app-web.qml ] && hide org.gnome.Epiphany
+udevadm control --reload >/dev/null 2>&1 && udevadm trigger >/dev/null 2>&1 || true
 # boot screen: make the WacOS theme the default and put it in the start-up image (installed systems only)
 if [ -f /usr/share/plymouth/themes/wacos/wacos.plymouth ]; then
 	update-alternatives --install /usr/share/plymouth/themes/default.plymouth default.plymouth /usr/share/plymouth/themes/wacos/wacos.plymouth 200 >/dev/null

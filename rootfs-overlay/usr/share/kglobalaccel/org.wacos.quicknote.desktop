@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=Quick Note
+Exec=qs -p /usr/share/wacos/shell ipc call island note
+NoDisplay=true
+StartupNotify=false
+X-KDE-GlobalAccel-CommandShortcut=true
+X-KDE-Shortcuts=Meta+N

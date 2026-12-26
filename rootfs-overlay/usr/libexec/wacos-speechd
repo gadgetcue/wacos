@@ -1,0 +1,541 @@
+#!/usr/bin/env python3
+"""Speech for WacOS, all on this computer: dictation, Siri's ears, Siri's voice and the wake phrase.
+
+Started by the desktop shell. Reads one JSON command per line on stdin and prints one JSON event per line.
+
+commands
+  {"cmd": "status"}                                   which parts are installed
+  {"cmd": "download", "what": "zipformer"}            fetch a part (see CATALOG); progress comes as events
+  {"cmd": "listen", "engine": "zipformer"|"whisper", "lang": "en", "correct": true}
+  {"cmd": "stop"}                                     finish: the last words come as a "final" event, then "done"
+  {"cmd": "cancel"}                                   stop and throw the words away
+  {"cmd": "speak", "text": "...", "voice": "amy", "speed": 1.0}
+  {"cmd": "shutup"}
+  {"cmd": "wake", "on": true, "phrase": "hey siri"}
+
+events
+  {"e": "status", "have": {...}, "sizes": {...}}
+  {"e": "download", "what": ..., "done": bytes, "total": bytes} then {"e": "downloaded", "what": ..., "ok": bool, "msg": ...}
+  {"e": "state", "s": "loading"|"listening"|"need"|"error"|"idle", "what": ..., "msg": ...}
+  {"e": "level", "v": 0..1}   {"e": "partial", "text": ...}   {"e": "final", "text": ...}   {"e": "done"}
+  {"e": "speaking"}  {"e": "spoke"}  {"e": "wake"}
+
+The recogniser (sherpa-onnx) and its models are not part of the system image. They are fetched on first use
+from PyPI and from the sherpa-onnx project's GitHub releases into ~/.local/share/wacos/speech.
+Nothing that is said leaves the computer.
+"""
+import json
+import math
+import os
+import re
+import shutil
+import struct
+import subprocess
+import sys
+import tarfile
+import threading
+import time
+import urllib.request
+import wave
+import zipfile
+from pathlib import Path
+
+BASE = Path(os.environ.get("XDG_DATA_HOME") or Path.home() / ".local/share") / "wacos" / "speech"
+LIB = BASE / "lib"
+MODELS = BASE / "models"
+REL = "https://github.com/k2-fsa/sherpa-onnx/releases/download/"
+RATE = 16000
+
+# name -> (kind, url or PyPI names, folder or file it leaves behind, download size in MB)
+CATALOG = {
+    "lib": ("wheels", ["sherpa-onnx==1.13.8", "sherpa-onnx-core==1.13.8"], "lib/sherpa_onnx", 17),
+    "zipformer": ("tar", REL + "asr-models/sherpa-onnx-streaming-zipformer-en-20M-2023-02-17.tar.bz2", "sherpa-onnx-streaming-zipformer-en-20M-2023-02-17", 122),
+    "whisper-en": ("tar", REL + "asr-models/sherpa-onnx-whisper-tiny.en.tar.bz2", "sherpa-onnx-whisper-tiny.en", 113),
+    "whisper": ("tar", REL + "asr-models/sherpa-onnx-whisper-base.tar.bz2", "sherpa-onnx-whisper-base", 198),
+    "vad": ("file", REL + "asr-models/silero_vad.onnx", "silero_vad.onnx", 1),
+    "kws": ("tar", REL + "kws-models/sherpa-onnx-kws-zipformer-gigaspeech-3.3M-2024-01-01.tar.bz2", "sherpa-onnx-kws-zipformer-gigaspeech-3.3M-2024-01-01", 17),
+    "tokens": ("wheels", ["sentencepiece"], "lib/sentencepiece", 2),
+    "voice-amy": ("tar", REL + "tts-models/vits-piper-en_US-amy-low.tar.bz2", "vits-piper-en_US-amy-low", 64),
+    "voice-ryan": ("tar", REL + "tts-models/vits-piper-en_US-ryan-low.tar.bz2", "vits-piper-en_US-ryan-low", 64),
+    "voice-alba": ("tar", REL + "tts-models/vits-piper-en_GB-alba-medium.tar.bz2", "vits-piper-en_GB-alba-medium", 64),
+}
+
+out_lock = threading.Lock()
+
+
+def emit(**event):
+    with out_lock:
+        sys.stdout.write(json.dumps(event) + "\n")
+        sys.stdout.flush()
+
+
+def place(name):
+    kind, _, leaves, _ = CATALOG[name]
+    return BASE / leaves if kind == "wheels" else MODELS / leaves
+
+
+def have(name):
+    return name in CATALOG and place(name).exists()
+
+
+def status():
+    emit(e="status", have={n: have(n) for n in CATALOG}, sizes={n: c[3] for n, c in CATALOG.items()},
+         system_voice=bool(shutil.which("espeak-ng")))
+
+
+# ---------------------------------------------------------------- downloads
+
+def fetch(url, dest, what, done_before=0, total_all=0):
+    req = urllib.request.Request(url, headers={"User-Agent": "WacOS speech"})
+    with urllib.request.urlopen(req, timeout=30) as r, open(dest, "wb") as f:
+        total = total_all or int(r.headers.get("Content-Length") or 0)
+        done, last = done_before, 0.0
+        while chunk := r.read(1 << 16):
+            f.write(chunk)
+            done += len(chunk)
+            if time.monotonic() - last > 0.25:
+                last = time.monotonic()
+                emit(e="download", what=what, done=done, total=total)
+        emit(e="download", what=what, done=done, total=total)
+        return done
+
+
+def wheel_for(project):
+    """The download address of the wheel of a PyPI project that fits this Python ("name==version" pins one)."""
+    project, _, version = project.partition("==")
+    with urllib.request.urlopen(f"https://pypi.org/pypi/{project}/{version + '/' if version else ''}json", timeout=30) as r:
+        files = json.load(r)["urls"]
+    tag = f"cp{sys.version_info.major}{sys.version_info.minor}"
+    best = None
+    for f in files:
+        n = f["filename"]
+        if not n.endswith(".whl") or "x86_64" not in n or "linux" not in n or "musl" in n:
+            continue
+        if f"-{tag}-" in n or "-py3-none-" in n:
+            best = f
+    if best is None:
+        raise RuntimeError(f"{project} has no build for Python {sys.version_info.major}.{sys.version_info.minor}")
+    return best["url"], best["size"]
+
+
+def download(what):
+    try:
+        if what not in CATALOG:
+            raise RuntimeError("unknown part")
+        kind, src, _, _ = CATALOG[what]
+        tmp = BASE / "tmp"
+        tmp.mkdir(parents=True, exist_ok=True)
+        MODELS.mkdir(parents=True, exist_ok=True)
+        if kind == "wheels":
+            wheels = [wheel_for(p) for p in src]
+            total, done = sum(s for _, s in wheels), 0
+            LIB.mkdir(parents=True, exist_ok=True)
+            for url, _ in wheels:
+                part = tmp / (what + ".whl")
+                done = fetch(url, part, what, done, total)
+                with zipfile.ZipFile(part) as z:
+                    z.extractall(LIB)
+                part.unlink()
+        elif kind == "file":
+            part = tmp / (what + ".part")
+            fetch(src, part, what)
+            part.replace(place(what))
+        else:
+            part = tmp / (what + ".tar.bz2")
+            fetch(src, part, what)
+            emit(e="download", what=what, done=1, total=1, unpacking=True)
+            with tarfile.open(part) as t:
+                t.extractall(tmp / what, filter="data")
+            part.unlink()
+            got = next((tmp / what).iterdir())
+            if place(what).exists():
+                shutil.rmtree(place(what))
+            got.replace(place(what))
+            shutil.rmtree(tmp / what, ignore_errors=True)
+        emit(e="downloaded", what=what, ok=True, msg="")
+    except Exception as err:  # the network, the disk or the archive: say which and leave nothing half done
+        emit(e="downloaded", what=what, ok=False, msg=friendly(err))
+    status()
+
+
+def friendly(err):
+    s = str(err)
+    if "urlopen" in s or "timed out" in s or "Temporary failure" in s or "Tunnel" in s:
+        return "No connection. Check the internet and try again."
+    if "No space" in s:
+        return "The disk is full."
+    return s[:160]
+
+
+# ---------------------------------------------------------------- the recogniser
+
+def sherpa():
+    if str(LIB) not in sys.path:
+        sys.path.insert(0, str(LIB))
+    import sherpa_onnx
+    return sherpa_onnx
+
+
+def pick(folder, *patterns):
+    for p in patterns:
+        hits = sorted(folder.glob(p))
+        if hits:
+            return str(hits[0])
+    raise RuntimeError(f"model file missing: {patterns[0]}")
+
+
+cache = {}
+
+
+def streaming():
+    if "zip" not in cache:
+        d = place("zipformer")
+        cache["zip"] = sherpa().OnlineRecognizer.from_transducer(
+            tokens=pick(d, "tokens.txt"), encoder=pick(d, "encoder*.int8.onnx", "encoder*.onnx"),
+            decoder=pick(d, "decoder*[!8].onnx", "decoder*.onnx"), joiner=pick(d, "joiner*.int8.onnx", "joiner*.onnx"),
+            num_threads=2, sample_rate=RATE, feature_dim=80, decoding_method="greedy_search",
+            enable_endpoint_detection=True, rule1_min_trailing_silence=2.4, rule2_min_trailing_silence=1.0,
+            rule3_min_utterance_length=30)
+    return cache["zip"]
+
+
+def whisper(lang, careful=False):
+    name = "whisper-en" if lang.startswith("en") and not careful else "whisper"
+    key = "wh-" + name + lang
+    if key not in cache:
+        d = place(name)
+        cache[key] = sherpa().OfflineRecognizer.from_whisper(
+            encoder=pick(d, "*encoder.int8.onnx", "*encoder.onnx"), decoder=pick(d, "*decoder.int8.onnx", "*decoder.onnx"),
+            tokens=pick(d, "*tokens.txt"), num_threads=2, language="" if name == "whisper-en" else lang[:2], task="transcribe")
+    return cache[key]
+
+
+def vad():
+    s = sherpa()
+    cfg = s.VadModelConfig()
+    cfg.silero_vad.model = str(place("vad"))
+    cfg.silero_vad.min_silence_duration = 0.5
+    cfg.sample_rate = RATE
+    return s.VoiceActivityDetector(cfg, buffer_size_in_seconds=60)
+
+
+WORDS = [
+    (r"\b(?:new paragraph)\b[.,]?", "\n\n"), (r"\b(?:new line|newline)\b[.,]?", "\n"),
+    (r"\s*\b(?:full stop|period)\b[.,]?", "."), (r"\s*\bcomma\b[.,]?", ","), (r"\s*\bquestion mark\b[.,?]?", "?"),
+    (r"\s*\b(?:exclamation mark|exclamation point)\b[.,!]?", "!"), (r"\s*\bsemicolon\b[.,]?", ";"), (r"\s*\bcolon\b[.,]?", ":"),
+    (r"\bopen bracket\b\s*", "("), (r"\s*\bclose bracket\b", ")"), (r"\bopen quote\b\s*", "\u201c"), (r"\s*\bclose quote\b", "\u201d"),
+]
+
+
+def tidy(text, correct, first):
+    """Lower-case model output into a sentence, and turn spoken punctuation into marks."""
+    t = text.strip()
+    if not t:
+        return ""
+    if t.isupper():
+        t = t.lower()
+    if correct:
+        for pat, mark in WORDS:
+            t = re.sub(pat, mark, t, flags=re.I)
+        t = re.sub(r"\bi\b", "I", t)
+        t = re.sub(r"\bi'(m|ll|ve|d)\b", r"I'\1", t)
+        t = re.sub(r"([.?!]\s+|\n\s*)([a-z])", lambda m: m.group(1) + m.group(2).upper(), t)
+        if first and t[:1].islower():
+            t = t[0].upper() + t[1:]
+    return t
+
+
+class Mic:
+    """The microphone as 16 kHz mono floats, 100 ms at a time. SPEECHD_WAV feeds a file instead (for tests)."""
+
+    def __init__(self):
+        self.proc = None
+        self.wav = None
+        test = os.environ.get("SPEECHD_WAV")
+        if test:
+            self.wav = wave.open(test, "rb")
+        else:
+            self.proc = subprocess.Popen(
+                ["pw-record", "--rate", str(RATE), "--channels", "1", "--format", "s16", "--raw", "--latency", "60ms",
+                 "--media-role", "Communication", "-"], stdout=subprocess.PIPE, stderr=subprocess.DEVNULL)
+
+    def read(self):
+        n = RATE // 10
+        if self.wav:
+            raw = self.wav.readframes(n)
+            time.sleep(0.1)
+        else:
+            raw = self.proc.stdout.read(n * 2)
+        if not raw:
+            return None
+        return [s / 32768.0 for s in struct.unpack(f"<{len(raw) // 2}h", raw[: len(raw) // 2 * 2])]
+
+    def close(self):
+        if self.proc:
+            self.proc.terminate()
+        if self.wav:
+            self.wav.close()
+
+
+class Listener(threading.Thread):
+    def __init__(self, engine, lang, correct, again=False, careful=False):
+        super().__init__(daemon=True)
+        self.engine, self.lang, self.correct = engine, lang or "en", correct
+        self.again = again and engine == "zipformer"  # hear each phrase a second time with Whisper
+        self.careful = careful  # the larger Whisper model
+        self.audio = []
+        self.stop_now = threading.Event()
+        self.cancelled = False
+        self.first = True
+
+    def final(self, text):
+        t = tidy(text, self.correct, self.first)
+        if t and not self.cancelled:
+            self.first = t.rstrip()[-1:] in ".?!\n"
+            emit(e="final", text=t)
+
+    def run(self):
+        wname = "whisper-en" if self.lang.startswith("en") and not self.careful else "whisper"
+        need = ["lib"] + (["zipformer"] + ([wname] if self.again else []) if self.engine == "zipformer" else ["vad", wname])
+        missing = [n for n in need if not have(n)]
+        if missing:
+            emit(e="state", s="need", what=missing, msg="")
+            return
+        mic = None
+        try:
+            emit(e="state", s="loading")
+            import numpy as np
+            if self.engine == "zipformer":
+                rec = streaming()
+                stream = rec.create_stream()
+                better = whisper(self.lang, self.careful) if self.again else None
+            else:
+                rec = whisper(self.lang, self.careful)
+                cut = vad()
+            mic = Mic()
+            emit(e="state", s="listening")
+            last = ""
+            while not self.stop_now.is_set():
+                chunk = mic.read()
+                if chunk is None:
+                    break
+                rms = math.sqrt(sum(s * s for s in chunk) / max(1, len(chunk)))
+                emit(e="level", v=round(min(1.0, rms * 9), 3))
+                if self.engine == "zipformer":
+                    if self.again:
+                        self.audio.extend(chunk)
+                    stream.accept_waveform(RATE, np.asarray(chunk, dtype=np.float32))
+                    while rec.is_ready(stream):
+                        rec.decode_stream(stream)
+                    text = rec.get_result(stream)
+                    if text != last:
+                        last = text
+                        emit(e="partial", text=tidy(text, self.correct, self.first))
+                    if rec.is_endpoint(stream):
+                        if self.again and text.strip():
+                            self.offline(better, np.asarray(self.audio, dtype=np.float32))
+                        else:
+                            self.final(text)
+                        self.audio = []
+                        rec.reset(stream)
+                        last = ""
+                        emit(e="partial", text="")
+                else:
+                    samples = np.asarray(chunk, dtype=np.float32)
+                    for i in range(0, len(samples), 512):
+                        cut.accept_waveform(samples[i:i + 512])
+                    if cut.is_speech_detected():
+                        emit(e="partial", text="\u2026")
+                    while not cut.empty():
+                        self.offline(rec, cut.front.samples)
+                        cut.pop()
+                        emit(e="partial", text="")
+            if not self.cancelled:
+                if self.engine == "zipformer":
+                    stream.accept_waveform(RATE, np.zeros(int(RATE * 0.6), dtype=np.float32))
+                    stream.input_finished()
+                    while rec.is_ready(stream):
+                        rec.decode_stream(stream)
+                    if self.again and rec.get_result(stream).strip():
+                        self.offline(better, np.asarray(self.audio, dtype=np.float32))
+                    else:
+                        self.final(rec.get_result(stream))
+                else:
+                    cut.flush()
+                    while not cut.empty():
+                        self.offline(rec, cut.front.samples)
+                        cut.pop()
+        except Exception as err:
+            emit(e="state", s="error", msg=friendly(err))
+        finally:
+            if mic:
+                mic.close()
+            emit(e="done")
+
+    def offline(self, rec, samples):
+        s = rec.create_stream()
+        s.accept_waveform(RATE, samples)
+        rec.decode_stream(s)
+        self.final(s.result.text)
+
+
+# ---------------------------------------------------------------- the voice
+
+player = None
+
+
+def shutup():
+    global player
+    if player and player.poll() is None:
+        player.terminate()
+    player = None
+
+
+def speak(text, voice, speed, pitch=1.0):
+    global player
+    shutup()
+    text = re.sub(r"[*_#`]", "", text).strip()
+    if not text:
+        return
+    emit(e="speaking")
+    try:
+        name = "voice-" + voice
+        if voice != "system" and have("lib") and have(name):
+            key = "tts-" + name
+            if key not in cache:
+                s, d = sherpa(), place(name)
+                cfg = s.OfflineTtsConfig(model=s.OfflineTtsModelConfig(
+                    vits=s.OfflineTtsVitsModelConfig(model=pick(d, "*.onnx"), tokens=pick(d, "tokens.txt"), data_dir=str(d / "espeak-ng-data")),
+                    num_threads=2))
+                cache[key] = s.OfflineTts(cfg)
+            # a higher or lower voice: speak slower or faster, then play that much faster or slower
+            audio = cache[key].generate(text, sid=0, speed=speed / pitch)
+            path = BASE / "tmp" / "say.wav"
+            path.parent.mkdir(parents=True, exist_ok=True)
+            with wave.open(str(path), "wb") as w:
+                w.setnchannels(1)
+                w.setsampwidth(2)
+                w.setframerate(int(audio.sample_rate * pitch))
+                w.writeframes(b"".join(struct.pack("<h", max(-32767, min(32767, int(x * 32767)))) for x in audio.samples))
+            player = subprocess.Popen(["pw-play", str(path)])
+        elif shutil.which("espeak-ng"):
+            player = subprocess.Popen(["espeak-ng", "-s", str(int(165 * speed)), "--", text])
+        else:
+            emit(e="state", s="error", msg="No voice is installed.")
+            emit(e="spoke")
+            return
+        p = player
+        p.wait()
+    except Exception as err:
+        emit(e="state", s="error", msg=friendly(err))
+    emit(e="spoke")
+
+
+# ---------------------------------------------------------------- the wake phrase
+
+class Wake(threading.Thread):
+    def __init__(self, phrase):
+        super().__init__(daemon=True)
+        self.phrase = phrase
+        self.stop_now = threading.Event()
+        self.paused = False
+
+    def run(self):
+        missing = [n for n in ("lib", "kws", "tokens") if not have(n)]
+        if missing:
+            emit(e="state", s="need", what=missing, msg="wake")
+            return
+        mic = None
+        try:
+            import numpy as np
+            s, d = sherpa(), place("kws")
+            import sentencepiece
+            sp = sentencepiece.SentencePieceProcessor(model_file=pick(d, "bpe.model"))
+            words = BASE / "tmp" / "wake.txt"
+            words.parent.mkdir(parents=True, exist_ok=True)
+            words.write_text(" ".join(sp.encode(self.phrase.upper(), out_type=str)) + " :3.0 #0.1\n")
+            spot = s.KeywordSpotter(tokens=pick(d, "tokens.txt"), encoder=pick(d, "encoder*chunk-16*.int8.onnx", "encoder*.onnx"),
+                                    decoder=pick(d, "decoder*chunk-16*.onnx", "decoder*.onnx"), joiner=pick(d, "joiner*chunk-16*.int8.onnx", "joiner*.onnx"),
+                                    num_threads=1, keywords_file=str(words), provider="cpu")
+            stream = spot.create_stream()
+            mic = Mic()
+            while not self.stop_now.is_set():
+                chunk = mic.read()
+                if chunk is None:
+                    break
+                if self.paused:
+                    continue
+                stream.accept_waveform(RATE, np.asarray(chunk, dtype=np.float32))
+                while spot.is_ready(stream):
+                    spot.decode_stream(stream)
+                    if spot.get_result(stream):
+                        spot.reset_stream(stream)
+                        emit(e="wake")
+        except Exception as err:
+            emit(e="state", s="error", msg="Wake phrase: " + friendly(err))
+        finally:
+            if mic:
+                mic.close()
+
+
+# ---------------------------------------------------------------- commands
+
+def main():
+    listener = None
+    waker = None
+    parent = os.getppid()
+    status()
+    for line in sys.stdin:
+        if os.getppid() != parent:
+            break
+        try:
+            c = json.loads(line)
+        except ValueError:
+            continue
+        cmd = c.get("cmd")
+        if cmd == "status":
+            status()
+        elif cmd == "download":
+            threading.Thread(target=download, args=(c.get("what", ""),), daemon=True).start()
+        elif cmd == "listen":
+            if listener and listener.is_alive():
+                listener.cancelled = True
+                listener.stop_now.set()
+            shutup()
+            if waker:
+                waker.paused = True
+            listener = Listener(c.get("engine", "zipformer"), c.get("lang", "en"), c.get("correct", True), c.get("again", False), c.get("careful", False))
+            listener.start()
+        elif cmd in ("stop", "cancel"):
+            if listener and listener.is_alive():
+                listener.cancelled = cmd == "cancel"
+                listener.stop_now.set()
+            else:
+                emit(e="done")
+            if waker:
+                waker.paused = False
+        elif cmd == "speak":
+            threading.Thread(target=speak, args=(c.get("text", ""), c.get("voice", "system"), float(c.get("speed", 1.0)), float(c.get("pitch", 1.0))), daemon=True).start()
+        elif cmd == "remove":
+            name = c.get("what", "")
+            if have(name) and CATALOG[name][0] != "wheels":
+                p = place(name)
+                shutil.rmtree(p) if p.is_dir() else p.unlink()
+                cache.clear()
+            status()
+        elif cmd == "shutup":
+            shutup()
+        elif cmd == "wake":
+            if waker:
+                waker.stop_now.set()
+                waker = None
+            if c.get("on"):
+                waker = Wake(c.get("phrase") or "hey siri")
+                waker.start()
+        elif cmd == "quit":
+            break
+    shutup()
+
+
+if __name__ == "__main__":
+    main()

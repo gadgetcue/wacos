@@ -40,8 +40,10 @@ Scope {
 
 	PanelWindow {
 		id: pw
+		// With the Island showing notifications itself ("island" style) there are no banners.
+		readonly property bool banners: Isle.str("notif-style", "island") !== "island" || !Prefs.showIsland || !Isle.on("island-notifs")
 		readonly property var shown: Shell.locked ? (Prefs.opt("notif-lock", false) === true ? Shell.banners.filter(n => root.choice(n).lock !== false) : []) : Shell.banners
-		visible: shown.length > 0 && !Shell.doNotDisturb
+		visible: banners && shown.length > 0 && !Shell.doNotDisturb
 		anchors { top: true; right: true }
 		margins { top: Theme.barHeight + 8; right: 10 }
 		implicitWidth: 360

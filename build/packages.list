@@ -32,7 +32,7 @@ squashfs-tools rsync parted dosfstools e2fsprogs btrfs-progs cryptsetup
 # Tools
 curl ca-certificates nano less bash-completion pciutils usbutils
 # App helpers
-7zip python3 python3-pil efibootmgr qml6-module-org-kde-milou
+7zip python3 python3-pil python3-numpy ydotool wtype espeak-ng llama.cpp-tools efibootmgr qml6-module-org-kde-milou
 # Libraries the Mac app layer loads for 3D graphics (OpenGL helper, and LLVM for its Metal layer)
 libglu1-mesa libllvm21 libfmt10 zip unzip
 # Hardware that should just work: USB drives and Windows-formatted disks, laptop sound,

@@ -26,7 +26,7 @@ Variants {
 		readonly property int spread: Number(Prefs.opt("bar-spread", 0))
 		// Order of the items on the right; an item this version adds later goes to the front.
 		readonly property var items: {
-			const all = ["readouts", "tray", "bt", "sound", "network", "battery", "search", "cc", "bell"], kept = (Prefs.opt("bar-order", []) || []).filter(i => all.indexOf(i) >= 0)
+			const all = ["readouts", "tray", "bt", "sound", "network", "battery", "dictation", "search", "cc", "bell"], kept = (Prefs.opt("bar-order", []) || []).filter(i => all.indexOf(i) >= 0)
 			return all.filter(i => kept.indexOf(i) < 0).concat(kept)
 		}
 		function remove(id) {
@@ -152,7 +152,7 @@ Variants {
 				Loader {
 					id: slot
 					required property string modelData
-					sourceComponent: ({ readouts: cReadouts, tray: cTray, bt: cBt, sound: cSound, network: cNetwork, battery: cBattery, search: cSearch, cc: cControls, bell: cBell })[modelData] || null
+					sourceComponent: ({ readouts: cReadouts, tray: cTray, bt: cBt, sound: cSound, network: cNetwork, battery: cBattery, dictation: cDictation, search: cSearch, cc: cControls, bell: cBell })[modelData] || null
 					visible: item !== null && item.wanted
 					Layout.preferredWidth: visible ? item.implicitWidth : 0
 					Layout.leftMargin: visible ? bar.spread : 0
@@ -202,6 +202,7 @@ Variants {
 				BarButton { visible: bar.on("bar-battery-pct"); label: visible && UPower.displayDevice ? Math.round(UPower.displayDevice.percentage * 100) + "%" : ""; onClicked: Shell.openSettings("battery") }
 			}
 		}
+		Component { id: cDictation; BarButton { readonly property bool wanted: Prefs.opt("dictation-menubar", false) === true && Prefs.showIsland; icon: "mic"; onClicked: Isle.view = Isle.view === "dictation" ? "" : "dictation" } }
 		Component { id: cSearch; BarButton { readonly property bool wanted: bar.on("bar-search"); icon: "search"; onClicked: Shell.toggle("spotlight") } }
 		Component { id: cControls; BarButton { readonly property bool wanted: bar.on("bar-cc"); icon: "cc"; onClicked: Shell.toggle("cc") } }
 		Component { id: cBell; BarButton { readonly property bool wanted: bar.on("bar-bell"); icon: "bell"; opacity: Shell.doNotDisturb ? 0.45 : 1; onClicked: Shell.showNotes() } }

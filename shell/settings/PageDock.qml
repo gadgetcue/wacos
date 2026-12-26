@@ -18,6 +18,6 @@ ColumnLayout {
 	SetGroup {
 		title: "Desktop"
 		SetRow { first: true; label: "Show widgets on the desktop"; WSwitch { on: Prefs.showWidgets; onToggled: v => Prefs.showWidgets = v } }
-		SetRow { label: "Show what is playing at the top of the screen"; WSwitch { on: Prefs.showIsland; onToggled: v => Prefs.showIsland = v } }
+		SetRow { label: "Dynamic Island at the top of the screen"; WSwitch { on: Prefs.showIsland; onToggled: v => Prefs.showIsland = v } }
 	}
 }

@@ -1,0 +1,397 @@
+#!/usr/bin/env python3
+"""Watches the computer for the Dynamic Island and prints one JSON object per line.
+
+brightness, Caps and Num Lock, Wi-Fi / VPN / airplane mode, USB devices and drives, Bluetooth devices,
+the clipboard, the keyboard layout, new screenshots, screen recording, microphone and camera use,
+downloads in progress, and a busy processor. Only reads; changes nothing. Standard library only.
+"""
+import glob
+import json
+import os
+import re
+import shutil
+import subprocess
+import sys
+import threading
+import time
+from pathlib import Path
+
+HOME = Path.home()
+lock = threading.Lock()
+
+
+def emit(**event):
+    with lock:
+        sys.stdout.write(json.dumps(event) + "\n")
+        sys.stdout.flush()
+
+
+def run(*cmd, timeout=4):
+    try:
+        return subprocess.run(cmd, capture_output=True, text=True, timeout=timeout).stdout
+    except (OSError, subprocess.SubprocessError):
+        return ""
+
+
+def read(path):
+    try:
+        with open(path) as f:
+            return f.read().strip()
+    except OSError:
+        return ""
+
+
+def lines_of(*cmd):
+    """Lines printed by a long-running program; ends when it does."""
+    try:
+        p = subprocess.Popen(cmd, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True, errors="replace")
+    except OSError:
+        return
+    for line in p.stdout:
+        yield line.rstrip("\n")
+
+
+def thread(fn):
+    def guarded():
+        try:
+            fn()
+        except Exception as e:  # one watcher failing must not stop the others
+            print(f"islandd: {fn.__name__}: {e}", file=sys.stderr)
+    threading.Thread(target=guarded, daemon=True).start()
+
+
+# ---------- screen brightness, lock keys, airplane mode, recording, processor load: small files read often ----------
+
+def led(name):
+    for p in glob.glob(f"/sys/class/leds/*::{name}/brightness"):
+        return read(p) not in ("", "0")
+    return None
+
+
+def airplane():
+    states = [read(p) for p in glob.glob("/sys/class/rfkill/*/soft")]
+    return bool(states) and all(s == "1" for s in states)
+
+
+def cpu_times():
+    parts = read("/proc/stat").split("\n")[0].split()[1:]
+    nums = [int(x) for x in parts] if parts else [0, 0, 0, 1]
+    return sum(nums), nums[3] + (nums[4] if len(nums) > 4 else 0)
+
+
+def fast():
+    back = next(iter(glob.glob("/sys/class/backlight/*")), None)
+    top = int(read(f"{back}/max_brightness") or 0) if back else 0
+    last_b = None
+    caps, num = led("capslock"), led("numlock")
+    if caps is not None:
+        emit(e="lockstate", caps=caps)
+    plane = airplane()
+    rec = False
+    total, idle = cpu_times()
+    busy_since, load_told, n = 0.0, 0.0, 0
+    while True:
+        time.sleep(0.4)
+        n += 1
+        if top:
+            b = int(read(f"{back}/brightness") or 0) / top
+            if last_b is None or abs(b - last_b) > 0.004:
+                emit(e="brightness", v=round(b, 3))
+                last_b = b
+        c, k = led("capslock"), led("numlock")
+        if c is not None and c != caps:
+            caps = c
+            emit(e="lock", k="caps", on=c)
+        if k is not None and k != num:
+            num = k
+            emit(e="lock", k="num", on=k)
+        if n % 3 == 0:
+            a = airplane()
+            if a != plane:
+                plane = a
+                emit(e="net", k="airplane", on=a)
+            r = bool(run("pgrep", "-x", "wf-recorder").strip())
+            if r != rec:
+                rec = r
+                emit(e="rec", on=r)
+        if n % 12 == 0:
+            t2, i2 = cpu_times()
+            used = 100 * (1 - (i2 - idle) / max(1, t2 - total))
+            total, idle = t2, i2
+            now = time.time()
+            if used < 90:
+                busy_since = 0.0
+            elif not busy_since:
+                busy_since = now
+            elif now - busy_since > 30 and now - load_told > 600:
+                load_told = now
+                top_app = run("ps", "-eo", "comm", "--sort=-%cpu", "--no-headers").split("\n")[0].strip()
+                emit(e="load", v=round(used), app=top_app)
+
+
+# ---------- network ----------
+
+def net_state():
+    wifi, vpns = "", []
+    for line in run("nmcli", "-t", "-f", "TYPE,NAME", "connection", "show", "--active").split("\n"):
+        kind, _, name = line.partition(":")
+        if kind == "802-11-wireless":
+            wifi = name
+        elif kind in ("vpn", "wireguard"):
+            vpns.append(name)
+    return wifi, vpns
+
+
+def network():
+    if not shutil.which("nmcli"):
+        return
+    wifi, vpns = net_state()
+    for _ in lines_of("nmcli", "monitor"):
+        time.sleep(0.6)  # several lines arrive for one change
+        w, v = net_state()
+        if w != wifi:
+            emit(e="net", k="wifi", on=bool(w), name=w or wifi)
+            wifi = w
+        for name in set(v) - set(vpns):
+            emit(e="net", k="vpn", on=True, name=name)
+        for name in set(vpns) - set(v):
+            emit(e="net", k="vpn", on=False, name=name)
+        vpns = v
+
+
+# ---------- USB devices and drives ----------
+
+def devices():
+    if not shutil.which("udevadm"):
+        return
+    block = {}
+    for line in lines_of("udevadm", "monitor", "--udev", "--property", "--subsystem-match=usb", "--subsystem-match=block"):
+        if line.strip():
+            key, _, value = line.partition("=")
+            block[key] = value
+            continue
+        d, block = block, {}
+        action = d.get("ACTION")
+        if action not in ("add", "remove"):
+            continue
+        name = (d.get("ID_FS_LABEL") or d.get("ID_MODEL_FROM_DATABASE") or d.get("ID_MODEL") or "").replace("_", " ").strip()
+        if d.get("SUBSYSTEM") == "usb" and d.get("DEVTYPE") == "usb_device":
+            if d.get("ID_USB_INTERFACES", "").startswith(":09"):  # a hub
+                continue
+            emit(e="usb", on=action == "add", name=name)
+        elif d.get("SUBSYSTEM") == "block" and d.get("DEVTYPE") == "disk" and d.get("ID_BUS") == "usb":
+            emit(e="drive", on=action == "add", name=name)
+
+
+# ---------- Bluetooth ----------
+
+def bluetooth():
+    if not shutil.which("dbus-monitor"):
+        return
+    path, low = "", set()
+    for line in lines_of("dbus-monitor", "--system", "type='signal',sender='org.bluez',interface='org.freedesktop.DBus.Properties',member='PropertiesChanged'"):
+        m = re.search(r"path=(/org/bluez/hci\d+/dev_[0-9A-F_]+)", line)
+        if m:
+            path = m.group(1)
+            want = ""
+            continue
+        s = line.strip()
+        if s.startswith('string "'):
+            want = s[8:-1]
+        elif want in ("Connected", "Percentage") and path and ("boolean" in s or "byte" in s):
+            mac = path.rsplit("dev_", 1)[1].replace("_", ":")
+            info = run("bluetoothctl", "info", mac)
+            name = (re.search(r"^\s*Name: (.+)$", info, re.M) or [None, ""])[1]
+            level = re.search(r"Battery Percentage: 0x[0-9a-fA-F]+ \((\d+)\)", info)
+            level = int(level.group(1)) if level else -1
+            if want == "Connected":
+                emit(e="bt", on="true" in s, name=name, battery=level)
+                low.discard(mac)
+            elif 0 <= level <= 20 and mac not in low:
+                low.add(mac)
+                emit(e="btlow", name=name, battery=level)
+            want = ""
+
+
+# ---------- clipboard ----------
+
+def clipboard():
+    if not shutil.which("wl-paste"):
+        return
+    first = True
+    for _ in lines_of("wl-paste", "--watch", "echo"):
+        if first:  # the watcher reports what is already there when it starts
+            first = False
+            continue
+        kinds = run("wl-paste", "--list-types", timeout=2)
+        if "text/" in kinds or "STRING" in kinds:
+            emit(e="clip", text=run("wl-paste", "--no-newline", "--type", "text", timeout=2)[:4000])
+        elif "image/" in kinds:
+            emit(e="clip", kind="Image")
+        elif kinds.strip():
+            emit(e="clip", kind="Item")
+
+
+# ---------- keyboard layout ----------
+
+def layout():
+    if not shutil.which("dbus-monitor"):
+        return
+    names = []
+    for line in lines_of("dbus-monitor", "--session", "type='signal',interface='org.kde.KeyboardLayouts',member='layoutChanged'"):
+        m = re.search(r"uint32 (\d+)", line)
+        if not m:
+            continue
+        if not names:
+            out = run("gdbus", "call", "--session", "--dest", "org.kde.keyboard", "--object-path", "/Layouts", "--method", "org.kde.KeyboardLayouts.getLayoutsList")
+            names = re.findall(r"\('[^']*', '[^']*', '([^']*)'\)", out)
+        i = int(m.group(1))
+        emit(e="layout", name=names[i] if i < len(names) else f"Layout {i + 1}")
+
+
+# ---------- screenshots and downloads: folders looked at once a second ----------
+
+def folders():
+    shot_dirs = [HOME / "Pictures" / "Screenshots", HOME / "Pictures"]
+    down = HOME / "Downloads"
+    known = None
+    partial = {}  # path -> [size, id, time, name]
+    seq = 0
+    while True:
+        found = {}
+        for d in shot_dirs:
+            try:
+                for f in os.scandir(d):
+                    if f.is_file() and f.name.lower().startswith(("screenshot", "screen shot", "screen recording")) and f.name.lower().endswith((".png", ".jpg", ".webp")):
+                        found[f.path] = f.stat().st_mtime
+            except OSError:
+                pass
+        if known is None:
+            for p in sorted(found, key=found.get)[-8:]:
+                emit(e="shot", path=p, fresh=False)
+        else:
+            for p in sorted(set(found) - known, key=found.get):
+                emit(e="shot", path=p, fresh=True)
+        known = set(found)
+
+        now = time.time()
+        live = set()
+        try:
+            for f in os.scandir(down):
+                if f.is_file() and f.name.endswith((".part", ".crdownload", ".download", ".partial")):
+                    live.add(f.path)
+                    size = f.stat().st_size
+                    name = re.sub(r"\.(part|crdownload|download|partial)$", "", f.name)
+                    old = partial.get(f.path)
+                    if old is None:
+                        seq += 1
+                        old = partial[f.path] = [size, seq, now, name]
+                    rate = (size - old[0]) / max(0.2, now - old[2])
+                    old[0], old[2] = size, now
+                    emit(e="download", id=old[1], name=name, done=size, total=0, rate=round(max(0, rate)))
+        except OSError:
+            pass
+        for p in set(partial) - live:
+            _, ident, _, name = partial.pop(p)
+            emit(e="download", id=ident, name=name, end=True, ok=(down / name).exists())
+        time.sleep(1)
+
+
+# ---------- microphone and camera in use ----------
+
+def privacy():
+    last = None
+    me = os.getuid()
+    while True:
+        uses = []
+        try:
+            for s in json.loads(run("pactl", "-f", "json", "list", "source-outputs") or "[]"):
+                props = s.get("properties", {})
+                app = props.get("application.name") or props.get("application.process.binary") or "An app"
+                ours = app in ("wacos-speechd", "pw-record", "PipeWire")
+                if ours and props.get("media.name") == "wacos-wake":
+                    continue  # the wake word listener has its own dot beside Siri
+                uses.append({"kind": "mic", "app": "Dictation" if ours else app})
+        except (ValueError, AttributeError):
+            pass
+        if glob.glob("/dev/video*"):
+            seen = set()
+            for fd in glob.glob("/proc/[0-9]*/fd/*"):
+                try:
+                    if os.readlink(fd).startswith("/dev/video"):
+                        pid = fd.split("/")[2]
+                        if os.stat(f"/proc/{pid}").st_uid == me:
+                            seen.add(read(f"/proc/{pid}/comm"))
+                except OSError:
+                    pass
+            seen -= {"wireplumber", "pipewire"}
+            uses += [{"kind": "camera", "app": app} for app in sorted(seen)]
+        if run("pgrep", "-x", "wf-recorder").strip():
+            uses.append({"kind": "screen", "app": "Screen Recording"})
+        seen_keys, unique = set(), []
+        for u in uses:
+            key = (u["kind"], u["app"])
+            if key not in seen_keys:
+                seen_keys.add(key)
+                unique.append(u)
+        if unique != last:
+            last = unique
+            emit(e="privacy", uses=unique)
+        time.sleep(3)
+
+
+def copy_job(pid):
+    """(name, done, total) for a copy or move in progress: how far its biggest open source file has been read."""
+    args = read(f"/proc/{pid}/cmdline").split("\0")
+    base = os.path.basename(args[0]) if args else ""
+    fileop = any(a.endswith("wacos-fileop") for a in args[:2]) and any(a in ("copy", "move") for a in args)
+    if not (fileop or base in ("cp", "mv", "rsync")):
+        return None
+    best = None
+    for fd in glob.glob(f"/proc/{pid}/fd/*"):
+        try:
+            path = os.readlink(fd)
+            if not path.startswith("/") or path.startswith(("/dev", "/proc", "/usr", "/sys")):
+                continue
+            info = dict(line.split(":", 1) for line in read(f"/proc/{pid}/fdinfo/{os.path.basename(fd)}").splitlines() if ":" in line)
+            if int(info.get("flags", "1").strip(), 8) & 3:  # open for writing: the destination, not the source
+                continue
+            size = os.path.getsize(path)
+            if size >= 20_000_000 and (best is None or size > best[2]):
+                best = (os.path.basename(path), int(info.get("pos", "0").strip()), size)
+        except (OSError, ValueError):
+            continue
+    return best
+
+
+def copies():
+    live = set()
+    me = os.getuid()
+    while True:
+        seen = set()
+        for d in glob.glob("/proc/[0-9]*"):
+            try:
+                if os.stat(d).st_uid != me:
+                    continue
+                pid = d[6:]
+                job = copy_job(pid)
+            except OSError:
+                continue
+            if job:
+                seen.add(pid)
+                emit(e="copy", id=pid, name=job[0], done=job[1], total=job[2], end=False)
+        for pid in live - seen:
+            emit(e="copy", id=pid, end=True)
+        live = seen
+        time.sleep(1)
+
+
+if __name__ == "__main__":
+    for watcher in (fast, network, devices, bluetooth, clipboard, layout, folders, privacy, copies):
+        thread(watcher)
+    parent = os.getppid()
+    try:
+        while os.getppid() == parent:  # ends when the shell that started us goes away
+            time.sleep(4)
+    except KeyboardInterrupt:
+        pass

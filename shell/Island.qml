@@ -226,7 +226,7 @@ Scope {
 				}
 				Loader {
 					id: dictation
-					active: Isle.view === "dictation" || opacity > 0
+					active: Isle.view === "dictation" || opacity > 0 || (Speech.user === "dictation" && (Speech.state === "listening" || Speech.state === "loading"))
 					anchors.horizontalCenter: parent.horizontalCenter
 					opacity: root.face === "dictation" ? 1 : 0
 					scale: item ? Math.min(1, shape.width / item.naturalWidth, shape.height / 44) : 1

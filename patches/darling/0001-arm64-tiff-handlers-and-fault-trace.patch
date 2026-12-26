@@ -1,8 +1,32 @@
 diff --git a/src/startup/mldr/emu/arm64/emu_arm64.c b/src/startup/mldr/emu/arm64/emu_arm64.c
-index 799485ea..d6e70197 100644
+index 799485ea..862e89ba 100644
 --- a/src/startup/mldr/emu/arm64/emu_arm64.c
 +++ b/src/startup/mldr/emu/arm64/emu_arm64.c
-@@ -2739,8 +2739,26 @@ static struct darling_emu_arm64_exit run_guest(struct darling_emu_arm64_state* s
+@@ -2293,7 +2293,23 @@ static long linux_syscall(struct darling_emu_arm64_state* state)
+ 	case 129: // kill
+ 		return io_result(kill((pid_t)x[0], (int)x[1]));
+ 	case 131: // tgkill
++	{
++		const char* trace = getenv("DARLING_ARM64_FAULT_TRACE");
++		if (trace && *trace) {
++			dprintf(2, "mldr: guest tgkill(%d, %d, %d) pc %#llx lr %#llx\n", (int)x[0], (int)x[1], (int)x[2],
++				(unsigned long long)state->pc, (unsigned long long)state->x[30]);
++			for (uint64_t fp = state->x[29], depth = 0; fp && depth < 32; ++depth) {
++				uint64_t link[2];
++				if (!emu_arm64_vm_read(&guest_vm, fp, link, sizeof(link), false))
++					break;
++				dprintf(2, "mldr:   frame %llu return %#llx\n", (unsigned long long)depth, (unsigned long long)link[1]);
++				if (link[0] <= fp)
++					break;
++				fp = link[0];
++			}
++		}
+ 		return io_result(syscall(SYS_tgkill, (pid_t)x[0], (pid_t)x[1], (int)x[2]));
++	}
+ 	case 132: // sigaltstack
+ 		return emu_arm64_signal_stack(&guest_vm, &current_thread->signals.stack,
+ 			state->sp, x[0], x[1]);
+@@ -2739,11 +2755,47 @@ static struct darling_emu_arm64_exit run_guest(struct darling_emu_arm64_state* s
  		siginfo_t info = {0};
  		if (emu_arm64_signal_pending(&thread->signals, &info)) {
  			if (!emu_arm64_signal_get_action(info.si_signo, &action)) {
@@ -30,25 +54,32 @@ index 799485ea..d6e70197 100644
  				emu_arm64_signal_set_mask(&thread->signals, thread->signals.mask);
  				continue;
  			}
++			{
++				const char* trace = getenv("DARLING_ARM64_FAULT_TRACE");
++				if (trace && *trace && info.si_signo != SIGCHLD && info.si_signo != SIGALRM) {
++					dprintf(2, "mldr: guest handler for signal %d code %d address %p pc %#llx lr %#llx x0 %#llx x1 %#llx x16 %#llx\n",
++						info.si_signo, info.si_code, info.si_addr, (unsigned long long)state->pc,
++						(unsigned long long)state->x[30], (unsigned long long)state->x[0], (unsigned long long)state->x[1],
++						(unsigned long long)state->x[16]);
++					for (uint64_t fp = state->x[29], depth = 0; fp && depth < 32; ++depth) {
++						uint64_t link[2];
++						if (!emu_arm64_vm_read(&guest_vm, fp, link, sizeof(link), false))
++							break;
++						dprintf(2, "mldr:   frame %llu return %#llx\n", (unsigned long long)depth, (unsigned long long)link[1]);
++						if (link[0] <= fp)
++							break;
++						fp = link[0];
++					}
++				}
++			}
+ 			if (!deliver_signal(thread, state, &action, &info, thread->signals.mask))
+ 				return (struct darling_emu_arm64_exit) { DARLING_EMU_ARM64_WRITE_FAULT, 0, state->sp };
+ 		}
 diff --git a/src/startup/mldr/emu/arm64/emu_arm64_hostlib.c b/src/startup/mldr/emu/arm64/emu_arm64_hostlib.c
-index 23afb7cd..030d7ded 100644
+index 23afb7cd..09136251 100644
 --- a/src/startup/mldr/emu/arm64/emu_arm64_hostlib.c
 +++ b/src/startup/mldr/emu/arm64/emu_arm64_hostlib.c
-@@ -1373,6 +1373,13 @@ static bool allocate_stubs(struct emu_arm64_vm* vm)
- 	return true;
- }
- 
-+// Stands in for a host function that ARM64 programs may call but that must not do anything.
-+static void* hostlib_ignored_setter(void* handler)
-+{
-+	(void)handler;
-+	return NULL;
-+}
-+
- static uintptr_t lookup_symbol(struct emu_arm64_vm* vm, uintptr_t token, uintptr_t address)
- {
- 	char name[256];
-@@ -1405,8 +1412,17 @@ static uintptr_t lookup_symbol(struct emu_arm64_vm* vm, uintptr_t token, uintptr
+@@ -1405,8 +1405,23 @@ static uintptr_t lookup_symbol(struct emu_arm64_vm* vm, uintptr_t token, uintptr
  	const char* reason = NULL;
  	if (op == HOSTLIB_MEM_NONE && (lib->darwin_arm64->unsupported_functions[function - lib->funcs] ||
  		!emu_arm64_hostcall_supported(lib, function->type, lib->anns + function->ann_first, function->ann_count,
@@ -58,9 +89,15 @@ index 23afb7cd..030d7ded 100644
 +		// path ignores them (EMU_CALLBACK_IGNORE); do the same here, so the library keeps its own handler.
 +		static const char* const ignored[] = { "TIFFSetErrorHandler", "TIFFSetWarningHandler",
 +			"TIFFSetErrorHandlerExt", "TIFFSetWarningHandlerExt" };
++		// WacOS: Darling's own ARM64 code calls these two with one pointer after the tag, in x2 (see
++		// O2TIFFImageDirectory.m), which is where the host reads it: call them as they are.
++		if (strcmp(name, "TIFFGetField") == 0 || strcmp(name, "TIFFGetFieldDefaulted") == 0)
++			return (uintptr_t)dlsym(handle.dso, name);
 +		for (size_t i = 0; i < sizeof(ignored) / sizeof(ignored[0]); ++i) {
 +			if (strcmp(name, ignored[i]) == 0)
-+				return (uintptr_t)&hostlib_ignored_setter;
++				// A guest can only branch to a function of the library itself. TIFFGetVersion takes
++				// nothing and changes nothing, so it stands in for the setter.
++				return (uintptr_t)dlsym(handle.dso, "TIFFGetVersion");
 +		}
  		return 0;
 +	}
@@ -68,18 +105,33 @@ index 23afb7cd..030d7ded 100644
  	if (!target)
  		return 0;
 diff --git a/src/startup/mldr/emu/arm64/emu_arm64_signals.c b/src/startup/mldr/emu/arm64/emu_arm64_signals.c
-index 689af727..f296ea9b 100644
+index 689af727..b7675160 100644
 --- a/src/startup/mldr/emu/arm64/emu_arm64_signals.c
 +++ b/src/startup/mldr/emu/arm64/emu_arm64_signals.c
-@@ -6,6 +6,7 @@
+@@ -6,6 +6,8 @@
  #include "emu_arm64_signals.h"
  #include "emu_arm64_vm.h"
  
 +#include <stdlib.h>
++#include <execinfo.h>
  #include <errno.h>
  #include <pthread.h>
  #include <setjmp.h>
-@@ -250,6 +251,13 @@ static void handle_host_signal(int signum, siginfo_t* info, void* context)
+@@ -229,6 +231,13 @@ void emu_arm64_signal_default(int signum)
+ 
+ void emu_arm64_signal_fatal(int signum)
+ {
++	const char* fatal_trace = getenv("DARLING_ARM64_FAULT_TRACE");
++	if (fatal_trace && *fatal_trace)
++	{
++		dprintf(2, "mldr: ending on signal %d (pid %d)\n", signum, (int)getpid());
++		void* frames[24];
++		backtrace_symbols_fd(frames, backtrace(frames, 24), 2);
++	}
+ 	reset_host_signal(signum);
+ 	sigset_t unblock;
+ 	sigemptyset(&unblock);
+@@ -250,6 +259,13 @@ static void handle_host_signal(int signum, siginfo_t* info, void* context)
  			emu_arm64_signal_fatal(signum);
  	} else if (!thread || (info->si_code > 0 && (signum == SIGSEGV || signum == SIGBUS ||
  		signum == SIGILL || signum == SIGTRAP || signum == SIGFPE))) {

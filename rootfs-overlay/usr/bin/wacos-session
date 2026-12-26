@@ -10,6 +10,9 @@ export MOZ_ENABLE_WAYLAND=1
 export ELECTRON_OZONE_PLATFORM_HINT=auto
 export GTK_USE_PORTAL=1
 export PATH="$PATH:/opt/darling/bin"
+# Lets our own screenshot tool (wacos-screenshot) capture the screen. Like on X11, other programs of
+# this user could then capture it too; a per-program permission is a later step.
+export KWIN_SCREENSHOT_NO_PERMISSION_CHECKS=1
 [ -r /etc/wacos/session.env ] && . /etc/wacos/session.env
 [ -r /etc/default/locale ] && . /etc/default/locale
 export LANG="${LANG:-en_US.UTF-8}"

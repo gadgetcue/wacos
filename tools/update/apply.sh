@@ -8,7 +8,13 @@ if [ -s packages ]; then
 	missing=""; for p in $(cat packages); do dpkg -s "$p" >/dev/null 2>&1 || missing="$missing $p"; done
 	[ -n "$missing" ] && { apt-get update -qq || true; apt-get install -y --no-install-recommends $missing || echo "PACKAGES NOT INSTALLED:$missing (no network?)"; }
 fi
-cp -a files/. /
+# The package is usually unpacked by an ordinary user, so its files carry that user's name. Nothing copied onto the
+# system may keep it: copy without owners (root becomes the owner), and put right every path this or an earlier
+# package (1 to 4 kept the wrong owner) could have touched.
+cp -a --no-preserve=ownership files/. /
+(cd files && find . -mindepth 1 -print0) | while IFS= read -r -d '' p; do chown -h root:root "/${p#./}" 2>/dev/null; done
+chown root:root / /etc /usr /usr/bin /usr/lib /usr/libexec /usr/share 2>/dev/null
+chmod 755 / /etc /usr /usr/bin /usr/lib /usr/share
 # boot screen: make the WacOS theme the default and put it in the start-up image (installed systems only)
 if [ -f /usr/share/plymouth/themes/wacos/wacos.plymouth ]; then
 	update-alternatives --install /usr/share/plymouth/themes/default.plymouth default.plymouth /usr/share/plymouth/themes/wacos/wacos.plymouth 200 >/dev/null

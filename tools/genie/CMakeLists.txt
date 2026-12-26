@@ -1,0 +1,17 @@
+cmake_minimum_required(VERSION 3.20)
+project(wacosgenie LANGUAGES CXX)
+set(CMAKE_CXX_STANDARD 23)
+set(CMAKE_CXX_STANDARD_REQUIRED ON)
+set(CMAKE_AUTOMOC ON)
+find_package(ECM REQUIRED NO_MODULE)
+set(CMAKE_MODULE_PATH ${ECM_MODULE_PATH})
+find_package(Qt6 REQUIRED COMPONENTS Core Gui Widgets DBus)
+find_package(KF6 REQUIRED COMPONENTS Config CoreAddons WindowSystem I18n)
+find_package(KDecoration3 REQUIRED)
+find_package(epoxy REQUIRED)
+find_package(KWin REQUIRED)
+
+# The genie effect: a minimised window is drawn into its place in the Dock (see genie.h).
+add_library(wacosgenie MODULE genie.cpp main.cpp)
+target_link_libraries(wacosgenie PRIVATE KWin::kwin KF6::ConfigCore KF6::CoreAddons Qt6::Gui)
+set_target_properties(wacosgenie PROPERTIES PREFIX "")

@@ -128,5 +128,6 @@ var paths = {
  "bars": "M5 10v4M9 6v12M13 9v6M17 4v16M21 10v4",
  "send2": "M4 12l16-8-6 16-2.500-6.500z",
  "nowifi": "M12 19h.01",
+ "up": "M7 14l5-5 5 5",
  "sliders": "M4 7h10M18 7h2M4 12h3M11 12h9M4 17h9M17 17h3M16 5v4M9 10v4M15 15v4"
 };

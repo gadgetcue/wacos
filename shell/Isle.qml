@@ -424,6 +424,7 @@ Singleton {
 		else if (name === "open") for (const p of shelf) Quickshell.execDetached(["wacos-open", p])
 		else if (name === "reveal") Quickshell.execDetached(["wacos-app", "files", shelf[0].replace(/\/[^/]*$/, "")])
 		else if (name === "trash") { Quickshell.execDetached(["wacos-fileop", "trash"].concat(shelf)); shelf = [] }
+		else if (name === "share") Quickshell.execDetached(["wacos-app", "files", "--share"].concat(shelf))
 		else if (name === "clear") shelf = []
 	}
 
@@ -505,6 +506,69 @@ Singleton {
 	property string note: str("island-note-text", "")
 	onNoteChanged: noteSave.restart()
 	Timer { id: noteSave; interval: 900; onTriggered: if (root.note !== root.str("island-note-text", "")) Prefs.setOpt("island-note-text", root.note) }
+
+	// ---------- shared bits the cards use ----------
+	property string query: ""                 // what is typed in the Island's search
+	property int wantNet: 0                   // cards that need the network speed sampled
+	property bool keepAwake: false            // "Awake": hold the screen on
+	Process { running: root.keepAwake; command: ["systemd-inhibit", "--what=idle:sleep", "--who=WacOS", "--why=Keep awake", "sleep", "infinity"] }
+	property Component faceProbe: Qt.createComponent("widgets/Face.qml")
+	readonly property bool hasFaces: faceProbe.status === Component.Ready
+	function showToastLine(text) { showPop({ kind: "info", icon: "check", title: text, sound: false }, 1400) }
+
+	// Weather for the Island's cards (Open-Meteo, as the desktop widget), fetched when a card first asks, then every half hour while open.
+	property var weather: null                // { temp, code, hi, lo, sunrise, sunset, city }
+	property string weatherState: ""
+	property real weatherAt: 0
+	property string zone: ""
+	Process { id: zoneProc; command: ["readlink", "-f", "/etc/localtime"]; stdout: StdioCollector { onStreamFinished: { root.zone = text.trim(); root.fetchWeather() } } }
+	function wantWeather() { if (Date.now() - weatherAt > 30 * 60000) { weatherAt = Date.now(); if (zone === "") zoneProc.running = true; else fetchWeather() } }
+	function getJson(url, done) {
+		const r = new XMLHttpRequest()
+		r.onreadystatechange = () => { if (r.readyState === XMLHttpRequest.DONE) { try { done(r.status === 200 ? JSON.parse(r.responseText) : null) } catch (e) { done(null) } } }
+		r.open("GET", url); r.send()
+	}
+	function fetchWeather() {
+		const name = Prefs.weatherCity !== "" ? Prefs.weatherCity : (zone.split("/").pop() || "").replace(/_/g, " ")
+		if (name === "") { weatherState = "error"; return }
+		weatherState = "loading"
+		getJson("https://geocoding-api.open-meteo.com/v1/search?count=1&name=" + encodeURIComponent(name), g => {
+			if (!g || !g.results || g.results.length === 0) { weatherState = "error"; weatherAt = 0; return }
+			const p = g.results[0]
+			getJson("https://api.open-meteo.com/v1/forecast?latitude=" + p.latitude + "&longitude=" + p.longitude + "&current=temperature_2m,weather_code&daily=temperature_2m_max,temperature_2m_min,sunrise,sunset&forecast_days=1&timezone=auto", f => {
+				if (!f || !f.current) { weatherState = "error"; weatherAt = 0; return }
+				weather = { temp: f.current.temperature_2m, code: f.current.weather_code, hi: f.daily.temperature_2m_max[0], lo: f.daily.temperature_2m_min[0],
+					sunrise: String(f.daily.sunrise[0]).slice(11, 16), sunset: String(f.daily.sunset[0]).slice(11, 16), city: p.name }
+				weatherState = "ok"
+			})
+		})
+	}
+	Connections { target: Prefs; function onWeatherCityChanged() { root.weatherAt = 0; root.weather = null } }
+	function weatherWord(c) { return ({ 0: "Clear", 1: "Mostly Clear", 2: "Partly Cloudy", 3: "Cloudy", 45: "Fog", 48: "Fog", 51: "Drizzle", 53: "Drizzle", 55: "Drizzle", 61: "Rain", 63: "Rain", 65: "Heavy Rain", 71: "Snow", 73: "Snow", 75: "Heavy Snow", 80: "Showers", 81: "Showers", 82: "Showers", 95: "Thunderstorm", 96: "Thunderstorm", 99: "Thunderstorm" })[c] || "Weather" }
+	function weatherIcon(c) { return c <= 1 ? "sun" : c >= 51 && c < 70 || c >= 80 && c < 90 ? "drop" : c >= 95 ? "bolt" : "cloud" }
+
+	// Sums and unit changes for the calculator card and the search: "12*(3+4)", "sqrt(2)", "5 km in mi". Empty when it is not a sum.
+	readonly property var unitTable: ({ km: ["len", 1000], m: ["len", 1], cm: ["len", 0.01], mm: ["len", 0.001], mi: ["len", 1609.344], ft: ["len", 0.3048], "in": ["len", 0.0254], yd: ["len", 0.9144],
+		kg: ["mass", 1], g: ["mass", 0.001], lb: ["mass", 0.45359237], oz: ["mass", 0.028349523], l: ["vol", 1], ml: ["vol", 0.001], gal: ["vol", 3.785411784],
+		kb: ["data", 1e3], mb: ["data", 1e6], gb: ["data", 1e9], tb: ["data", 1e12], s: ["time", 1], min: ["time", 60], h: ["time", 3600], d: ["time", 86400] })
+	function tidy(n) { if (!isFinite(n)) return ""; const r = Math.abs(n) >= 1e15 || (Math.abs(n) < 1e-6 && n !== 0) ? n.toExponential(6) : String(Number(n.toPrecision(12))); return r }
+	function calc(expr) {
+		let e = String(expr || "").trim().toLowerCase(); if (e === "") return ""
+		const u = /^(-?[\d.]+)\s*°?([a-z]+)\s+(?:in|to)\s+°?([a-z]+)$/.exec(e)
+		if (u) {
+			const v = Number(u[1]), a = u[2], b = u[3]; if (isNaN(v)) return ""
+			if (a === "c" && b === "f") return tidy(v * 9 / 5 + 32) + " °F"
+			if (a === "f" && b === "c") return tidy((v - 32) * 5 / 9) + " °C"
+			const ua = unitTable[a], ub = unitTable[b]
+			return ua && ub && ua[0] === ub[0] ? tidy(v * ua[1] / ub[1]) + " " + b : ""
+		}
+		if (!/[\d)]/.test(e) || /^[\d.\s]+$/.test(e)) return ""
+		e = e.replace(/×/g, "*").replace(/÷/g, "/").replace(/\^/g, "**").replace(/(\d)\s*%/g, "$1/100").replace(/\bpi\b/g, "PI").replace(/\bln\b/g, "log").replace(/\blog\b(?!\()/g, "log")
+		const words = e.match(/[a-zA-Z_]+/g) || []
+		for (const w of words) if (["sqrt", "sin", "cos", "tan", "abs", "log", "round", "floor", "ceil", "PI", "e", "pow", "min", "max"].indexOf(w) < 0) return ""
+		if (!/^[\d\s+\-*/().,a-zA-Z]+$/.test(e)) return ""
+		try { const r = Function("with (Math) { return (" + e.replace(/\be\b/g, "E") + ") }")(); return typeof r === "number" ? tidy(r) : "" } catch (x) { return "" }
+	}
 
 	// ---------- commands from outside: `qs ipc call island ...` (keyboard shortcuts and other parts of the system) ----------
 	IpcHandler {

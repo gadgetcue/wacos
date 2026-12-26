@@ -77,7 +77,7 @@ PanelWindow {
 					required property int index
 					anchors.fill: parent
 					rotation: index * 30
-					Rectangle { anchors.horizontalCenter: parent.horizontalCenter; y: 6; width: index % 3 === 0 ? 2 : 1; height: index % 3 === 0 ? 9 : 6; color: Theme.text2 }
+					Rectangle { anchors.horizontalCenter: parent.horizontalCenter; y: 3; width: 1; height: 4; color: Theme.text2; opacity: 0.6 }
 				}
 			}
 			Repeater {
@@ -85,8 +85,8 @@ PanelWindow {
 				Text {
 					required property int index
 					readonly property real ang: (index + 1) * Math.PI / 6
-					x: face.width / 2 + Math.sin(ang) * 48 - width / 2
-					y: face.height / 2 - Math.cos(ang) * 48 - height / 2
+					x: face.width / 2 + Math.sin(ang) * 44 - width / 2
+					y: face.height / 2 - Math.cos(ang) * 44 - height / 2
 					text: index + 1
 					color: Theme.text
 					font { family: Theme.font; pixelSize: 11; weight: Font.DemiBold }

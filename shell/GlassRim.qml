@@ -46,41 +46,40 @@ Canvas {
 		const depth = light ? lightDepth : darkDepth, white = light ? lightWhite : darkWhite, turn = light ? lightTurn : darkTurn
 		const per = light ? 3.14 : 3.42, reach = depth[depth.length - 1] / per + 1
 		const hw = w / 2 - r, hh = h / 2 - r
-		const img = ctx.createImageData(bw, bh)
-		const d = img.data
 		const N = 3
+		const dot = (x, y, w_, v, al) => {
+			const c = Math.round(255 * v / al)
+			ctx.fillStyle = "rgba(" + c + "," + c + "," + c + "," + al.toFixed(3) + ")"
+			ctx.fillRect(x, y, w_, 1)
+		}
 		for (let y = 0; y < (bh + 1) / 2; y++) {
-			let flat = null
 			for (let x = 0; x < (bw + 1) / 2; x++) {
 				const mx = Math.abs(x + .5 - bw / 2) - hw, my = Math.abs(y + .5 - bh / 2) - hh
 				const far = mx > 0 && my > 0 ? Math.sqrt(mx * mx + my * my) - r : Math.max(mx, my) - r
 				if (far > 1.5) continue
 				if (far < -reach) break // from here to the middle of the row there is no rim
-				const straight = mx < -reach - 1
-				let v, a
-				if (straight && flat) { v = flat[0]; a = flat[1] }
-				else {
-					let lit = 0, ln = 0
-					for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) {
-						const ax = Math.abs(x + (i + .5) / N - bw / 2) - hw, ay = Math.abs(y + (j + .5) / N - bh / 2) - hh
-						const qx = Math.max(0, ax), qy = Math.max(0, ay), len = Math.sqrt(qx * qx + qy * qy)
-						const outside = len > 0 ? len - r : Math.max(ax, ay) - r
-						const angle = len > 0 ? Math.atan2(qx, qy) * 180 / Math.PI : (ax > ay ? 90 : 0)
-						if (outside <= 0) lit += along(depth, white, -outside * per) * along(angles, turn, angle)
-						else if (light && outside * per <= 1.5) ln += along(angles, lightLine, angle)
-					}
-					v = lit / (N * N) * strength; a = Math.min(1, v + ln / (N * N) * strength)
-					if (straight) flat = [v, a]
+				let lit = 0, ln = 0
+				for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) {
+					const ax = Math.abs(x + (i + .5) / N - bw / 2) - hw, ay = Math.abs(y + (j + .5) / N - bh / 2) - hh
+					const qx = Math.max(0, ax), qy = Math.max(0, ay), len = Math.sqrt(qx * qx + qy * qy)
+					const outside = len > 0 ? len - r : Math.max(ax, ay) - r
+					const angle = len > 0 ? Math.atan2(qx, qy) * 180 / Math.PI : (ax > ay ? 90 : 0)
+					if (outside <= 0) lit += along(depth, white, -outside * per) * along(angles, turn, angle)
+					else if (light && outside * per <= 1.5) ln += along(angles, lightLine, angle)
 				}
-				if (a <= 0.003) continue
-				const c = Math.round(255 * v / a), al = Math.round(255 * a)
-				const xs = [x, bw - 1 - x], ys = [y, bh - 1 - y]
-				for (let q = 0; q < 4; q++) {
-					const o = (ys[q >> 1] * bw + xs[q & 1]) * 4
-					d[o] = c; d[o + 1] = c; d[o + 2] = c; d[o + 3] = al
+				const v = lit / (N * N) * strength, al = Math.min(1, v + ln / (N * N) * strength)
+				const y2 = bh - 1 - y
+				if (mx < -reach - 1) {
+					// The straight middle of the row is one value: draw it in one piece, top and bottom.
+					if (al > 0.003) { dot(x, y, bw - 2 * x, v, al); if (y2 !== y) dot(x, y2, bw - 2 * x, v, al) }
+					break
 				}
+				if (al <= 0.003) continue
+				const x2 = bw - 1 - x
+				dot(x, y, 1, v, al)
+				if (x2 !== x) dot(x2, y, 1, v, al)
+				if (y2 !== y) { dot(x, y2, 1, v, al); if (x2 !== x) dot(x2, y2, 1, v, al) }
 			}
 		}
-		ctx.putImageData(img, 0, 0)
 	}
 }

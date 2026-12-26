@@ -1,0 +1,94 @@
+#!/bin/bash
+# Set up DaVinci Resolve (the Linux version from Blackmagic Design) on WacOS.
+#
+#   wacos-resolve-install check                   say whether this computer can run it, and why not
+#   wacos-resolve-install <download.zip|file.run> install it from the file you downloaded
+#   wacos-resolve-install convert <video> [...]   make copies the free version can open (DNxHR video, PCM sound)
+#
+# Resolve is not ours to pass on: download it yourself from blackmagicdesign.com (the page asks for a
+# name and an e-mail address). Blackmagic builds it for Rocky Linux, so on WacOS three things are done
+# for it: the libraries it expects are installed, its installer's check for Rocky's package names is
+# skipped, and four old libraries it brings along are set aside because they clash with the system's.
+set -euo pipefail
+
+say() { printf '%s\n' "$*"; }
+
+check() {
+	local ok=0
+	if ! command -v nvidia-smi >/dev/null 2>&1 && ! ls /etc/OpenCL/vendors/*.icd >/dev/null 2>&1; then
+		say "NOT READY: no graphics driver with GPU computing (CUDA or OpenCL) is installed."
+		say "  With an NVIDIA card: sudo apt install nvidia-driver-620-open, then restart."
+		ok=1
+	elif command -v nvidia-smi >/dev/null 2>&1; then
+		if info=$(nvidia-smi --query-gpu=name,memory.total,driver_version --format=csv,noheader 2>/dev/null); then
+			say "Graphics card: $info"
+			mem=$(nvidia-smi --query-gpu=memory.total --format=csv,noheader,nounits | head -1)
+			[ "${mem:-0}" -ge 3900 ] || { say "WARNING: Resolve asks for 4 GB of graphics memory; this card has ${mem} MB."; }
+		else
+			say "NOT READY: the NVIDIA driver is installed but not running (restart, or Secure Boot is blocking it)."
+			ok=1
+		fi
+	fi
+	if systemd-detect-virt -q 2>/dev/null; then
+		say "NOT READY: this is a virtual machine ($(systemd-detect-virt)). Resolve needs the real graphics card."
+		ok=1
+	fi
+	ram=$(awk '/MemTotal/ {print int($2/1048576)}' /proc/meminfo)
+	[ "$ram" -ge 15 ] || say "WARNING: ${ram} GB of memory; Blackmagic asks for 32 GB, and 16 GB is the practical floor."
+	[ -x /opt/resolve/bin/resolve ] && say "DaVinci Resolve is installed in /opt/resolve." || say "DaVinci Resolve is not installed yet."
+	return $ok
+}
+
+convert() {
+	command -v ffmpeg >/dev/null || { say "ffmpeg is missing."; exit 1; }
+	for src in "$@"; do
+		out="${src%.*}-resolve.mov"
+		say "Converting $src"
+		ffmpeg -hide_banner -loglevel error -stats -y -i "$src" -map 0:v:0 -map 0:a? \
+			-c:v dnxhd -profile:v dnxhr_hq -pix_fmt yuv422p -c:a pcm_s16le "$out"
+		say "  made $out"
+	done
+}
+
+install() {
+	local file="$1" work run
+	[ -f "$file" ] || { say "File not found: $file"; exit 1; }
+	if [ "$(id -u)" != 0 ]; then
+		exec pkexec "$0" "$(readlink -f "$file")"
+	fi
+	work=$(mktemp -d /var/tmp/resolve-XXXXXX)
+	trap 'rm -rf "$work"' EXIT
+	case "$file" in
+		*.zip) unzip -q -o "$file" -d "$work"; run=$(find "$work" -maxdepth 2 -name 'DaVinci_Resolve_*_Linux.run' | head -1) ;;
+		*.run) run="$file" ;;
+		*) say "Give the .zip from Blackmagic's download, or the .run file inside it."; exit 1 ;;
+	esac
+	[ -n "${run:-}" ] || { say "No DaVinci_Resolve_*_Linux.run file in that archive."; exit 1; }
+	say "Installing the libraries Resolve needs"
+	DEBIAN_FRONTEND=noninteractive apt-get install -y -q libapr1t64 libaprutil1t64 libasound2t64 libglib2.0-0t64 \
+		libxcb-cursor0 libxcb-xinerama0 libxcb-composite0 libxcb-xinput0 libxkbcommon-x11-0 libglu1-mesa libnss3 \
+		ocl-icd-libopencl1 libfuse2t64 unzip >/dev/null
+	say "Running Blackmagic's installer"
+	chmod +x "$run"
+	SKIP_PACKAGE_CHECK=1 "$run" -i -y -a
+	[ -x /opt/resolve/bin/resolve ] || { say "The installer did not finish: /opt/resolve/bin/resolve is missing."; exit 1; }
+	# Resolve brings GLib 2.68; the system's text libraries need a newer one and fail to load with it.
+	mkdir -p /opt/resolve/libs/disabled_libs
+	for lib in libglib-2.0 libgio-2.0 libgmodule-2.0 libgobject-2.0; do
+		for f in /opt/resolve/libs/$lib.so*; do
+			[ -e "$f" ] || [ -L "$f" ] || continue
+			mv "$f" /opt/resolve/libs/disabled_libs/
+		done
+	done
+	update-desktop-database -q /usr/share/applications 2>/dev/null || true
+	say "Done. DaVinci Resolve is in Applications. First start takes a minute or two."
+	say "The free version cannot open H.264, H.265 or AAC files on Linux: run"
+	say "  wacos-resolve-install convert <video>   to make a copy it can open."
+}
+
+case "${1:-}" in
+	check) check ;;
+	convert) shift; [ $# -gt 0 ] || { say "Name at least one video file."; exit 64; }; convert "$@" ;;
+	""|-h|--help|help) sed -n '2,11p' "$0" | sed 's/^# \{0,1\}//' ;;
+	*) install "$1" ;;
+esac

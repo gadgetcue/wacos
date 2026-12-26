@@ -6,7 +6,7 @@ set -e
 cd "$(dirname "$0")"
 if [ -s packages ]; then
 	missing=""; for p in $(cat packages); do dpkg -s "$p" >/dev/null 2>&1 || missing="$missing $p"; done
-	[ -n "$missing" ] && { apt-get update -qq || true; apt-get install -y --no-install-recommends $missing || echo "PACKAGES NOT INSTALLED:$missing (no network?)"; }
+	[ -n "$missing" ] && { export DEBIAN_FRONTEND=noninteractive NEEDRESTART_MODE=a; dpkg --configure -a --force-confold </dev/null || true; apt-get update -qq || true; apt-get install -y --no-install-recommends -o Dpkg::Options::=--force-confold $missing </dev/null || echo "PACKAGES NOT INSTALLED:$missing (no network?)"; }
 fi
 # The package is usually unpacked by an ordinary user, so its files carry that user's name. Nothing copied onto the
 # system may keep it: copy without owners (root becomes the owner), and put right every path this or an earlier

@@ -705,7 +705,18 @@ ShellRoot {
 
 		// ---------- things that float over the window: menu, Quick Look, Get Info ----------
 		// Quick Look is its own floating panel; the arrow keys there move this window's selection too.
-		onLookChanged: { if (look !== "") { if (!panel.visible || panel.file !== look) panel.show(paths.length ? paths : [look], Math.max(0, paths.indexOf(look))) } else if (panel.visible) panel.hide() }
+		// The panel grows out of the file: the compositor is told where the file was last clicked (wacos-origin),
+		// then the panel is shown a moment later so that the spot has arrived.
+		property point spot: Qt.point(width / 2, height / 2)
+		PointHandler { parent: win.contentItem; acceptedButtons: Qt.LeftButton; onActiveChanged: if (active) win.spot = point.position }
+		Timer { id: showLook; interval: 70; onTriggered: if (win.look !== "") panel.show(win.paths.length ? win.paths : [win.look], Math.max(0, win.paths.indexOf(win.look))) }
+		onLookChanged: {
+			if (look !== "") {
+				if (panel.visible) { if (panel.file !== look) panel.show(paths.length ? paths : [look], Math.max(0, paths.indexOf(look))) }
+				else if (Theme.motion) { Quickshell.execDetached(["wacos-origin", "active", "org.wacos.files", Math.round(spot.x - 36), Math.round(spot.y - 36), 72, 72]); showLook.restart() }
+				else showLook.restart()
+			} else if (panel.visible) panel.hide()
+		}
 		QuickLook {
 			id: panel
 			onMoved: p => { win.sel = [p]; win.anchor = p; win.look = p }

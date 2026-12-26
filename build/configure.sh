@@ -15,6 +15,7 @@ install -Dm755 "$HERE/tools/windowd/target/release/wacos-windowd" "$ROOT/usr/lib
 bash "$HERE/build/decoration.sh"
 bash "$HERE/build/glass.sh"
 bash "$HERE/build/web.sh"
+bash "$HERE/build/genie.sh"
 
 echo wacos > "$ROOT/etc/hostname"
 printf '127.0.0.1 localhost\n127.0.1.1 wacos\n' > "$ROOT/etc/hosts"

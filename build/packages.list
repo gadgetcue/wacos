@@ -21,7 +21,7 @@ dolphin konsole kwrite gwenview ark
 # The engine of Web, our browser (shell/app-web.qml)
 qml6-module-qtwebengine qml6-module-qtwebchannel
 # App layers
-flatpak waydroid wine wine64 winetricks cabextract gamemode
+flatpak waydroid winetricks cabextract gamemode
 libfuse2t64 fuse3 libjpeg8 ffmpeg libgif7 libpulse0
 # Installer and boot
 calamares grub-pc-bin grub-efi-amd64-bin grub-efi-amd64-signed shim-signed grub2-common os-prober
@@ -39,3 +39,4 @@ udisks2 ntfs-3g exfatprogs kio-extras firmware-sof-signed alsa-ucm-conf bluez-ob
 libkf6config-bin libkscreen-bin ufw wf-recorder slurp
 qml6-module-qtquick-pdf
 libarchive-tools
+# Wine comes from WineHQ (build/wine.sh), the NVIDIA packages from build/nvidia.sh

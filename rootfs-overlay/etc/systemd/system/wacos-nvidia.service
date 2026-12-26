@@ -1,0 +1,13 @@
+[Unit]
+Description=Set up the NVIDIA graphics driver when an NVIDIA card is present
+ConditionPathExists=/usr/share/wacos/nvidia/pool
+Before=greetd.service display-manager.service
+After=local-fs.target systemd-modules-load.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/libexec/wacos-nvidia-setup
+TimeoutStartSec=600
+
+[Install]
+WantedBy=multi-user.target

@@ -4,7 +4,10 @@ wacosglassEnabled=true
 wacosrulesEnabled=true
 wacoszoomEnabled=true
 contrastEnabled=true
-magiclampEnabled=true
+magiclampEnabled=false
+wacosgenieEnabled=true
+maximizeEnabled=true
+fullscreenEnabled=true
 squashEnabled=false
 overviewEnabled=true
 slideEnabled=true
@@ -23,8 +26,10 @@ Liquid=true
 Bend=60
 Grain=true
 
-[Effect-magiclamp]
-AnimationDuration=320
+# The genie: a minimised window is drawn into its place in the Dock (tools/genie). The shell writes Targets.
+[Effect-wacosgenie]
+Minimise=380
+Restore=330
 
 [org.kde.kdecoration2]
 library=org.wacos.decoration

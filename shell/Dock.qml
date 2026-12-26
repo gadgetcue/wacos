@@ -129,6 +129,27 @@ Variants {
 			DockItem { id: tail; special: "trash"; label: "Trash"; visible: Prefs.opt("dock-trash", true) !== false }
 		}
 
+		// The genie effect draws a minimised window into its place here, so the compositor is told where each one sits
+		// and where the next one will (just left of the Trash). Sent only when the layout has changed and settled.
+		property string genieSent: ""
+		function genieTargets() {
+			const part = (k, r) => k + "=" + Math.round(r.x) + "," + Math.round(r.y) + "," + Math.round(r.width) + "," + Math.round(r.height)
+			const out = []
+			for (let i = 0; i < mins.count; i++) { const d = mins.itemAt(i); if (d && d.win_) out.push(part(d.win_.id, d.spot())) }
+			const p = row.mapToItem(null, row.width, 0), top = win.screen.height - win.height + p.y
+			const edge = tail.visible ? p.x - win.icon - win.gap : p.x
+			out.push(part("next", Qt.rect(edge - (win.icon + win.gap) / 2, top, win.icon, win.icon)))
+			return out.join(";")
+		}
+		Timer {
+			id: genieTimer; interval: 180
+			onTriggered: { if (win.hovering) { restart(); return } const t = win.genieTargets(); if (t !== win.genieSent) { win.genieSent = t; Shell.run(["wacos-genie", t]) } }
+		}
+		Connections { target: row; function onWidthChanged() { genieTimer.restart() } function onXChanged() { genieTimer.restart() } }
+		Connections { target: mins; function onCountChanged() { genieTimer.restart() } }
+		Connections { target: win; function onIconChanged() { genieTimer.restart() } function onHeightChanged() { genieTimer.restart() } }
+		Component.onCompleted: genieTimer.restart()
+
 		component Divider: Item {
 			width: 9 + win.gap; height: win.icon
 			anchors.bottom: parent ? parent.bottom : undefined

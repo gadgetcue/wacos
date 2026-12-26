@@ -1,0 +1,11 @@
+{
+    "KPlugin": {
+        "Category": "Appearance",
+        "Description": "Draws a minimised window into its place in the Dock, and back out of it",
+        "EnabledByDefault": true,
+        "Id": "wacosgenie",
+        "License": "GPL",
+        "Name": "WacOS Genie"
+    },
+    "X-KDE-ConfigModule": ""
+}

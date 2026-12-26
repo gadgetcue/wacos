@@ -570,6 +570,14 @@ Singleton {
 		try { const r = Function("with (Math) { return (" + e.replace(/\be\b/g, "E") + ") }")(); return typeof r === "number" ? tidy(r) : "" } catch (x) { return "" }
 	}
 
+	// ---------- Siri ----------
+	property var siriHistory: []              // this conversation: [{ role, content }]
+	property real siriAt: 0                   // when it was last used
+	property bool siriListen: false           // start listening as Siri opens
+	property string siriAsk: ""               // a question handed in from outside
+	function askSiri(listen) { if (!on("island-siri")) return; open = false; siriListen = listen === true; view = "siri" }
+	Connections { target: Speech; function onWoke() { if (root.view !== "siri" && !Shell.locked) root.askSiri(true) } }
+
 	// ---------- commands from outside: `qs ipc call island ...` (keyboard shortcuts and other parts of the system) ----------
 	IpcHandler {
 		target: "island"
@@ -579,7 +587,8 @@ Singleton {
 		function note(): void { if (root.open && root.tab === "note") root.close(); else root.show("note") }
 		function calc(): void { if (root.open && root.view === "calc") root.close(); else { root.show("controls"); root.view = "calc" } }
 		function search(): void { root.show("alerts"); root.view = "search" }
-		function siri(): void { if (!root.on("island-siri")) return; if (root.view === "siri") root.close(); else { root.open = false; root.view = "siri" } }
+		function siri(): void { if (root.view === "siri") root.close(); else root.askSiri(true) }
+		function ask(text: string): void { root.siriAsk = text; if (root.view !== "siri") root.askSiri(false) }
 		function dictate(): void { if (!root.on("dictation")) return; root.view = root.view === "dictation" ? "" : "dictation" }
 		function pop(kind: string, title: string, sub: string, icon: string): void { root.showPop({ kind: kind, icon: icon || "info", title: title, sub: sub }, 2600) }
 		function level(kind: string, title: string, value: real, icon: string): void { root.showPop({ kind: kind, icon: icon || "info", title: title, level: value }, 1600) }

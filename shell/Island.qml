@@ -105,7 +105,7 @@ Scope {
 				// Closed it sits inside the menu bar; opened it hangs a little below the screen edge.
 				y: 3 + Math.min(1, openness * 2) * 1
 				width: Math.max(8, ws.value); height: Math.max(8, hs.value)
-				radius: Math.min(height / 2, 34)
+				radius: root.face === "siri" && siri.item && (siri.item.mode === "listening" || siri.item.mode === "thinking") ? height / 2 : Math.min(height / 2, 34)
 				scale: press.value
 				transformOrigin: Item.Top
 				// 0 closed .. 1 fully open: drives the glass and the shadow.

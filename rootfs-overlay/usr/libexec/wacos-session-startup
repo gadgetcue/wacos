@@ -27,7 +27,7 @@ SHELL_DIR="${WACOS_SHELL_DIR:-/usr/share/wacos/shell}"
 delay=1
 while :; do
 	start=$(date +%s)
-	qs -p "$SHELL_DIR" 2>&1 | systemd-cat -t wacos-shell
+	qs -n -p "$SHELL_DIR" 2>&1 | systemd-cat -t wacos-shell
 	if [ $(( $(date +%s) - start )) -lt 10 ]; then
 		[ "$delay" -lt 15 ] && delay=$((delay * 2))
 	else

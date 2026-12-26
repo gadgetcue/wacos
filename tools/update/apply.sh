@@ -11,6 +11,10 @@ fi
 # The package is usually unpacked by an ordinary user, so its files carry that user's name. Nothing copied onto the
 # system may keep it: copy without owners (root becomes the owner), and put right every path this or an earlier
 # package (1 to 4 kept the wrong owner) could have touched.
+# The running desktop shell reloads itself when its files change, and a half-copied set of files fails to load
+# ("X is not a type"). Hold it still while copying; it is restarted below.
+pkill -STOP -x qs 2>/dev/null || true
+trap 'pkill -KILL -x qs 2>/dev/null || true' EXIT
 cp -a --no-preserve=ownership files/. /
 (cd files && find . -mindepth 1 -print0) | while IFS= read -r -d '' p; do chown -h root:root "/${p#./}" 2>/dev/null; done
 chown root:root / /etc /usr /usr/bin /usr/lib /usr/libexec /usr/share 2>/dev/null
@@ -33,5 +37,5 @@ if [ -f /usr/share/plymouth/themes/wacos/wacos.plymouth ]; then
 	grep -q ' / overlay' /proc/mounts || update-initramfs -u >/dev/null 2>&1 || echo "start-up image not rebuilt"
 fi
 # reload: the window manager re-reads its plugins, the desktop shell restarts by itself
-pkill -x qs || true
+pkill -KILL -x qs || true
 echo "update $(cat /usr/share/wacos/update-level) applied. Sign out and in again (or restart) to load the new window frame."

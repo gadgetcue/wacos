@@ -1,0 +1,2429 @@
+diff --git a/src/frameworks/CoreMedia/CMakeLists.txt b/src/frameworks/CoreMedia/CMakeLists.txt
+index 073f3839..00ac7192 100644
+--- a/src/frameworks/CoreMedia/CMakeLists.txt
++++ b/src/frameworks/CoreMedia/CMakeLists.txt
+@@ -27,6 +27,7 @@ add_framework(CoreMedia
+         src/CMAttachment.c
+         src/CMTimebase.c
+         src/CMSimpleQueue.c
++        src/CMBufferQueue.c
+         src/CMMemoryPool.c
+         src/CMTag.c
+         src/CMTagCollection.c
+diff --git a/src/frameworks/CoreMedia/include/CoreMedia/CMBufferQueue.h b/src/frameworks/CoreMedia/include/CoreMedia/CMBufferQueue.h
+new file mode 100644
+index 00000000..86121ead
+--- /dev/null
++++ b/src/frameworks/CoreMedia/include/CoreMedia/CMBufferQueue.h
+@@ -0,0 +1,185 @@
++/*
++ This file is part of Darling.
++
++ Copyright (C) 2026 Darling Developers
++
++ Darling is free software: you can redistribute it and/or modify
++ it under the terms of the GNU General Public License as published by
++ the Free Software Foundation, either version 3 of the License, or
++ (at your option) any later version.
++
++ Darling is distributed in the hope that it will be useful,
++ but WITHOUT ANY WARRANTY; without even the implied warranty of
++ MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
++ GNU General Public License for more details.
++
++ You should have received a copy of the GNU General Public License
++ along with Darling.  If not, see <http://www.gnu.org/licenses/>.
++*/
++
++#ifndef _CMBUFFERQUEUE_H_
++#define _CMBUFFERQUEUE_H_
++
++#include <CoreMedia/CMBase.h>
++#include <CoreMedia/CMTime.h>
++
++// A queue of timed buffers (any CF objects; usually sample buffers). The queue asks the buffers for their
++// times, sizes and readiness through the callbacks it was created with, keeps them in order (the order of
++// the compare callback, or the order they were enqueued in), and calls triggers when its duration, buffer
++// count or time stamps cross a threshold. Every function may be called from any thread.
++
++#pragma pack(push, 4)
++
++CF_IMPLICIT_BRIDGING_ENABLED
++
++enum {
++	kCMBufferQueueError_AllocationFailed = -12760,
++	kCMBufferQueueError_RequiredParameterMissing = -12761,
++	kCMBufferQueueError_InvalidCMBufferCallbacksStruct = -12762,
++	kCMBufferQueueError_EnqueueAfterEndOfData = -12763,
++	kCMBufferQueueError_QueueIsFull = -12764,
++	kCMBufferQueueError_BadTriggerDuration = -12765,
++	kCMBufferQueueError_CannotModifyQueueFromTriggerCallback = -12766,
++	kCMBufferQueueError_InvalidTriggerCondition = -12767,
++	kCMBufferQueueError_InvalidTriggerToken = -12768,
++	kCMBufferQueueError_InvalidBuffer = -12769,
++};
++
++typedef struct CF_BRIDGED_TYPE(id) opaqueCMBufferQueue *CMBufferQueueRef;
++typedef CFTypeRef CMBufferRef;
++
++typedef CMTime (*CMBufferGetTimeCallback)(CMBufferRef buf, void *refcon);
++typedef Boolean (*CMBufferGetBooleanCallback)(CMBufferRef buf, void *refcon);
++typedef CFComparisonResult (*CMBufferCompareCallback)(CMBufferRef buf1, CMBufferRef buf2, void *refcon);
++typedef size_t (*CMBufferGetSizeCallback)(CMBufferRef buf, void *refcon);
++
++// version 0 ends before getSize; version 1 has it. Any callback but getDuration may be NULL.
++typedef struct {
++	uint32_t version;
++	void *refcon;
++	CMBufferGetTimeCallback getDecodeTimeStamp;
++	CMBufferGetTimeCallback getPresentationTimeStamp;
++	CMBufferGetTimeCallback getDuration;
++	CMBufferGetBooleanCallback isDataReady;
++	CMBufferCompareCallback compare;
++	CFStringRef dataBecameReadyNotification;
++	CMBufferGetSizeCallback getSize;
++} CMBufferCallbacks;
++
++#if __BLOCKS__
++typedef CMTime (^CMBufferGetTimeHandler)(CMBufferRef buf);
++typedef Boolean (^CMBufferGetBooleanHandler)(CMBufferRef buf);
++typedef CFComparisonResult (^CMBufferCompareHandler)(CMBufferRef buf1, CMBufferRef buf2);
++typedef size_t (^CMBufferGetSizeHandler)(CMBufferRef buf);
++
++typedef struct {
++	uintptr_t version;
++	CMBufferGetTimeHandler getDecodeTimeStamp;
++	CMBufferGetTimeHandler getPresentationTimeStamp;
++	CMBufferGetTimeHandler getDuration;
++	CMBufferGetBooleanHandler isDataReady;
++	CMBufferCompareHandler compare;
++	CFStringRef dataBecameReadyNotification;
++	CMBufferGetSizeHandler getSize;
++} CMBufferHandlers;
++#endif
++
++typedef struct opaqueCMBufferQueueTriggerToken *CMBufferQueueTriggerToken;
++typedef void (*CMBufferQueueTriggerCallback)(void *triggerRefcon, CMBufferQueueTriggerToken triggerToken);
++#if __BLOCKS__
++typedef void (^CMBufferQueueTriggerHandler)(CMBufferQueueTriggerToken triggerToken);
++#endif
++
++typedef int32_t CMBufferQueueTriggerCondition;
++enum {
++	kCMBufferQueueTrigger_WhenDurationBecomesLessThan = 1,
++	kCMBufferQueueTrigger_WhenDurationBecomesLessThanOrEqualTo = 2,
++	kCMBufferQueueTrigger_WhenDurationBecomesGreaterThan = 3,
++	kCMBufferQueueTrigger_WhenDurationBecomesGreaterThanOrEqualTo = 4,
++	kCMBufferQueueTrigger_WhenMinPresentationTimeStampChanges = 5,
++	kCMBufferQueueTrigger_WhenMaxPresentationTimeStampChanges = 6,
++	kCMBufferQueueTrigger_WhenDataBecomesReady = 7,
++	kCMBufferQueueTrigger_WhenEndOfDataReached = 8,
++	kCMBufferQueueTrigger_WhenReset = 9,
++	kCMBufferQueueTrigger_WhenBufferCountBecomesLessThan = 10,
++	kCMBufferQueueTrigger_WhenBufferCountBecomesGreaterThan = 11,
++	kCMBufferQueueTrigger_WhenDurationBecomesGreaterThanOrEqualToAndBufferCountBecomesGreaterThan = 12,
++};
++
++typedef OSStatus (*CMBufferValidationCallback)(CMBufferQueueRef queue, CMBufferRef buf, void *validationRefCon);
++#if __BLOCKS__
++typedef OSStatus (^CMBufferValidationHandler)(CMBufferQueueRef queue, CMBufferRef buf);
++#endif
++
++// Callbacks for queues of sample buffers: in the order enqueued, or sorted by output presentation time.
++CM_EXPORT const CMBufferCallbacks *CMBufferQueueGetCallbacksForUnsortedSampleBuffers(void);
++CM_EXPORT const CMBufferCallbacks *CMBufferQueueGetCallbacksForSampleBuffersSortedByOutputPTS(void);
++
++// A capacity of 0 means no limit.
++CM_EXPORT OSStatus CMBufferQueueCreate(CFAllocatorRef allocator, CMItemCount capacity, const CMBufferCallbacks *callbacks,
++	CM_RETURNS_RETAINED_PARAMETER CMBufferQueueRef *queueOut);
++#if __BLOCKS__
++CM_EXPORT OSStatus CMBufferQueueCreateWithHandlers(CFAllocatorRef allocator, CMItemCount capacity,
++	const CMBufferHandlers *handlers, CM_RETURNS_RETAINED_PARAMETER CMBufferQueueRef *queueOut);
++#endif
++
++CM_EXPORT CFTypeID CMBufferQueueGetTypeID(void);
++
++CM_EXPORT OSStatus CMBufferQueueEnqueue(CMBufferQueueRef queue, CMBufferRef buf);
++CM_EXPORT CMBufferRef CMBufferQueueDequeueAndRetain(CMBufferQueueRef queue) CF_RETURNS_RETAINED;
++CM_EXPORT CMBufferRef CMBufferQueueDequeueIfDataReadyAndRetain(CMBufferQueueRef queue) CF_RETURNS_RETAINED;
++CM_EXPORT CMBufferRef CMBufferQueueGetHead(CMBufferQueueRef queue);
++CM_EXPORT CMBufferRef CMBufferQueueCopyHead(CMBufferQueueRef queue) CF_RETURNS_RETAINED;
++CM_EXPORT Boolean CMBufferQueueIsEmpty(CMBufferQueueRef queue);
++
++CM_EXPORT OSStatus CMBufferQueueMarkEndOfData(CMBufferQueueRef queue);
++CM_EXPORT Boolean CMBufferQueueContainsEndOfData(CMBufferQueueRef queue);
++CM_EXPORT Boolean CMBufferQueueIsAtEndOfData(CMBufferQueueRef queue);
++
++CM_EXPORT OSStatus CMBufferQueueReset(CMBufferQueueRef queue);
++CM_EXPORT OSStatus CMBufferQueueResetWithCallback(CMBufferQueueRef queue,
++	void (*callback)(CMBufferRef buffer, void *refcon), void *refcon);
++
++CM_EXPORT CMItemCount CMBufferQueueGetBufferCount(CMBufferQueueRef queue);
++CM_EXPORT CMTime CMBufferQueueGetDuration(CMBufferQueueRef queue);
++CM_EXPORT CMTime CMBufferQueueGetMinDecodeTimeStamp(CMBufferQueueRef queue);
++CM_EXPORT CMTime CMBufferQueueGetFirstDecodeTimeStamp(CMBufferQueueRef queue);
++CM_EXPORT CMTime CMBufferQueueGetMinPresentationTimeStamp(CMBufferQueueRef queue);
++CM_EXPORT CMTime CMBufferQueueGetFirstPresentationTimeStamp(CMBufferQueueRef queue);
++CM_EXPORT CMTime CMBufferQueueGetMaxPresentationTimeStamp(CMBufferQueueRef queue);
++CM_EXPORT CMTime CMBufferQueueGetEndPresentationTimeStamp(CMBufferQueueRef queue);
++CM_EXPORT size_t CMBufferQueueGetTotalSize(CMBufferQueueRef queue);
++
++// A NULL callback is allowed: the trigger can still be asked about with CMBufferQueueTestTrigger.
++CM_EXPORT OSStatus CMBufferQueueInstallTrigger(CMBufferQueueRef queue, CMBufferQueueTriggerCallback callback,
++	void *refcon, CMBufferQueueTriggerCondition condition, CMTime time, CMBufferQueueTriggerToken *triggerTokenOut);
++CM_EXPORT OSStatus CMBufferQueueInstallTriggerWithIntegerThreshold(CMBufferQueueRef queue,
++	CMBufferQueueTriggerCallback callback, void *refcon, CMBufferQueueTriggerCondition condition,
++	CMItemCount threshold, CMBufferQueueTriggerToken *triggerTokenOut);
++#if __BLOCKS__
++CM_EXPORT OSStatus CMBufferQueueInstallTriggerHandler(CMBufferQueueRef queue, CMBufferQueueTriggerCondition condition,
++	CMTime time, CMBufferQueueTriggerToken *triggerTokenOut, CMBufferQueueTriggerHandler handler);
++CM_EXPORT OSStatus CMBufferQueueInstallTriggerHandlerWithIntegerThreshold(CMBufferQueueRef queue,
++	CMBufferQueueTriggerCondition condition, CMItemCount threshold, CMBufferQueueTriggerToken *triggerTokenOut,
++	CMBufferQueueTriggerHandler handler);
++#endif
++CM_EXPORT OSStatus CMBufferQueueRemoveTrigger(CMBufferQueueRef queue, CMBufferQueueTriggerToken triggerToken);
++// Whether the trigger's condition holds now; false for the conditions that are about a change.
++CM_EXPORT Boolean CMBufferQueueTestTrigger(CMBufferQueueRef queue, CMBufferQueueTriggerToken triggerToken);
++
++// Stops at the first callback that returns an error, and returns that error.
++CM_EXPORT OSStatus CMBufferQueueCallForEachBuffer(CMBufferQueueRef queue,
++	OSStatus (*callback)(CMBufferRef buffer, void *refcon), void *refcon);
++
++// Called for every buffer about to be enqueued; an error it returns is returned by CMBufferQueueEnqueue.
++CM_EXPORT void CMBufferQueueSetValidationCallback(CMBufferQueueRef queue, CMBufferValidationCallback callback,
++	void *refcon);
++#if __BLOCKS__
++CM_EXPORT void CMBufferQueueSetValidationHandler(CMBufferQueueRef queue, CMBufferValidationHandler handler);
++#endif
++
++CF_IMPLICIT_BRIDGING_DISABLED
++
++#pragma pack(pop)
++
++#endif
+diff --git a/src/frameworks/CoreMedia/include/CoreMedia/CMSampleBuffer.h b/src/frameworks/CoreMedia/include/CoreMedia/CMSampleBuffer.h
+index 9f3da4f0..a7fc1528 100644
+--- a/src/frameworks/CoreMedia/include/CoreMedia/CMSampleBuffer.h
++++ b/src/frameworks/CoreMedia/include/CoreMedia/CMSampleBuffer.h
+@@ -152,6 +152,51 @@ CM_EXPORT CMItemCount CMSampleBufferGetNumSamples(CMSampleBufferRef sbuf);
+ CM_EXPORT OSStatus CMSampleBufferCallForEachSample(CMSampleBufferRef sbuf,
+ 	OSStatus (*callback)(CMSampleBufferRef sampleBuffer, CMItemCount index, void *refcon), void *refcon);
+ 
++// Per-sample timing and sizes. The arrays are the entries the buffer was created with (one for all
++// samples, or one per sample); the count needed is reported when the array is NULL or too small.
++CM_EXPORT OSStatus CMSampleBufferGetSampleTimingInfo(CMSampleBufferRef sbuf, CMItemIndex sampleIndex,
++	CMSampleTimingInfo *timingInfoOut);
++CM_EXPORT OSStatus CMSampleBufferGetSampleTimingInfoArray(CMSampleBufferRef sbuf, CMItemCount numSampleTimingEntries,
++	CMSampleTimingInfo *timingArrayOut, CMItemCount *timingArrayEntriesNeededOut);
++CM_EXPORT OSStatus CMSampleBufferGetOutputSampleTimingInfoArray(CMSampleBufferRef sbuf, CMItemCount timingArrayEntries,
++	CMSampleTimingInfo *timingArrayOut, CMItemCount *timingArrayEntriesNeededOut);
++CM_EXPORT size_t CMSampleBufferGetSampleSize(CMSampleBufferRef sbuf, CMItemIndex sampleIndex);
++CM_EXPORT OSStatus CMSampleBufferGetSampleSizeArray(CMSampleBufferRef sbuf, CMItemCount sizeArrayEntries,
++	size_t *sizeArrayOut, CMItemCount *sizeArrayEntriesNeededOut);
++CM_EXPORT OSStatus CMSampleBufferSetOutputPresentationTimeStamp(CMSampleBufferRef sbuf, CMTime outputPresentationTimeStamp);
++CM_EXPORT CMTime CMSampleBufferGetOutputDecodeTimeStamp(CMSampleBufferRef sbuf);
++CM_EXPORT CMTime CMSampleBufferGetOutputDuration(CMSampleBufferRef sbuf);
++
++// Copies share the media data with the original.
++CM_EXPORT OSStatus CMSampleBufferCreateCopy(CFAllocatorRef allocator, CMSampleBufferRef sbuf,
++	CF_RETURNS_RETAINED CMSampleBufferRef *sampleBufferOut);
++CM_EXPORT OSStatus CMSampleBufferCreateCopyWithNewTiming(CFAllocatorRef allocator, CMSampleBufferRef originalSBuf,
++	CMItemCount numSampleTimingEntries, const CMSampleTimingInfo *sampleTimingArray,
++	CF_RETURNS_RETAINED CMSampleBufferRef *sampleBufferOut);
++CM_EXPORT OSStatus CMSampleBufferCopySampleBufferForRange(CFAllocatorRef allocator, CMSampleBufferRef sbuf,
++	CFRange sampleRange, CF_RETURNS_RETAINED CMSampleBufferRef *sampleBufferOut);
++#if __BLOCKS__
++CM_EXPORT OSStatus CMSampleBufferCallBlockForEachSample(CMSampleBufferRef sbuf,
++	OSStatus (^handler)(CMSampleBufferRef sampleBuffer, CMItemCount index)) API_AVAILABLE(macos(10.10));
++#endif
++
++CM_EXPORT OSStatus CMSampleBufferSetDataBuffer(CMSampleBufferRef sbuf, CMBlockBufferRef dataBuffer);
++CM_EXPORT OSStatus CMSampleBufferSetDataReady(CMSampleBufferRef sbuf);
++CM_EXPORT OSStatus CMSampleBufferTrackDataReadiness(CMSampleBufferRef sbuf, CMSampleBufferRef sampleBufferToTrack);
++CM_EXPORT OSStatus CMSampleBufferSetDataFailed(CMSampleBufferRef sbuf, OSStatus status) API_AVAILABLE(macos(10.10));
++CM_EXPORT Boolean CMSampleBufferHasDataFailed(CMSampleBufferRef sbuf, OSStatus *statusOut) API_AVAILABLE(macos(10.10));
++
++// An invalidated sample buffer can only be retained and released; its callback or handler runs once.
++typedef OSStatus (*CMSampleBufferInvalidateCallback)(CMSampleBufferRef sbuf, uint64_t invalidateRefCon);
++CM_EXPORT OSStatus CMSampleBufferInvalidate(CMSampleBufferRef sbuf);
++CM_EXPORT OSStatus CMSampleBufferSetInvalidateCallback(CMSampleBufferRef sbuf,
++	CMSampleBufferInvalidateCallback invalidateCallback, uint64_t invalidateRefCon);
++#if __BLOCKS__
++typedef void (^CMSampleBufferInvalidateHandler)(CMSampleBufferRef sbuf);
++CM_EXPORT OSStatus CMSampleBufferSetInvalidateHandler(CMSampleBufferRef sbuf,
++	CMSampleBufferInvalidateHandler invalidateHandler) API_AVAILABLE(macos(10.10));
++#endif
++
+ CF_IMPLICIT_BRIDGING_DISABLED
+ 
+ #endif
+diff --git a/src/frameworks/CoreMedia/include/CoreMedia/CoreMedia.h b/src/frameworks/CoreMedia/include/CoreMedia/CoreMedia.h
+index 0881a65b..99b713bb 100644
+--- a/src/frameworks/CoreMedia/include/CoreMedia/CoreMedia.h
++++ b/src/frameworks/CoreMedia/include/CoreMedia/CoreMedia.h
+@@ -29,6 +29,7 @@
+ #include <CoreMedia/CMMetadata.h>
+ #include <CoreMedia/CMBlockBuffer.h>
+ #include <CoreMedia/CMSimpleQueue.h>
++#include <CoreMedia/CMBufferQueue.h>
+ #include <CoreMedia/CMSampleBuffer.h>
+ #include <CoreMedia/CMSync.h>
+ #include <CoreMedia/CMAttachment.h>
+@@ -81,35 +82,6 @@ void* CMBaseObjectGetVTable(void);
+ void* CMBaseObjectImplementsProtocol(void);
+ void* CMBaseObjectIsMemberOfClass(void);
+ void* CMBaseProtocolCopyDebugDescription(void);
+-void* CMBufferQueueCallForEachBuffer(void);
+-void* CMBufferQueueContainsEndOfData(void);
+-void* CMBufferQueueCreate(void);
+-void* CMBufferQueueDequeueAndRetain(void);
+-void* CMBufferQueueDequeueIfDataReadyAndRetain(void);
+-void* CMBufferQueueEnqueue(void);
+-void* CMBufferQueueGetBufferCount(void);
+-void* CMBufferQueueGetCallbacksForSampleBuffersSortedByOutputPTS(void);
+-void* CMBufferQueueGetCallbacksForUnsortedSampleBuffers(void);
+-void* CMBufferQueueGetDuration(void);
+-void* CMBufferQueueGetEndPresentationTimeStamp(void);
+-void* CMBufferQueueGetFirstDecodeTimeStamp(void);
+-void* CMBufferQueueGetFirstPresentationTimeStamp(void);
+-void* CMBufferQueueGetHead(void);
+-void* CMBufferQueueGetMaxPresentationTimeStamp(void);
+-void* CMBufferQueueGetMinDecodeTimeStamp(void);
+-void* CMBufferQueueGetMinPresentationTimeStamp(void);
+-void* CMBufferQueueGetTotalSize(void);
+-void* CMBufferQueueGetTypeID(void);
+-void* CMBufferQueueInstallTrigger(void);
+-void* CMBufferQueueInstallTriggerWithIntegerThreshold(void);
+-void* CMBufferQueueIsAtEndOfData(void);
+-void* CMBufferQueueIsEmpty(void);
+-void* CMBufferQueueMarkEndOfData(void);
+-void* CMBufferQueueRemoveTrigger(void);
+-void* CMBufferQueueReset(void);
+-void* CMBufferQueueResetWithCallback(void);
+-void* CMBufferQueueSetValidationCallback(void);
+-void* CMBufferQueueTestTrigger(void);
+ void* CMByteStreamAppend(void);
+ void* CMByteStreamAppendBlockBuffer(void);
+ void* CMByteStreamBaseGetTypeID(void);
+@@ -163,31 +135,11 @@ void* CMNotificationCenterPostNotification(void);
+ void* CMNotificationCenterRegisterForBarrierSupport(void);
+ void* CMNotificationCenterRemoveListener(void);
+ void* CMNotificationCenterUnregisterForBarrierSupport(void);
+-void* CMSampleBufferCallBlockForEachSample(void);
+ void* CMSampleBufferCopyPCMDataIntoAudioBufferList(void);
+-void* CMSampleBufferCopySampleBufferForRange(void);
+-void* CMSampleBufferCreateCopy(void);
+-void* CMSampleBufferCreateCopyWithNewTiming(void);
+ void* CMSampleBufferGetAudioBufferListWithRetainedBlockBuffer(void);
+ void* CMSampleBufferGetAudioStreamPacketDescriptions(void);
+ void* CMSampleBufferGetAudioStreamPacketDescriptionsPtr(void);
+-void* CMSampleBufferGetOutputDecodeTimeStamp(void);
+-void* CMSampleBufferGetOutputDuration(void);
+-void* CMSampleBufferGetOutputSampleTimingInfoArray(void);
+-void* CMSampleBufferGetSampleSize(void);
+-void* CMSampleBufferGetSampleSizeArray(void);
+-void* CMSampleBufferGetSampleTimingInfo(void);
+-void* CMSampleBufferGetSampleTimingInfoArray(void);
+-void* CMSampleBufferHasDataFailed(void);
+-void* CMSampleBufferInvalidate(void);
+-void* CMSampleBufferSetDataBuffer(void);
+ void* CMSampleBufferSetDataBufferFromAudioBufferList(void);
+-void* CMSampleBufferSetDataFailed(void);
+-void* CMSampleBufferSetDataReady(void);
+-void* CMSampleBufferSetInvalidateCallback(void);
+-void* CMSampleBufferSetInvalidateHandler(void);
+-void* CMSampleBufferSetOutputPresentationTimeStamp(void);
+-void* CMSampleBufferTrackDataReadiness(void);
+ void* CMSwapBigEndianClosedCaptionDescriptionToHost(void);
+ void* CMSwapBigEndianHapticDescriptionToHost(void);
+ void* CMSwapBigEndianImageDescriptionToHost(void);
+diff --git a/src/frameworks/CoreMedia/src/CMBufferQueue.c b/src/frameworks/CoreMedia/src/CMBufferQueue.c
+new file mode 100644
+index 00000000..aef954b0
+--- /dev/null
++++ b/src/frameworks/CoreMedia/src/CMBufferQueue.c
+@@ -0,0 +1,865 @@
++/*
++ This file is part of Darling.
++
++ Copyright (C) 2026 Darling Developers
++
++ Darling is free software: you can redistribute it and/or modify
++ it under the terms of the GNU General Public License as published by
++ the Free Software Foundation, either version 3 of the License, or
++ (at your option) any later version.
++
++ Darling is distributed in the hope that it will be useful,
++ but WITHOUT ANY WARRANTY; without even the implied warranty of
++ MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
++ GNU General Public License for more details.
++
++ You should have received a copy of the GNU General Public License
++ along with Darling.  If not, see <http://www.gnu.org/licenses/>.
++*/
++
++/*
++ * CMBufferQueue: an ordered list of CF objects behind one recursive lock. The queue knows nothing about its
++ * buffers: times, sizes and readiness come from the callbacks (or handlers) it was created with, and are
++ * asked for again whenever a total is needed, so a buffer whose answers change is always counted as it is
++ * now. Triggers are checked after every change by comparing the queue's totals before and after it; their
++ * callbacks run with the lock held, and a change to the queue from inside one is refused.
++ */
++
++#include <CoreMedia/CoreMedia.h>
++#include <CoreMedia/CMBufferQueue.h>
++#include "CMClass.h"
++#include <pthread.h>
++#include <stdlib.h>
++
++struct opaqueCMBufferQueueTriggerToken {
++	struct opaqueCMBufferQueueTriggerToken *next;
++	CMBufferQueueTriggerCallback callback;
++	void *refcon;
++#if __BLOCKS__
++	CMBufferQueueTriggerHandler handler;
++#endif
++	CMBufferQueueTriggerCondition condition;
++	CMTime time;
++	CMItemCount threshold;
++};
++
++struct opaqueCMBufferQueue {
++	CFRuntimeBase base;
++	pthread_mutex_t lock;
++	Boolean lockReady;
++	CFMutableArrayRef buffers;
++	CMItemCount capacity;
++	Boolean endOfData;
++	Boolean firing;	// a trigger callback is running, on the thread that holds the lock
++	CMBufferCallbacks callbacks;
++#if __BLOCKS__
++	Boolean useHandlers;
++	CMBufferHandlers handlers;
++	CMBufferValidationHandler validationHandler;
++#endif
++	CMBufferValidationCallback validation;
++	void *validationRefcon;
++	struct opaqueCMBufferQueueTriggerToken *triggers;
++};
++
++static void bufferQueueFinalize(CFTypeRef cf)
++{
++	struct opaqueCMBufferQueue *queue = (struct opaqueCMBufferQueue *)cf;
++	if (queue->buffers != NULL)
++		CFRelease(queue->buffers);
++	if (queue->callbacks.dataBecameReadyNotification != NULL)
++		CFRelease(queue->callbacks.dataBecameReadyNotification);
++	struct opaqueCMBufferQueueTriggerToken *trigger = queue->triggers;
++	while (trigger != NULL) {
++		struct opaqueCMBufferQueueTriggerToken *next = trigger->next;
++#if __BLOCKS__
++		if (trigger->handler != NULL)
++			_Block_release(trigger->handler);
++#endif
++		free(trigger);
++		trigger = next;
++	}
++#if __BLOCKS__
++	if (queue->handlers.getDecodeTimeStamp != NULL)
++		_Block_release(queue->handlers.getDecodeTimeStamp);
++	if (queue->handlers.getPresentationTimeStamp != NULL)
++		_Block_release(queue->handlers.getPresentationTimeStamp);
++	if (queue->handlers.getDuration != NULL)
++		_Block_release(queue->handlers.getDuration);
++	if (queue->handlers.isDataReady != NULL)
++		_Block_release(queue->handlers.isDataReady);
++	if (queue->handlers.compare != NULL)
++		_Block_release(queue->handlers.compare);
++	if (queue->handlers.getSize != NULL)
++		_Block_release(queue->handlers.getSize);
++	if (queue->handlers.dataBecameReadyNotification != NULL)
++		CFRelease(queue->handlers.dataBecameReadyNotification);
++	if (queue->validationHandler != NULL)
++		_Block_release(queue->validationHandler);
++#endif
++	if (queue->lockReady)
++		pthread_mutex_destroy(&queue->lock);
++}
++
++CM_CLASS(CMBufferQueue_, "CMBufferQueue", .finalize = bufferQueueFinalize)
++
++CFTypeID CMBufferQueueGetTypeID(void) { return CMBufferQueue_GetTypeID(); }
++
++static struct opaqueCMBufferQueue *asQueue(CMBufferQueueRef queue)
++{
++	return queue != NULL && CFGetTypeID(queue) == CMBufferQueue_GetTypeID() ? (struct opaqueCMBufferQueue *)queue : NULL;
++}
++
++#pragma mark - What the buffers say about themselves
++
++enum { kTimeDecode, kTimePresentation, kTimeDuration };
++
++static Boolean hasTime(struct opaqueCMBufferQueue *queue, int which)
++{
++#if __BLOCKS__
++	if (queue->useHandlers)
++		return (which == kTimeDecode ? queue->handlers.getDecodeTimeStamp
++			: which == kTimePresentation ? queue->handlers.getPresentationTimeStamp : queue->handlers.getDuration) != NULL;
++#endif
++	return (which == kTimeDecode ? queue->callbacks.getDecodeTimeStamp
++		: which == kTimePresentation ? queue->callbacks.getPresentationTimeStamp : queue->callbacks.getDuration) != NULL;
++}
++
++/* Only called when hasTime() is true. */
++static CMTime bufferTime(struct opaqueCMBufferQueue *queue, int which, CMBufferRef buf)
++{
++#if __BLOCKS__
++	if (queue->useHandlers) {
++		CMBufferGetTimeHandler handler = which == kTimeDecode ? queue->handlers.getDecodeTimeStamp
++			: which == kTimePresentation ? queue->handlers.getPresentationTimeStamp : queue->handlers.getDuration;
++		return handler(buf);
++	}
++#endif
++	CMBufferGetTimeCallback callback = which == kTimeDecode ? queue->callbacks.getDecodeTimeStamp
++		: which == kTimePresentation ? queue->callbacks.getPresentationTimeStamp : queue->callbacks.getDuration;
++	return callback(buf, queue->callbacks.refcon);
++}
++
++/* A queue without a readiness callback holds buffers that are always ready. */
++static Boolean bufferIsReady(struct opaqueCMBufferQueue *queue, CMBufferRef buf)
++{
++#if __BLOCKS__
++	if (queue->useHandlers)
++		return queue->handlers.isDataReady == NULL || queue->handlers.isDataReady(buf);
++#endif
++	return queue->callbacks.isDataReady == NULL || queue->callbacks.isDataReady(buf, queue->callbacks.refcon);
++}
++
++static Boolean hasCompare(struct opaqueCMBufferQueue *queue)
++{
++#if __BLOCKS__
++	if (queue->useHandlers)
++		return queue->handlers.compare != NULL;
++#endif
++	return queue->callbacks.compare != NULL;
++}
++
++static CFComparisonResult compareBuffers(struct opaqueCMBufferQueue *queue, CMBufferRef a, CMBufferRef b)
++{
++#if __BLOCKS__
++	if (queue->useHandlers)
++		return queue->handlers.compare(a, b);
++#endif
++	return queue->callbacks.compare(a, b, queue->callbacks.refcon);
++}
++
++static size_t bufferSize(struct opaqueCMBufferQueue *queue, CMBufferRef buf)
++{
++#if __BLOCKS__
++	if (queue->useHandlers)
++		return queue->handlers.getSize != NULL ? queue->handlers.getSize(buf) : 0;
++#endif
++	return queue->callbacks.getSize != NULL ? queue->callbacks.getSize(buf, queue->callbacks.refcon) : 0;
++}
++
++#pragma mark - Totals
++
++static CMItemCount countLocked(struct opaqueCMBufferQueue *queue) { return CFArrayGetCount(queue->buffers); }
++
++static CMBufferRef bufferAt(struct opaqueCMBufferQueue *queue, CMItemCount index)
++{
++	return CFArrayGetValueAtIndex(queue->buffers, index);
++}
++
++/* The sum of the durations of the buffers; a buffer without a numeric duration adds nothing. */
++static CMTime durationLocked(struct opaqueCMBufferQueue *queue)
++{
++	CMTime total = kCMTimeZero;
++	if (!hasTime(queue, kTimeDuration))
++		return total;
++	CMItemCount count = countLocked(queue);
++	for (CMItemCount i = 0; i < count; i++) {
++		CMTime duration = bufferTime(queue, kTimeDuration, bufferAt(queue, i));
++		if (CMTIME_IS_NUMERIC(duration))
++			total = CMTimeAdd(total, duration);
++	}
++	return total;
++}
++
++enum { kPickMin, kPickMax, kPickFirst, kPickEnd };
++
++/* The smallest, largest or first time stamp of the buffers, or the largest end (presentation time plus
++   duration); invalid for an empty queue, and for a queue that has no callback for that time stamp. */
++static CMTime timeStampLocked(struct opaqueCMBufferQueue *queue, int which, int pick)
++{
++	CMTime result = kCMTimeInvalid;
++	if (!hasTime(queue, which))
++		return result;
++	CMItemCount count = countLocked(queue);
++	if (pick == kPickFirst)
++		return count > 0 ? bufferTime(queue, which, bufferAt(queue, 0)) : result;
++	for (CMItemCount i = 0; i < count; i++) {
++		CMBufferRef buf = bufferAt(queue, i);
++		CMTime time = bufferTime(queue, which, buf);
++		if (!CMTIME_IS_NUMERIC(time))
++			continue;
++		if (pick == kPickEnd && hasTime(queue, kTimeDuration)) {
++			CMTime duration = bufferTime(queue, kTimeDuration, buf);
++			if (CMTIME_IS_NUMERIC(duration))
++				time = CMTimeAdd(time, duration);
++		}
++		if (!CMTIME_IS_VALID(result) || (pick == kPickMin ? CMTimeCompare(time, result) < 0 : CMTimeCompare(time, result) > 0))
++			result = time;
++	}
++	return result;
++}
++
++#pragma mark - Triggers
++
++struct queueState {
++	CMTime duration;
++	CMItemCount count;
++	CMTime minPTS;
++	CMTime maxPTS;
++	Boolean headReady;
++	Boolean atEnd;
++};
++
++static struct queueState stateLocked(struct opaqueCMBufferQueue *queue)
++{
++	struct queueState state;
++	state.duration = durationLocked(queue);
++	state.count = countLocked(queue);
++	state.minPTS = timeStampLocked(queue, kTimePresentation, kPickMin);
++	state.maxPTS = timeStampLocked(queue, kTimePresentation, kPickMax);
++	state.headReady = state.count > 0 && bufferIsReady(queue, bufferAt(queue, 0));
++	state.atEnd = queue->endOfData && state.count == 0;
++	return state;
++}
++
++/* Whether a threshold condition holds for a state. The conditions about a change never "hold". */
++static Boolean conditionHolds(const struct opaqueCMBufferQueueTriggerToken *trigger, const struct queueState *state)
++{
++	switch (trigger->condition) {
++	case kCMBufferQueueTrigger_WhenDurationBecomesLessThan:
++		return CMTimeCompare(state->duration, trigger->time) < 0;
++	case kCMBufferQueueTrigger_WhenDurationBecomesLessThanOrEqualTo:
++		return CMTimeCompare(state->duration, trigger->time) <= 0;
++	case kCMBufferQueueTrigger_WhenDurationBecomesGreaterThan:
++		return CMTimeCompare(state->duration, trigger->time) > 0;
++	case kCMBufferQueueTrigger_WhenDurationBecomesGreaterThanOrEqualTo:
++		return CMTimeCompare(state->duration, trigger->time) >= 0;
++	case kCMBufferQueueTrigger_WhenDataBecomesReady:
++		return state->headReady;
++	case kCMBufferQueueTrigger_WhenEndOfDataReached:
++		return state->atEnd;
++	case kCMBufferQueueTrigger_WhenBufferCountBecomesLessThan:
++		return state->count < trigger->threshold;
++	case kCMBufferQueueTrigger_WhenBufferCountBecomesGreaterThan:
++		return state->count > trigger->threshold;
++	case kCMBufferQueueTrigger_WhenDurationBecomesGreaterThanOrEqualToAndBufferCountBecomesGreaterThan:
++		return CMTimeCompare(state->duration, trigger->time) >= 0 && state->count > trigger->threshold;
++	default:
++		return false;
++	}
++}
++
++static Boolean timesDiffer(CMTime a, CMTime b)
++{
++	if (!CMTIME_IS_VALID(a) || !CMTIME_IS_VALID(b))
++		return CMTIME_IS_VALID(a) != CMTIME_IS_VALID(b);
++	return CMTimeCompare(a, b) != 0;
++}
++
++/* Calls the triggers whose condition started to hold, or whose watched value changed, between the two
++   states. `reset` is set by the reset functions. */
++static void fireTriggersLocked(struct opaqueCMBufferQueue *queue, const struct queueState *before, Boolean reset)
++{
++	if (queue->triggers == NULL)
++		return;
++	struct queueState after = stateLocked(queue);
++	queue->firing = true;
++	for (struct opaqueCMBufferQueueTriggerToken *trigger = queue->triggers; trigger != NULL; trigger = trigger->next) {
++		Boolean fire;
++		switch (trigger->condition) {
++		case kCMBufferQueueTrigger_WhenMinPresentationTimeStampChanges:
++			fire = timesDiffer(before->minPTS, after.minPTS);
++			break;
++		case kCMBufferQueueTrigger_WhenMaxPresentationTimeStampChanges:
++			fire = timesDiffer(before->maxPTS, after.maxPTS);
++			break;
++		case kCMBufferQueueTrigger_WhenReset:
++			fire = reset;
++			break;
++		default:
++			fire = conditionHolds(trigger, &after) && !conditionHolds(trigger, before);
++			break;
++		}
++		if (!fire)
++			continue;
++#if __BLOCKS__
++		if (trigger->handler != NULL) {
++			trigger->handler(trigger);
++			continue;
++		}
++#endif
++		if (trigger->callback != NULL)
++			trigger->callback(trigger->refcon, trigger);
++	}
++	queue->firing = false;
++}
++
++/* Takes the lock for a change to the queue. Fails, without the lock, inside a trigger callback: the lock
++   is recursive, so the thread of a running trigger callback gets here and finds `firing` set. */
++static OSStatus lockForChange(struct opaqueCMBufferQueue *queue)
++{
++	pthread_mutex_lock(&queue->lock);
++	if (queue->firing) {
++		pthread_mutex_unlock(&queue->lock);
++		return kCMBufferQueueError_CannotModifyQueueFromTriggerCallback;
++	}
++	return noErr;
++}
++
++#pragma mark - Creation
++
++static struct opaqueCMBufferQueue *newQueue(CFAllocatorRef allocator, CMItemCount capacity, OSStatus *status)
++{
++	struct opaqueCMBufferQueue *queue = CM_NEW(struct opaqueCMBufferQueue *, CMBufferQueue_, allocator);
++	if (queue == NULL) {
++		*status = kCMBufferQueueError_AllocationFailed;
++		return NULL;
++	}
++	pthread_mutexattr_t attr;
++	pthread_mutexattr_init(&attr);
++	pthread_mutexattr_settype(&attr, PTHREAD_MUTEX_RECURSIVE);
++	int failed = pthread_mutex_init(&queue->lock, &attr);
++	pthread_mutexattr_destroy(&attr);
++	queue->lockReady = !failed;
++	queue->buffers = failed ? NULL : CFArrayCreateMutable(allocator, 0, &kCFTypeArrayCallBacks);
++	if (queue->buffers == NULL) {
++		CFRelease(queue);
++		*status = kCMBufferQueueError_AllocationFailed;
++		return NULL;
++	}
++	queue->capacity = capacity;
++	*status = noErr;
++	return queue;
++}
++
++OSStatus CMBufferQueueCreate(CFAllocatorRef allocator, CMItemCount capacity, const CMBufferCallbacks *callbacks,
++	CMBufferQueueRef *queueOut)
++{
++	if (queueOut == NULL || callbacks == NULL)
++		return kCMBufferQueueError_RequiredParameterMissing;
++	*queueOut = NULL;
++	if (capacity < 0)
++		return kCMBufferQueueError_RequiredParameterMissing;
++	/* The duration callback is the one callback the structure must have. */
++	if (callbacks->version > 1 || callbacks->getDuration == NULL)
++		return kCMBufferQueueError_InvalidCMBufferCallbacksStruct;
++	OSStatus status;
++	struct opaqueCMBufferQueue *queue = newQueue(allocator, capacity, &status);
++	if (queue == NULL)
++		return status;
++	queue->callbacks = *callbacks;
++	if (callbacks->version < 1)
++		queue->callbacks.getSize = NULL;	// a version 0 structure ends before this field
++	if (queue->callbacks.dataBecameReadyNotification != NULL)
++		CFRetain(queue->callbacks.dataBecameReadyNotification);
++	*queueOut = queue;
++	return noErr;
++}
++
++#if __BLOCKS__
++OSStatus CMBufferQueueCreateWithHandlers(CFAllocatorRef allocator, CMItemCount capacity, const CMBufferHandlers *handlers,
++	CMBufferQueueRef *queueOut)
++{
++	if (queueOut == NULL || handlers == NULL)
++		return kCMBufferQueueError_RequiredParameterMissing;
++	*queueOut = NULL;
++	if (capacity < 0)
++		return kCMBufferQueueError_RequiredParameterMissing;
++	if (handlers->version != 1 || handlers->getDuration == NULL)
++		return kCMBufferQueueError_InvalidCMBufferCallbacksStruct;
++	OSStatus status;
++	struct opaqueCMBufferQueue *queue = newQueue(allocator, capacity, &status);
++	if (queue == NULL)
++		return status;
++	queue->useHandlers = true;
++	queue->handlers.version = handlers->version;
++	queue->handlers.getDecodeTimeStamp = handlers->getDecodeTimeStamp ? _Block_copy(handlers->getDecodeTimeStamp) : NULL;
++	queue->handlers.getPresentationTimeStamp = handlers->getPresentationTimeStamp ? _Block_copy(handlers->getPresentationTimeStamp) : NULL;
++	queue->handlers.getDuration = _Block_copy(handlers->getDuration);
++	queue->handlers.isDataReady = handlers->isDataReady ? _Block_copy(handlers->isDataReady) : NULL;
++	queue->handlers.compare = handlers->compare ? _Block_copy(handlers->compare) : NULL;
++	queue->handlers.getSize = handlers->getSize ? _Block_copy(handlers->getSize) : NULL;
++	queue->handlers.dataBecameReadyNotification = handlers->dataBecameReadyNotification
++		? CFRetain(handlers->dataBecameReadyNotification) : NULL;
++	*queueOut = queue;
++	return noErr;
++}
++#endif
++
++#pragma mark - Callbacks for sample buffers
++
++static CMTime sampleDecodeTime(CMBufferRef buf, void *refcon) { return CMSampleBufferGetDecodeTimeStamp((CMSampleBufferRef)buf); }
++static CMTime samplePresentationTime(CMBufferRef buf, void *refcon) { return CMSampleBufferGetPresentationTimeStamp((CMSampleBufferRef)buf); }
++static CMTime sampleOutputPresentationTime(CMBufferRef buf, void *refcon) { return CMSampleBufferGetOutputPresentationTimeStamp((CMSampleBufferRef)buf); }
++static CMTime sampleDuration(CMBufferRef buf, void *refcon) { return CMSampleBufferGetDuration((CMSampleBufferRef)buf); }
++static Boolean sampleIsReady(CMBufferRef buf, void *refcon) { return CMSampleBufferDataIsReady((CMSampleBufferRef)buf); }
++static size_t sampleSize(CMBufferRef buf, void *refcon) { return CMSampleBufferGetTotalSampleSize((CMSampleBufferRef)buf); }
++
++static CFComparisonResult sampleCompareOutputPTS(CMBufferRef a, CMBufferRef b, void *refcon)
++{
++	int32_t order = CMTimeCompare(CMSampleBufferGetOutputPresentationTimeStamp((CMSampleBufferRef)a),
++		CMSampleBufferGetOutputPresentationTimeStamp((CMSampleBufferRef)b));
++	return order < 0 ? kCFCompareLessThan : order > 0 ? kCFCompareGreaterThan : kCFCompareEqualTo;
++}
++
++const CMBufferCallbacks *CMBufferQueueGetCallbacksForUnsortedSampleBuffers(void)
++{
++	static CMBufferCallbacks callbacks;
++	static dispatch_once_t once;
++	dispatch_once(&once, ^{
++		callbacks.version = 1;
++		callbacks.getDecodeTimeStamp = sampleDecodeTime;
++		callbacks.getPresentationTimeStamp = samplePresentationTime;
++		callbacks.getDuration = sampleDuration;
++		callbacks.isDataReady = sampleIsReady;
++		callbacks.dataBecameReadyNotification = kCMSampleBufferNotification_DataBecameReady;
++		callbacks.getSize = sampleSize;
++	});
++	return &callbacks;
++}
++
++const CMBufferCallbacks *CMBufferQueueGetCallbacksForSampleBuffersSortedByOutputPTS(void)
++{
++	static CMBufferCallbacks callbacks;
++	static dispatch_once_t once;
++	dispatch_once(&once, ^{
++		callbacks.version = 1;
++		callbacks.getDecodeTimeStamp = sampleDecodeTime;
++		callbacks.getPresentationTimeStamp = sampleOutputPresentationTime;
++		callbacks.getDuration = sampleDuration;
++		callbacks.isDataReady = sampleIsReady;
++		callbacks.compare = sampleCompareOutputPTS;
++		callbacks.dataBecameReadyNotification = kCMSampleBufferNotification_DataBecameReady;
++		callbacks.getSize = sampleSize;
++	});
++	return &callbacks;
++}
++
++#pragma mark - Buffers in and out
++
++OSStatus CMBufferQueueEnqueue(CMBufferQueueRef queueRef, CMBufferRef buf)
++{
++	struct opaqueCMBufferQueue *queue = asQueue(queueRef);
++	if (queue == NULL || buf == NULL)
++		return kCMBufferQueueError_RequiredParameterMissing;
++	OSStatus status = lockForChange(queue);
++	if (status != noErr)
++		return status;
++	if (queue->endOfData)
++		status = kCMBufferQueueError_EnqueueAfterEndOfData;
++	else if (queue->capacity > 0 && countLocked(queue) >= queue->capacity)
++		status = kCMBufferQueueError_QueueIsFull;
++#if __BLOCKS__
++	if (status == noErr && queue->validationHandler != NULL)
++		status = queue->validationHandler(queueRef, buf);
++	else
++#endif
++	if (status == noErr && queue->validation != NULL)
++		status = queue->validation(queueRef, buf, queue->validationRefcon);
++	if (status == noErr) {
++		struct queueState before = stateLocked(queue);
++		CMItemCount index = countLocked(queue);
++		/* A sorted queue puts the buffer behind the last one that does not sort after it, so that buffers
++		   that compare equal stay in the order they arrived in. */
++		if (hasCompare(queue))
++			while (index > 0 && compareBuffers(queue, bufferAt(queue, index - 1), buf) == kCFCompareGreaterThan)
++				index--;
++		CFArrayInsertValueAtIndex(queue->buffers, index, buf);
++		fireTriggersLocked(queue, &before, false);
++	}
++	pthread_mutex_unlock(&queue->lock);
++	return status;
++}
++
++static CMBufferRef dequeue(CMBufferQueueRef queueRef, Boolean onlyIfReady)
++{
++	struct opaqueCMBufferQueue *queue = asQueue(queueRef);
++	if (queue == NULL || lockForChange(queue) != noErr)
++		return NULL;
++	CMBufferRef buf = NULL;
++	if (countLocked(queue) > 0 && (!onlyIfReady || bufferIsReady(queue, bufferAt(queue, 0)))) {
++		struct queueState before = stateLocked(queue);
++		buf = CFRetain(bufferAt(queue, 0));
++		CFArrayRemoveValueAtIndex(queue->buffers, 0);
++		fireTriggersLocked(queue, &before, false);
++	}
++	pthread_mutex_unlock(&queue->lock);
++	return buf;
++}
++
++CMBufferRef CMBufferQueueDequeueAndRetain(CMBufferQueueRef queue) { return dequeue(queue, false); }
++CMBufferRef CMBufferQueueDequeueIfDataReadyAndRetain(CMBufferQueueRef queue) { return dequeue(queue, true); }
++
++CMBufferRef CMBufferQueueCopyHead(CMBufferQueueRef queueRef)
++{
++	struct opaqueCMBufferQueue *queue = asQueue(queueRef);
++	if (queue == NULL)
++		return NULL;
++	pthread_mutex_lock(&queue->lock);
++	CMBufferRef buf = countLocked(queue) > 0 ? CFRetain(bufferAt(queue, 0)) : NULL;
++	pthread_mutex_unlock(&queue->lock);
++	return buf;
++}
++
++/* The head is returned without a reference of the caller's own: it stays valid only while it is in the
++   queue, which is why CMBufferQueueCopyHead exists. */
++CMBufferRef CMBufferQueueGetHead(CMBufferQueueRef queueRef)
++{
++	struct opaqueCMBufferQueue *queue = asQueue(queueRef);
++	if (queue == NULL)
++		return NULL;
++	pthread_mutex_lock(&queue->lock);
++	CMBufferRef buf = countLocked(queue) > 0 ? bufferAt(queue, 0) : NULL;
++	pthread_mutex_unlock(&queue->lock);
++	return buf;
++}
++
++Boolean CMBufferQueueIsEmpty(CMBufferQueueRef queue) { return CMBufferQueueGetBufferCount(queue) == 0; }
++
++#pragma mark - End of data and reset
++
++OSStatus CMBufferQueueMarkEndOfData(CMBufferQueueRef queueRef)
++{
++	struct opaqueCMBufferQueue *queue = asQueue(queueRef);
++	if (queue == NULL)
++		return kCMBufferQueueError_RequiredParameterMissing;
++	OSStatus status = lockForChange(queue);
++	if (status != noErr)
++		return status;
++	struct queueState before = stateLocked(queue);
++	queue->endOfData = true;
++	fireTriggersLocked(queue, &before, false);
++	pthread_mutex_unlock(&queue->lock);
++	return noErr;
++}
++
++Boolean CMBufferQueueContainsEndOfData(CMBufferQueueRef queueRef)
++{
++	struct opaqueCMBufferQueue *queue = asQueue(queueRef);
++	if (queue == NULL)
++		return false;
++	pthread_mutex_lock(&queue->lock);
++	Boolean result = queue->endOfData;
++	pthread_mutex_unlock(&queue->lock);
++	return result;
++}
++
++Boolean CMBufferQueueIsAtEndOfData(CMBufferQueueRef queueRef)
++{
++	struct opaqueCMBufferQueue *queue = asQueue(queueRef);
++	if (queue == NULL)
++		return false;
++	pthread_mutex_lock(&queue->lock);
++	Boolean result = queue->endOfData && countLocked(queue) == 0;
++	pthread_mutex_unlock(&queue->lock);
++	return result;
++}
++
++/* Empties the queue and takes back the end-of-data mark, so that buffers can be enqueued again. */
++OSStatus CMBufferQueueResetWithCallback(CMBufferQueueRef queueRef, void (*callback)(CMBufferRef buffer, void *refcon),
++	void *refcon)
++{
++	struct opaqueCMBufferQueue *queue = asQueue(queueRef);
++	if (queue == NULL)
++		return kCMBufferQueueError_RequiredParameterMissing;
++	OSStatus status = lockForChange(queue);
++	if (status != noErr)
++		return status;
++	struct queueState before = stateLocked(queue);
++	if (callback != NULL) {
++		CMItemCount count = countLocked(queue);
++		for (CMItemCount i = 0; i < count; i++)
++			callback(bufferAt(queue, i), refcon);
++	}
++	CFArrayRemoveAllValues(queue->buffers);
++	queue->endOfData = false;
++	fireTriggersLocked(queue, &before, true);
++	pthread_mutex_unlock(&queue->lock);
++	return noErr;
++}
++
++OSStatus CMBufferQueueReset(CMBufferQueueRef queue) { return CMBufferQueueResetWithCallback(queue, NULL, NULL); }
++
++#pragma mark - Totals, for callers
++
++CMItemCount CMBufferQueueGetBufferCount(CMBufferQueueRef queueRef)
++{
++	struct opaqueCMBufferQueue *queue = asQueue(queueRef);
++	if (queue == NULL)
++		return 0;
++	pthread_mutex_lock(&queue->lock);
++	CMItemCount count = countLocked(queue);
++	pthread_mutex_unlock(&queue->lock);
++	return count;
++}
++
++CMTime CMBufferQueueGetDuration(CMBufferQueueRef queueRef)
++{
++	struct opaqueCMBufferQueue *queue = asQueue(queueRef);
++	if (queue == NULL)
++		return kCMTimeInvalid;
++	pthread_mutex_lock(&queue->lock);
++	CMTime duration = durationLocked(queue);
++	pthread_mutex_unlock(&queue->lock);
++	return duration;
++}
++
++static CMTime timeStamp(CMBufferQueueRef queueRef, int which, int pick)
++{
++	struct opaqueCMBufferQueue *queue = asQueue(queueRef);
++	if (queue == NULL)
++		return kCMTimeInvalid;
++	pthread_mutex_lock(&queue->lock);
++	CMTime time = timeStampLocked(queue, which, pick);
++	pthread_mutex_unlock(&queue->lock);
++	return time;
++}
++
++CMTime CMBufferQueueGetMinDecodeTimeStamp(CMBufferQueueRef queue) { return timeStamp(queue, kTimeDecode, kPickMin); }
++CMTime CMBufferQueueGetFirstDecodeTimeStamp(CMBufferQueueRef queue) { return timeStamp(queue, kTimeDecode, kPickFirst); }
++CMTime CMBufferQueueGetMinPresentationTimeStamp(CMBufferQueueRef queue) { return timeStamp(queue, kTimePresentation, kPickMin); }
++CMTime CMBufferQueueGetFirstPresentationTimeStamp(CMBufferQueueRef queue) { return timeStamp(queue, kTimePresentation, kPickFirst); }
++CMTime CMBufferQueueGetMaxPresentationTimeStamp(CMBufferQueueRef queue) { return timeStamp(queue, kTimePresentation, kPickMax); }
++CMTime CMBufferQueueGetEndPresentationTimeStamp(CMBufferQueueRef queue) { return timeStamp(queue, kTimePresentation, kPickEnd); }
++
++size_t CMBufferQueueGetTotalSize(CMBufferQueueRef queueRef)
++{
++	struct opaqueCMBufferQueue *queue = asQueue(queueRef);
++	if (queue == NULL)
++		return 0;
++	pthread_mutex_lock(&queue->lock);
++	size_t total = 0;
++	CMItemCount count = countLocked(queue);
++	for (CMItemCount i = 0; i < count; i++)
++		total += bufferSize(queue, bufferAt(queue, i));
++	pthread_mutex_unlock(&queue->lock);
++	return total;
++}
++
++OSStatus CMBufferQueueCallForEachBuffer(CMBufferQueueRef queueRef, OSStatus (*callback)(CMBufferRef buffer, void *refcon),
++	void *refcon)
++{
++	struct opaqueCMBufferQueue *queue = asQueue(queueRef);
++	if (queue == NULL || callback == NULL)
++		return kCMBufferQueueError_RequiredParameterMissing;
++	pthread_mutex_lock(&queue->lock);
++	OSStatus status = noErr;
++	CMItemCount count = countLocked(queue);
++	for (CMItemCount i = 0; i < count && status == noErr; i++)
++		status = callback(bufferAt(queue, i), refcon);
++	pthread_mutex_unlock(&queue->lock);
++	return status;
++}
++
++#pragma mark - Triggers, for callers
++
++static Boolean conditionTakesTime(CMBufferQueueTriggerCondition condition)
++{
++	return condition >= kCMBufferQueueTrigger_WhenDurationBecomesLessThan
++		&& condition <= kCMBufferQueueTrigger_WhenDurationBecomesGreaterThanOrEqualTo;
++}
++
++static Boolean conditionTakesCount(CMBufferQueueTriggerCondition condition)
++{
++	return condition == kCMBufferQueueTrigger_WhenBufferCountBecomesLessThan
++		|| condition == kCMBufferQueueTrigger_WhenBufferCountBecomesGreaterThan;
++}
++
++static Boolean conditionTakesNothing(CMBufferQueueTriggerCondition condition)
++{
++	return condition >= kCMBufferQueueTrigger_WhenMinPresentationTimeStampChanges
++		&& condition <= kCMBufferQueueTrigger_WhenReset;
++}
++
++/* Takes over `handler` (already copied) whether it succeeds or not. */
++static OSStatus installTrigger(CMBufferQueueRef queueRef, CMBufferQueueTriggerCallback callback, void *refcon,
++	void *handler, CMBufferQueueTriggerCondition condition, CMTime time, CMItemCount threshold,
++	CMBufferQueueTriggerToken *tokenOut)
++{
++	struct opaqueCMBufferQueue *queue = asQueue(queueRef);
++	OSStatus status = queue == NULL ? kCMBufferQueueError_RequiredParameterMissing : lockForChange(queue);
++	struct opaqueCMBufferQueueTriggerToken *trigger = NULL;
++	if (status == noErr) {
++		trigger = calloc(1, sizeof(*trigger));
++		if (trigger == NULL)
++			status = kCMBufferQueueError_AllocationFailed;
++	}
++	if (status == noErr) {
++		trigger->callback = callback;
++		trigger->refcon = refcon;
++#if __BLOCKS__
++		trigger->handler = handler;
++		handler = NULL;
++#endif
++		trigger->condition = condition;
++		trigger->time = time;
++		trigger->threshold = threshold;
++		/* New triggers go to the end, so that triggers fire in the order they were installed in. */
++		struct opaqueCMBufferQueueTriggerToken **link = &queue->triggers;
++		while (*link != NULL)
++			link = &(*link)->next;
++		*link = trigger;
++		if (tokenOut != NULL)
++			*tokenOut = trigger;
++	}
++	if (queue != NULL && status != kCMBufferQueueError_CannotModifyQueueFromTriggerCallback)
++		pthread_mutex_unlock(&queue->lock);
++#if __BLOCKS__
++	if (handler != NULL)
++		_Block_release(handler);
++#endif
++	return status;
++}
++
++static OSStatus checkTimeTrigger(CMBufferQueueTriggerCondition condition, CMTime time)
++{
++	if (conditionTakesTime(condition))
++		return CMTIME_IS_NUMERIC(time) ? noErr : kCMBufferQueueError_BadTriggerDuration;
++	return conditionTakesNothing(condition) ? noErr : kCMBufferQueueError_InvalidTriggerCondition;
++}
++
++static OSStatus checkCountTrigger(CMBufferQueueTriggerCondition condition)
++{
++	return conditionTakesCount(condition) ? noErr : kCMBufferQueueError_InvalidTriggerCondition;
++}
++
++OSStatus CMBufferQueueInstallTrigger(CMBufferQueueRef queue, CMBufferQueueTriggerCallback callback, void *refcon,
++	CMBufferQueueTriggerCondition condition, CMTime time, CMBufferQueueTriggerToken *triggerTokenOut)
++{
++	OSStatus status = checkTimeTrigger(condition, time);
++	return status != noErr ? status : installTrigger(queue, callback, refcon, NULL, condition, time, 0, triggerTokenOut);
++}
++
++OSStatus CMBufferQueueInstallTriggerWithIntegerThreshold(CMBufferQueueRef queue, CMBufferQueueTriggerCallback callback,
++	void *refcon, CMBufferQueueTriggerCondition condition, CMItemCount threshold, CMBufferQueueTriggerToken *triggerTokenOut)
++{
++	OSStatus status = checkCountTrigger(condition);
++	return status != noErr ? status
++		: installTrigger(queue, callback, refcon, NULL, condition, kCMTimeInvalid, threshold, triggerTokenOut);
++}
++
++#if __BLOCKS__
++OSStatus CMBufferQueueInstallTriggerHandler(CMBufferQueueRef queue, CMBufferQueueTriggerCondition condition, CMTime time,
++	CMBufferQueueTriggerToken *triggerTokenOut, CMBufferQueueTriggerHandler handler)
++{
++	OSStatus status = checkTimeTrigger(condition, time);
++	return status != noErr ? status
++		: installTrigger(queue, NULL, NULL, handler ? _Block_copy(handler) : NULL, condition, time, 0, triggerTokenOut);
++}
++
++OSStatus CMBufferQueueInstallTriggerHandlerWithIntegerThreshold(CMBufferQueueRef queue,
++	CMBufferQueueTriggerCondition condition, CMItemCount threshold, CMBufferQueueTriggerToken *triggerTokenOut,
++	CMBufferQueueTriggerHandler handler)
++{
++	OSStatus status = checkCountTrigger(condition);
++	return status != noErr ? status : installTrigger(queue, NULL, NULL, handler ? _Block_copy(handler) : NULL, condition,
++		kCMTimeInvalid, threshold, triggerTokenOut);
++}
++#endif
++
++OSStatus CMBufferQueueRemoveTrigger(CMBufferQueueRef queueRef, CMBufferQueueTriggerToken triggerToken)
++{
++	struct opaqueCMBufferQueue *queue = asQueue(queueRef);
++	if (queue == NULL || triggerToken == NULL)
++		return kCMBufferQueueError_RequiredParameterMissing;
++	OSStatus status = lockForChange(queue);
++	if (status != noErr)
++		return status;
++	status = kCMBufferQueueError_InvalidTriggerToken;
++	for (struct opaqueCMBufferQueueTriggerToken **link = &queue->triggers; *link != NULL; link = &(*link)->next) {
++		if (*link != triggerToken)
++			continue;
++		*link = triggerToken->next;
++#if __BLOCKS__
++		if (triggerToken->handler != NULL)
++			_Block_release(triggerToken->handler);
++#endif
++		free(triggerToken);
++		status = noErr;
++		break;
++	}
++	pthread_mutex_unlock(&queue->lock);
++	return status;
++}
++
++Boolean CMBufferQueueTestTrigger(CMBufferQueueRef queueRef, CMBufferQueueTriggerToken triggerToken)
++{
++	struct opaqueCMBufferQueue *queue = asQueue(queueRef);
++	if (queue == NULL || triggerToken == NULL)
++		return false;
++	pthread_mutex_lock(&queue->lock);
++	Boolean result = false;
++	for (struct opaqueCMBufferQueueTriggerToken *trigger = queue->triggers; trigger != NULL; trigger = trigger->next) {
++		if (trigger != triggerToken)
++			continue;
++		struct queueState state = stateLocked(queue);
++		result = conditionHolds(trigger, &state);
++		break;
++	}
++	pthread_mutex_unlock(&queue->lock);
++	return result;
++}
++
++#pragma mark - Validation
++
++void CMBufferQueueSetValidationCallback(CMBufferQueueRef queueRef, CMBufferValidationCallback callback, void *refcon)
++{
++	struct opaqueCMBufferQueue *queue = asQueue(queueRef);
++	if (queue == NULL)
++		return;
++	pthread_mutex_lock(&queue->lock);
++	queue->validation = callback;
++	queue->validationRefcon = refcon;
++#if __BLOCKS__
++	if (queue->validationHandler != NULL)
++		_Block_release(queue->validationHandler);
++	queue->validationHandler = NULL;
++#endif
++	pthread_mutex_unlock(&queue->lock);
++}
++
++#if __BLOCKS__
++void CMBufferQueueSetValidationHandler(CMBufferQueueRef queueRef, CMBufferValidationHandler handler)
++{
++	struct opaqueCMBufferQueue *queue = asQueue(queueRef);
++	if (queue == NULL)
++		return;
++	pthread_mutex_lock(&queue->lock);
++	if (queue->validationHandler != NULL)
++		_Block_release(queue->validationHandler);
++	queue->validationHandler = handler ? _Block_copy(handler) : NULL;
++	queue->validation = NULL;
++	queue->validationRefcon = NULL;
++	pthread_mutex_unlock(&queue->lock);
++}
++#endif
+diff --git a/src/frameworks/CoreMedia/src/CMCore.c b/src/frameworks/CoreMedia/src/CMCore.c
+index f0c490a4..8fa68825 100644
+--- a/src/frameworks/CoreMedia/src/CMCore.c
++++ b/src/frameworks/CoreMedia/src/CMCore.c
+@@ -861,6 +861,16 @@ struct opaqueCMSampleBuffer {
+ 	CMSampleBufferMakeDataReadyCallback makeDataReady;
+ 	void *makeDataReadyRefcon;
+ 	CMAttachmentStore bearerAttachments;
++	CMTime outputPTS;	// numeric once CMSampleBufferSetOutputPresentationTimeStamp was called
++	CMSampleBufferRef tracked;	// the buffer whose readiness this one reports, if any
++	Boolean dataFailed;
++	OSStatus dataFailedStatus;
++	Boolean invalidated;
++	CMSampleBufferInvalidateCallback invalidateCallback;
++	uint64_t invalidateRefcon;
++#if __BLOCKS__
++	CMSampleBufferInvalidateHandler invalidateHandler;
++#endif
+ };
+ 
+ static void sampleBufferFinalize(CFTypeRef cf)
+@@ -877,6 +887,12 @@ static void sampleBufferFinalize(CFTypeRef cf)
+ 	free(sbuf->timing);
+ 	free(sbuf->sizes);
+ 	CMAttachmentStoreRelease(&sbuf->bearerAttachments);
++	if (sbuf->tracked != NULL)
++		CFRelease(sbuf->tracked);
++#if __BLOCKS__
++	if (sbuf->invalidateHandler != NULL)
++		_Block_release(sbuf->invalidateHandler);
++#endif
+ }
+ 
+ CM_CLASS(CMSampleBuffer_, "CMSampleBuffer", .finalize = sampleBufferFinalize)
+@@ -979,7 +995,12 @@ OSStatus CMSampleBufferCreateReadyWithImageBuffer(CFAllocatorRef allocator, CVIm
+ 		sampleTiming, sampleBufferOut);
+ }
+ 
+-Boolean CMSampleBufferDataIsReady(CMSampleBufferRef sbuf) { return sbuf != NULL && sbuf->dataReady; }
++Boolean CMSampleBufferDataIsReady(CMSampleBufferRef sbuf)
++{
++	if (sbuf == NULL)
++		return false;
++	return sbuf->tracked != NULL ? CMSampleBufferDataIsReady(sbuf->tracked) : sbuf->dataReady;
++}
+ 
+ OSStatus CMSampleBufferMakeDataReady(CMSampleBufferRef sbuf)
+ {
+@@ -1014,6 +1035,8 @@ CMTime CMSampleBufferGetDecodeTimeStamp(CMSampleBufferRef sbuf)
+ /* No trim or speed attachments are applied to the output timing. */
+ CMTime CMSampleBufferGetOutputPresentationTimeStamp(CMSampleBufferRef sbuf)
+ {
++	if (sbuf != NULL && CMTIME_IS_NUMERIC(sbuf->outputPTS))
++		return sbuf->outputPTS;
+ 	return CMSampleBufferGetPresentationTimeStamp(sbuf);
+ }
+ 
+@@ -1030,7 +1053,7 @@ size_t CMSampleBufferGetTotalSampleSize(CMSampleBufferRef sbuf)
+ 	return total;
+ }
+ 
+-Boolean CMSampleBufferIsValid(CMSampleBufferRef sbuf) { return sbuf != NULL; }
++Boolean CMSampleBufferIsValid(CMSampleBufferRef sbuf) { return sbuf != NULL && !sbuf->invalidated; }
+ 
+ /* One timing entry for many samples gives each sample's duration. */
+ CMTime CMSampleBufferGetDuration(CMSampleBufferRef sbuf)
+@@ -1112,6 +1135,392 @@ OSStatus CMSampleBufferCallForEachSample(CMSampleBufferRef sbuf,
+ 	return noErr;
+ }
+ 
++#pragma mark - Sample buffers: per-sample timing and sizes
++
++/* The timing of one sample. One timing entry for many samples describes samples of one duration that
++   follow each other without reordering, so sample i starts i durations after the first. */
++OSStatus CMSampleBufferGetSampleTimingInfo(CMSampleBufferRef sbuf, CMItemIndex sampleIndex, CMSampleTimingInfo *timingInfoOut)
++{
++	if (sbuf == NULL || timingInfoOut == NULL)
++		return kCMSampleBufferError_RequiredParameterMissing;
++	if (sbuf->invalidated)
++		return kCMSampleBufferError_Invalidated;
++	if (sbuf->numTiming == 0)
++		return kCMSampleBufferError_BufferHasNoSampleTimingInfo;
++	if (sampleIndex < 0 || sampleIndex >= sbuf->numSamples)
++		return kCMSampleBufferError_SampleIndexOutOfRange;
++	if (sbuf->numTiming > 1) {
++		*timingInfoOut = sbuf->timing[sampleIndex];
++		return noErr;
++	}
++	CMSampleTimingInfo timing = sbuf->timing[0];
++	if (sampleIndex > 0 && CMTIME_IS_NUMERIC(timing.duration)) {
++		CMTime offset = CMTimeMultiply(timing.duration, (int32_t)sampleIndex);
++		if (CMTIME_IS_NUMERIC(timing.presentationTimeStamp))
++			timing.presentationTimeStamp = CMTimeAdd(timing.presentationTimeStamp, offset);
++		if (CMTIME_IS_NUMERIC(timing.decodeTimeStamp))
++			timing.decodeTimeStamp = CMTimeAdd(timing.decodeTimeStamp, offset);
++	}
++	*timingInfoOut = timing;
++	return noErr;
++}
++
++/* The timing entries as the buffer holds them (one, or one per sample). The count that is needed is
++   reported even when the array is missing or too small. */
++OSStatus CMSampleBufferGetSampleTimingInfoArray(CMSampleBufferRef sbuf, CMItemCount numSampleTimingEntries,
++	CMSampleTimingInfo *timingArrayOut, CMItemCount *timingArrayEntriesNeededOut)
++{
++	if (sbuf == NULL)
++		return kCMSampleBufferError_RequiredParameterMissing;
++	if (sbuf->invalidated)
++		return kCMSampleBufferError_Invalidated;
++	if (timingArrayEntriesNeededOut != NULL)
++		*timingArrayEntriesNeededOut = sbuf->numTiming;
++	if (sbuf->numTiming == 0)
++		return kCMSampleBufferError_BufferHasNoSampleTimingInfo;
++	if (timingArrayOut == NULL)
++		return timingArrayEntriesNeededOut != NULL ? noErr : kCMSampleBufferError_RequiredParameterMissing;
++	if (numSampleTimingEntries < sbuf->numTiming)
++		return kCMSampleBufferError_ArrayTooSmall;
++	memcpy(timingArrayOut, sbuf->timing, sbuf->numTiming * sizeof(CMSampleTimingInfo));
++	return noErr;
++}
++
++/* The output presentation time is the presentation time unless one was set. Darling does not apply the
++   trim and speed attachments, so the output timing is the timing moved by that difference. */
++static CMTime outputShift(CMSampleBufferRef sbuf)
++{
++	if (!CMTIME_IS_NUMERIC(sbuf->outputPTS) || sbuf->numTiming == 0
++		|| !CMTIME_IS_NUMERIC(sbuf->timing[0].presentationTimeStamp))
++		return kCMTimeZero;
++	return CMTimeSubtract(sbuf->outputPTS, sbuf->timing[0].presentationTimeStamp);
++}
++
++OSStatus CMSampleBufferGetOutputSampleTimingInfoArray(CMSampleBufferRef sbuf, CMItemCount timingArrayEntries,
++	CMSampleTimingInfo *timingArrayOut, CMItemCount *timingArrayEntriesNeededOut)
++{
++	OSStatus status = CMSampleBufferGetSampleTimingInfoArray(sbuf, timingArrayEntries, timingArrayOut,
++		timingArrayEntriesNeededOut);
++	if (status != noErr || timingArrayOut == NULL)
++		return status;
++	CMTime shift = outputShift(sbuf);
++	if (CMTimeCompare(shift, kCMTimeZero) != 0)
++		for (CMItemCount i = 0; i < sbuf->numTiming; i++) {
++			if (CMTIME_IS_NUMERIC(timingArrayOut[i].presentationTimeStamp))
++				timingArrayOut[i].presentationTimeStamp = CMTimeAdd(timingArrayOut[i].presentationTimeStamp, shift);
++			if (CMTIME_IS_NUMERIC(timingArrayOut[i].decodeTimeStamp))
++				timingArrayOut[i].decodeTimeStamp = CMTimeAdd(timingArrayOut[i].decodeTimeStamp, shift);
++		}
++	return noErr;
++}
++
++OSStatus CMSampleBufferSetOutputPresentationTimeStamp(CMSampleBufferRef sbuf, CMTime outputPresentationTimeStamp)
++{
++	if (sbuf == NULL)
++		return kCMSampleBufferError_RequiredParameterMissing;
++	if (sbuf->invalidated)
++		return kCMSampleBufferError_Invalidated;
++	((struct opaqueCMSampleBuffer *)sbuf)->outputPTS = outputPresentationTimeStamp;
++	return noErr;
++}
++
++/* The decode time keeps its distance to the presentation time. */
++CMTime CMSampleBufferGetOutputDecodeTimeStamp(CMSampleBufferRef sbuf)
++{
++	CMTime decode = CMSampleBufferGetDecodeTimeStamp(sbuf);
++	if (sbuf == NULL || !CMTIME_IS_NUMERIC(decode))
++		return decode;
++	return CMTimeAdd(decode, outputShift(sbuf));
++}
++
++CMTime CMSampleBufferGetOutputDuration(CMSampleBufferRef sbuf) { return CMSampleBufferGetDuration(sbuf); }
++
++/* 0 for an index that is out of range and for a buffer without sizes. */
++size_t CMSampleBufferGetSampleSize(CMSampleBufferRef sbuf, CMItemIndex sampleIndex)
++{
++	if (sbuf == NULL || sbuf->invalidated || sbuf->numSizes == 0 || sampleIndex < 0 || sampleIndex >= sbuf->numSamples)
++		return 0;
++	return sbuf->sizes[sbuf->numSizes == 1 ? 0 : sampleIndex];
++}
++
++OSStatus CMSampleBufferGetSampleSizeArray(CMSampleBufferRef sbuf, CMItemCount sizeArrayEntries, size_t *sizeArrayOut,
++	CMItemCount *sizeArrayEntriesNeededOut)
++{
++	if (sbuf == NULL)
++		return kCMSampleBufferError_RequiredParameterMissing;
++	if (sbuf->invalidated)
++		return kCMSampleBufferError_Invalidated;
++	if (sizeArrayEntriesNeededOut != NULL)
++		*sizeArrayEntriesNeededOut = sbuf->numSizes;
++	if (sbuf->numSizes == 0)
++		return kCMSampleBufferError_BufferHasNoSampleSizes;
++	if (sizeArrayOut == NULL)
++		return sizeArrayEntriesNeededOut != NULL ? noErr : kCMSampleBufferError_RequiredParameterMissing;
++	if (sizeArrayEntries < sbuf->numSizes)
++		return kCMSampleBufferError_ArrayTooSmall;
++	memcpy(sizeArrayOut, sbuf->sizes, sbuf->numSizes * sizeof(size_t));
++	return noErr;
++}
++
++#pragma mark - Sample buffers: copies
++
++/* A new sample buffer for samples [first, first + count) of `sbuf`, with the given timing, that shares
++   the media data: the image buffer, or `dataBuffer` (the caller's choice of the whole block buffer or a
++   reference to a part of it). Attachments of the buffer are propagated, and the per-sample attachments of
++   those samples are copied. */
++static OSStatus copySampleBuffer(CFAllocatorRef allocator, CMSampleBufferRef sbuf, CMItemCount first, CMItemCount count,
++	CMItemCount numTiming, const CMSampleTimingInfo *timing, CMBlockBufferRef dataBuffer, CMSampleBufferRef *sampleBufferOut)
++{
++	OSStatus status;
++	CMItemCount numSizes = sbuf->numSizes > 1 ? count : sbuf->numSizes;
++	const size_t *sizes = sbuf->numSizes > 1 ? sbuf->sizes + first : sbuf->sizes;
++	struct opaqueCMSampleBuffer *copy = newSampleBuffer(allocator, sbuf->formatDescription, count, numTiming, timing,
++		numSizes, sizes, &status);
++	if (copy == NULL)
++		return status;
++	copy->dataBuffer = dataBuffer ? (CMBlockBufferRef)CFRetain(dataBuffer) : NULL;
++	copy->imageBuffer = sbuf->imageBuffer ? (CVImageBufferRef)CFRetain(sbuf->imageBuffer) : NULL;
++	copy->dataReady = sbuf->dataReady;
++	copy->makeDataReady = sbuf->makeDataReady;
++	copy->makeDataReadyRefcon = sbuf->makeDataReadyRefcon;
++	copy->outputPTS = first == 0 ? sbuf->outputPTS : kCMTimeInvalid;
++	if (sbuf->attachments != NULL) {
++		copy->attachments = CFArrayCreateMutable(NULL, count, &kCFTypeArrayCallBacks);
++		for (CMItemCount i = 0; copy->attachments != NULL && i < count; i++) {
++			CFMutableDictionaryRef dict = CFDictionaryCreateMutableCopy(NULL, 0,
++				CFArrayGetValueAtIndex(sbuf->attachments, first + i));
++			if (dict == NULL)
++				break;
++			CFArrayAppendValue(copy->attachments, dict);
++			CFRelease(dict);
++		}
++		if (copy->attachments == NULL || CFArrayGetCount(copy->attachments) != count) {
++			CFRelease(copy);
++			return kCMSampleBufferError_AllocationFailed;
++		}
++	}
++	CMPropagateAttachments(sbuf, copy);
++	*sampleBufferOut = copy;
++	return noErr;
++}
++
++OSStatus CMSampleBufferCreateCopy(CFAllocatorRef allocator, CMSampleBufferRef sbuf, CMSampleBufferRef *sampleBufferOut)
++{
++	if (sampleBufferOut != NULL)
++		*sampleBufferOut = NULL;
++	if (sbuf == NULL || sampleBufferOut == NULL)
++		return kCMSampleBufferError_RequiredParameterMissing;
++	if (sbuf->invalidated)
++		return kCMSampleBufferError_Invalidated;
++	return copySampleBuffer(allocator, sbuf, 0, sbuf->numSamples, sbuf->numTiming, sbuf->timing, sbuf->dataBuffer,
++		sampleBufferOut);
++}
++
++/* As CMSampleBufferCreate: no entries, one for all samples, or one per sample. */
++OSStatus CMSampleBufferCreateCopyWithNewTiming(CFAllocatorRef allocator, CMSampleBufferRef originalSBuf,
++	CMItemCount numSampleTimingEntries, const CMSampleTimingInfo *sampleTimingArray, CMSampleBufferRef *sampleBufferOut)
++{
++	if (sampleBufferOut != NULL)
++		*sampleBufferOut = NULL;
++	if (originalSBuf == NULL || sampleBufferOut == NULL)
++		return kCMSampleBufferError_RequiredParameterMissing;
++	if (originalSBuf->invalidated)
++		return kCMSampleBufferError_Invalidated;
++	OSStatus status = copySampleBuffer(allocator, originalSBuf, 0, originalSBuf->numSamples, numSampleTimingEntries,
++		sampleTimingArray, originalSBuf->dataBuffer, sampleBufferOut);
++	if (status == noErr)
++		((struct opaqueCMSampleBuffer *)*sampleBufferOut)->outputPTS = kCMTimeInvalid;	// it belonged to the old timing
++	return status;
++}
++
++OSStatus CMSampleBufferCopySampleBufferForRange(CFAllocatorRef allocator, CMSampleBufferRef sbuf, CFRange sampleRange,
++	CMSampleBufferRef *sampleBufferOut)
++{
++	if (sampleBufferOut != NULL)
++		*sampleBufferOut = NULL;
++	if (sbuf == NULL || sampleBufferOut == NULL)
++		return kCMSampleBufferError_RequiredParameterMissing;
++	if (sbuf->invalidated)
++		return kCMSampleBufferError_Invalidated;
++	if (sampleRange.location < 0 || sampleRange.length < 0 || sampleRange.location > sbuf->numSamples
++		|| sampleRange.length > sbuf->numSamples - sampleRange.location)
++		return kCMSampleBufferError_SampleIndexOutOfRange;
++	Boolean whole = sampleRange.location == 0 && sampleRange.length == sbuf->numSamples;
++	if (whole)
++		return CMSampleBufferCreateCopy(allocator, sbuf, sampleBufferOut);
++	/* One image is one sample, and bytes cannot be divided between samples of unknown sizes. */
++	if (sbuf->imageBuffer != NULL || (sbuf->dataBuffer != NULL && sbuf->numSizes == 0))
++		return kCMSampleBufferError_CannotSubdivide;
++
++	CMBlockBufferRef part = NULL;
++	if (sbuf->dataBuffer != NULL) {
++		size_t offset = 0, length = 0;
++		for (CMItemCount i = 0; i < sampleRange.location + sampleRange.length; i++) {
++			size_t size = sbuf->sizes[sbuf->numSizes == 1 ? 0 : i];
++			if (i < sampleRange.location)
++				offset += size;
++			else
++				length += size;
++		}
++		size_t dataLength = CMBlockBufferGetDataLength(sbuf->dataBuffer);
++		if (offset > dataLength || length > dataLength - offset)
++			return kCMSampleBufferError_InvalidSampleData;
++		OSStatus status = length == 0 ? CMBlockBufferCreateEmpty(allocator, 0, 0, &part)
++			: CMBlockBufferCreateWithBufferReference(allocator, sbuf->dataBuffer, offset, length, 0, &part);
++		if (status != noErr)
++			return status;
++	}
++	CMSampleTimingInfo first;
++	const CMSampleTimingInfo *timing = sbuf->timing;
++	CMItemCount numTiming = sbuf->numTiming;
++	if (numTiming == 1) {
++		first = sbuf->timing[0];
++		if (sampleRange.location < sbuf->numSamples)
++			CMSampleBufferGetSampleTimingInfo(sbuf, sampleRange.location, &first);
++		timing = &first;
++	} else if (numTiming > 1) {
++		timing += sampleRange.location;
++		numTiming = sampleRange.length;
++	}
++	OSStatus status = copySampleBuffer(allocator, sbuf, sampleRange.location, sampleRange.length, numTiming, timing, part,
++		sampleBufferOut);
++	if (part != NULL)
++		CFRelease(part);
++	return status;
++}
++
++#if __BLOCKS__
++static OSStatus callSampleBlock(CMSampleBufferRef sampleBuffer, CMItemCount index, void *refcon)
++{
++	OSStatus (^handler)(CMSampleBufferRef, CMItemCount) = refcon;
++	return handler(sampleBuffer, index);
++}
++
++OSStatus CMSampleBufferCallBlockForEachSample(CMSampleBufferRef sbuf,
++	OSStatus (^handler)(CMSampleBufferRef sampleBuffer, CMItemCount index))
++{
++	if (handler == NULL)
++		return kCMSampleBufferError_RequiredParameterMissing;
++	return CMSampleBufferCallForEachSample(sbuf, callSampleBlock, handler);
++}
++#endif
++
++#pragma mark - Sample buffers: data, readiness and validity
++
++/* A sample buffer gets its data buffer once. */
++OSStatus CMSampleBufferSetDataBuffer(CMSampleBufferRef sbuf, CMBlockBufferRef dataBuffer)
++{
++	if (sbuf == NULL || dataBuffer == NULL)
++		return kCMSampleBufferError_RequiredParameterMissing;
++	if (sbuf->invalidated)
++		return kCMSampleBufferError_Invalidated;
++	if (sbuf->dataBuffer != NULL)
++		return kCMSampleBufferError_AlreadyHasDataBuffer;
++	((struct opaqueCMSampleBuffer *)sbuf)->dataBuffer = (CMBlockBufferRef)CFRetain(dataBuffer);
++	return noErr;
++}
++
++OSStatus CMSampleBufferSetDataReady(CMSampleBufferRef sbuf)
++{
++	if (sbuf == NULL)
++		return kCMSampleBufferError_RequiredParameterMissing;
++	if (sbuf->invalidated)
++		return kCMSampleBufferError_Invalidated;
++	((struct opaqueCMSampleBuffer *)sbuf)->dataReady = true;
++	return noErr;
++}
++
++/* From here on the buffer is ready when the tracked buffer is. */
++OSStatus CMSampleBufferTrackDataReadiness(CMSampleBufferRef sbuf, CMSampleBufferRef sampleBufferToTrack)
++{
++	if (sbuf == NULL || sampleBufferToTrack == NULL)
++		return kCMSampleBufferError_RequiredParameterMissing;
++	if (sbuf->invalidated)
++		return kCMSampleBufferError_Invalidated;
++	struct opaqueCMSampleBuffer *mutable = (struct opaqueCMSampleBuffer *)sbuf;
++	CFRetain(sampleBufferToTrack);
++	if (mutable->tracked != NULL)
++		CFRelease(mutable->tracked);
++	mutable->tracked = sampleBufferToTrack;
++	return noErr;
++}
++
++/* Marks the data as never going to arrive. Darling has no CMNotificationCenter yet, so
++   kCMSampleBufferNotification_DataFailed is not posted; the state is there for CMSampleBufferHasDataFailed. */
++OSStatus CMSampleBufferSetDataFailed(CMSampleBufferRef sbuf, OSStatus status)
++{
++	if (sbuf == NULL)
++		return kCMSampleBufferError_RequiredParameterMissing;
++	if (sbuf->invalidated)
++		return kCMSampleBufferError_Invalidated;
++	struct opaqueCMSampleBuffer *mutable = (struct opaqueCMSampleBuffer *)sbuf;
++	mutable->dataFailed = true;
++	mutable->dataFailedStatus = status;
++	return noErr;
++}
++
++Boolean CMSampleBufferHasDataFailed(CMSampleBufferRef sbuf, OSStatus *statusOut)
++{
++	if (sbuf == NULL || !sbuf->dataFailed)
++		return false;
++	if (statusOut != NULL)
++		*statusOut = sbuf->dataFailedStatus;
++	return true;
++}
++
++OSStatus CMSampleBufferSetInvalidateCallback(CMSampleBufferRef sbuf, CMSampleBufferInvalidateCallback invalidateCallback,
++	uint64_t invalidateRefCon)
++{
++	if (sbuf == NULL)
++		return kCMSampleBufferError_RequiredParameterMissing;
++	if (sbuf->invalidated)
++		return kCMSampleBufferError_Invalidated;
++	struct opaqueCMSampleBuffer *mutable = (struct opaqueCMSampleBuffer *)sbuf;
++	mutable->invalidateCallback = invalidateCallback;
++	mutable->invalidateRefcon = invalidateRefCon;
++#if __BLOCKS__
++	if (mutable->invalidateHandler != NULL)
++		_Block_release(mutable->invalidateHandler);
++	mutable->invalidateHandler = NULL;
++#endif
++	return noErr;
++}
++
++#if __BLOCKS__
++OSStatus CMSampleBufferSetInvalidateHandler(CMSampleBufferRef sbuf, CMSampleBufferInvalidateHandler invalidateHandler)
++{
++	if (sbuf == NULL)
++		return kCMSampleBufferError_RequiredParameterMissing;
++	if (sbuf->invalidated)
++		return kCMSampleBufferError_Invalidated;
++	struct opaqueCMSampleBuffer *mutable = (struct opaqueCMSampleBuffer *)sbuf;
++	if (mutable->invalidateHandler != NULL)
++		_Block_release(mutable->invalidateHandler);
++	mutable->invalidateHandler = invalidateHandler ? _Block_copy(invalidateHandler) : NULL;
++	mutable->invalidateCallback = NULL;
++	return noErr;
++}
++#endif
++
++/* The callback or handler runs once, on the first invalidation. */
++OSStatus CMSampleBufferInvalidate(CMSampleBufferRef sbuf)
++{
++	if (sbuf == NULL)
++		return kCMSampleBufferError_RequiredParameterMissing;
++	struct opaqueCMSampleBuffer *mutable = (struct opaqueCMSampleBuffer *)sbuf;
++	if (mutable->invalidated)
++		return noErr;
++	mutable->invalidated = true;
++#if __BLOCKS__
++	if (mutable->invalidateHandler != NULL)
++		mutable->invalidateHandler(sbuf);
++	else
++#endif
++	if (mutable->invalidateCallback != NULL)
++		mutable->invalidateCallback(sbuf, mutable->invalidateRefcon);
++	return noErr;
++}
++
+ #pragma mark - Clocks
+ 
+ /* The host time clock is the only clock: it reads mach_absolute_time and reports it with a large integer
+diff --git a/src/frameworks/CoreMedia/src/CoreMedia.c b/src/frameworks/CoreMedia/src/CoreMedia.c
+index e5f09dd9..ab65e5d6 100644
+--- a/src/frameworks/CoreMedia/src/CoreMedia.c
++++ b/src/frameworks/CoreMedia/src/CoreMedia.c
+@@ -544,151 +544,6 @@ void* CMBaseProtocolCopyDebugDescription(void) {
+     return NULL;
+ }
+ 
+-void* CMBufferQueueCallForEachBuffer(void) {
+-    if (verbose) puts("STUB: CMBufferQueueCallForEachBuffer called");
+-    return NULL;
+-}
+-
+-void* CMBufferQueueContainsEndOfData(void) {
+-    if (verbose) puts("STUB: CMBufferQueueContainsEndOfData called");
+-    return NULL;
+-}
+-
+-void* CMBufferQueueCreate(void) {
+-    if (verbose) puts("STUB: CMBufferQueueCreate called");
+-    return NULL;
+-}
+-
+-void* CMBufferQueueDequeueAndRetain(void) {
+-    if (verbose) puts("STUB: CMBufferQueueDequeueAndRetain called");
+-    return NULL;
+-}
+-
+-void* CMBufferQueueDequeueIfDataReadyAndRetain(void) {
+-    if (verbose) puts("STUB: CMBufferQueueDequeueIfDataReadyAndRetain called");
+-    return NULL;
+-}
+-
+-void* CMBufferQueueEnqueue(void) {
+-    if (verbose) puts("STUB: CMBufferQueueEnqueue called");
+-    return NULL;
+-}
+-
+-void* CMBufferQueueGetBufferCount(void) {
+-    if (verbose) puts("STUB: CMBufferQueueGetBufferCount called");
+-    return NULL;
+-}
+-
+-void* CMBufferQueueGetCallbacksForSampleBuffersSortedByOutputPTS(void) {
+-    if (verbose) puts("STUB: CMBufferQueueGetCallbacksForSampleBuffersSortedByOutputPTS called");
+-    return NULL;
+-}
+-
+-void* CMBufferQueueGetCallbacksForUnsortedSampleBuffers(void) {
+-    if (verbose) puts("STUB: CMBufferQueueGetCallbacksForUnsortedSampleBuffers called");
+-    return NULL;
+-}
+-
+-void* CMBufferQueueGetDuration(void) {
+-    if (verbose) puts("STUB: CMBufferQueueGetDuration called");
+-    return NULL;
+-}
+-
+-void* CMBufferQueueGetEndPresentationTimeStamp(void) {
+-    if (verbose) puts("STUB: CMBufferQueueGetEndPresentationTimeStamp called");
+-    return NULL;
+-}
+-
+-void* CMBufferQueueGetFirstDecodeTimeStamp(void) {
+-    if (verbose) puts("STUB: CMBufferQueueGetFirstDecodeTimeStamp called");
+-    return NULL;
+-}
+-
+-void* CMBufferQueueGetFirstPresentationTimeStamp(void) {
+-    if (verbose) puts("STUB: CMBufferQueueGetFirstPresentationTimeStamp called");
+-    return NULL;
+-}
+-
+-void* CMBufferQueueGetHead(void) {
+-    if (verbose) puts("STUB: CMBufferQueueGetHead called");
+-    return NULL;
+-}
+-
+-void* CMBufferQueueGetMaxPresentationTimeStamp(void) {
+-    if (verbose) puts("STUB: CMBufferQueueGetMaxPresentationTimeStamp called");
+-    return NULL;
+-}
+-
+-void* CMBufferQueueGetMinDecodeTimeStamp(void) {
+-    if (verbose) puts("STUB: CMBufferQueueGetMinDecodeTimeStamp called");
+-    return NULL;
+-}
+-
+-void* CMBufferQueueGetMinPresentationTimeStamp(void) {
+-    if (verbose) puts("STUB: CMBufferQueueGetMinPresentationTimeStamp called");
+-    return NULL;
+-}
+-
+-void* CMBufferQueueGetTotalSize(void) {
+-    if (verbose) puts("STUB: CMBufferQueueGetTotalSize called");
+-    return NULL;
+-}
+-
+-void* CMBufferQueueGetTypeID(void) {
+-    if (verbose) puts("STUB: CMBufferQueueGetTypeID called");
+-    return NULL;
+-}
+-
+-void* CMBufferQueueInstallTrigger(void) {
+-    if (verbose) puts("STUB: CMBufferQueueInstallTrigger called");
+-    return NULL;
+-}
+-
+-void* CMBufferQueueInstallTriggerWithIntegerThreshold(void) {
+-    if (verbose) puts("STUB: CMBufferQueueInstallTriggerWithIntegerThreshold called");
+-    return NULL;
+-}
+-
+-void* CMBufferQueueIsAtEndOfData(void) {
+-    if (verbose) puts("STUB: CMBufferQueueIsAtEndOfData called");
+-    return NULL;
+-}
+-
+-void* CMBufferQueueIsEmpty(void) {
+-    if (verbose) puts("STUB: CMBufferQueueIsEmpty called");
+-    return NULL;
+-}
+-
+-void* CMBufferQueueMarkEndOfData(void) {
+-    if (verbose) puts("STUB: CMBufferQueueMarkEndOfData called");
+-    return NULL;
+-}
+-
+-void* CMBufferQueueRemoveTrigger(void) {
+-    if (verbose) puts("STUB: CMBufferQueueRemoveTrigger called");
+-    return NULL;
+-}
+-
+-void* CMBufferQueueReset(void) {
+-    if (verbose) puts("STUB: CMBufferQueueReset called");
+-    return NULL;
+-}
+-
+-void* CMBufferQueueResetWithCallback(void) {
+-    if (verbose) puts("STUB: CMBufferQueueResetWithCallback called");
+-    return NULL;
+-}
+-
+-void* CMBufferQueueSetValidationCallback(void) {
+-    if (verbose) puts("STUB: CMBufferQueueSetValidationCallback called");
+-    return NULL;
+-}
+-
+-void* CMBufferQueueTestTrigger(void) {
+-    if (verbose) puts("STUB: CMBufferQueueTestTrigger called");
+-    return NULL;
+-}
+-
+ void* CMByteStreamAppend(void) {
+     if (verbose) puts("STUB: CMByteStreamAppend called");
+     return NULL;
+@@ -954,31 +809,11 @@ void* CMNotificationCenterUnregisterForBarrierSupport(void) {
+     return NULL;
+ }
+ 
+-void* CMSampleBufferCallBlockForEachSample(void) {
+-    if (verbose) puts("STUB: CMSampleBufferCallBlockForEachSample called");
+-    return NULL;
+-}
+-
+ void* CMSampleBufferCopyPCMDataIntoAudioBufferList(void) {
+     if (verbose) puts("STUB: CMSampleBufferCopyPCMDataIntoAudioBufferList called");
+     return NULL;
+ }
+ 
+-void* CMSampleBufferCopySampleBufferForRange(void) {
+-    if (verbose) puts("STUB: CMSampleBufferCopySampleBufferForRange called");
+-    return NULL;
+-}
+-
+-void* CMSampleBufferCreateCopy(void) {
+-    if (verbose) puts("STUB: CMSampleBufferCreateCopy called");
+-    return NULL;
+-}
+-
+-void* CMSampleBufferCreateCopyWithNewTiming(void) {
+-    if (verbose) puts("STUB: CMSampleBufferCreateCopyWithNewTiming called");
+-    return NULL;
+-}
+-
+ void* CMSampleBufferGetAudioBufferListWithRetainedBlockBuffer(void) {
+     if (verbose) puts("STUB: CMSampleBufferGetAudioBufferListWithRetainedBlockBuffer called");
+     return NULL;
+@@ -994,91 +829,11 @@ void* CMSampleBufferGetAudioStreamPacketDescriptionsPtr(void) {
+     return NULL;
+ }
+ 
+-void* CMSampleBufferGetOutputDecodeTimeStamp(void) {
+-    if (verbose) puts("STUB: CMSampleBufferGetOutputDecodeTimeStamp called");
+-    return NULL;
+-}
+-
+-void* CMSampleBufferGetOutputDuration(void) {
+-    if (verbose) puts("STUB: CMSampleBufferGetOutputDuration called");
+-    return NULL;
+-}
+-
+-void* CMSampleBufferGetOutputSampleTimingInfoArray(void) {
+-    if (verbose) puts("STUB: CMSampleBufferGetOutputSampleTimingInfoArray called");
+-    return NULL;
+-}
+-
+-void* CMSampleBufferGetSampleSize(void) {
+-    if (verbose) puts("STUB: CMSampleBufferGetSampleSize called");
+-    return NULL;
+-}
+-
+-void* CMSampleBufferGetSampleSizeArray(void) {
+-    if (verbose) puts("STUB: CMSampleBufferGetSampleSizeArray called");
+-    return NULL;
+-}
+-
+-void* CMSampleBufferGetSampleTimingInfo(void) {
+-    if (verbose) puts("STUB: CMSampleBufferGetSampleTimingInfo called");
+-    return NULL;
+-}
+-
+-void* CMSampleBufferGetSampleTimingInfoArray(void) {
+-    if (verbose) puts("STUB: CMSampleBufferGetSampleTimingInfoArray called");
+-    return NULL;
+-}
+-
+-void* CMSampleBufferHasDataFailed(void) {
+-    if (verbose) puts("STUB: CMSampleBufferHasDataFailed called");
+-    return NULL;
+-}
+-
+-void* CMSampleBufferInvalidate(void) {
+-    if (verbose) puts("STUB: CMSampleBufferInvalidate called");
+-    return NULL;
+-}
+-
+-void* CMSampleBufferSetDataBuffer(void) {
+-    if (verbose) puts("STUB: CMSampleBufferSetDataBuffer called");
+-    return NULL;
+-}
+-
+ void* CMSampleBufferSetDataBufferFromAudioBufferList(void) {
+     if (verbose) puts("STUB: CMSampleBufferSetDataBufferFromAudioBufferList called");
+     return NULL;
+ }
+ 
+-void* CMSampleBufferSetDataFailed(void) {
+-    if (verbose) puts("STUB: CMSampleBufferSetDataFailed called");
+-    return NULL;
+-}
+-
+-void* CMSampleBufferSetDataReady(void) {
+-    if (verbose) puts("STUB: CMSampleBufferSetDataReady called");
+-    return NULL;
+-}
+-
+-void* CMSampleBufferSetInvalidateCallback(void) {
+-    if (verbose) puts("STUB: CMSampleBufferSetInvalidateCallback called");
+-    return NULL;
+-}
+-
+-void* CMSampleBufferSetInvalidateHandler(void) {
+-    if (verbose) puts("STUB: CMSampleBufferSetInvalidateHandler called");
+-    return NULL;
+-}
+-
+-void* CMSampleBufferSetOutputPresentationTimeStamp(void) {
+-    if (verbose) puts("STUB: CMSampleBufferSetOutputPresentationTimeStamp called");
+-    return NULL;
+-}
+-
+-void* CMSampleBufferTrackDataReadiness(void) {
+-    if (verbose) puts("STUB: CMSampleBufferTrackDataReadiness called");
+-    return NULL;
+-}
+-
+ void* CMSwapBigEndianClosedCaptionDescriptionToHost(void) {
+     if (verbose) puts("STUB: CMSwapBigEndianClosedCaptionDescriptionToHost called");
+     return NULL;
+diff --git a/tests/src/coremedia_bufferqueue.c b/tests/src/coremedia_bufferqueue.c
+new file mode 100644
+index 00000000..85056360
+--- /dev/null
++++ b/tests/src/coremedia_bufferqueue.c
+@@ -0,0 +1,318 @@
++// CFLAGS: -framework CoreMedia -framework CoreFoundation
++/*
++ This file is part of Darling.
++
++ Copyright (C) 2026 Darling Developers
++
++ Darling is free software: you can redistribute it and/or modify
++ it under the terms of the GNU General Public License as published by
++ the Free Software Foundation, either version 3 of the License, or
++ (at your option) any later version.
++
++ Darling is distributed in the hope that it will be useful,
++ but WITHOUT ANY WARRANTY; without even the implied warranty of
++ MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
++ GNU General Public License for more details.
++
++ You should have received a copy of the GNU General Public License
++ along with Darling.  If not, see <http://www.gnu.org/licenses/>.
++*/
++
++// CMBufferQueue: a queue of timed buffers that reads their times through callbacks.
++// The documented contract (public CMBufferQueue.h and the pages below): buffers come out in the order
++// they went in, or in the order of the compare callback; the duration is the sum of the buffers'
++// durations; a full queue refuses a buffer with QueueIsFull; after MarkEndOfData a buffer is refused with
++// EnqueueAfterEndOfData until Reset; DequeueIfDataReady returns NULL while the head is not ready; triggers
++// are called when their condition starts to hold, and a change to the queue from a trigger callback is
++// refused with CannotModifyQueueFromTriggerCallback.
++// https://developer.apple.com/documentation/coremedia/cmbufferqueue
++// https://developer.apple.com/documentation/coremedia/cmbufferqueuetriggercondition
++// NOT YET RUN ON macOS. Prints PASS when everything holds; the exit code is the number of failed checks.
++
++#include <CoreMedia/CoreMedia.h>
++#include <CoreMedia/CMBufferQueue.h>
++#include <stdio.h>
++
++static int failures;
++
++#define CHECK(cond) do { if (!(cond)) { failures++; printf("FAIL line %d: %s\n", __LINE__, #cond); } } while (0)
++
++// The buffers are CFData objects holding one of these.
++struct item {
++	int32_t dts;
++	int32_t pts;
++	int32_t duration;
++	Boolean ready;
++};
++
++static const struct item *itemOf(CMBufferRef buf) { return (const struct item *)CFDataGetBytePtr((CFDataRef)buf); }
++
++static CFMutableDataRef newItem(int32_t dts, int32_t pts, int32_t duration, Boolean ready)
++{
++	struct item item = { dts, pts, duration, ready };
++	CFMutableDataRef data = CFDataCreateMutable(NULL, 0);
++	CFDataAppendBytes(data, (const UInt8 *)&item, sizeof(item));
++	return data;
++}
++
++static CMTime getDTS(CMBufferRef buf, void *refcon) { return CMTimeMake(itemOf(buf)->dts, 10); }
++static CMTime getPTS(CMBufferRef buf, void *refcon) { return CMTimeMake(itemOf(buf)->pts, 10); }
++static CMTime getDuration(CMBufferRef buf, void *refcon) { return CMTimeMake(itemOf(buf)->duration, 10); }
++static Boolean isReady(CMBufferRef buf, void *refcon) { return itemOf(buf)->ready; }
++static size_t getSize(CMBufferRef buf, void *refcon) { return 100; }
++
++static CFComparisonResult comparePTS(CMBufferRef a, CMBufferRef b, void *refcon)
++{
++	int32_t x = itemOf(a)->pts, y = itemOf(b)->pts;
++	return x < y ? kCFCompareLessThan : x > y ? kCFCompareGreaterThan : kCFCompareEqualTo;
++}
++
++static Boolean timeIs(CMTime time, int32_t tenths) { return CMTimeCompare(time, CMTimeMake(tenths, 10)) == 0; }
++
++static int fired;
++static CMBufferQueueRef firedQueue;
++static OSStatus statusInsideTrigger;
++
++static void countTrigger(void *refcon, CMBufferQueueTriggerToken token) { fired++; }
++
++static void modifyingTrigger(void *refcon, CMBufferQueueTriggerToken token)
++{
++	fired++;
++	statusInsideTrigger = CMBufferQueueReset(firedQueue);
++}
++
++static OSStatus rejectOdd(CMBufferQueueRef queue, CMBufferRef buf, void *refcon)
++{
++	return itemOf(buf)->pts % 2 ? -4242 : noErr;
++}
++
++static OSStatus sumPTS(CMBufferRef buf, void *refcon)
++{
++	*(int *)refcon += itemOf(buf)->pts;
++	return itemOf(buf)->pts == 30 ? -77 : noErr;
++}
++
++static int resetCalls;
++static void countReset(CMBufferRef buf, void *refcon) { resetCalls++; }
++
++int main(void)
++{
++	CMBufferCallbacks callbacks = { .version = 1, .getDecodeTimeStamp = getDTS, .getPresentationTimeStamp = getPTS,
++		.getDuration = getDuration, .isDataReady = isReady, .getSize = getSize };
++	CMBufferQueueRef queue = NULL;
++
++	// Creation: the arguments that are required, and the callbacks structure.
++	CHECK(CMBufferQueueCreate(NULL, 0, NULL, &queue) == kCMBufferQueueError_RequiredParameterMissing);
++	CHECK(CMBufferQueueCreate(NULL, 0, &callbacks, NULL) == kCMBufferQueueError_RequiredParameterMissing);
++	CMBufferCallbacks noDuration = callbacks;
++	noDuration.getDuration = NULL;
++	CHECK(CMBufferQueueCreate(NULL, 0, &noDuration, &queue) == kCMBufferQueueError_InvalidCMBufferCallbacksStruct);
++	CHECK(queue == NULL);
++
++	// An unsorted queue with room for three buffers.
++	CHECK(CMBufferQueueCreate(NULL, 3, &callbacks, &queue) == noErr);
++	CHECK(queue != NULL);
++	if (queue == NULL)
++		return 1;
++	CHECK(CFGetTypeID(queue) == CMBufferQueueGetTypeID());
++	CHECK(CMBufferQueueIsEmpty(queue));
++	CHECK(CMBufferQueueGetBufferCount(queue) == 0);
++	CHECK(timeIs(CMBufferQueueGetDuration(queue), 0));
++	CHECK(!CMTIME_IS_VALID(CMBufferQueueGetMinPresentationTimeStamp(queue)));
++	CHECK(CMBufferQueueGetHead(queue) == NULL);
++	CHECK(CMBufferQueueDequeueAndRetain(queue) == NULL);
++	CHECK(CMBufferQueueEnqueue(queue, NULL) == kCMBufferQueueError_RequiredParameterMissing);
++
++	// Decode order 0, 1, 2 with presentation order 0, 30, 10 (a reordered frame), durations 1, 2, 3 tenths.
++	CFMutableDataRef a = newItem(0, 0, 1, false), b = newItem(10, 30, 2, true), c = newItem(20, 10, 3, true);
++	CFMutableDataRef d = newItem(30, 20, 4, true);
++	CHECK(CMBufferQueueEnqueue(queue, a) == noErr);
++	CHECK(CMBufferQueueEnqueue(queue, b) == noErr);
++	CHECK(CMBufferQueueEnqueue(queue, c) == noErr);
++	CHECK(CMBufferQueueEnqueue(queue, d) == kCMBufferQueueError_QueueIsFull);
++	CHECK(CFGetRetainCount(a) == 2);	// the queue holds its own reference
++	CHECK(CMBufferQueueGetBufferCount(queue) == 3);
++	CHECK(!CMBufferQueueIsEmpty(queue));
++	CHECK(timeIs(CMBufferQueueGetDuration(queue), 6));
++	CHECK(timeIs(CMBufferQueueGetMinDecodeTimeStamp(queue), 0));
++	CHECK(timeIs(CMBufferQueueGetFirstDecodeTimeStamp(queue), 0));
++	CHECK(timeIs(CMBufferQueueGetMinPresentationTimeStamp(queue), 0));
++	CHECK(timeIs(CMBufferQueueGetFirstPresentationTimeStamp(queue), 0));
++	CHECK(timeIs(CMBufferQueueGetMaxPresentationTimeStamp(queue), 30));
++	CHECK(timeIs(CMBufferQueueGetEndPresentationTimeStamp(queue), 32));
++	CHECK(CMBufferQueueGetTotalSize(queue) == 300);
++	CHECK(CMBufferQueueGetHead(queue) == a);
++
++	// Every buffer is visited in order, until a callback returns an error.
++	int sum = 0;
++	CHECK(CMBufferQueueCallForEachBuffer(queue, sumPTS, &sum) == -77);
++	CHECK(sum == 30);
++
++	// The head is not ready: only the unconditional dequeue returns it.
++	CHECK(CMBufferQueueDequeueIfDataReadyAndRetain(queue) == NULL);
++	CMBufferRef out = CMBufferQueueDequeueAndRetain(queue);
++	CHECK(out == a);
++	if (out != NULL)
++		CFRelease(out);
++	CHECK(CFGetRetainCount(a) == 1);
++	out = CMBufferQueueDequeueIfDataReadyAndRetain(queue);
++	CHECK(out == b);
++	if (out != NULL)
++		CFRelease(out);
++	CHECK(timeIs(CMBufferQueueGetDuration(queue), 3));
++	CHECK(timeIs(CMBufferQueueGetFirstPresentationTimeStamp(queue), 10));
++
++	// End of data: marked, reached when the queue runs empty, and taken back by a reset.
++	CHECK(!CMBufferQueueContainsEndOfData(queue));
++	CHECK(CMBufferQueueMarkEndOfData(queue) == noErr);
++	CHECK(CMBufferQueueContainsEndOfData(queue));
++	CHECK(!CMBufferQueueIsAtEndOfData(queue));
++	CHECK(CMBufferQueueEnqueue(queue, d) == kCMBufferQueueError_EnqueueAfterEndOfData);
++	out = CMBufferQueueDequeueAndRetain(queue);
++	CHECK(out == c);
++	if (out != NULL)
++		CFRelease(out);
++	CHECK(CMBufferQueueIsAtEndOfData(queue));
++	CHECK(CMBufferQueueReset(queue) == noErr);
++	CHECK(!CMBufferQueueContainsEndOfData(queue));
++	CHECK(CMBufferQueueEnqueue(queue, d) == noErr);
++	CHECK(CMBufferQueueEnqueue(queue, c) == noErr);
++	CHECK(CMBufferQueueResetWithCallback(queue, countReset, NULL) == noErr);
++	CHECK(resetCalls == 2);
++	CHECK(CMBufferQueueIsEmpty(queue));
++	CHECK(CFGetRetainCount(d) == 1);
++
++	// The validation callback can refuse a buffer with its own error.
++	CMBufferQueueSetValidationCallback(queue, rejectOdd, NULL);
++	CFMutableDataRef odd = newItem(0, 5, 1, true);
++	CHECK(CMBufferQueueEnqueue(queue, odd) == -4242);
++	CHECK(CMBufferQueueEnqueue(queue, c) == noErr);
++	CMBufferQueueSetValidationCallback(queue, NULL, NULL);
++	CHECK(CMBufferQueueReset(queue) == noErr);
++	CFRelease(queue);
++
++	// A sorted queue: presentation order, and arrival order among equals.
++	callbacks.compare = comparePTS;
++	CHECK(CMBufferQueueCreate(NULL, 0, &callbacks, &queue) == noErr);
++	CFMutableDataRef c2 = newItem(40, 10, 1, true);
++	CHECK(CMBufferQueueEnqueue(queue, b) == noErr);	// pts 30
++	CHECK(CMBufferQueueEnqueue(queue, c) == noErr);	// pts 10
++	CHECK(CMBufferQueueEnqueue(queue, d) == noErr);	// pts 20
++	CHECK(CMBufferQueueEnqueue(queue, c2) == noErr);	// pts 10 again
++	CFTypeRef expected[] = { c, c2, d, b };
++	for (int i = 0; i < 4; i++) {
++		out = CMBufferQueueDequeueAndRetain(queue);
++		CHECK(out == expected[i]);
++		if (out != NULL)
++			CFRelease(out);
++	}
++
++	// Triggers. Duration: fires when the total reaches 5 tenths, not again while it stays above.
++	CMBufferQueueTriggerToken durationToken = NULL, countToken = NULL, endToken = NULL, resetToken = NULL, maxToken = NULL;
++	CHECK(CMBufferQueueInstallTrigger(queue, countTrigger, NULL, kCMBufferQueueTrigger_WhenDurationBecomesGreaterThanOrEqualTo,
++		kCMTimeInvalid, &durationToken) == kCMBufferQueueError_BadTriggerDuration);
++	CHECK(CMBufferQueueInstallTrigger(queue, countTrigger, NULL, 999, kCMTimeZero, &durationToken)
++		== kCMBufferQueueError_InvalidTriggerCondition);
++	CHECK(CMBufferQueueInstallTrigger(queue, countTrigger, NULL, kCMBufferQueueTrigger_WhenBufferCountBecomesGreaterThan,
++		kCMTimeZero, &durationToken) == kCMBufferQueueError_InvalidTriggerCondition);
++	CHECK(CMBufferQueueInstallTrigger(queue, countTrigger, NULL, kCMBufferQueueTrigger_WhenDurationBecomesGreaterThanOrEqualTo,
++		CMTimeMake(5, 10), &durationToken) == noErr);
++	CHECK(durationToken != NULL);
++	CHECK(!CMBufferQueueTestTrigger(queue, durationToken));
++	CHECK(CMBufferQueueEnqueue(queue, c) == noErr);	// 3
++	CHECK(fired == 0);
++	CHECK(CMBufferQueueEnqueue(queue, b) == noErr);	// 5
++	CHECK(fired == 1);
++	CHECK(CMBufferQueueTestTrigger(queue, durationToken));
++	CHECK(CMBufferQueueEnqueue(queue, d) == noErr);	// 9
++	CHECK(fired == 1);
++	CHECK(CMBufferQueueRemoveTrigger(queue, durationToken) == noErr);
++	CHECK(CMBufferQueueRemoveTrigger(queue, durationToken) == kCMBufferQueueError_InvalidTriggerToken);
++	CHECK(!CMBufferQueueTestTrigger(queue, durationToken));
++
++	// Buffer count below 2, the largest presentation time, end of data and reset.
++	fired = 0;
++	CHECK(CMBufferQueueInstallTriggerWithIntegerThreshold(queue, countTrigger, NULL,
++		kCMBufferQueueTrigger_WhenDurationBecomesLessThan, 2, &countToken) == kCMBufferQueueError_InvalidTriggerCondition);
++	CHECK(CMBufferQueueInstallTriggerWithIntegerThreshold(queue, countTrigger, NULL,
++		kCMBufferQueueTrigger_WhenBufferCountBecomesLessThan, 2, &countToken) == noErr);
++	CHECK(CMBufferQueueInstallTrigger(queue, countTrigger, NULL, kCMBufferQueueTrigger_WhenMaxPresentationTimeStampChanges,
++		kCMTimeInvalid, &maxToken) == noErr);
++	CHECK(!CMBufferQueueTestTrigger(queue, maxToken));
++	out = CMBufferQueueDequeueAndRetain(queue);	// c leaves; d and b stay: nothing changes that is watched
++	if (out != NULL)
++		CFRelease(out);
++	CHECK(fired == 0);
++	out = CMBufferQueueDequeueAndRetain(queue);	// d leaves: the count falls below 2
++	if (out != NULL)
++		CFRelease(out);
++	CHECK(fired == 1);
++	out = CMBufferQueueDequeueAndRetain(queue);	// b leaves: the largest presentation time is gone
++	if (out != NULL)
++		CFRelease(out);
++	CHECK(fired == 2);
++	CHECK(CMBufferQueueRemoveTrigger(queue, countToken) == noErr);
++	CHECK(CMBufferQueueRemoveTrigger(queue, maxToken) == noErr);
++
++	fired = 0;
++	CHECK(CMBufferQueueInstallTrigger(queue, countTrigger, NULL, kCMBufferQueueTrigger_WhenEndOfDataReached,
++		kCMTimeInvalid, &endToken) == noErr);
++	CHECK(CMBufferQueueEnqueue(queue, c) == noErr);
++	CHECK(CMBufferQueueMarkEndOfData(queue) == noErr);
++	CHECK(fired == 0);	// marked, but a buffer is still waiting
++	out = CMBufferQueueDequeueAndRetain(queue);
++	if (out != NULL)
++		CFRelease(out);
++	CHECK(fired == 1);
++	CHECK(CMBufferQueueTestTrigger(queue, endToken));
++	CHECK(CMBufferQueueRemoveTrigger(queue, endToken) == noErr);
++
++	// A trigger callback may not change the queue.
++	fired = 0;
++	firedQueue = queue;
++	statusInsideTrigger = noErr;
++	CHECK(CMBufferQueueInstallTrigger(queue, modifyingTrigger, NULL, kCMBufferQueueTrigger_WhenReset, kCMTimeInvalid,
++		&resetToken) == noErr);
++	CHECK(CMBufferQueueReset(queue) == noErr);
++	CHECK(fired == 1);
++	CHECK(statusInsideTrigger == kCMBufferQueueError_CannotModifyQueueFromTriggerCallback);
++	CHECK(CMBufferQueueRemoveTrigger(queue, resetToken) == noErr);
++	CFRelease(queue);
++
++	// The ready-made callbacks for sample buffers.
++	const CMBufferCallbacks *unsorted = CMBufferQueueGetCallbacksForUnsortedSampleBuffers();
++	const CMBufferCallbacks *sorted = CMBufferQueueGetCallbacksForSampleBuffersSortedByOutputPTS();
++	CHECK(unsorted != NULL && unsorted->getDuration != NULL && unsorted->compare == NULL);
++	CHECK(sorted != NULL && sorted->getDuration != NULL && sorted->compare != NULL);
++	if (unsorted != NULL && sorted != NULL) {
++		CMSampleTimingInfo early = { CMTimeMake(1, 10), CMTimeMake(10, 10), kCMTimeInvalid };
++		CMSampleTimingInfo late = { CMTimeMake(1, 10), CMTimeMake(20, 10), kCMTimeInvalid };
++		CMSampleBufferRef first = NULL, second = NULL;
++		CHECK(CMSampleBufferCreate(NULL, NULL, true, NULL, NULL, NULL, 1, 1, &late, 0, NULL, &first) == noErr);
++		CHECK(CMSampleBufferCreate(NULL, NULL, true, NULL, NULL, NULL, 1, 1, &early, 0, NULL, &second) == noErr);
++		CHECK(CMBufferQueueCreate(NULL, 0, sorted, &queue) == noErr);
++		CHECK(CMBufferQueueEnqueue(queue, first) == noErr);
++		CHECK(CMBufferQueueEnqueue(queue, second) == noErr);
++		CHECK(CMBufferQueueGetHead(queue) == second);
++		CHECK(timeIs(CMBufferQueueGetDuration(queue), 2));
++		CHECK(timeIs(CMBufferQueueGetEndPresentationTimeStamp(queue), 21));
++		CFRelease(queue);
++		CHECK(CMBufferQueueCreate(NULL, 0, unsorted, &queue) == noErr);
++		CHECK(CMBufferQueueEnqueue(queue, first) == noErr);
++		CHECK(CMBufferQueueEnqueue(queue, second) == noErr);
++		CHECK(CMBufferQueueGetHead(queue) == first);
++		CFRelease(queue);
++		CFRelease(first);
++		CFRelease(second);
++	}
++
++	CFRelease(a);
++	CFRelease(b);
++	CFRelease(c);
++	CFRelease(c2);
++	CFRelease(d);
++	CFRelease(odd);
++	if (failures == 0)
++		printf("PASS\n");
++	return failures;
++}
+diff --git a/tests/src/coremedia_samplebuffer_samples.c b/tests/src/coremedia_samplebuffer_samples.c
+new file mode 100644
+index 00000000..d2d3a64c
+--- /dev/null
++++ b/tests/src/coremedia_samplebuffer_samples.c
+@@ -0,0 +1,150 @@
++// CFLAGS: -framework CoreMedia -framework CoreFoundation
++/*
++ This file is part of Darling.
++
++ Copyright (C) 2026 Darling Developers
++
++ Darling is free software: you can redistribute it and/or modify
++ it under the terms of the GNU General Public License as published by
++ the Free Software Foundation, either version 3 of the License, or
++ (at your option) any later version.
++
++ Darling is distributed in the hope that it will be useful,
++ but WITHOUT ANY WARRANTY; without even the implied warranty of
++ MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
++ GNU General Public License for more details.
++
++ You should have received a copy of the GNU General Public License
++ along with Darling.  If not, see <http://www.gnu.org/licenses/>.
++*/
++
++// CMSampleBuffer: the timing and size of single samples, copies, and the data, readiness and validity
++// state. The documented contract (public CMSampleBuffer.h and
++// https://developer.apple.com/documentation/coremedia/cmsamplebuffer): one timing entry for several
++// samples means samples of one duration in presentation order; the array getters report the count they
++// need; a copy shares the data; a range of samples can be copied when the sizes are known; a data buffer
++// can be set once; an invalidated buffer runs its callback once and is no longer valid.
++// NOT YET RUN ON macOS. Prints PASS when everything holds; the exit code is the number of failed checks.
++
++#include <CoreMedia/CoreMedia.h>
++#include <stdio.h>
++#include <string.h>
++
++static int failures;
++
++#define CHECK(cond) do { if (!(cond)) { failures++; printf("FAIL line %d: %s\n", __LINE__, #cond); } } while (0)
++
++static Boolean timeIs(CMTime time, int32_t value) { return CMTimeCompare(time, CMTimeMake(value, 100)) == 0; }
++
++static int invalidations;
++static OSStatus onInvalidate(CMSampleBufferRef sbuf, uint64_t refcon)
++{
++	invalidations += (int)refcon;
++	return noErr;
++}
++
++int main(void)
++{
++	// Four samples of 3, 5, 7 and 9 bytes; one timing entry: duration 10, first presentation time 100.
++	static const char bytes[] = "aaabbbbbcccccccddddddddd";
++	CMBlockBufferRef block = NULL;
++	CHECK(CMBlockBufferCreateWithMemoryBlock(NULL, NULL, 24, NULL, NULL, 0, 24, kCMBlockBufferAssureMemoryNowFlag, &block) == noErr);
++	CHECK(CMBlockBufferReplaceDataBytes(bytes, block, 0, 24) == noErr);
++	CMSampleTimingInfo timing = { CMTimeMake(10, 100), CMTimeMake(100, 100), kCMTimeInvalid };
++	size_t sizes[] = { 3, 5, 7, 9 };
++	CMSampleBufferRef sbuf = NULL;
++	CHECK(CMSampleBufferCreate(NULL, block, true, NULL, NULL, NULL, 4, 1, &timing, 4, sizes, &sbuf) == noErr);
++	if (sbuf == NULL)
++		return 1;
++
++	CMSampleTimingInfo info;
++	CHECK(CMSampleBufferGetSampleTimingInfo(sbuf, 0, &info) == noErr && timeIs(info.presentationTimeStamp, 100));
++	CHECK(CMSampleBufferGetSampleTimingInfo(sbuf, 3, &info) == noErr && timeIs(info.presentationTimeStamp, 130)
++		&& timeIs(info.duration, 10) && !CMTIME_IS_VALID(info.decodeTimeStamp));
++	CHECK(CMSampleBufferGetSampleTimingInfo(sbuf, 4, &info) == kCMSampleBufferError_SampleIndexOutOfRange);
++	CHECK(CMSampleBufferGetSampleTimingInfo(sbuf, 0, NULL) == kCMSampleBufferError_RequiredParameterMissing);
++
++	CMItemCount needed = -1;
++	CHECK(CMSampleBufferGetSampleTimingInfoArray(sbuf, 0, NULL, &needed) == noErr && needed == 1);
++	CMSampleTimingInfo entries[4];
++	CHECK(CMSampleBufferGetSampleTimingInfoArray(sbuf, 4, entries, &needed) == noErr && timeIs(entries[0].duration, 10));
++	needed = -1;
++	size_t gotSizes[4] = { 0 };
++	CHECK(CMSampleBufferGetSampleSizeArray(sbuf, 2, gotSizes, &needed) == kCMSampleBufferError_ArrayTooSmall && needed == 4);
++	CHECK(CMSampleBufferGetSampleSizeArray(sbuf, 4, gotSizes, NULL) == noErr && gotSizes[3] == 9);
++	CHECK(CMSampleBufferGetSampleSize(sbuf, 2) == 7);
++	CHECK(CMSampleBufferGetSampleSize(sbuf, 9) == 0);
++
++	// The output presentation time is the presentation time until one is set.
++	CHECK(timeIs(CMSampleBufferGetOutputPresentationTimeStamp(sbuf), 100));
++	CHECK(timeIs(CMSampleBufferGetOutputDuration(sbuf), 40));
++	CHECK(CMSampleBufferSetOutputPresentationTimeStamp(sbuf, CMTimeMake(500, 100)) == noErr);
++	CHECK(timeIs(CMSampleBufferGetOutputPresentationTimeStamp(sbuf), 500));
++	CHECK(timeIs(CMSampleBufferGetPresentationTimeStamp(sbuf), 100));
++	CHECK(CMSampleBufferGetOutputSampleTimingInfoArray(sbuf, 4, entries, NULL) == noErr
++		&& timeIs(entries[0].presentationTimeStamp, 500));
++
++	// A copy shares the data buffer; a copy with new timing has that timing.
++	CMSampleBufferRef copy = NULL;
++	CHECK(CMSampleBufferCreateCopy(NULL, sbuf, &copy) == noErr);
++	CHECK(copy != NULL && copy != sbuf && CMSampleBufferGetDataBuffer(copy) == block);
++	CHECK(copy != NULL && CMSampleBufferGetNumSamples(copy) == 4 && CMSampleBufferGetTotalSampleSize(copy) == 24);
++	if (copy != NULL)
++		CFRelease(copy);
++	CMSampleTimingInfo retimed = { CMTimeMake(20, 100), CMTimeMake(0, 100), kCMTimeInvalid };
++	copy = NULL;
++	CHECK(CMSampleBufferCreateCopyWithNewTiming(NULL, sbuf, 1, &retimed, &copy) == noErr);
++	CHECK(copy != NULL && timeIs(CMSampleBufferGetDuration(copy), 80) && timeIs(CMSampleBufferGetOutputPresentationTimeStamp(copy), 0));
++	if (copy != NULL)
++		CFRelease(copy);
++
++	// Samples 1 and 2 as a buffer of their own: bytes 3 to 14, starting one duration later.
++	copy = NULL;
++	CHECK(CMSampleBufferCopySampleBufferForRange(NULL, sbuf, CFRangeMake(1, 2), &copy) == noErr);
++	CHECK(CMSampleBufferCopySampleBufferForRange(NULL, sbuf, CFRangeMake(3, 2), &copy) == kCMSampleBufferError_SampleIndexOutOfRange);
++	if (copy != NULL) {
++		char got[13] = { 0 };
++		CHECK(CMSampleBufferGetNumSamples(copy) == 2);
++		CHECK(CMSampleBufferGetTotalSampleSize(copy) == 12);
++		CHECK(CMSampleBufferGetSampleSize(copy, 1) == 7);
++		CHECK(timeIs(CMSampleBufferGetPresentationTimeStamp(copy), 110));
++		CHECK(CMBlockBufferGetDataLength(CMSampleBufferGetDataBuffer(copy)) == 12);
++		CHECK(CMBlockBufferCopyDataBytes(CMSampleBufferGetDataBuffer(copy), 0, 12, got) == noErr);
++		CHECK(memcmp(got, "bbbbbccccccc", 12) == 0);
++		CFRelease(copy);
++	}
++
++	// A data buffer is set once; readiness can be set, or followed from another buffer.
++	CMSampleBufferRef late = NULL, follower = NULL;
++	CHECK(CMSampleBufferCreate(NULL, NULL, false, NULL, NULL, NULL, 1, 1, &timing, 0, NULL, &late) == noErr);
++	CHECK(CMSampleBufferCreate(NULL, NULL, false, NULL, NULL, NULL, 1, 1, &timing, 0, NULL, &follower) == noErr);
++	CHECK(CMSampleBufferTrackDataReadiness(follower, late) == noErr);
++	CHECK(!CMSampleBufferDataIsReady(late) && !CMSampleBufferDataIsReady(follower));
++	CHECK(CMSampleBufferSetDataBuffer(late, block) == noErr);
++	CHECK(CMSampleBufferSetDataBuffer(late, block) == kCMSampleBufferError_AlreadyHasDataBuffer);
++	CHECK(CMSampleBufferSetDataReady(late) == noErr);
++	CHECK(CMSampleBufferDataIsReady(late) && CMSampleBufferDataIsReady(follower));
++
++	OSStatus failure = 0;
++	CHECK(!CMSampleBufferHasDataFailed(late, &failure));
++	CHECK(CMSampleBufferSetDataFailed(late, -1234) == noErr);
++	CHECK(CMSampleBufferHasDataFailed(late, &failure) && failure == -1234);
++
++	// Invalidation: the callback runs once, and the buffer is then refused.
++	CHECK(CMSampleBufferIsValid(late));
++	CHECK(CMSampleBufferSetInvalidateCallback(late, onInvalidate, 7) == noErr);
++	CHECK(CMSampleBufferInvalidate(late) == noErr);
++	CHECK(CMSampleBufferInvalidate(late) == noErr);
++	CHECK(invalidations == 7);
++	CHECK(!CMSampleBufferIsValid(late));
++	CHECK(CMSampleBufferGetSampleTimingInfo(late, 0, &info) == kCMSampleBufferError_Invalidated);
++	CHECK(CMSampleBufferCreateCopy(NULL, late, &copy) == kCMSampleBufferError_Invalidated);
++
++	CFRelease(follower);
++	CFRelease(late);
++	CFRelease(sbuf);
++	CFRelease(block);
++	if (failures == 0)
++		printf("PASS\n");
++	return failures;
++}

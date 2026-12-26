@@ -7,7 +7,7 @@ text="$1"
 [ -n "$text" ] || exit 0
 
 # Compositors with the virtual keyboard protocol take the text directly.
-if command -v wtype >/dev/null 2>&1 && wtype -- "$text" 2>/dev/null; then exit 0; fi
+if command -v wtype >/dev/null 2>&1 && wtype -s 80 -- "$text" 2>/dev/null; then exit 0; fi
 
 # Otherwise: put the text on the clipboard, press paste through a virtual keyboard, then give the clipboard back.
 command -v ydotool >/dev/null 2>&1 || { echo "wacos-type: no way to type here" >&2; exit 1; }

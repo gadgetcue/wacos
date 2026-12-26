@@ -357,6 +357,8 @@ LazyLoader {
 								echoMode: TextInput.Password
 								color: Theme.text; font { family: Theme.font; pixelSize: 13 }
 								clip: true
+								// Ready for typing as soon as the password row appears.
+								onVisibleChanged: if (visible) forceActiveFocus()
 								onAccepted: join.clicked()
 							}
 						}

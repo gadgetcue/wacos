@@ -12,10 +12,21 @@ ShellRoot {
 	settings.watchFiles: false
 	WebData { id: shared }
 	// one more store for each extra profile
+	// One data store per profile. It is only ever added: taking one away while its web pages and file
+	// writes are still winding down crashes the shell, so a deleted profile's store (wiped) stays until Web quits.
+	ListModel { id: profIds }
+	function syncProfiles() {
+		for (const p of shared.profiles) {
+			let have = false
+			for (let i = 0; i < profIds.count; i++) if (profIds.get(i).ppid === p.id) have = true
+			if (!have) profIds.append({ ppid: p.id })
+		}
+	}
+	Connections { target: shared; function onProfilesChanged() { app.syncProfiles() } }
 	Instantiator {
 		id: profs
-		model: shared.profiles
-		delegate: WebData { required property var modelData; pid: modelData.id; base: shared }
+		model: profIds
+		delegate: WebData { required property string ppid; pid: ppid; base: shared }
 	}
 	function dataFor(pid) {
 		if (!pid) return shared
@@ -28,7 +39,7 @@ ShellRoot {
 		function onProfileRemoved(id) {
 			for (let i = wins.count - 1; i >= 0; i--) if (wins.get(i).rprof === id) wins.remove(i)
 			const d = app.dataFor(id)
-			if (d) { d.logins.forEach(l => d.removeLogin(l.h, l.u)); d.wipe() }
+			if (d) { shared.remember("gone", (shared.extra.gone || []).concat([{ id: id, paths: d.leftovers() }])); d.logins.forEach(l => d.removeLogin(l.h, l.u)); d.wipe() }
 		}
 	}
 	WebPip { id: pipWin }
@@ -83,6 +94,8 @@ ShellRoot {
 	function begin() {
 		if (begun) return
 		begun = true
+		shared.removeLeftovers()
+		syncProfiles()
 		const url = Quickshell.env("WACOS_WEB_URL") || "", kind = Quickshell.env("WACOS_WEB_KIND") || ""
 		if (kind === "app" && url !== "") openWindow({ app: url })
 		else if (kind === "private") openWindow({ priv: true, urls: url !== "" ? [url] : [] })

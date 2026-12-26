@@ -73,6 +73,19 @@ Item {
 	}
 	signal profileRemoved(string id)
 	function removeProfile(id) { if (id === "") return; root.profileRemoved(id); root.remember("profiles", profiles.filter(p => p.id !== id)) }
+	// A deleted profile's files are still open while Web runs, so they are removed at the next start.
+	function leftovers() {
+		const share = Quickshell.env("XDG_DATA_HOME") || home + "/.local/share"
+		return [share + "/wacos/web" + tail + ".json", share + "/wacos/web-history" + tail + ".json", extFolder, normal ? normal.persistentStoragePath : "", normal ? normal.cachePath : ""]
+	}
+	function removeLeftovers() {
+		const gone = extra.gone || []
+		if (gone.length === 0) return
+		// only paths that carry a profile's own id are ever removed
+		const paths = gone.filter(g => g.id && !profiles.some(p => p.id === g.id)).reduce((all, g) => all.concat(g.paths.filter(p => p.indexOf("-" + g.id) >= 0)), [])
+		if (paths.length > 0) Quickshell.execDetached(["rm", "-rf", "--"].concat(paths))
+		remember("gone", [])
+	}
 
 	// ---------- passwords: the list of sites and names is kept here, the passwords themselves in the system keyring ----------
 	readonly property var logins: db.extra.logins || []          // [{ h, u }]

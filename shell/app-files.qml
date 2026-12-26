@@ -5,68 +5,204 @@ import Quickshell.Io
 import QtQuick
 import Qt.labs.folderlistmodel
 
-// Files: favourites on the left, a toolbar with back, forward, view and search, and the folder's
-// contents as icons or as a list. Double-click opens; Delete moves to the Trash.
+// Files, after MacDock's Finder: a sidebar of favourites, pinned folders and locations that runs
+// to the top of the window, a toolbar of round buttons, tabs, icon / list / gallery views, a path
+// bar that takes a typed path, Quick Look, Get Info, and the usual file commands with their keys.
 ShellRoot {
 	AppWindow {
 		id: win
 		readonly property string home: Quickshell.env("HOME")
 		readonly property string trash: home + "/.local/share/Trash/files"
-		property string path: Quickshell.env("WACOS_OPEN") || home
-		property var back: []
-		property var fwd: []
-		property bool list: false
+		// Tabs: each remembers its folder and its way back and forward.
+		property var tabs: [{ path: Quickshell.env("WACOS_OPEN") || home, back: [], fwd: [] }]
+		property int tab: 0
+		readonly property string path: tabs[tab].path
+		property string view: db.extra.view || "icons"      // icons, list or gallery
+		property string sortBy: db.extra.sortBy || "name"   // name, kind, date or size
+		property bool hidden: db.extra.hidden || false
+		property bool tabBar: false
 		property string query: ""
-		property string picked: ""      // path of the selected item
+		property var sel: []           // paths of the selected items
+		property string anchor: ""     // where a Shift-click range starts
 		property string renaming: ""
+		property var clip: ({ paths: [], cut: false })
+		property string look: ""       // item shown in Quick Look
+		property string info: ""       // item shown in Get Info
+		property bool typing: false    // the path bar is a text field
+		property var menu: null        // { x, y, items }
 		title: name(path)
-		implicitWidth: 900
-		implicitHeight: 560
-		minimumSize: Qt.size(620, 380)
+		implicitWidth: 940
+		implicitHeight: 580
+		minimumSize: Qt.size(680, 400)
+
+		AppStore { id: db; name: "files" }
+		function remember(key, value) { const e = Object.assign({}, db.extra); e[key] = value; db.extra = e }
+		readonly property var pinned: db.extra.pinned || []
 
 		function name(p) { return p === "/" ? "Computer" : p === home ? "Home" : p === trash ? "Trash" : p.split("/").pop() }
-		function go(p) { if (p === path) return; back = back.concat([path]); fwd = []; path = p; picked = ""; query = "" }
-		function goBack() { if (back.length === 0) return; fwd = fwd.concat([path]); path = back[back.length - 1]; back = back.slice(0, -1); picked = "" }
-		function goFwd() { if (fwd.length === 0) return; back = back.concat([path]); path = fwd[fwd.length - 1]; fwd = fwd.slice(0, -1); picked = "" }
-		function open(p, isDir) { if (isDir && !/\.app$/.test(p)) go(p); else Quickshell.execDetached(/\.app$/.test(p) ? ["wacos-mac", "run", p] : ["xdg-open", p]) }
+		function dirOf(p) { return p.substring(0, p.lastIndexOf("/")) || "/" }
+		function setTab(i, t) { const l = tabs.slice(); l[i] = t; tabs = l }
+		function go(p) {
+			if (p === path) return
+			const t = tabs[tab]
+			setTab(tab, { path: p, back: t.back.concat([t.path]), fwd: [] }); sel = []; query = ""; typing = false
+		}
+		function goBack() { const t = tabs[tab]; if (t.back.length === 0) return; setTab(tab, { path: t.back[t.back.length - 1], back: t.back.slice(0, -1), fwd: t.fwd.concat([t.path]) }); sel = [] }
+		function goFwd() { const t = tabs[tab]; if (t.fwd.length === 0) return; setTab(tab, { path: t.fwd[t.fwd.length - 1], back: t.back.concat([t.path]), fwd: t.fwd.slice(0, -1) }); sel = [] }
+		function newTab(p) { tabs = tabs.concat([{ path: p, back: [], fwd: [] }]); tab = tabs.length - 1; sel = [] }
+		function closeTab(i) { if (tabs.length === 1) { Qt.quit(); return } const l = tabs.slice(); l.splice(i, 1); tab = Math.min(tab > i ? tab - 1 : tab, l.length - 1); tabs = l; sel = [] }
+		function isApp(p) { return /\.app$/.test(p) }
+		function open(p, isDir) { if (isDir && !isApp(p)) go(p); else Quickshell.execDetached(isApp(p) ? ["wacos-mac", "run", p] : ["xdg-open", p]) }
+		function openSel() { for (const p of sel) open(p, isDirPath(p)) }
+		function isDirPath(p) { for (let i = 0; i < model.count; i++) if (model.get(i, "filePath") === p) return model.get(i, "fileIsDir"); return false }
+		function op(args) { Quickshell.execDetached(["wacos-fileop"].concat(args)) }
 		function newFolder() {
 			let n = "untitled folder", i = 1
 			while (names.indexOf(n) >= 0) n = "untitled folder " + (++i)
 			Quickshell.execDetached(["mkdir", path + "/" + n])
 		}
-		function toTrash() { if (picked === "") return; Quickshell.execDetached(path === trash ? ["rm", "-r", "--", picked] : ["kioclient", "move", picked, "trash:/"]); picked = "" }
+		function toTrash() { if (sel.length === 0) return; op([path === trash ? "delete" : "trash"].concat(sel)); sel = [] }
+		function deleteNow() { if (sel.length === 0) return; op(["delete"].concat(sel)); sel = [] }
+		function copy(cut) { if (sel.length > 0) clip = { paths: sel.slice(), cut: cut } }
+		function paste() { if (clip.paths.length === 0) return; op([clip.cut ? "move" : "copy", path].concat(clip.paths)); if (clip.cut) clip = { paths: [], cut: false } }
 		function rename(to) {
 			to = to.trim()
 			if (renaming !== "" && to !== "" && to.indexOf("/") < 0 && to !== name(renaming)) Quickshell.execDetached(["mv", "-n", "--", renaming, path + "/" + to])
 			renaming = ""
 		}
-		function size(b) { return b < 1024 ? b + " bytes" : b < 1048576 ? (b / 1024).toFixed(0) + " KB" : b < 1073741824 ? (b / 1048576).toFixed(1) + " MB" : (b / 1073741824).toFixed(2) + " GB" }
-		function kind(n, isDir) {
-			if (isDir) return /\.app$/.test(n) ? "Application" : "Folder"
-			const e = n.indexOf(".") > 0 ? n.split(".").pop().toLowerCase() : ""
-			return ({ png: "PNG image", jpg: "JPEG image", jpeg: "JPEG image", pdf: "PDF document", txt: "Plain text", md: "Markdown", dmg: "Disk image", zip: "ZIP archive", mp3: "MP3 audio", mp4: "MPEG-4 movie", exe: "Windows app", apk: "Android app" })[e] || (e === "" ? "Document" : e.toUpperCase() + " file")
+		function pin(p) { if (pinned.indexOf(p) < 0) remember("pinned", pinned.concat([p])) }
+		function unpin(p) { remember("pinned", pinned.filter(x => x !== p)) }
+		function pick(p, mods) {
+			renaming = ""
+			if (mods & Qt.ControlModifier) { sel = sel.indexOf(p) >= 0 ? sel.filter(x => x !== p) : sel.concat([p]); anchor = p; return }
+			if ((mods & Qt.ShiftModifier) && anchor !== "") {
+				const all = paths, a = all.indexOf(anchor), b = all.indexOf(p)
+				if (a >= 0 && b >= 0) { sel = all.slice(Math.min(a, b), Math.max(a, b) + 1); return }
+			}
+			sel = [p]; anchor = p
 		}
-		function isImage(n) { return /\.(png|jpe?g|webp|gif|svg)$/i.test(n) }
+		function step(d) {
+			const all = paths; if (all.length === 0) return
+			const i = sel.length > 0 ? all.indexOf(sel[sel.length - 1]) : -1
+			const n = Math.max(0, Math.min(all.length - 1, i + d))
+			sel = [all[n]]; anchor = all[n]
+			if (look !== "") look = all[n]
+		}
+		function size(b) { return b < 1024 ? b + " bytes" : b < 1048576 ? (b / 1024).toFixed(0) + " KB" : b < 1073741824 ? (b / 1048576).toFixed(1) + " MB" : (b / 1073741824).toFixed(2) + " GB" }
+		function ext(n) { return n.lastIndexOf(".") > 0 ? n.split(".").pop().toLowerCase() : "" }
+		function kind(n, isDir) {
+			if (isDir) return isApp(n) ? "Application" : "Folder"
+			const e = ext(n)
+			return ({ png: "PNG image", jpg: "JPEG image", jpeg: "JPEG image", webp: "WebP image", gif: "GIF image", svg: "SVG image", pdf: "PDF document", txt: "Plain text", md: "Markdown", dmg: "Disk image", zip: "ZIP archive", mp3: "MP3 audio", mp4: "MPEG-4 movie", exe: "Windows app", apk: "Android app", json: "JSON", sh: "Shell script", py: "Python script", html: "HTML document" })[e] || (e === "" ? "Document" : e.toUpperCase() + " file")
+		}
+		function isImage(n) { return /\.(png|jpe?g|webp|gif|svg|bmp)$/i.test(n) }
+		function isText(n) { return /\.(txt|md|json|sh|py|js|qml|c|h|cpp|rs|go|html|css|xml|ya?ml|toml|ini|conf|log|csv|desktop)$/i.test(n) }
+		function itemMenu(x, y, p, isDir) {
+			if (sel.indexOf(p) < 0) { sel = [p]; anchor = p }
+			const many = sel.length > 1
+			menu = { x: x, y: y, items: [
+				["Open", () => openSel()],
+				isDir && !many ? ["Open in New Tab", () => newTab(p)] : null,
+				!many ? ["Quick Look", () => { look = p }] : null,
+				!many ? ["Get Info", () => { info = p }] : null,
+				null,
+				!many ? ["Rename", () => { renaming = p }] : null,
+				["Duplicate", () => op(["duplicate"].concat(sel))],
+				["Compress", () => op(["compress"].concat(sel))],
+				null,
+				["Copy", () => copy(false)], ["Cut", () => copy(true)],
+				["Copy as Pathname", () => Quickshell.execDetached(["wl-copy", sel.join("\n")])],
+				isDir && !many ? [pinned.indexOf(p) >= 0 ? "Remove from Sidebar" : "Add to Sidebar", () => { if (pinned.indexOf(p) >= 0) unpin(p); else pin(p) }] : null,
+				null,
+				[path === trash ? "Delete Immediately" : "Move to Trash", () => toTrash()]
+			].filter((it, i, l) => it !== null || (i > 0 && l[i - 1] !== null)) }
+		}
+		function spaceMenu(x, y) {
+			menu = { x: x, y: y, items: [
+				["New Folder", () => newFolder()],
+				clip.paths.length > 0 ? ["Paste " + (clip.paths.length === 1 ? "Item" : clip.paths.length + " Items"), () => paste()] : null,
+				null,
+				["Sort by Name", () => { sortBy = "name"; remember("sortBy", "name") }], ["Sort by Kind", () => { sortBy = "kind"; remember("sortBy", "kind") }],
+				["Sort by Date Modified", () => { sortBy = "date"; remember("sortBy", "date") }], ["Sort by Size", () => { sortBy = "size"; remember("sortBy", "size") }],
+				null,
+				[hidden ? "Hide Hidden Files" : "Show Hidden Files", () => { hidden = !hidden; remember("hidden", hidden) }],
+				["Open in Terminal", () => Quickshell.execDetached(["konsole", "--workdir", path])],
+				["Get Info", () => { info = path }],
+				path === trash ? ["Empty Trash", () => op(["emptytrash"])] : null
+			].filter((it, i, l) => it !== null || (i > 0 && l[i - 1] !== null)) }
+		}
 		readonly property var names: { const l = []; for (let i = 0; i < model.count; i++) l.push(model.get(i, "fileName")); return l }
+		readonly property var paths: { const l = []; for (let i = 0; i < model.count; i++) l.push(model.get(i, "filePath")); return l }
 
 		FolderListModel {
 			id: model
 			folder: "file://" + win.path
 			showDirsFirst: true
-			showHidden: false
+			showHidden: win.hidden
 			nameFilters: win.query === "" ? [] : ["*" + win.query + "*"]
 			caseSensitive: false
-			sortField: FolderListModel.Name
+			sortField: win.sortBy === "date" ? FolderListModel.Time : win.sortBy === "size" ? FolderListModel.Size : win.sortBy === "kind" ? FolderListModel.Type : FolderListModel.Name
 		}
 
-		Shortcut { sequence: "Delete"; onActivated: win.toTrash() }
-		Shortcut { sequence: "Ctrl+Shift+N"; onActivated: win.newFolder() }
-		Shortcut { sequence: "Alt+Left"; onActivated: win.goBack() }
-		Shortcut { sequence: "Alt+Right"; onActivated: win.goFwd() }
-		Shortcut { sequence: "Alt+Up"; onActivated: if (win.path !== "/") win.go(win.path.substring(0, win.path.lastIndexOf("/")) || "/") }
-		Shortcut { sequence: "F2"; onActivated: win.renaming = win.picked }
+		// Drives: where they are mounted, how big and how full.
+		property var drives: []
+		Process {
+			id: df
+			running: true
+			command: ["df", "-B1", "--output=target,size,avail,fstype"]
+			stdout: StdioCollector {
+				onStreamFinished: {
+					const out = []
+					for (const line of text.split("\n").slice(1)) {
+						const m = line.trim().match(/^(.*\S)\s+(\d+)\s+(\d+)\s+(\S+)$/)
+						if (!m || /^(tmpfs|devtmpfs|squashfs|overlay|efivarfs|iso9660|9p)$/.test(m[4])) continue
+						if (m[1] === "/" || m[1].startsWith("/media/") || m[1].startsWith("/mnt/") || m[1].startsWith("/run/media/")) out.push({ p: m[1], total: Number(m[2]), free: Number(m[3]) })
+					}
+					if (!out.some(d => d.p === "/")) out.unshift({ p: "/" })   // a live session's root is not a drive
+					win.drives = out
+				}
+			}
+		}
+		Timer { interval: 15000; repeat: true; running: true; onTriggered: df.running = true }
 
-		// A folder drawn from two rounded shapes, and a sheet for documents.
+		// ---------- keys, the Finder set with Ctrl standing for Command ----------
+		component Key: Shortcut { enabled: win.renaming === "" && !win.typing && !search.activeFocus }
+		Key { sequences: ["Return", "Ctrl+O", "Ctrl+Down"]; onActivated: win.openSel() }
+		Key { sequences: ["Space", "Ctrl+Y"]; onActivated: win.look = win.look !== "" ? "" : (win.sel[0] || "") }
+		Key { sequence: "F2"; onActivated: if (win.sel.length === 1) win.renaming = win.sel[0] }
+		Key { sequences: ["Ctrl+I", "Alt+Return"]; onActivated: win.info = win.sel[0] || win.path }
+		Key { sequence: "Ctrl+Shift+N"; onActivated: win.newFolder() }
+		Key { sequence: "Ctrl+D"; onActivated: if (win.sel.length > 0) win.op(["duplicate"].concat(win.sel)) }
+		Key { sequence: "Ctrl+X"; onActivated: win.copy(true) }
+		Key { sequence: "Ctrl+C"; onActivated: win.copy(false) }
+		Key { sequence: "Ctrl+V"; onActivated: win.paste() }
+		Key { sequences: ["Delete", "Ctrl+Backspace"]; onActivated: win.toTrash() }
+		Key { sequence: "Shift+Delete"; onActivated: win.deleteNow() }
+		Key { sequence: "Ctrl+Shift+Delete"; onActivated: win.op(["emptytrash"]) }
+		Key { sequence: "Ctrl+A"; onActivated: win.sel = win.paths }
+		Key { sequence: "Ctrl+F"; onActivated: search.forceActiveFocus() }
+		Key { sequences: ["Ctrl+[", "Alt+Left"]; onActivated: win.goBack() }
+		Key { sequences: ["Ctrl+]", "Alt+Right"]; onActivated: win.goFwd() }
+		Key { sequences: ["Ctrl+Up", "Backspace", "Alt+Up"]; onActivated: if (win.path !== "/") win.go(win.dirOf(win.path)) }
+		Key { sequences: ["Ctrl+Shift+G", "Ctrl+L"]; onActivated: win.typing = true }
+		Key { sequence: "Ctrl+Shift+H"; onActivated: win.go(win.home) }
+		Key { sequence: "Ctrl+Shift+D"; onActivated: win.go(win.home + "/Desktop") }
+		Key { sequence: "Ctrl+Shift+O"; onActivated: win.go(win.home + "/Documents") }
+		Key { sequence: "Ctrl+Shift+A"; onActivated: win.go(win.home + "/Applications") }
+		Key { sequence: "Ctrl+T"; onActivated: win.newTab(win.path) }
+		Key { sequence: "Ctrl+N"; onActivated: Quickshell.execDetached(["wacos-app", "files", win.home]) }
+		Key { sequence: "Ctrl+W"; onActivated: win.closeTab(win.tab) }
+		Key { sequence: "Ctrl+Tab"; onActivated: { win.tab = (win.tab + 1) % win.tabs.length; win.sel = [] } }
+		Key { sequence: "Ctrl+Shift+T"; onActivated: win.tabBar = !win.tabBar }
+		Key { sequence: "Ctrl+1"; onActivated: { win.view = "icons"; win.remember("view", "icons") } }
+		Key { sequence: "Ctrl+2"; onActivated: { win.view = "list"; win.remember("view", "list") } }
+		Key { sequence: "Ctrl+4"; onActivated: { win.view = "gallery"; win.remember("view", "gallery") } }
+		Key { sequence: "Ctrl+Shift+."; onActivated: { win.hidden = !win.hidden; win.remember("hidden", win.hidden) } }
+		Key { sequences: ["Right", "Down"]; onActivated: win.step(1) }
+		Key { sequences: ["Left", "Up"]; onActivated: win.step(-1) }
+		Shortcut { sequence: "Escape"; onActivated: { if (win.menu) win.menu = null; else if (win.look !== "") win.look = ""; else if (win.info !== "") win.info = ""; else if (win.typing) win.typing = false; else { win.renaming = ""; win.sel = [] } } }
+
+		// ---------- pictures for folders, documents and images ----------
 		component FolderArt: Item {
 			id: fa
 			property real s: 64
@@ -86,7 +222,7 @@ ShellRoot {
 			Rectangle {
 				x: sa.s * 0.2; y: sa.s * 0.08; width: sa.s * 0.6; height: sa.s * 0.8; radius: sa.s * 0.07
 				color: Theme.dark ? "#e9eaee" : "#ffffff"; border { width: 1; color: Qt.rgba(0, 0, 0, 0.14) }
-				Text { anchors { horizontalCenter: parent.horizontalCenter; bottom: parent.bottom; bottomMargin: sa.s * 0.1 } text: sa.label; color: "#6b6f7a"; font { family: Theme.font; pixelSize: Math.max(7, Math.round(sa.s * 0.14)); weight: Font.Bold } }
+				Text { anchors { horizontalCenter: parent.horizontalCenter; bottom: parent.bottom; bottomMargin: sa.s * 0.1 } text: sa.label; color: "#6b6f7a"; font { family: Theme.font; pixelSize: Math.max(6, Math.round(sa.s * 0.14)); weight: Font.Bold } }
 			}
 		}
 		component Art: Item {
@@ -98,21 +234,36 @@ ShellRoot {
 			width: s; height: s
 			Loader {
 				anchors.fill: parent
-				sourceComponent: art.dir ? (/\.app$/.test(art.file) ? appArt : folderArt) : win.isImage(art.file) ? imageArt : sheetArt
+				sourceComponent: art.dir ? (win.isApp(art.file) ? appArt : folderArt) : win.isImage(art.file) ? imageArt : sheetArt
 			}
 			Component { id: folderArt; FolderArt { s: art.s } }
 			Component { id: appArt; AppIcon { size: art.s * 0.9; icon: "wacos-apps" } }
-			Component { id: sheetArt; SheetArt { s: art.s; label: art.file.indexOf(".") > 0 ? art.file.split(".").pop().toUpperCase().substring(0, 4) : "" } }
-			Component { id: imageArt; Item { Image { anchors { fill: parent; margins: art.s * 0.08 } source: "file://" + art.full; sourceSize: Qt.size(art.s * 2, art.s * 2); fillMode: Image.PreserveAspectFit; asynchronous: true } } }
+			Component { id: sheetArt; SheetArt { s: art.s; label: win.ext(art.file).toUpperCase().substring(0, 4) } }
+			Component { id: imageArt; Item { Image { anchors { fill: parent; margins: art.s * 0.08 } source: "file://" + art.full; sourceSize: Qt.size(Math.max(128, art.s * 2), Math.max(128, art.s * 2)); fillMode: Image.PreserveAspectFit; asynchronous: true } } }
+		}
+		// A round toolbar button.
+		component Tool: Rectangle {
+			id: tool
+			property string icon
+			property bool dim: false
+			property bool on: false
+			property color tint: Theme.text
+			signal clicked()
+			width: 32; height: 32; radius: 16
+			color: on ? Theme.fillStrong : tma.containsMouse && !dim ? Theme.fillStrong : Theme.fill
+			opacity: dim ? 0.4 : 1
+			Ico { anchors.centerIn: parent; name: tool.icon; size: 16; color: tool.tint }
+			MouseArea { id: tma; anchors.fill: parent; hoverEnabled: true; onClicked: if (!tool.dim) tool.clicked() }
 		}
 
-		// Sidebar
+		// ---------- sidebar, from the top edge down ----------
 		Rectangle {
 			id: sidebar
-			width: 190; height: parent.height
-			color: win.side
+			width: 214; height: parent.height
+			color: "transparent"
+			SidePanel {}
 			Flickable {
-				anchors { fill: parent; margins: 10 }
+				anchors { fill: parent; leftMargin: 16; rightMargin: 8; bottomMargin: 16; topMargin: 48 }
 				contentHeight: sideCol.height; clip: true
 				Column {
 					id: sideCol
@@ -121,94 +272,191 @@ ShellRoot {
 					Repeater {
 						model: [
 							{ head: "Favourites" },
-							{ n: "Applications", p: win.home + "/Applications", i: "apps" }, { n: "Desktop", p: win.home + "/Desktop", i: "display" },
-							{ n: "Documents", p: win.home + "/Documents", i: "doc" }, { n: "Downloads", p: win.home + "/Downloads", i: "down" },
-							{ n: "Pictures", p: win.home + "/Pictures", i: "image" }, { n: "Music", p: win.home + "/Music", i: "music" },
-							{ n: "Movies", p: win.home + "/Videos", i: "play" }, { n: "Home", p: win.home, i: "home" },
-							{ head: "Locations" },
-							{ n: "Computer", p: "/", i: "disk" }, { n: "Trash", p: win.trash, i: "trash" }
-						]
+							{ n: "Home", p: win.home, i: "home" }, { n: "Applications", p: win.home + "/Applications", i: "apps" },
+							{ n: "Desktop", p: win.home + "/Desktop", i: "display" }, { n: "Documents", p: win.home + "/Documents", i: "doc" },
+							{ n: "Downloads", p: win.home + "/Downloads", i: "down" }, { n: "Pictures", p: win.home + "/Pictures", i: "image" },
+							{ n: "Music", p: win.home + "/Music", i: "music" }, { n: "Videos", p: win.home + "/Videos", i: "play" }
+						].concat(win.pinned.length > 0 ? [{ head: "Pinned Folders" }] : [])
+						 .concat(win.pinned.map(p => ({ n: win.name(p), p: p, i: "folder", pin: true })))
+						 .concat([{ head: "Locations" }])
+						 .concat(win.drives.map(d => ({ n: d.p === "/" ? "Computer" : win.name(d.p), p: d.p, i: "disk", total: d.total, free: d.free })))
+						 .concat([{ n: "Trash", p: win.trash, i: "trash" }])
 						Item {
 							id: row
 							required property var modelData
 							readonly property bool on: !modelData.head && win.path === modelData.p
-							width: sideCol.width; height: modelData.head ? 26 : 30
-							Text { visible: !!row.modelData.head; x: 8; anchors.bottom: parent.bottom; anchors.bottomMargin: 4; text: row.modelData.head || ""; color: Theme.text2; font { family: Theme.font; pixelSize: 11; weight: Font.DemiBold } }
-							Rectangle { visible: !row.modelData.head; anchors.fill: parent; radius: 8; color: row.on ? Theme.fillStrong : sm.containsMouse ? Theme.fill : "transparent" }
-							Ico { visible: !row.modelData.head; x: 8; anchors.verticalCenter: parent.verticalCenter; name: row.modelData.i || "folder"; size: 16; color: Theme.accent }
-							Text { visible: !row.modelData.head; x: 32; anchors.verticalCenter: parent.verticalCenter; text: row.modelData.n || ""; color: Theme.text; font { family: Theme.font; pixelSize: 13 } }
-							MouseArea { id: sm; enabled: !row.modelData.head; anchors.fill: parent; hoverEnabled: true; onClicked: win.go(row.modelData.p) }
+							readonly property bool drive: modelData.total !== undefined
+							width: sideCol.width; height: modelData.head ? 28 : drive ? 46 : 30
+							Text { visible: !!row.modelData.head; x: 8; anchors.bottom: parent.bottom; anchors.bottomMargin: 5; text: row.modelData.head || ""; color: Theme.text2; font { family: Theme.font; pixelSize: 11; weight: Font.DemiBold } }
+							Rectangle { visible: !row.modelData.head; anchors.fill: parent; radius: 8; color: row.on ? Theme.accent : sm.containsMouse ? Theme.fill : "transparent" }
+							Ico { visible: !row.modelData.head; x: 8; y: row.drive ? 8 : 7; name: row.modelData.i || "folder"; size: 16; color: row.on ? "#ffffff" : Theme.accent }
+							Text { visible: !row.modelData.head; x: 32; y: row.drive ? 6 : 7; width: parent.width - 40; elide: Text.ElideRight; text: row.modelData.n || ""; color: row.on ? "#ffffff" : Theme.text; font { family: Theme.font; pixelSize: 13; weight: row.on ? Font.DemiBold : Font.Normal } }
+							// a drive shows how full it is and what is left
+							Rectangle {
+								visible: row.drive; x: 32; y: 27; width: parent.width - 44; height: 3; radius: 1.5; color: row.on ? Qt.rgba(1, 1, 1, 0.35) : Theme.fillStrong
+								Rectangle { width: row.drive ? parent.width * (1 - row.modelData.free / Math.max(1, row.modelData.total)) : 0; height: 3; radius: 1.5; color: row.on ? "#ffffff" : Theme.accent }
+							}
+							Text { visible: row.drive; x: 32; y: 32; text: row.drive ? win.size(row.modelData.free) + " free" : ""; color: row.on ? "#ffffff" : Theme.text2; font { family: Theme.font; pixelSize: 9 } }
+							MouseArea {
+								id: sm; enabled: !row.modelData.head; anchors.fill: parent; hoverEnabled: true
+								acceptedButtons: Qt.LeftButton | Qt.RightButton | Qt.MiddleButton
+								onClicked: e => {
+									if (e.button === Qt.MiddleButton || (e.modifiers & Qt.ControlModifier)) { win.newTab(row.modelData.p); return }
+									if (e.button === Qt.RightButton) {
+										const at = mapToItem(overlay, e.x, e.y)
+										win.menu = { x: at.x, y: at.y, items: [["Open in New Tab", () => win.newTab(row.modelData.p)]].concat(row.modelData.pin ? [["Remove from Sidebar", () => win.unpin(row.modelData.p)]] : []).concat(row.modelData.p === win.trash ? [["Empty Trash", () => win.op(["emptytrash"])]] : []) }
+										return
+									}
+									win.go(row.modelData.p)
+								}
+							}
 						}
 					}
 				}
 			}
 		}
-		Rectangle { x: sidebar.width; width: 1; height: parent.height; color: win.sep }
 
-		// Toolbar
+		// ---------- toolbar ----------
 		Item {
 			id: bar
-			x: sidebar.width + 1; width: parent.width - x; height: 48
-			component Tool: Rectangle {
-				id: tool
-				property string icon
-				property bool dim: false
-				property bool on: false
-				signal clicked()
-				width: 30; height: 28; radius: 14
-				color: on ? Theme.fillStrong : tma.containsMouse && !dim ? Theme.fill : "transparent"
-				opacity: dim ? 0.35 : 1
-				Ico { anchors.centerIn: parent; name: tool.icon; size: 16; color: Theme.text }
-				MouseArea { id: tma; anchors.fill: parent; hoverEnabled: true; onClicked: if (!tool.dim) tool.clicked() }
-			}
-			Row {
-				x: 12; anchors.verticalCenter: parent.verticalCenter; spacing: 2
-				Tool { icon: "back"; dim: win.back.length === 0; onClicked: win.goBack() }
-				Tool { icon: "fwd"; dim: win.fwd.length === 0; onClicked: win.goFwd() }
-			}
-			Text { x: 86; anchors.verticalCenter: parent.verticalCenter; text: win.name(win.path); color: Theme.text; font { family: Theme.font; pixelSize: 15; weight: Font.Bold } }
-			Row {
-				anchors { right: parent.right; rightMargin: 12; verticalCenter: parent.verticalCenter }
-				spacing: 8
-				Rectangle {
-					width: 64; height: 28; radius: 14; color: Theme.fill
-					Row {
-						anchors.centerIn: parent
-						Tool { icon: "grid"; on: !win.list; onClicked: win.list = false }
-						Tool { icon: "list"; on: win.list; onClicked: win.list = true }
+			x: sidebar.width + 1; width: parent.width - x; height: 52
+			Rectangle {
+				id: nav
+				x: 12; anchors.verticalCenter: parent.verticalCenter
+				width: 68; height: 32; radius: 16; color: Theme.fill
+				Row {
+					anchors.centerIn: parent
+					Repeater {
+						model: [["back", win.tabs[win.tab].back.length === 0, () => win.goBack()], ["fwd", win.tabs[win.tab].fwd.length === 0, () => win.goFwd()]]
+						Item {
+							id: nb
+							required property var modelData
+							width: 32; height: 32; opacity: modelData[1] ? 0.35 : 1
+							Ico { anchors.centerIn: parent; name: nb.modelData[0]; size: 16; color: Theme.text }
+							MouseArea { anchors.fill: parent; onClicked: nb.modelData[2]() }
+						}
 					}
 				}
-				Tool { icon: "plus"; onClicked: win.newFolder() }
-				Tool { icon: "trash"; dim: win.picked === ""; onClicked: win.toTrash() }
+			}
+			Text { anchors { left: nav.right; leftMargin: 12; right: tools.left; rightMargin: 10; verticalCenter: parent.verticalCenter } elide: Text.ElideRight; text: win.name(win.path); color: Theme.text; font { family: Theme.font; pixelSize: 15; weight: Font.Bold } }
+			Row {
+				id: tools
+				anchors { right: parent.right; rightMargin: 12; verticalCenter: parent.verticalCenter }
+				spacing: 6
+				Tool { icon: "folder"; onClicked: win.newFolder() }
 				Rectangle {
-					width: 170; height: 28; radius: 14; color: Theme.fill
-					Ico { x: 9; anchors.verticalCenter: parent.verticalCenter; name: "search"; size: 14; color: Theme.text2 }
+					width: 100; height: 32; radius: 16; color: Theme.fill
+					Row {
+						anchors.centerIn: parent
+						Repeater {
+							model: [["grid", "icons"], ["list", "list"], ["image", "gallery"]]
+							Rectangle {
+								id: vb
+								required property var modelData
+								width: 32; height: 28; radius: 14; color: win.view === modelData[1] ? Theme.fillStrong : "transparent"
+								Ico { anchors.centerIn: parent; name: vb.modelData[0]; size: 15; color: Theme.text }
+								MouseArea { anchors.fill: parent; onClicked: { win.view = vb.modelData[1]; win.remember("view", win.view) } }
+							}
+						}
+					}
+				}
+				Tool { icon: "info"; onClicked: win.info = win.sel[0] || win.path }
+				Tool { icon: "search"; dim: win.sel.length !== 1; onClicked: win.look = win.sel[0] }
+				Tool { icon: "plus"; onClicked: win.newTab(win.path) }
+				Tool { icon: "term"; onClicked: Quickshell.execDetached(["konsole", "--workdir", win.path]) }
+				Tool { icon: "focus"; on: win.hidden; onClicked: { win.hidden = !win.hidden; win.remember("hidden", win.hidden) } }
+				Tool { icon: "trash"; tint: "#ff453a"; dim: win.sel.length === 0; onClicked: win.toTrash() }
+				Rectangle {
+					width: 150; height: 32; radius: 16; color: Theme.fill
+					Ico { x: 10; anchors.verticalCenter: parent.verticalCenter; name: "search"; size: 14; color: Theme.text2 }
 					TextInput {
 						id: search
 						anchors { left: parent.left; leftMargin: 30; right: parent.right; rightMargin: 10; verticalCenter: parent.verticalCenter }
 						color: Theme.text; clip: true; selectByMouse: true
 						font { family: Theme.font; pixelSize: 13 }
 						onTextChanged: win.query = text
+						Keys.onEscapePressed: { text = ""; area.forceActiveFocus() }
 						Connections { target: win; function onPathChanged() { search.text = "" } }
-						Text { visible: search.text === ""; text: "Search"; color: Theme.text2; font: search.font }
 					}
 				}
 			}
-			Rectangle { anchors.bottom: parent.bottom; width: parent.width; height: 1; color: win.sep }
 		}
 
-		// Contents
-		Item {
+		// ---------- tab bar: shown with several tabs, or when asked for ----------
+		Rectangle {
+			id: tabsBar
+			visible: win.tabs.length > 1 || win.tabBar
+			x: sidebar.width + 13; y: bar.height - 2; width: parent.width - x - 12; height: visible ? 28 : 0
+			radius: 14; color: Theme.fill
+			Row {
+				anchors.fill: parent
+				Repeater {
+					model: win.tabs
+					Rectangle {
+						id: tb
+						required property var modelData
+						required property int index
+						width: tabsBar.width / win.tabs.length; height: 28; radius: 14
+						color: index === win.tab ? Theme.fillStrong : "transparent"
+						Text { anchors.centerIn: parent; width: parent.width - 44; horizontalAlignment: Text.AlignHCenter; elide: Text.ElideRight; text: win.name(tb.modelData.path); color: Theme.text; opacity: tb.index === win.tab ? 1 : 0.7; font { family: Theme.font; pixelSize: 12; weight: Font.Medium } }
+						MouseArea {
+							id: tbm; anchors.fill: parent; hoverEnabled: true; acceptedButtons: Qt.LeftButton | Qt.MiddleButton
+							onClicked: e => { if (e.button === Qt.MiddleButton) win.closeTab(tb.index); else { win.tab = tb.index; win.sel = [] } }
+						}
+						Rectangle {
+							visible: tbm.containsMouse || xm.containsMouse; x: 7; anchors.verticalCenter: parent.verticalCenter; width: 16; height: 16; radius: 8; color: xm.containsMouse ? Theme.fillStrong : "transparent"
+							Ico { anchors.centerIn: parent; name: "x"; size: 9; stroke: 2.2; color: Theme.text }
+							MouseArea { id: xm; anchors.fill: parent; hoverEnabled: true; onClicked: win.closeTab(tb.index) }
+						}
+					}
+				}
+			}
+		}
+
+		// ---------- contents ----------
+		FocusScope {
 			id: area
-			x: sidebar.width + 1; y: bar.height; width: parent.width - x; height: parent.height - y - 26
-			MouseArea { anchors.fill: parent; onClicked: { win.picked = ""; win.renaming = "" } }
+			focus: true
+			x: sidebar.width + 1; y: bar.height + (tabsBar.visible ? 30 : 0); width: parent.width - x; height: parent.height - y - 30
+			MouseArea {
+				anchors.fill: parent; acceptedButtons: Qt.LeftButton | Qt.RightButton
+				onClicked: e => { area.forceActiveFocus(); win.sel = []; win.renaming = ""; if (e.button === Qt.RightButton) { const at = mapToItem(overlay, e.x, e.y); win.spaceMenu(at.x, at.y) } }
+			}
 			Text { visible: model.count === 0 && model.status === FolderListModel.Ready; anchors.centerIn: parent; text: win.query !== "" ? "No results" : "This folder is empty"; color: Theme.text2; font { family: Theme.font; pixelSize: 14 } }
+
+			// what every item does with the pointer
+			component Hit: MouseArea {
+				property string p
+				property bool dir
+				anchors.fill: parent
+				acceptedButtons: Qt.LeftButton | Qt.RightButton | Qt.MiddleButton
+				onClicked: e => {
+					area.forceActiveFocus()
+					if (e.button === Qt.MiddleButton) { if (dir) win.newTab(p); return }
+					if (e.button === Qt.RightButton) { const at = mapToItem(overlay, e.x, e.y); win.itemMenu(at.x, at.y, p, dir); return }
+					win.pick(p, e.modifiers)
+				}
+				onDoubleClicked: e => { if (e.button === Qt.LeftButton) { if (dir && (e.modifiers & Qt.ControlModifier)) win.newTab(p); else win.open(p, dir) } }
+			}
+			component NameEdit: Rectangle {
+				id: ne
+				property string file
+				height: 22; radius: 5; color: Theme.dark ? "#1b1c20" : "#ffffff"; border { width: 2; color: Theme.accent }
+				TextInput {
+					anchors { fill: parent; margins: 4 }
+					text: ne.file; color: Theme.text; clip: true; selectByMouse: true
+					font { family: Theme.font; pixelSize: 12 }
+					Component.onCompleted: { forceActiveFocus(); const dot = text.lastIndexOf("."); if (dot > 0) select(0, dot); else selectAll() }
+					onAccepted: { win.rename(text); area.forceActiveFocus() }
+					Keys.onEscapePressed: { win.renaming = ""; area.forceActiveFocus() }
+				}
+			}
 
 			GridView {
 				id: grid
-				visible: !win.list
+				visible: win.view === "icons"
 				anchors { fill: parent; margins: 12 }
-				cellWidth: 112; cellHeight: 112
+				cellWidth: Math.floor(width / Math.max(1, Math.floor(width / 116))); cellHeight: 112
 				clip: true
 				model: model
 				delegate: Item {
@@ -216,53 +464,42 @@ ShellRoot {
 					required property string fileName
 					required property string filePath
 					required property bool fileIsDir
-					readonly property bool on: win.picked === filePath
-					width: 112; height: 112
+					readonly property bool on: win.sel.indexOf(filePath) >= 0
+					readonly property bool cutting: win.clip.cut && win.clip.paths.indexOf(filePath) >= 0
+					width: grid.cellWidth; height: 112
+					opacity: cutting ? 0.45 : 1
 					Rectangle { anchors.horizontalCenter: parent.horizontalCenter; y: 2; width: 76; height: 72; radius: 10; color: cell.on ? Theme.fillStrong : "transparent" }
 					Art { anchors.horizontalCenter: parent.horizontalCenter; y: 6; s: 64; file: cell.fileName; full: cell.filePath; dir: cell.fileIsDir }
 					Rectangle {
 						visible: win.renaming !== cell.filePath
 						anchors.horizontalCenter: parent.horizontalCenter; y: 78
-						width: Math.min(106, label.implicitWidth + 12); height: 18; radius: 5
+						width: Math.min(cell.width - 6, label.implicitWidth + 12); height: 18; radius: 5
 						color: cell.on ? Theme.accent : "transparent"
-						Text { id: label; anchors.centerIn: parent; width: Math.min(96, implicitWidth); elide: Text.ElideMiddle; text: cell.fileName; color: cell.on ? "#ffffff" : Theme.text; font { family: Theme.font; pixelSize: 12 } }
+						Text { id: label; anchors.centerIn: parent; width: Math.min(cell.width - 16, implicitWidth); elide: Text.ElideMiddle; text: cell.fileName; color: cell.on ? "#ffffff" : Theme.text; font { family: Theme.font; pixelSize: 12 } }
 					}
-					MouseArea {
-						anchors.fill: parent
-						acceptedButtons: Qt.LeftButton
-						onClicked: { win.picked = cell.filePath; win.renaming = "" }
-						onDoubleClicked: win.open(cell.filePath, cell.fileIsDir)
-					}
-					Loader {
-						active: win.renaming === cell.filePath
-						anchors.horizontalCenter: parent.horizontalCenter; y: 76
-						sourceComponent: Rectangle {
-							width: 106; height: 22; radius: 5; color: Theme.dark ? "#1b1c20" : "#ffffff"; border { width: 2; color: Theme.accent }
-							TextInput {
-								anchors { fill: parent; margins: 4 }
-								text: cell.fileName; color: Theme.text; clip: true; selectByMouse: true
-								font { family: Theme.font; pixelSize: 12 }
-								Component.onCompleted: { forceActiveFocus(); selectAll() }
-								onAccepted: win.rename(text)
-								Keys.onEscapePressed: win.renaming = ""
-							}
-						}
-					}
+					Hit { p: cell.filePath; dir: cell.fileIsDir }
+					Loader { active: win.renaming === cell.filePath; anchors.horizontalCenter: parent.horizontalCenter; y: 76; sourceComponent: NameEdit { width: cell.width - 6; file: cell.fileName } }
 				}
 			}
 
 			ListView {
 				id: rows
-				visible: win.list
+				visible: win.view === "list"
 				anchors.fill: parent
 				clip: true
 				model: model
 				header: Item {
 					width: rows.width; height: 26
-					Text { x: 46; anchors.verticalCenter: parent.verticalCenter; text: "Name"; color: Theme.text2; font { family: Theme.font; pixelSize: 11; weight: Font.DemiBold } }
-					Text { x: rows.width - 330; anchors.verticalCenter: parent.verticalCenter; text: "Date Modified"; color: Theme.text2; font { family: Theme.font; pixelSize: 11; weight: Font.DemiBold } }
-					Text { x: rows.width - 190; anchors.verticalCenter: parent.verticalCenter; text: "Size"; color: Theme.text2; font { family: Theme.font; pixelSize: 11; weight: Font.DemiBold } }
-					Text { x: rows.width - 110; anchors.verticalCenter: parent.verticalCenter; text: "Kind"; color: Theme.text2; font { family: Theme.font; pixelSize: 11; weight: Font.DemiBold } }
+					Repeater {
+						model: [["Name", 46, "name"], ["Date Modified", rows.width - 330, "date"], ["Size", rows.width - 190, "size"], ["Kind", rows.width - 110, "kind"]]
+						Text {
+							required property var modelData
+							x: modelData[1]; anchors.verticalCenter: parent.verticalCenter
+							text: modelData[0] + (win.sortBy === modelData[2] ? "  ⌃" : ""); color: win.sortBy === modelData[2] ? Theme.text : Theme.text2
+							font { family: Theme.font; pixelSize: 11; weight: Font.DemiBold }
+							MouseArea { anchors { fill: parent; margins: -5 } onClicked: { win.sortBy = parent.modelData[2]; win.remember("sortBy", win.sortBy) } }
+						}
+					}
 					Rectangle { anchors.bottom: parent.bottom; width: parent.width; height: 1; color: win.sep }
 				}
 				delegate: Rectangle {
@@ -273,25 +510,215 @@ ShellRoot {
 					required property bool fileIsDir
 					required property var fileModified
 					required property var fileSize
-					readonly property bool on: win.picked === filePath
+					readonly property bool on: win.sel.indexOf(filePath) >= 0
 					x: 8; width: rows.width - 16; height: 26; radius: 6
 					color: on ? Theme.accent : index % 2 ? Theme.fill : "transparent"
+					opacity: win.clip.cut && win.clip.paths.indexOf(filePath) >= 0 ? 0.45 : 1
 					Art { x: 10; anchors.verticalCenter: parent.verticalCenter; s: 20; file: line.fileName; full: line.filePath; dir: line.fileIsDir }
-					Text { x: 38; width: rows.width - 390; elide: Text.ElideMiddle; anchors.verticalCenter: parent.verticalCenter; text: line.fileName; color: line.on ? "#ffffff" : Theme.text; font { family: Theme.font; pixelSize: 13 } }
+					Text { visible: win.renaming !== line.filePath; x: 38; width: rows.width - 390; elide: Text.ElideMiddle; anchors.verticalCenter: parent.verticalCenter; text: line.fileName; color: line.on ? "#ffffff" : Theme.text; font { family: Theme.font; pixelSize: 13 } }
 					Text { x: rows.width - 338; anchors.verticalCenter: parent.verticalCenter; text: Qt.formatDateTime(line.fileModified, "d MMM yyyy, h:mm AP"); color: line.on ? "#ffffff" : Theme.text2; font { family: Theme.font; pixelSize: 12 } }
 					Text { x: rows.width - 198; anchors.verticalCenter: parent.verticalCenter; text: line.fileIsDir ? "--" : win.size(line.fileSize); color: line.on ? "#ffffff" : Theme.text2; font { family: Theme.font; pixelSize: 12 } }
 					Text { x: rows.width - 118; width: 104; elide: Text.ElideRight; anchors.verticalCenter: parent.verticalCenter; text: win.kind(line.fileName, line.fileIsDir); color: line.on ? "#ffffff" : Theme.text2; font { family: Theme.font; pixelSize: 12 } }
-					MouseArea { anchors.fill: parent; onClicked: win.picked = line.filePath; onDoubleClicked: win.open(line.filePath, line.fileIsDir) }
+					Hit { p: line.filePath; dir: line.fileIsDir }
+					Loader { active: win.renaming === line.filePath; x: 34; y: 2; sourceComponent: NameEdit { width: rows.width - 400; file: line.fileName } }
+				}
+			}
+
+			// Gallery: the chosen item large, everything in a strip below.
+			Item {
+				visible: win.view === "gallery"
+				anchors.fill: parent
+				readonly property string shown: win.sel[0] || win.paths[0] || ""
+				Art { visible: parent.shown !== ""; anchors.centerIn: big; s: Math.min(big.width, big.height) - 20; file: win.name(parent.shown); full: parent.shown; dir: win.isDirPath(parent.shown) }
+				Item { id: big; x: 0; y: 0; width: parent.width; height: parent.height - 96 }
+				Text { anchors { horizontalCenter: parent.horizontalCenter; bottom: strip.top; bottomMargin: 2 } text: win.name(parent.shown); color: Theme.text; font { family: Theme.font; pixelSize: 12; weight: Font.DemiBold } }
+				ListView {
+					id: strip
+					anchors { left: parent.left; right: parent.right; bottom: parent.bottom; margins: 8 }
+					height: 64; orientation: ListView.Horizontal; spacing: 6; clip: true
+					model: model
+					delegate: Rectangle {
+						id: thumb
+						required property string fileName
+						required property string filePath
+						required property bool fileIsDir
+						width: 60; height: 60; radius: 8
+						color: win.sel.indexOf(filePath) >= 0 ? Theme.fillStrong : "transparent"
+						Art { anchors.centerIn: parent; s: 50; file: thumb.fileName; full: thumb.filePath; dir: thumb.fileIsDir }
+						Hit { p: thumb.filePath; dir: thumb.fileIsDir }
+					}
 				}
 			}
 		}
 
-		// Path and count
+		// ---------- path bar: the folders leading here; click its empty part or press Ctrl+L to type a path ----------
 		Item {
-			x: sidebar.width + 1; y: parent.height - 26; width: parent.width - x; height: 26
+			id: pathBar
+			x: sidebar.width + 1; y: parent.height - 30; width: parent.width - x; height: 30
 			Rectangle { width: parent.width; height: 1; color: win.sep }
-			Text { x: 14; width: parent.width - 150; elide: Text.ElideLeft; anchors.verticalCenter: parent.verticalCenter; text: win.path.replace(win.home, "Home").split("/").filter(s => s !== "").join("  ›  ") || "Computer"; color: Theme.text2; font { family: Theme.font; pixelSize: 11 } }
-			Text { anchors { right: parent.right; rightMargin: 14; verticalCenter: parent.verticalCenter } text: model.count + (model.count === 1 ? " item" : " items"); color: Theme.text2; font { family: Theme.font; pixelSize: 11 } }
+			MouseArea { anchors.fill: parent; onClicked: win.typing = true }
+			Row {
+				visible: !win.typing
+				x: 12; anchors.verticalCenter: parent.verticalCenter; spacing: 2
+				Repeater {
+					model: { const parts = win.path.split("/").filter(s => s !== ""); const out = [{ n: "Computer", p: "/" }]; let acc = ""; for (const s of parts) { acc += "/" + s; out.push({ n: acc === win.home ? "Home" : s, p: acc }) } return out.slice(-5) }
+					Row {
+						id: crumb
+						required property var modelData
+						required property int index
+						spacing: 2
+						Text { visible: crumb.index > 0; text: "›"; color: Theme.text2; font { family: Theme.font; pixelSize: 12 } anchors.verticalCenter: parent.verticalCenter }
+						Rectangle {
+							width: ct.implicitWidth + 12; height: 20; radius: 10; color: cm.containsMouse ? Theme.fill : "transparent"
+							Text { id: ct; anchors.centerIn: parent; text: crumb.modelData.n; color: Theme.text2; font { family: Theme.font; pixelSize: 11 } }
+							MouseArea { id: cm; anchors.fill: parent; hoverEnabled: true; acceptedButtons: Qt.LeftButton | Qt.MiddleButton; onClicked: e => { if (e.button === Qt.MiddleButton) win.newTab(crumb.modelData.p); else win.go(crumb.modelData.p) } }
+						}
+					}
+				}
+			}
+			Loader {
+				active: win.typing
+				x: 10; y: 4; width: parent.width - 150; height: 22
+				sourceComponent: Rectangle {
+					radius: 6; color: Theme.fill; border { width: 1; color: Theme.accent }
+					TextInput {
+						anchors { fill: parent; leftMargin: 8; rightMargin: 8 }
+						verticalAlignment: TextInput.AlignVCenter
+						text: win.path; color: Theme.text; clip: true; selectByMouse: true
+						font { family: Theme.font; pixelSize: 12 }
+						Component.onCompleted: { forceActiveFocus(); selectAll() }
+						onAccepted: { const t = text.trim().replace(/^~/, win.home).replace(/\/+$/, "") || "/"; win.typing = false; goCheck.target = t; goCheck.running = true }
+						Keys.onEscapePressed: win.typing = false
+					}
+				}
+			}
+			// A typed path: a folder opens; a file opens its folder with the file picked.
+			Process {
+				id: goCheck
+				property string target: ""
+				command: ["sh", "-c", "[ -d \"$1\" ] && echo d || { [ -e \"$1\" ] && echo f; }", "sh", target]
+				stdout: StdioCollector { onStreamFinished: { const r = text.trim(); if (r === "d") win.go(goCheck.target); else if (r === "f") { win.go(win.dirOf(goCheck.target)); win.sel = [goCheck.target] } } }
+			}
+			Text { anchors { right: parent.right; rightMargin: 14; verticalCenter: parent.verticalCenter } text: win.sel.length > 0 ? win.sel.length + " of " + model.count + " selected" : model.count + (model.count === 1 ? " item" : " items"); color: Theme.text2; font { family: Theme.font; pixelSize: 11 } }
+		}
+
+		// ---------- things that float over the window: menu, Quick Look, Get Info ----------
+		Item {
+			id: overlay
+			anchors.fill: parent
+			z: 50
+			MouseArea { anchors.fill: parent; visible: win.menu !== null || win.look !== "" || win.info !== ""; acceptedButtons: Qt.AllButtons; onClicked: { win.menu = null; win.look = ""; win.info = "" } }
+
+			// Quick Look
+			Rectangle {
+				id: ql
+				visible: win.look !== ""
+				anchors.centerIn: parent
+				width: Math.min(parent.width - 80, 720); height: Math.min(parent.height - 60, 520); radius: 16
+				color: Theme.dark ? Qt.rgba(0.13, 0.135, 0.155, 0.97) : Qt.rgba(0.97, 0.97, 0.98, 0.97)
+				border { width: 1; color: win.sep }
+				readonly property string file: win.name(win.look)
+				MouseArea { anchors.fill: parent }
+				Text { x: 16; y: 12; width: parent.width - 150; elide: Text.ElideMiddle; text: ql.file; color: Theme.text; font { family: Theme.font; pixelSize: 13; weight: Font.DemiBold } }
+				Rectangle {
+					anchors { right: parent.right; rightMargin: 12 } y: 8; width: openT.implicitWidth + 22; height: 24; radius: 12; color: Theme.fill
+					Text { id: openT; anchors.centerIn: parent; text: "Open"; color: Theme.text; font { family: Theme.font; pixelSize: 12; weight: Font.Medium } }
+					MouseArea { anchors.fill: parent; onClicked: { const p = win.look; win.look = ""; win.open(p, win.isDirPath(p)) } }
+				}
+				Item {
+					id: qlBody
+					anchors { fill: parent; topMargin: 40; margins: 12 }
+					clip: true
+					Image { visible: win.isImage(ql.file); anchors.fill: parent; source: visible ? "file://" + win.look : ""; fillMode: Image.PreserveAspectFit; asynchronous: true; sourceSize: Qt.size(1440, 1040) }
+					FileView { id: qlText; path: ql.visible && win.isText(ql.file) ? win.look : ""; printErrors: false }
+					Flickable {
+						visible: win.isText(ql.file); anchors.fill: parent; contentHeight: qlT.implicitHeight; clip: true
+						Text { id: qlT; width: parent.width; wrapMode: Text.WrapAnywhere; text: win.isText(ql.file) ? qlText.text().substring(0, 20000) : ""; color: Theme.text; font { family: "monospace"; pixelSize: 12 } }
+					}
+					Column {
+						visible: !win.isImage(ql.file) && !win.isText(ql.file)
+						anchors.centerIn: parent; spacing: 10
+						Art { anchors.horizontalCenter: parent.horizontalCenter; s: 128; file: ql.file; full: win.look; dir: win.isDirPath(win.look) }
+						Text { anchors.horizontalCenter: parent.horizontalCenter; text: ql.file; color: Theme.text; font { family: Theme.font; pixelSize: 15; weight: Font.DemiBold } }
+						Text { anchors.horizontalCenter: parent.horizontalCenter; text: win.kind(ql.file, win.isDirPath(win.look)); color: Theme.text2; font { family: Theme.font; pixelSize: 12 } }
+					}
+				}
+			}
+
+			// Get Info
+			Rectangle {
+				id: gi
+				visible: win.info !== ""
+				anchors.centerIn: parent
+				width: 320; height: giCol.implicitHeight + 32; radius: 16
+				color: Theme.dark ? Qt.rgba(0.13, 0.135, 0.155, 0.97) : Qt.rgba(0.97, 0.97, 0.98, 0.97)
+				border { width: 1; color: win.sep }
+				property var facts: ({})
+				MouseArea { anchors.fill: parent }
+				onVisibleChanged: if (visible) { facts = ({}); Qt.callLater(() => { giProc.running = true }) }
+				Process {
+					id: giProc
+					command: ["sh", "-c", "stat -L -c '%F|%s|%y|%w|%A|%U' -- \"$1\"; du -sbL -- \"$1\" 2>/dev/null | cut -f1; [ -d \"$1\" ] && find \"$1\" -mindepth 1 -maxdepth 1 2>/dev/null | wc -l", "sh", win.info]
+					stdout: StdioCollector {
+						onStreamFinished: {
+							const l = text.split("\n"), s = (l[0] || "").split("|")
+							gi.facts = { dir: s[0] === "directory", modified: (s[2] || "").substring(0, 16), created: s[3] && s[3] !== "-" ? s[3].substring(0, 16) : "", mode: s[4] || "", owner: s[5] || "", bytes: Number(l[1] || s[1] || 0), count: l[2] || "" }
+						}
+					}
+				}
+				Column {
+					id: giCol
+					x: 16; y: 16; width: parent.width - 32; spacing: 8
+					Row {
+						spacing: 12
+						Art { s: 56; file: win.name(win.info); full: win.info; dir: gi.facts.dir === true }
+						Column {
+							anchors.verticalCenter: parent.verticalCenter; spacing: 2
+							Text { width: giCol.width - 70; elide: Text.ElideMiddle; text: win.name(win.info); color: Theme.text; font { family: Theme.font; pixelSize: 14; weight: Font.Bold } }
+							Text { text: win.size(gi.facts.bytes || 0); color: Theme.text2; font { family: Theme.font; pixelSize: 12 } }
+						}
+					}
+					Rectangle { width: parent.width; height: 1; color: win.sep }
+					Repeater {
+						model: [["Kind", win.kind(win.name(win.info), gi.facts.dir === true)], ["Where", win.dirOf(win.info).replace(win.home, "Home")],
+							["Contains", gi.facts.dir ? gi.facts.count + " items" : ""], ["Created", gi.facts.created || ""], ["Modified", gi.facts.modified || ""],
+							["Owner", gi.facts.owner || ""], ["Permissions", gi.facts.mode || ""]].filter(r => r[1] !== "")
+						Item {
+							required property var modelData
+							width: giCol.width; height: 18
+							Text { width: 86; horizontalAlignment: Text.AlignRight; text: parent.modelData[0] + ":"; color: Theme.text2; font { family: Theme.font; pixelSize: 12 } }
+							Text { x: 94; width: parent.width - 94; elide: Text.ElideMiddle; text: parent.modelData[1]; color: Theme.text; font { family: Theme.font; pixelSize: 12 } }
+						}
+					}
+				}
+			}
+
+			// Right-click menu
+			Rectangle {
+				id: pop
+				visible: win.menu !== null
+				x: win.menu ? Math.min(win.menu.x, overlay.width - width - 8) : 0
+				y: win.menu ? Math.min(win.menu.y, overlay.height - height - 8) : 0
+				width: 210; height: popCol.implicitHeight + 10; radius: 10
+				color: Theme.dark ? Qt.rgba(0.15, 0.155, 0.18, 0.98) : Qt.rgba(0.98, 0.98, 0.99, 0.98)
+				border { width: 1; color: win.sep }
+				Column {
+					id: popCol
+					x: 5; y: 5; width: parent.width - 10
+					Repeater {
+						model: win.menu ? win.menu.items : []
+						Item {
+							id: mi
+							required property var modelData
+							width: popCol.width; height: modelData ? 24 : 9
+							Rectangle { visible: !mi.modelData; anchors.centerIn: parent; width: parent.width - 16; height: 1; color: win.sep }
+							Rectangle { visible: !!mi.modelData && mm.containsMouse; anchors.fill: parent; radius: 6; color: Theme.accent }
+							Text { visible: !!mi.modelData; x: 10; anchors.verticalCenter: parent.verticalCenter; text: mi.modelData ? mi.modelData[0] : ""; color: mm.containsMouse ? "#ffffff" : Theme.text; font { family: Theme.font; pixelSize: 13 } }
+							MouseArea { id: mm; enabled: !!mi.modelData; anchors.fill: parent; hoverEnabled: true; onClicked: { const run = mi.modelData[1]; win.menu = null; run() } }
+						}
+					}
+				}
+			}
 		}
 	}
 }

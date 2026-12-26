@@ -169,7 +169,9 @@ public:
     // The built-in apps are glass from edge to edge: their bar is the same glass as their content.
     bool isGlassApp() const
     {
-        return window()->windowClass().contains(QLatin1String("org.wacos."), Qt::CaseInsensitive);
+        const QString cls = window()->windowClass();
+        // The desktop shell's own windows (Settings, the Mac installer) still use this frame's bar.
+        return cls.contains(QLatin1String("org.wacos."), Qt::CaseInsensitive) && !cls.contains(QLatin1String("org.wacos.Settings"), Qt::CaseInsensitive);
     }
 
     QColor barColor() const
@@ -184,7 +186,9 @@ public:
 
     void paint(QPainter *painter, const QRectF &repaintArea) override
     {
-        Q_UNUSED(repaintArea)
+        if (isGlassApp()) {
+            return; // these draw their own buttons and bar, so sidebars run to the top edge
+        }
         auto w = window();
         const bool flat = w->isMaximized();
         const QColor bar = barColor();
@@ -241,25 +245,30 @@ private:
 
     void layout()
     {
-        setTitleBar(QRectF(0, 0, size().width(), TitleHeight));
+        setTitleBar(QRectF(0, 0, size().width(), isGlassApp() ? 0 : TitleHeight));
     }
 
     void refresh()
     {
         auto w = window();
         const bool flat = w->isMaximized();
-        setBorders(QMarginsF(0, TitleHeight, 0, 0));
+        const bool own = isGlassApp();
+        setBorders(QMarginsF(0, own ? 0 : TitleHeight, 0, 0));
+        for (auto b : m_buttons) {
+            if (b) {
+                b->setVisible(!own);
+            }
+        }
         setResizeOnlyBorders(flat ? QMarginsF() : QMarginsF(6, 6, 6, 6));
         setOpaque(false);
         layout();
-        setBlurRegion(isGlassApp() ? QRegion(0, 0, int(size().width()), int(TitleHeight)) : QRegion());
-        if (flat) {
+                if (flat) {
             setBorderRadius(BorderRadius());
             setBorderOutline(BorderOutline());
             setShadow(nullptr);
         } else {
             // The bar draws its own top corners; KWin rounds the bottom of the content.
-            setBorderRadius(BorderRadius(0, 0, Corner, Corner));
+            setBorderRadius(own ? BorderRadius(Corner) : BorderRadius(0, 0, Corner, Corner));
             const bool dark = isDark(barColor());
             Q_UNUSED(dark)
             setBorderOutline(BorderOutline()); // no line around windows, as in MacDock; the shadow sets them apart

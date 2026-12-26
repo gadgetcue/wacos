@@ -8,6 +8,7 @@ import QtQuick
 ShellRoot {
 	AppWindow {
 		id: win
+		head: 30
 		title: "Activity Monitor"
 		implicitWidth: 640
 		implicitHeight: 460

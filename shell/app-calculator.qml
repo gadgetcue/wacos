@@ -7,12 +7,13 @@ import QtQuick
 ShellRoot {
 	AppWindow {
 		id: win
+		head: 30
 		title: "Calculator"
 		property bool science: false
 		implicitWidth: science ? 470 : 250
-		implicitHeight: 410
-		minimumSize: Qt.size(implicitWidth, 410)
-		maximumSize: Qt.size(implicitWidth, 410)
+		implicitHeight: 440
+		minimumSize: Qt.size(implicitWidth, 440)
+		maximumSize: Qt.size(implicitWidth, 440)
 
 		property string expr: ""
 		property string shown: "0"

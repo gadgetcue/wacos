@@ -7,6 +7,7 @@ import QtQuick
 ShellRoot {
 	AppWindow {
 		id: win
+		head: 30
 		title: "Calendar"
 		implicitWidth: 860
 		implicitHeight: 600

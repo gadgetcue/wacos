@@ -47,10 +47,11 @@ ShellRoot {
 		Rectangle {
 			id: side
 			anchors { left: parent.left; top: parent.top; bottom: parent.bottom }
-			width: 230; color: win.side
+			width: 244; color: "transparent"
+			SidePanel {}
 			Grid {
 				id: smart
-				x: 10; y: 12; columns: 2; spacing: 8
+				x: 18; y: 50; columns: 2; spacing: 8
 				Repeater {
 					model: [["Today", "cal", "#3b8dff"], ["Scheduled", "cal", "#ff453a"], ["All", "list", "#8e919c"], ["Flagged", "flag", "#ff9f0a"], ["Completed", "check", "#8e919c"]]
 					Rectangle {
@@ -65,9 +66,9 @@ ShellRoot {
 					}
 				}
 			}
-			Text { id: mine; x: 14; anchors.top: smart.bottom; anchors.topMargin: 14; text: "My Lists"; color: Theme.text2; font { family: Theme.font; pixelSize: 11; weight: Font.Bold } }
+			Text { id: mine; x: 24; anchors.top: smart.bottom; anchors.topMargin: 14; text: "My Lists"; color: Theme.text2; font { family: Theme.font; pixelSize: 11; weight: Font.Bold } }
 			Column {
-				anchors { left: parent.left; right: parent.right; top: mine.bottom; margins: 8 }
+				anchors { left: parent.left; right: parent.right; top: mine.bottom; margins: 8; leftMargin: 16 }
 				spacing: 2
 				Repeater {
 					model: win.lists
@@ -84,7 +85,7 @@ ShellRoot {
 				}
 			}
 			Rectangle {
-				anchors { left: parent.left; right: parent.right; bottom: parent.bottom; margins: 8 }
+				anchors { left: parent.left; right: parent.right; bottom: parent.bottom; margins: 16; rightMargin: 8 }
 				height: 28; radius: 8; color: newList.activeFocus ? Theme.fill : "transparent"
 				Text { x: 8; anchors.verticalCenter: parent.verticalCenter; text: "+"; color: Theme.text2; font { family: Theme.font; pixelSize: 15 } }
 				TextInput {
@@ -96,7 +97,6 @@ ShellRoot {
 					Text { visible: parent.text === ""; anchors.verticalCenter: parent.verticalCenter; text: "Add List"; color: Theme.text2; font: parent.font }
 				}
 			}
-			Rectangle { anchors { right: parent.right; top: parent.top; bottom: parent.bottom } width: 1; color: win.sep }
 		}
 
 		Item {

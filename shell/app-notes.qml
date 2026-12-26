@@ -45,9 +45,10 @@ ShellRoot {
 		Rectangle {
 			id: side
 			anchors { left: parent.left; top: parent.top; bottom: parent.bottom }
-			width: 190; color: win.side
+			width: 204; color: "transparent"
+			SidePanel {}
 			Column {
-				anchors { fill: parent; margins: 8 }
+				anchors { fill: parent; leftMargin: 16; rightMargin: 8; bottomMargin: 16; topMargin: 50 }
 				spacing: 2
 				Repeater {
 					model: win.folders
@@ -64,7 +65,7 @@ ShellRoot {
 				}
 			}
 			Rectangle {
-				anchors { left: parent.left; right: parent.right; bottom: parent.bottom; margins: 8 }
+				anchors { left: parent.left; right: parent.right; bottom: parent.bottom; margins: 16; rightMargin: 8 }
 				height: 28; radius: 8; color: newFolder.activeFocus ? Theme.fill : "transparent"
 				Text { x: 8; anchors.verticalCenter: parent.verticalCenter; text: "+"; color: Theme.text2; font { family: Theme.font; pixelSize: 15 } }
 				TextInput {
@@ -76,7 +77,6 @@ ShellRoot {
 					Text { visible: parent.text === ""; anchors.verticalCenter: parent.verticalCenter; text: "New Folder"; color: Theme.text2; font: parent.font }
 				}
 			}
-			Rectangle { anchors { right: parent.right; top: parent.top; bottom: parent.bottom } width: 1; color: win.sep }
 		}
 
 		// List

@@ -7,7 +7,7 @@ var pages = {
 			{ t: "button", label: "Open the Dynamic Island", text: "Open", run: ["qs", "-p", "/usr/share/wacos/shell", "ipc", "call", "island", "toggle"] },
 			{ t: "pick", k: "island-layout", d: "macdock", label: "Layout", opts: [["macdock", "MacDock"], ["classic", "Classic"]] },
 			{ t: "pick", k: "island-glass", d: "frosted", label: "Glass", opts: [["liquid", "Liquid"], ["frosted", "Frosted"], ["off", "Off"]] },
-			{ t: "slider", k: "island-size", d: 100, label: "Size (%)", min: 80, max: 150 },
+			{ t: "slider", k: "island-size", d: 100, label: "Size", min: 80, max: 150, step: 5, unit: "%" },
 			{ t: "pick", k: "island-tile-size", d: "medium", label: "Tile size", opts: [["small", "Small"], ["medium", "Medium"], ["large", "Large"]] },
 			{ t: "pick", k: "island-idle-shape", d: "pill", label: "When nothing is happening", opts: [["dot", "Dot"], ["pill", "Pill"], ["time", "Time"], ["hidden", "Hidden"]] }
 		] },
@@ -173,17 +173,17 @@ var pages = {
 		{ title: "Focus", rows: [
 			{ t: "toggle", k: "island-dnd", d: true, label: "Do Not Disturb button" },
 			{ t: "toggle", k: "island-pomodoro", d: true, label: "Pomodoro" },
-			{ t: "slider", k: "island-pomo-focus", d: 25, label: "Focus (minutes)", min: 5, max: 90 },
-			{ t: "slider", k: "island-pomo-break", d: 5, label: "Break (minutes)", min: 1, max: 30 },
-			{ t: "slider", k: "island-focus-goal", d: 120, label: "Daily focus goal (minutes)", min: 30, max: 480 }
+			{ t: "slider", k: "island-pomo-focus", d: 25, label: "Focus (minutes)", min: 5, max: 90, step: 5 },
+			{ t: "slider", k: "island-pomo-break", d: 5, label: "Break (minutes)", min: 1, max: 30, step: 1 },
+			{ t: "slider", k: "island-focus-goal", d: 120, label: "Daily focus goal (minutes)", min: 30, max: 480, step: 5 }
 		] },
 		{ title: "Habits", rows: [
 			{ t: "toggle", k: "island-rings", d: true, label: "Rings" },
 			{ t: "toggle", k: "island-water", d: false, label: "Water reminder" },
-			{ t: "slider", k: "island-water-every", d: 60, label: "Every (minutes)", min: 15, max: 180 },
-			{ t: "slider", k: "island-water-goal", d: 8, label: "Glasses a day", min: 1, max: 16 },
+			{ t: "slider", k: "island-water-every", d: 60, label: "Every (minutes)", min: 15, max: 180, step: 5 },
+			{ t: "slider", k: "island-water-goal", d: 8, label: "Glasses a day", min: 1, max: 16, step: 1 },
 			{ t: "toggle", k: "island-stand", d: false, label: "Stand reminder" },
-			{ t: "slider", k: "island-stand-every", d: 45, label: "Every (minutes)", min: 15, max: 120 }
+			{ t: "slider", k: "island-stand-every", d: 45, label: "Every (minutes)", min: 15, max: 120, step: 5 }
 		] }
 	] },
 	"siri": { groups: [
@@ -196,13 +196,13 @@ var pages = {
 			{ t: "pick", k: "siri-service", d: "device", label: "Service", opts: [["device", "This computer"], ["gemini", "Google Gemini"], ["openai", "OpenAI"], ["anthropic", "Anthropic Claude"], ["groq", "Groq"], ["openrouter", "OpenRouter"], ["mistral", "Mistral"], ["deepseek", "DeepSeek"], ["xai", "xAI Grok"], ["ollama", "Ollama"], ["lmstudio", "LM Studio"]] },
 			{ t: "button", label: "API key for the chosen service", text: "Enter key", run: ["qs", "-p", "/usr/share/wacos/shell", "ipc", "call", "island", "siriKey"] },
 			{ t: "pick", k: "siri-model", d: "qwen", label: "Model on this computer", opts: [["qwen", "Qwen 1.5B (1.1 GB)"], ["gemma", "Gemma 1B (0.8 GB)"], ["smollm", "SmolLM2 360M (0.4 GB)"]] },
-			{ t: "button", label: "Model on this computer", text: "Download", run: ["qs", "-p", "/usr/share/wacos/shell", "ipc", "call", "island", "siriModel"] },
+			{ t: "button", label: "Download the model", text: "Download", run: ["qs", "-p", "/usr/share/wacos/shell", "ipc", "call", "island", "siriModel"] },
 			{ t: "text", k: "siri-model-name", d: "", label: "Model name at the service", detail: "Empty picks one by itself" },
 			{ t: "button", label: "Delete the model on this computer", text: "Delete", run: ["qs", "-p", "/usr/share/wacos/shell", "ipc", "call", "island", "siriModelDelete"] },
 			{ t: "toggle", k: "siri-web", d: false, label: "Look things up on the web", detail: "Gemini, OpenAI and Claude" },
 			{ t: "text", k: "siri-instructions", d: "", label: "Custom instructions" },
 			{ t: "toggle", k: "siri-continue", d: true, label: "Continue conversations" },
-			{ t: "slider", k: "siri-idle-min", d: 5, label: "Forget after (minutes)", min: 1, max: 60 }
+			{ t: "slider", k: "siri-idle-min", d: 5, label: "Forget after (minutes)", min: 1, max: 60, step: 1 }
 		] },
 		{ title: "Voice", rows: [
 			{ t: "toggle", k: "siri-wake", d: false, label: "Listen for the wake phrase", detail: "Keeps the microphone on" },
@@ -236,4 +236,15 @@ var pages = {
 			{ t: "info", label: "Spoken marks", value: "period, comma, question mark, new line" }
 		] }
 	] }
+}
+
+// The card at the top of a page, and the icons of the pages that are not in the sidebar.
+var heads = {
+	island: "Music, timers, alerts and pop-ups at the top of the screen.",
+	siri: "Ask by voice or by typing. Everyday commands stay on this computer.",
+	dictation: "Speak and have the words typed into the app you are using. Speech stays on this computer."
+}
+var faces = {
+	"island-widgets": ["apps", "#2f7bf6"], "island-media": ["music", "#ff2d55"], "island-alerts": ["bell", "#ff3b30"], "island-popups": ["info", "#5856d6"],
+	"island-gestures": ["trackpad", "#8e8e93"], "island-internet": ["web", "#2f7bf6"], "island-extras": ["focus", "#34c759"], dictation: ["mic", "#ff3b30"]
 }

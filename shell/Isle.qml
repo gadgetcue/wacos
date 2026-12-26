@@ -387,6 +387,9 @@ Singleton {
 			root.seen = now
 			if (fresh === null || root.startup || Shell.doNotDisturb || !root.on("island-notifs") || root.str("notif-style", "island") === "banner") return
 			if ((root.snoozed[fresh.appName] || 0) > Date.now()) return
+			// The same choices that keep a banner away: notifications off, this app off, or a game in full screen.
+			if (Prefs.opt("notif-on", true) === false || ((Prefs.opt("notif-apps", {}) || {})[fresh.appName] || {}).show === false) return
+			if (Prefs.opt("game-quiet", true) !== false && !!Shell.activeWindow && Shell.activeWindow.fullscreen) return
 			if (root.open) return
 			root.pop = null; root.toast = fresh
 			toastTimer.interval = Math.max(2500, 1000 * root.num("notif-time", 5)); toastTimer.restart()

@@ -70,6 +70,8 @@ Not checked: inside the ISO under KWin (glass blur, Dock icon, opening links fro
 - `greeter/` the login screen
 - `tools/decoration/` the window frame (native KWin plugin), `tools/windowd/` the window bridge
 - `tools/webengine/` the web engine helper for the Web app
+- `tools/notesdoc/` the Notes app's rich text helper (QML module WacOS.Notes; build with `build/notesdoc.sh` before `mkiso.sh` or an update package, needs qt6-declarative-dev in the tools folder)
+- `tools/dev/headless/` quick test of one built-in app without the emulator
 - `tools/dev/` test helpers (emulator, screenshots, running the image on the build machine; `websession.sh` runs the Web app in a headless desktop)
 - `docs/` research and design notes
 

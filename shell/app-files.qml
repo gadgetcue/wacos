@@ -14,12 +14,12 @@ ShellRoot {
 		readonly property string home: Quickshell.env("HOME")
 		readonly property string trash: home + "/.local/share/Trash/files"
 		// Tabs: each remembers its folder and its way back and forward.
-		property var tabs: [{ path: Quickshell.env("WACOS_OPEN") || home, back: [], fwd: [] }]
+		property var tabs: [{ path: Quickshell.env("WACOS_OPEN") || (Prefs.opt("finder-new", "home") === "last" && db.extra.last ? db.extra.last : home), back: [], fwd: [] }]
 		property int tab: 0
 		readonly property string path: tabs[tab].path
-		property string view: db.extra.view || "icons"      // icons, list or gallery
+		property string view: db.extra.view || Prefs.opt("finder-view", "icons")      // icons, list or gallery
 		property string sortBy: db.extra.sortBy || "name"   // name, kind, date or size
-		property bool hidden: db.extra.hidden || false
+		property bool hidden: db.extra.hidden !== undefined ? db.extra.hidden : Prefs.opt("finder-hidden", false) === true
 		property bool tabBar: false
 		property string query: ""
 		property var sel: []           // paths of the selected items
@@ -58,13 +58,22 @@ ShellRoot {
 			if (p === path) return
 			const t = tabs[tab]
 			setTab(tab, { path: p, back: t.back.concat([t.path]), fwd: [] }); sel = []; query = ""; typing = false
+			if (p.indexOf(virt) !== 0) remember("last", p)
 		}
 		function goBack() { const t = tabs[tab]; if (t.back.length === 0) return; setTab(tab, { path: t.back[t.back.length - 1], back: t.back.slice(0, -1), fwd: t.fwd.concat([t.path]) }); sel = [] }
 		function goFwd() { const t = tabs[tab]; if (t.fwd.length === 0) return; setTab(tab, { path: t.fwd[t.fwd.length - 1], back: t.back.concat([t.path]), fwd: t.fwd.slice(0, -1) }); sel = [] }
 		function newTab(p) { tabs = tabs.concat([{ path: p, back: [], fwd: [] }]); tab = tabs.length - 1; sel = [] }
 		function closeTab(i) { if (tabs.length === 1) { Qt.quit(); return } const l = tabs.slice(); l.splice(i, 1); tab = Math.min(tab > i ? tab - 1 : tab, l.length - 1); tabs = l; sel = [] }
 		function isApp(p) { return /\.app$/.test(p) }
-		function open(p, isDir) { if (isDir && !isApp(p)) go(p); else Quickshell.execDetached(isApp(p) ? ["wacos-mac", "run", p] : ["xdg-open", p]) }
+		function isArchive(p) { return /\.(zip|tar|tgz|tar\.gz|tar\.bz2|tar\.xz|tar\.zst|7z|rar)$/i.test(p) }
+		// As in MacDock's Finder: opening an archive unpacks it into a folder beside it.
+		function open(p, isDir) {
+			if (isDir && !isApp(p)) go(p)
+			else if (isArchive(p) && !virtual && Prefs.opt("finder-expand", true) !== false) op(["expand", p])
+			else Quickshell.execDetached(isApp(p) ? ["wacos-mac", "run", p] : ["xdg-open", p])
+		}
+		function undo() { op(["undo"]) }
+		function invert() { const cur = sel; sel = paths.filter(p => cur.indexOf(p) < 0) }
 		function openSel() { for (const p of sel) open(p, isDirPath(p)) }
 		function isDirPath(p) { for (let i = 0; i < model.count; i++) if (model.get(i, "filePath") === p) return model.get(i, "fileIsDir"); return false }
 		function op(args) { Quickshell.execDetached(["wacos-fileop"].concat(args)) }
@@ -79,7 +88,7 @@ ShellRoot {
 		function paste() { if (clip.paths.length === 0) return; op([clip.cut ? "move" : "copy", path].concat(clip.paths)); if (clip.cut) clip = { paths: [], cut: false } }
 		function rename(to) {
 			to = to.trim()
-			if (!virtual && renaming !== "" && to !== "" && to.indexOf("/") < 0 && to !== name(renaming)) Quickshell.execDetached(["mv", "-n", "--", renaming, path + "/" + to])
+			if (!virtual && renaming !== "" && to !== "" && to.indexOf("/") < 0 && to !== name(renaming)) op(["rename", renaming, to])
 			renaming = ""
 		}
 		function pin(p) { if (pinned.indexOf(p) < 0) remember("pinned", pinned.concat([p])) }
@@ -120,7 +129,9 @@ ShellRoot {
 				null,
 				!many ? ["Rename", () => { renaming = p }] : null,
 				["Duplicate", () => op(["duplicate"].concat(sel))],
+				["Make Alias", () => op(["alias"].concat(sel))],
 				["Compress", () => op(["compress"].concat(sel))],
+				!many && !isDir && isArchive(p) ? ["Expand", () => op(["expand", p])] : null,
 				null,
 				["Tags", null, sel.slice()],
 				null,
@@ -134,6 +145,10 @@ ShellRoot {
 		function spaceMenu(x, y) {
 			menu = { x: x, y: y, items: [
 				!virtual ? ["New Folder", () => newFolder()] : null,
+				!virtual ? ["New File", () => op(["newfile", path])] : null,
+				["Undo", () => undo()],
+				["Select All", () => { sel = paths }], ["Invert Selection", () => invert()],
+				["Copy Path", () => Quickshell.execDetached(["wl-copy", path])],
 				path === virt + "/Search" && lastSearch ? ["Save Search as Smart Folder", () => saveSearch()] : null,
 				clip.paths.length > 0 ? ["Paste " + (clip.paths.length === 1 ? "Item" : clip.paths.length + " Items"), () => paste()] : null,
 				null,
@@ -152,7 +167,7 @@ ShellRoot {
 		FolderListModel {
 			id: model
 			folder: "file://" + win.path
-			showDirsFirst: true
+			showDirsFirst: Prefs.opt("finder-folders-first", true) !== false
 			showHidden: win.hidden
 			nameFilters: win.query === "" ? [] : ["*" + win.query + "*"]
 			caseSensitive: false
@@ -195,6 +210,11 @@ ShellRoot {
 		Key { sequence: "Shift+Delete"; onActivated: win.deleteNow() }
 		Key { sequence: "Ctrl+Shift+Delete"; onActivated: win.op(["emptytrash"]) }
 		Key { sequence: "Ctrl+A"; onActivated: win.sel = win.paths }
+		Key { sequence: "Ctrl+Shift+A"; onActivated: win.invert() }
+		Key { sequence: "Ctrl+Z"; onActivated: win.undo() }
+		Key { sequence: "Ctrl+L"; onActivated: win.typing = true }
+		Key { sequence: "Ctrl+Alt+N"; onActivated: win.op(["newfile", win.path]) }
+		Key { sequence: "Ctrl+Alt+C"; onActivated: Quickshell.execDetached(["wl-copy", win.sel.length ? win.sel.join("\n") : win.path]) }
 		Key { sequence: "Ctrl+F"; onActivated: search.forceActiveFocus() }
 		Key { sequences: ["Ctrl+[", "Alt+Left"]; onActivated: win.goBack() }
 		Key { sequences: ["Ctrl+]", "Alt+Right"]; onActivated: win.goFwd() }
@@ -634,6 +654,7 @@ ShellRoot {
 		// ---------- path bar: the folders leading here; click its empty part or press Ctrl+L to type a path ----------
 		Item {
 			id: pathBar
+			visible: Prefs.opt("finder-pathbar", true) !== false || win.typing
 			x: sidebar.width + 1; y: parent.height - 30; width: parent.width - x; height: 30
 			Rectangle { width: parent.width; height: 1; color: win.sep }
 			MouseArea { anchors.fill: parent; onClicked: win.typing = true }
@@ -684,7 +705,18 @@ ShellRoot {
 
 		// ---------- things that float over the window: menu, Quick Look, Get Info ----------
 		// Quick Look is its own floating panel; the arrow keys there move this window's selection too.
-		onLookChanged: { if (look !== "") { if (!panel.visible || panel.file !== look) panel.show(paths.length ? paths : [look], Math.max(0, paths.indexOf(look))) } else if (panel.visible) panel.hide() }
+		// The panel grows out of the file: the compositor is told where the file was last clicked (wacos-origin),
+		// then the panel is shown a moment later so that the spot has arrived.
+		property point spot: Qt.point(width / 2, height / 2)
+		PointHandler { parent: win.contentItem; acceptedButtons: Qt.LeftButton; onActiveChanged: if (active) win.spot = point.position }
+		Timer { id: showLook; interval: 70; onTriggered: if (win.look !== "") panel.show(win.paths.length ? win.paths : [win.look], Math.max(0, win.paths.indexOf(win.look))) }
+		onLookChanged: {
+			if (look !== "") {
+				if (panel.visible) { if (panel.file !== look) panel.show(paths.length ? paths : [look], Math.max(0, paths.indexOf(look))) }
+				else if (Theme.motion) { Quickshell.execDetached(["wacos-origin", "active", "org.wacos.files", Math.round(spot.x - 36), Math.round(spot.y - 36), 72, 72]); showLook.restart() }
+				else showLook.restart()
+			} else if (panel.visible) panel.hide()
+		}
 		QuickLook {
 			id: panel
 			onMoved: p => { win.sel = [p]; win.anchor = p; win.look = p }

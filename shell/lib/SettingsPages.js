@@ -89,6 +89,7 @@ var pages = {
 			{ t: "toggle", k: "finder-folders-first", d: true, label: "Keep folders on top when sorting by name" },
 			{ t: "toggle", k: "finder-pathbar", d: true, label: "Show path bar" },
 			{ t: "toggle", k: "finder-info", d: false, label: "Show info on folders", detail: "The number of items under each folder's name." },
+			{ t: "toggle", k: "finder-expand", d: true, label: "Opening an archive unpacks it", detail: "Into a folder beside it, named after the archive." },
 			{ t: "toggle", k: "finder-trash-warn", d: true, label: "Warn before emptying the Trash" }
 		] },
 		{ title: "Show these items in the sidebar", rows: [

@@ -8,3 +8,4 @@ target/
 .bisect
 .vmtmp/
 .vmextra.tar
+__pycache__/

@@ -36,3 +36,4 @@ udisks2 ntfs-3g exfatprogs kio-extras firmware-sof-signed alsa-ucm-conf bluez-ob
 # System Settings: writes the compositor's settings and tells it, display modes, firewall, screen recording
 libkf6config-bin libkscreen-bin ufw wf-recorder slurp
 qml6-module-qtquick-pdf
+libarchive-tools

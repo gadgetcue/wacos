@@ -3,11 +3,14 @@
 import Quickshell
 import Quickshell.Io
 import QtQuick
+import Qt.labs.folderlistmodel
 import WacOS.Notes
 
 // Notes, after MacDock's Notes app (mac-dock/NotesApp.cs, NotesFormat.cs, NotesShare.cs): folders and tags on the
 // floating sidebar, the notes of a folder grouped by day in the middle, the open note on the right under a toolbar
 // of glass capsules. The note's formatting is done by the WacOS.Notes helper (tools/notesdoc).
+// Tables, pictures, attached files (kept in ~/.local/share/wacos/notes-files) and links are the helper's too.
+// Quick notes come in through /usr/bin/wacos-note; the Stickies app's notes show in a folder of their own.
 // A note is { id, folder ("" = the Notes folder), text, fmt, at, pinned }; deleted ones wait 30 days in extra.trash.
 ShellRoot {
 	AppWindow {
@@ -15,7 +18,7 @@ ShellRoot {
 		title: "Notes"
 		implicitWidth: 1040
 		implicitHeight: 620
-		minimumSize: Qt.size(912, 500)
+		minimumSize: Qt.size(990, 500)
 
 		readonly property int sideW: 214
 		readonly property int listW: 236
@@ -28,7 +31,22 @@ ShellRoot {
 		AppStore { id: db; name: "notes" }
 		property var notes: []      // the notes, newest change wins; see load()
 		property var meta: ({})     // { folders, trash, current }
-		NoteDoc { id: doc; document: editor.textDocument }
+		NoteDoc { id: doc; document: editor.textDocument; store: win.data + "/notes-files"; dark: Theme.dark; pageWidth: editor.width }
+		readonly property string data: (Quickshell.env("XDG_DATA_HOME") || (home + "/.local/share")) + "/wacos"
+		// The Stickies app's notes ({ items: [{ id, text, tint, at, ... }] }, its file): shown as a folder, and their
+		// text can be changed here. Only the edited note's text and time are touched; Stickies watches the file.
+		FileView {
+			id: stickFile
+			path: win.data + "/stickies.json"
+			blockLoading: true; printErrors: false; watchChanges: true
+			onFileChanged: reload()
+			JsonAdapter { id: stickData; property var items: []; property var extra: ({}) }
+		}
+		readonly property var stickies: (stickData.items || []).map((s, i) => ({ id: -1000 - i, sid: s.id, text: s.text || "", fmt: "", at: s.at || 0, tint: s.tint || "#ffd60a", pinned: false, folder: "" }))
+		readonly property bool inSticky: folder === "sticky"
+		readonly property bool rich: editable && !inSticky   // a sticky holds plain text only
+		property var drag: null          // a note being dragged to a folder: { id, title, x, y, key }
+		property bool picking: false     // the sheet for choosing a file to attach
 
 		// ---------- the notes ----------
 		readonly property var userFolders: meta.folders || notes.map(n => n.folder || "").filter((f, i, l) => f !== "" && l.indexOf(f) === i)
@@ -50,18 +68,18 @@ ShellRoot {
 		property bool quiet: false       // the page is being filled, not edited
 
 		readonly property bool inTrash: folder === "deleted"
-		readonly property var note: (inTrash ? trash : notes).find(n => n.id === current) || null
+		readonly property var note: (inTrash ? trash : inSticky ? stickies : notes).find(n => n.id === current) || null
 		readonly property bool editable: note !== null && !inTrash
 
 		function matches(n) {
 			if (query !== "" && (n.text || "").toLowerCase().indexOf(query.toLowerCase()) < 0) return false
-			if (folder === "all" || folder === "deleted") return true
+			if (folder === "all" || folder === "deleted" || folder === "sticky") return true
 			if (folder === "loose") return (n.folder || "") === ""
 			if (folder.charAt(0) === "#") return (n.text || "").toLowerCase().indexOf(folder) >= 0
 			return "f:" + n.folder === folder
 		}
 		readonly property var shown: inTrash ? trash.filter(matches).sort((a, b) => b.deleted - a.deleted)
-			: notes.filter(matches).sort((a, b) => (b.pinned ? 1 : 0) - (a.pinned ? 1 : 0) || b.at - a.at)
+			: (inSticky ? stickies : notes).filter(matches).sort((a, b) => (b.pinned ? 1 : 0) - (a.pinned ? 1 : 0) || b.at - a.at)
 		function group(n) {
 			if (n.pinned) return "Pinned"
 			const day = 86400000, today = new Date(); today.setHours(0, 0, 0, 0)
@@ -78,7 +96,7 @@ ShellRoot {
 			}
 			return out
 		}
-		function lines(n) { return (n.text || "").split(/[\n\u2028]/).map(l => l.trim()).filter(l => l !== "") }
+		function lines(n) { return (n.text || "").replace(/\ufffc/g, "").split(/[\n\u2028]/).map(l => l.trim()).filter(l => l !== "") }
 		function titleOf(n) { const l = lines(n); return l.length > 0 ? l[0] : "New Note" }
 		function restOf(n) { const l = lines(n); return l.length > 1 ? l[1] : "No additional text" }
 		function when(ms) {
@@ -87,6 +105,7 @@ ShellRoot {
 		}
 		function count(key) {
 			if (key === "deleted") return trash.length
+			if (key === "sticky") return stickies.length
 			return notes.filter(n => key === "all" || (key === "loose" ? (n.folder || "") === "" : "f:" + n.folder === key)).length
 		}
 		function setItems(fn) { const list = notes.slice(); fn(list); dirty = true; notes = list; db.items = list }
@@ -98,6 +117,14 @@ ShellRoot {
 			saveTimer.stop()
 			if (!editable || quiet) return
 			const t = doc.text(), f = doc.format(), n = note
+			if (inSticky) {
+				if (n.text === t) return
+				const l = (stickData.items || []).slice(), i = l.findIndex(s => s.id === n.sid)
+				if (i < 0) return
+				l[i] = Object.assign({}, l[i], { text: t, at: Date.now() })
+				stickData.items = l; stickFile.writeAdapter()
+				return
+			}
 			if (n.text === t && (n.fmt || "") === f) return
 			patch(n.id, n.text === t && t === "" ? { fmt: f } : { text: t, fmt: f, at: Date.now() })
 		}
@@ -112,12 +139,12 @@ ShellRoot {
 			quiet = true
 			current = id
 			const n = note
-			editor.text = n ? n.text || "" : ""
-			doc.apply(n ? n.fmt || "" : "", n !== null && id === fresh)
+			editor.text = ""
+			doc.load(n ? n.text || "" : "", n ? n.fmt || "" : "", n !== null && id === fresh)
 			editor.cursorPosition = 0
 			page.contentY = 0
 			quiet = false
-			if (n && !inTrash && meta.current !== id) setExtra("current", id, true)   // soft: remembering the open note is no reason to stop reading the file
+			if (n && !inTrash && !inSticky && meta.current !== id) setExtra("current", id, true)   // soft: remembering the open note is no reason to stop reading the file
 		}
 		function openFirst() { open(shown.length > 0 ? shown[0].id : -1) }
 		function pick(f) {
@@ -126,7 +153,7 @@ ShellRoot {
 		}
 		function add() {
 			flush()
-			if (folder === "deleted" || folder.charAt(0) === "#") folder = "all"
+			if (folder === "deleted" || folder === "sticky" || folder.charAt(0) === "#") folder = "all"
 			search.text = ""
 			const id = Date.now()
 			setItems(l => l.push({ id: id, folder: folder.substring(0, 2) === "f:" ? folder.substring(2) : "", text: "", fmt: "", at: id, pinned: false }))
@@ -136,7 +163,7 @@ ShellRoot {
 		}
 		// No question asked: the note can be brought back from Recently Deleted, as on the Mac.
 		function remove() {
-			if (!editable) return
+			if (!rich) return
 			flush()
 			const n = note; fresh = -1
 			setItems(l => { const i = l.findIndex(x => x.id === n.id); if (i >= 0) l.splice(i, 1) })
@@ -151,7 +178,12 @@ ShellRoot {
 			setItems(l => l.push(back))
 			folder = "all"; open(id)
 		}
-		function purge(id) { setExtra("trash", trash.filter(x => x.id !== id)); current = -1; openFirst() }
+		// Notes that go for good take their pictures and files with them, unless another note still shows them.
+		function forget(gone) {
+			const others = notes.concat(trash).filter(n => gone.indexOf(n) < 0).map(n => n.fmt || "")
+			for (const n of gone) if ((n.fmt || "").indexOf('"i"') >= 0) doc.discard(n.fmt, others)
+		}
+		function purge(id) { forget(trash.filter(x => x.id === id)); setExtra("trash", trash.filter(x => x.id !== id)); current = -1; openFirst() }
 		function togglePin(id) { flush(); const n = notes.find(x => x.id === id); if (n) patch(id, { pinned: !n.pinned }) }
 		function move(id, to) { flush(); patch(id, { folder: to }); if (!shown.some(n => n.id === current)) openFirst() }
 		function duplicate(id) {
@@ -192,6 +224,15 @@ ShellRoot {
 				] }
 				return
 			}
+			if (inSticky) {
+				menu = { x: x, y: y, items: [
+					["Copy Text", (n.text || "") === "" ? null : () => doc.copy(n.text)],
+					["Share…", () => shareMenu(x, y)],
+					null,
+					["Open Stickies", () => Quickshell.execDetached(["wacos-app", "stickies"])]
+				] }
+				return
+			}
 			menu = { x: x, y: y, items: [
 				[n.pinned ? "Unpin Note" : "Pin Note", () => togglePin(n.id)],
 				["Move to…", () => moveMenu(x, y, n.id)],
@@ -206,7 +247,7 @@ ShellRoot {
 			menu = { x: x, y: y, items: [["Rename Folder…", () => renameFolder(name)], ["Delete Folder (keeps its notes)", () => removeFolder(name)]] }
 		}
 		function trashMenu(x, y) {
-			menu = { x: x, y: y, items: [["Delete All…", trash.length === 0 ? null : () => { sheet = { title: "Delete all " + trash.length + " notes forever?", message: "This cannot be undone.", ok: "Delete All", danger: true, run: () => { setExtra("trash", []); current = -1; openFirst() } } }]] }
+			menu = { x: x, y: y, items: [["Delete All…", trash.length === 0 ? null : () => { sheet = { title: "Delete all " + trash.length + " notes forever?", message: "This cannot be undone.", ok: "Delete All", danger: true, run: () => { forget(trash); setExtra("trash", []); current = -1; openFirst() } } }]] }
 		}
 
 		// ---------- sharing: the whole note, or the selected text. Nothing is sent by Notes itself. ----------
@@ -272,8 +313,49 @@ ShellRoot {
 
 		// ---------- formatting ----------
 		function on(name) { tick; return doc.isOn(name) }
+		// ---------- tables, pictures and files, links, quick notes ----------
+		function table(name) {
+			if (!rich) return
+			const p = doc.tableCommand(name)
+			if (p >= 0) editor.cursorPosition = p
+			editor.forceActiveFocus()
+		}
+		function tableItems() {
+			return [["Add Row Below", () => table("addRow")], ["Add Column After", () => table("addColumn")], null,
+				["Delete Row", () => table("deleteRow")], ["Delete Column", () => table("deleteColumn")], ["Delete Table", () => table("deleteTable")]]
+		}
+		function attach(path) {
+			if (!rich) return
+			if (!doc.attach(path)) tell("Couldn't attach this file", "It may be missing, unreadable or larger than 200 MB.")
+			editor.forceActiveFocus()
+		}
+		function pageMenu(x, y) {
+			if (!rich) return
+			const inside = doc.inTable()
+			menu = { x: x, y: y, items: (inside ? tableItems().concat([null]) : []).concat([
+				["Attach File…", () => { picking = true }],
+				["Add Table", inside ? null : () => table("insert")]
+			]) }
+		}
+		function launch(target) { Quickshell.execDetached(["xdg-open", target]) }
+		// Quick notes (from the Island, Control Centre, widgets, Stickies: `wacos-note add`) wait in a folder as text files.
+		function takeInbox() {
+			const got = doc.takeInbox(data + "/notes-inbox")
+			if (got.length === 0) return
+			flush()
+			if (userFolders.indexOf("Quick Notes") < 0) setExtra("folders", userFolders.concat(["Quick Notes"]))
+			let id = Date.now()
+			setItems(l => { for (const t of got) l.push({ id: id++, folder: "Quick Notes", text: t, fmt: "", at: id, pinned: false }) })
+		}
+		FolderListModel {
+			folder: "file://" + win.data + "/notes-inbox"
+			nameFilters: ["*.txt"]; showDirs: false
+			onCountChanged: if (count > 0) inboxTimer.restart()
+		}
+		Timer { id: inboxTimer; interval: 1600; onTriggered: win.takeInbox() }
+
 		function format(name) {
-			if (!editable) return
+			if (!rich) return
 			doc.command(name)
 			editor.forceActiveFocus()
 		}
@@ -290,7 +372,7 @@ ShellRoot {
 			if (dirty) return
 			notes = JSON.parse(JSON.stringify(db.items || []))
 			meta = JSON.parse(JSON.stringify(db.extra || {}))
-			if (current >= 0 || notes.length === 0) return
+			if (current !== -1 || notes.length === 0) return
 			const last = notes.find(n => n.id === meta.current)
 			if (last) open(last.id); else openFirst()
 		}
@@ -303,7 +385,7 @@ ShellRoot {
 		// Notes deleted more than 30 days ago go for good, as on the Mac.
 		Timer {
 			interval: 1500; running: true
-			onTriggered: { const old = Date.now() - 30 * 86400000; if (win.trash.some(n => n.deleted < old)) win.setExtra("trash", win.trash.filter(n => n.deleted >= old)) }
+			onTriggered: { const old = Date.now() - 30 * 86400000; if (win.trash.some(n => n.deleted < old)) { win.forget(win.trash.filter(n => n.deleted < old)); win.setExtra("trash", win.trash.filter(n => n.deleted >= old)) }; win.takeInbox() }
 		}
 		onClosed: flush()
 
@@ -328,9 +410,10 @@ ShellRoot {
 		Key { sequence: "Ctrl+0"; onActivated: win.zoom = 1 }
 		Shortcut {
 			sequence: "Escape"
-			enabled: win.menu !== null || win.formatOpen || win.sheet !== null || search.activeFocus
+			enabled: win.menu !== null || win.formatOpen || win.sheet !== null || win.picking || search.activeFocus
 			onActivated: {
 				if (win.sheet !== null) { const s = win.sheet; win.sheet = null; if (s.cancel) s.cancel() }
+				else if (win.picking) win.picking = false
 				else if (win.menu !== null) win.menu = null
 				else if (win.formatOpen) win.formatOpen = false
 				else { search.text = ""; editor.forceActiveFocus() }
@@ -352,6 +435,7 @@ ShellRoot {
 					Repeater {
 						model: [{ key: "all", n: "All Notes" }, { key: "loose", n: "Notes" }]
 							.concat(win.userFolders.map(f => ({ key: "f:" + f, n: f, own: true })))
+							.concat(win.stickies.length > 0 ? [{ key: "sticky", n: "Sticky Notes", icon: "sticky" }] : [])
 							.concat([{ key: "deleted", n: "Recently Deleted", icon: "trash" }])
 							.concat(win.tags.length > 0 ? [{ head: "Tags" }] : [])
 							.concat(win.tags.map(t => ({ key: t, n: t, tag: true })))
@@ -359,9 +443,10 @@ ShellRoot {
 							id: fr
 							required property var modelData
 							readonly property bool on: !modelData.head && win.folder === modelData.key
+							readonly property bool aim: win.drag !== null && win.drag.key === modelData.key   // a dragged note is over it
 							width: sideCol.width; height: modelData.head ? 30 : 30
 							Text { visible: !!fr.modelData.head; x: 8; anchors { bottom: parent.bottom; bottomMargin: 5 } text: fr.modelData.head || ""; color: Theme.text2; font { family: Theme.font; pixelSize: 11; weight: Font.DemiBold } }
-							Rectangle { visible: !fr.modelData.head; anchors.fill: parent; radius: 8; color: fr.on ? Theme.accent : fma.containsMouse ? Theme.fill : "transparent" }
+							Rectangle { visible: !fr.modelData.head; anchors.fill: parent; radius: 8; color: fr.on ? Theme.accent : fr.aim ? Theme.fillStrong : fma.containsMouse ? Theme.fill : "transparent"; border { width: fr.aim && !fr.on ? 1.5 : 0; color: Theme.accent } }
 							Ico { visible: !fr.modelData.head && !fr.modelData.tag; x: 8; y: 7; name: fr.modelData.icon || "folder"; size: 16; color: fr.on ? "#ffffff" : win.folderInk }
 							Text {
 								visible: !fr.modelData.head
@@ -426,9 +511,10 @@ ShellRoot {
 					width: ListView.view.width; height: n ? 62 : 30
 					Text { visible: !row.n; x: 8; anchors.verticalCenter: parent.verticalCenter; text: row.modelData.head || ""; color: Theme.text; font { family: Theme.font; pixelSize: 13; weight: Font.Bold } }
 					Rectangle { visible: !!row.n; width: parent.width; height: 58; radius: 8; color: row.on ? win.chosen : rma.containsMouse ? Theme.fill : "transparent" }
+					Rectangle { visible: !!row.n && !!row.n.tint; x: 10; y: 12; width: 10; height: 10; radius: 5; color: row.n && row.n.tint ? row.n.tint : "transparent" }
 					Ico { visible: !!row.n && !!row.n.pinned; x: 9; y: 10; name: "pin"; size: 12; stroke: 1.9; color: row.on ? Theme.text : win.folderInk }
 					Text {
-						visible: !!row.n; x: row.n && row.n.pinned ? 26 : 10; y: 8; width: parent.width - x - 10; elide: Text.ElideRight
+						visible: !!row.n; x: row.n && (row.n.pinned || row.n.tint) ? 26 : 10; y: 8; width: parent.width - x - 10; elide: Text.ElideRight
 						text: row.n ? win.titleOf(row.n) : ""; color: Theme.text
 						font { family: Theme.font; pixelSize: 13; weight: Font.DemiBold }
 					}
@@ -442,7 +528,26 @@ ShellRoot {
 						id: rma
 						enabled: !!row.n; width: parent.width; height: 58; hoverEnabled: true
 						acceptedButtons: Qt.LeftButton | Qt.RightButton
+						// A note can be dragged onto a folder of the sidebar.
+						preventStealing: true
+						property point from
+						property bool dragging: false
+						onPressed: e => { from = Qt.point(e.x, e.y); dragging = false }
+						onPositionChanged: e => {
+							if (!(pressedButtons & Qt.LeftButton) || win.inTrash || win.inSticky) return
+							if (!dragging && Math.abs(e.x - from.x) + Math.abs(e.y - from.y) < 8) return
+							dragging = true
+							const at = mapToItem(overlay, e.x, e.y), s = mapToItem(sideCol, e.x, e.y), under = sideCol.childAt(s.x, s.y)
+							const ok = under && under.modelData && (under.modelData.key === "loose" || under.modelData.own)
+							win.drag = { id: row.n.id, title: win.titleOf(row.n), x: at.x, y: at.y, key: ok ? under.modelData.key : "" }
+						}
+						onReleased: {
+							const d = win.drag; win.drag = null
+							if (dragging && d && d.key !== "") win.move(d.id, d.key === "loose" ? "" : d.key.substring(2))
+						}
+						onCanceled: win.drag = null
 						onClicked: e => {
+							if (dragging) return
 							if (win.current !== row.n.id) win.open(row.n.id)
 							if (e.button === Qt.RightButton) { const at = mapToItem(overlay, e.x, e.y); win.noteMenu(at.x, at.y, row.n) }
 						}
@@ -482,7 +587,8 @@ ShellRoot {
 		Item {
 			id: bar
 			x: win.sideW + win.listW + 1; width: parent.width - x; height: win.barH
-			readonly property bool wide: width >= 10 + 34 + 12 + 34 * 7 + 10 + 34 * 4 + 12 + 96 + 12
+			readonly property int tools: 10 + 34 + 12 + 34 * 7 + 10 + 34 * 2 + 10 + 34 * 4 + 12
+			readonly property bool wide: width >= tools + 96 + 12
 			Row {
 				x: 10; y: 9; spacing: 0
 				Group { width: 34; Tool { icon: "compose"; tip: "New Note"; onClicked: win.add() } }
@@ -491,13 +597,25 @@ ShellRoot {
 					width: fmtRow.width
 					Row {
 						id: fmtRow
-						Tool { id: aa; label: "Aa"; dim: !win.editable; lit: win.formatOpen; onClicked: win.formatOpen = !win.formatOpen }
-						Tool { label: "B"; dim: !win.editable; lit: win.editable && win.on("bold"); onClicked: win.format("bold") }
-						Tool { label: "I"; dim: !win.editable; lit: win.editable && win.on("italic"); onClicked: win.format("italic") }
-						Tool { label: "U"; dim: !win.editable; lit: win.editable && win.on("underline"); onClicked: win.format("underline") }
-						Tool { icon: "checklist"; dim: !win.editable; lit: win.editable && win.on("check"); onClicked: win.format("check") }
-						Tool { icon: "list"; dim: !win.editable; lit: win.editable && win.on("bullet"); onClicked: win.format("bullet") }
-						Tool { icon: "numbers"; dim: !win.editable; lit: win.editable && win.on("number"); onClicked: win.format("number") }
+						Tool { id: aa; label: "Aa"; dim: !win.rich; lit: win.formatOpen; onClicked: win.formatOpen = !win.formatOpen }
+						Tool { label: "B"; dim: !win.rich; lit: win.rich && win.on("bold"); onClicked: win.format("bold") }
+						Tool { label: "I"; dim: !win.rich; lit: win.rich && win.on("italic"); onClicked: win.format("italic") }
+						Tool { label: "U"; dim: !win.rich; lit: win.rich && win.on("underline"); onClicked: win.format("underline") }
+						Tool { icon: "checklist"; dim: !win.rich; lit: win.rich && win.on("check"); onClicked: win.format("check") }
+						Tool { icon: "list"; dim: !win.rich; lit: win.rich && win.on("bullet"); onClicked: win.format("bullet") }
+						Tool { icon: "numbers"; dim: !win.rich; lit: win.rich && win.on("number"); onClicked: win.format("number") }
+					}
+				}
+				Item { width: 10; height: 1 }
+				Group {
+					width: addRow.width
+					Row {
+						id: addRow
+						Tool {
+							icon: "table"; tip: "Table"; dim: !win.rich; lit: win.rich && (win.tick, doc.inTable())
+							onClicked: { if (!doc.inTable()) { win.table("insert"); return } const at = mapToItem(overlay, 0, height + 4); win.menu = { x: at.x, y: at.y, items: win.tableItems() } }
+						}
+						Tool { icon: "clip"; tip: "Attach a picture or file"; dim: !win.rich; onClicked: win.picking = true }
 					}
 				}
 				Item { width: 10; height: 1 }
@@ -505,9 +623,9 @@ ShellRoot {
 					width: actRow.width
 					Row {
 						id: actRow
-						Tool { icon: "pin"; dim: !win.editable; lit: win.editable && !!win.note.pinned; onClicked: win.togglePin(win.current) }
-						Tool { id: moveTool; icon: "folder"; dim: !win.editable; onClicked: { const at = mapToItem(overlay, 0, height + 4); win.moveMenu(at.x, at.y, win.current) } }
-						Tool { icon: "trash"; dim: !win.editable; onClicked: win.remove() }
+						Tool { icon: "pin"; dim: !win.rich; lit: win.rich && !!win.note.pinned; onClicked: win.togglePin(win.current) }
+						Tool { id: moveTool; icon: "folder"; dim: !win.rich; onClicked: { const at = mapToItem(overlay, 0, height + 4); win.moveMenu(at.x, at.y, win.current) } }
+						Tool { icon: "trash"; dim: !win.rich; onClicked: win.remove() }
 						Tool { id: shareTool; icon: "share"; dim: !win.editable; onClicked: { const at = mapToItem(overlay, 0, height + 4); win.shareMenu(at.x, at.y) } }
 					}
 				}
@@ -517,7 +635,7 @@ ShellRoot {
 				id: find
 				x: bar.wide ? parent.width - width - 12 : -win.listW + 9
 				y: bar.wide ? 9 : win.barH - 43
-				width: bar.wide ? Math.min(180, parent.width - (10 + 34 + 12 + 34 * 7 + 10 + 34 * 4 + 12) - 12) : win.listW - 20
+				width: bar.wide ? Math.min(180, parent.width - bar.tools - 12) : win.listW - 20
 				Ico { x: 11; anchors.verticalCenter: parent.verticalCenter; name: "search"; size: 14; color: Theme.text2 }
 				TextInput {
 					id: search
@@ -537,6 +655,18 @@ ShellRoot {
 			Text {
 				visible: win.note === null; anchors.centerIn: parent
 				text: win.inTrash ? "No note selected" : "Select a note, or press Ctrl+N."; color: Theme.text2; font { family: Theme.font; pixelSize: 14 }
+			}
+			// Pictures and files dropped on the page go in where they are dropped.
+			DropArea {
+				anchors.fill: parent
+				enabled: win.rich
+				onDropped: d => {
+					if (!d.hasUrls) return
+					const p = editor.mapFromItem(pageArea, d.x, d.y)
+					editor.cursorPosition = editor.positionAt(p.x, p.y)
+					for (const u of d.urls) win.attach(String(u))
+					d.accept()
+				}
 			}
 			Flickable {
 				id: page
@@ -582,6 +712,34 @@ ShellRoot {
 						onSelectionEndChanged: doc.selectionEnd = selectionEnd
 						onActiveFocusChanged: if (!activeFocus) win.flush()
 						function land(p) { if (p < 0) return false; cursorPosition = p; return true }
+						// The letter (or picture) under a point, or -1.
+						function charAt(x, y) {
+							const at = positionAt(x, y)
+							for (const c of [at - 1, at]) {
+								if (c < 0 || c >= length) continue
+								const a = positionToRectangle(c), b = positionToRectangle(c + 1)
+								if (a.y === b.y && x >= a.x && x <= b.x && y >= a.y && y <= a.y + a.height) return c
+							}
+							return -1
+						}
+						property bool overLink: false
+						HoverHandler {
+							cursorShape: editor.overLink ? Qt.PointingHandCursor : Qt.IBeamCursor
+							onPointChanged: { const c = editor.charAt(point.position.x, point.position.y); editor.overLink = c >= 0 && doc.linkAt(c) !== "" }
+						}
+						TapHandler {
+							acceptedButtons: Qt.LeftButton
+							// A click on a web address opens it; a double click on a picture or an attached file opens that.
+							onTapped: p => { const c = editor.charAt(p.position.x, p.position.y), u = c >= 0 ? doc.linkAt(c) : ""; if (u !== "" && editor.selectedText === "") win.launch(u) }
+							onDoubleTapped: p => { const c = editor.charAt(p.position.x, p.position.y), f = c >= 0 ? doc.objectAt(c) : ""; if (f !== "") win.launch(f) }
+						}
+						TapHandler {
+							acceptedButtons: Qt.RightButton
+							onTapped: p => {
+								if (editor.selectedText === "") editor.cursorPosition = editor.positionAt(p.position.x, p.position.y)
+								const at = editor.mapToItem(overlay, p.position.x, p.position.y); win.pageMenu(at.x, at.y)
+							}
+						}
 						Keys.onPressed: e => {
 							if (readOnly) return
 							const plain = !(e.modifiers & (Qt.ControlModifier | Qt.AltModifier | Qt.MetaModifier))
@@ -589,6 +747,7 @@ ShellRoot {
 							else if (e.key === Qt.Key_Backspace && plain) e.accepted = land(doc.backspace())
 							else if (e.key === Qt.Key_Tab && plain) e.accepted = land(doc.tab(false))
 							else if (e.key === Qt.Key_Backtab) e.accepted = land(doc.tab(true))
+							else if (e.key === Qt.Key_V && e.modifiers === Qt.ControlModifier && win.rich) e.accepted = doc.paste()   // a picture or files; text is pasted as ever
 						}
 					}
 					// Bullets, dashes, numbers, checkboxes and the quote bar, drawn beside their paragraphs.
@@ -600,10 +759,11 @@ ShellRoot {
 							readonly property bool live: modelData.end <= editor.length
 							readonly property rect first: { doc.revision; editor.width; editor.contentHeight; return live ? editor.positionToRectangle(modelData.pos) : Qt.rect(0, 0, 0, 0) }
 							readonly property rect last: { doc.revision; editor.width; editor.contentHeight; return live ? editor.positionToRectangle(modelData.end) : Qt.rect(0, 0, 0, 0) }
-							readonly property real lx: (modelData.quote ? 16 : 0) + modelData.inset - 28
+							readonly property real base: modelData.cell ? first.x - modelData.inset - (modelData.quote ? 16 : 0) : 0   // inside a table cell
+							readonly property real lx: base + (modelData.quote ? 16 : 0) + modelData.inset - 28
 							x: editor.x; y: editor.y + first.y; width: editor.width; height: last.y + last.height - first.y
 							opacity: editor.opacity; visible: live
-							Rectangle { visible: mk.modelData.quote; x: 2; width: 3; height: parent.height; radius: 1.5; color: Theme.text2; opacity: 0.6 }
+							Rectangle { visible: mk.modelData.quote; x: mk.base + 2; width: 3; height: parent.height; radius: 1.5; color: Theme.text2; opacity: 0.6 }
 							Text {
 								visible: mk.modelData.kind === "bullet" || mk.modelData.kind === "dash" || mk.modelData.kind === "number"
 								x: mk.lx; width: 22; height: mk.first.height
@@ -755,6 +915,101 @@ ShellRoot {
 							MouseArea { id: mm; enabled: !!mi.modelData; anchors.fill: parent; hoverEnabled: true; onClicked: { if (mi.off) return; const run = mi.modelData[1]; win.menu = null; run() } }
 						}
 					}
+				}
+			}
+
+			// The note being dragged to a folder.
+			Rectangle {
+				visible: win.drag !== null
+				x: win.drag ? win.drag.x + 12 : 0; y: win.drag ? win.drag.y + 10 : 0
+				width: Math.min(220, ghost.implicitWidth + 28); height: 30; radius: 15
+				color: win.chosen; opacity: 0.94
+				border { width: 1; color: win.sep }
+				Text { id: ghost; anchors { fill: parent; leftMargin: 14; rightMargin: 14 } verticalAlignment: Text.AlignVCenter; elide: Text.ElideRight; text: win.drag ? win.drag.title : ""; color: Theme.text; font { family: Theme.font; pixelSize: 13; weight: Font.DemiBold } }
+			}
+
+			// Choosing a picture or file to attach.
+			Rectangle {
+				anchors.fill: parent; visible: opacity > 0
+				color: Qt.rgba(0, 0, 0, 0.28); opacity: win.picking ? 1 : 0
+				Behavior on opacity { NumberAnimation { duration: Theme.fast; easing.type: Easing.OutCubic } }
+				MouseArea { anchors.fill: parent; acceptedButtons: Qt.AllButtons; hoverEnabled: true; onWheel: e => e.accepted = true; onClicked: win.picking = false }
+			}
+			Rectangle {
+				id: chooser
+				property string dir: win.home + "/Pictures"
+				property string file: ""
+				readonly property var places: ["Pictures", "Documents", "Desktop", "Downloads", "Home"]
+				function go(to) { dir = to; file = "" }
+				function accept() { if (file === "") return; const f = file; win.picking = false; file = ""; win.attach(f) }
+				visible: opacity > 0
+				opacity: win.picking ? 1 : 0
+				scale: win.picking ? 1 : 0.96
+				Behavior on opacity { NumberAnimation { duration: Theme.fast; easing.type: Easing.OutCubic } }
+				Behavior on scale { NumberAnimation { duration: Theme.normal; easing.type: Easing.OutCubic } }
+				anchors.centerIn: parent
+				width: 480; height: Math.min(440, overlay.height - 40); radius: 20
+				color: win.popFill
+				border { width: 1; color: win.sep }
+				MouseArea { anchors.fill: parent; acceptedButtons: Qt.AllButtons }
+				FolderListModel { id: entries; folder: "file://" + chooser.dir; showDirsFirst: true; showHidden: false; sortField: FolderListModel.Name }
+				Text { x: 18; y: 16; text: "Attach a picture or file"; color: Theme.text; font { family: Theme.font; pixelSize: 14; weight: Font.Bold } }
+				Row {
+					x: 18; y: 46; spacing: 6
+					Repeater {
+						model: chooser.places
+						Rectangle {
+							id: place
+							required property string modelData
+							readonly property string path: modelData === "Home" ? win.home : win.home + "/" + modelData
+							readonly property bool on: chooser.dir === path
+							width: placeText.implicitWidth + 22; height: 26; radius: 13
+							color: on ? Theme.accent : Theme.fill
+							Text { id: placeText; anchors.centerIn: parent; text: place.modelData; color: place.on ? "#ffffff" : Theme.text; font { family: Theme.font; pixelSize: 12; weight: Font.Medium } }
+							MouseArea { anchors.fill: parent; onClicked: chooser.go(place.path) }
+						}
+					}
+				}
+				Item {
+					x: 18; y: 82; width: parent.width - 36; height: 24
+					Rectangle { width: 24; height: 24; radius: 12; color: upArea.containsMouse ? Theme.fillStrong : Theme.fill; opacity: chooser.dir === "/" ? 0.4 : 1
+						Ico { anchors.centerIn: parent; name: "chevron"; size: 13; rotation: 180; color: Theme.text }
+						MouseArea { id: upArea; anchors.fill: parent; hoverEnabled: true; onClicked: { const up = chooser.dir.replace(/\/[^\/]*$/, ""); chooser.go(up === "" ? "/" : up) } }
+					}
+					Text { x: 32; width: parent.width - 32; anchors.verticalCenter: parent.verticalCenter; elide: Text.ElideMiddle; text: chooser.dir === win.home ? "Home" : chooser.dir.replace(win.home + "/", ""); color: Theme.text2; font { family: Theme.font; pixelSize: 12 } }
+				}
+				Rectangle {
+					x: 18; y: 112; width: parent.width - 36; height: parent.height - y - 62; radius: 12
+					color: Theme.fill
+					ListView {
+						anchors { fill: parent; margins: 4 }
+						clip: true
+						model: entries
+						delegate: Item {
+							id: entry
+							required property string fileName
+							required property string filePath
+							required property bool fileIsDir
+							readonly property bool on: chooser.file === filePath
+							width: ListView.view.width; height: 30
+							Rectangle { anchors.fill: parent; radius: 8; color: entry.on ? Theme.accent : entryArea.containsMouse ? Theme.fillStrong : "transparent" }
+							Ico { x: 8; anchors.verticalCenter: parent.verticalCenter; size: 16; name: entry.fileIsDir ? "folder" : /\.(png|jpe?g|gif|webp|bmp|svg)$/i.test(entry.fileName) ? "image" : "doc"; color: entry.on ? "#ffffff" : entry.fileIsDir ? win.folderInk : Theme.text2 }
+							Text { x: 32; width: parent.width - 40; anchors.verticalCenter: parent.verticalCenter; elide: Text.ElideMiddle; text: entry.fileName; color: entry.on ? "#ffffff" : Theme.text; font { family: Theme.font; pixelSize: 13 } }
+							MouseArea {
+								id: entryArea
+								anchors.fill: parent; hoverEnabled: true
+								onClicked: { if (entry.fileIsDir) chooser.go(entry.filePath); else chooser.file = entry.filePath }
+								onDoubleClicked: if (!entry.fileIsDir) { chooser.file = entry.filePath; chooser.accept() }
+							}
+						}
+					}
+					Text { visible: entries.count === 0; anchors.centerIn: parent; text: "Nothing here"; color: Theme.text2; font { family: Theme.font; pixelSize: 13 } }
+				}
+				Row {
+					anchors { right: parent.right; bottom: parent.bottom; rightMargin: 18; bottomMargin: 16 }
+					spacing: 8
+					Btn { label: "Cancel"; onClicked: win.picking = false }
+					Btn { label: "Attach"; main: true; opacity: chooser.file === "" ? 0.45 : 1; onClicked: chooser.accept() }
 				}
 			}
 

@@ -503,7 +503,7 @@ var files = {
 	notifications: "PageNotifications.qml", sound: "PageSound.qml", focus: "PageFocus.qml", mac: "PageMac.qml",
 	windows: "PageWindows.qml", android: "PageAndroid.qml", about: "PageAbout.qml", users: "PageUsers.qml",
 	storage: "PageStorage.qml", update: "PageUpdate.qml", printers: "PagePrinters.qml",
-	vpn: "PageVpn.qml", screentime: "PageTime.qml", password: "PagePassword.qml", games: "PageGames.qml", address: "PageAddress.qml",
+	vpn: "PageVpn.qml", screentime: "PageTime.qml", password: "PagePassword.qml", lock: "PageLock.qml", games: "PageGames.qml", address: "PageAddress.qml",
 	hotspot: "PageHotspot.qml", usage: "PageUsage.qml", login: "PageLogin.qml", backup: "PageBackup.qml", startup: "PageStartup.qml",
 	advanced: "PageAdvanced.qml", details: "PageDetails.qml", barorder: "PageBarOrder.qml", layouts: "PageLayouts.qml", shortcuts: "PageShortcuts.qml", capture: "PageCapture.qml"
 }
@@ -515,7 +515,7 @@ var extra = {
 	notifications: ["Clear all notifications"], sound: ["Output volume", "Mute", "Output device", "Microphone"], focus: ["Do Not Disturb"],
 	mac: ["Install a Mac app"], windows: ["Install a Windows app"], android: ["Install an Android app"], about: ["Processor", "Memory", "Graphics"],
 	users: ["Add a user", "Your name", "Your picture", "Delete a user"], vpn: ["VPN connections", "Import a VPN file", "WireGuard", "OpenVPN"],
-	screentime: ["Time spent in apps", "App limits"], password: ["Change password"], games: ["Controllers"],
+	screentime: ["Time spent in apps", "App limits"], password: ["Change password"], lock: ["Lock screen picture"], games: ["Controllers"],
 	address: ["IP address", "DNS servers", "Router"], hotspot: ["Share the internet connection"], usage: ["Data used", "Metered connection"],
 	login: ["Open at login", "Remove an app"], backup: ["Back up settings", "Restore settings"], startup: ["Restart to startup options"],
 	advanced: ["Restart the desktop"], details: ["Serial number", "Warranty"], barorder: ["Order of menu bar items"], layouts: ["Add a keyboard language"],

@@ -5,11 +5,11 @@ usage: wacos-sysinfo <topic>              print the facts of a topic as JSON
        wacos-sysinfo do <action> [args]   carry out one action; prints {"ok": true} or {"ok": false, "error": "..."}
 
 topics:  network  vpn  wifi-saved  battery  machine  login  storage  backups  layouts  controllers  sun  drives
-         hotspot  firmware
+         hotspot  firmware  screens
 actions: connection-up/down <uuid>  forget <uuid>  ip-manual <uuid> <address> <mask> <router> <dns>  ip-auto <uuid>
          dns <uuid> <servers>  metered <uuid> true|false  hotspot true|false [name password]  vpn-import <file>
          warp true|false  login-set <id> true|false  login-add/remove <id>  uninstall <id>  backup  restore <file>
-         eject <disk>  face <picture>  lid/power-button <action>  locale LANG|FORMATS <code>  delete-user <name>
+         eject <disk>  screen <name> main|arrange|mode|hdr|wcg|auto-brightness|brightness|icc <value>  face <picture>  lid/power-button <action>  locale LANG|FORMATS <code>  delete-user <name>
          password, add-user <name> standard|admin <full name>  (the new password is read from standard input)
 """
 import configparser
@@ -443,13 +443,119 @@ def face(path):
     photo.save(HOME / ".face.png", "PNG")
 
 
+def screens_raw():
+    if not shutil.which("kscreen-doctor"):
+        return []
+    try:
+        return json.loads(run("kscreen-doctor", "-j") or "{}").get("outputs", [])
+    except ValueError:
+        return []
+
+
+def screens():
+    """The connected displays. A choice a display cannot do is left out, so that System Settings does not offer it."""
+    outs = [o for o in screens_raw() if o.get("connected", True)]
+    main = min((o for o in outs if o.get("enabled")), key=lambda o: o.get("priority") or 99, default=None)
+    found = []
+    for o in outs:
+        row = {"name": o["name"], "enabled": bool(o.get("enabled")), "main": main is not None and o["id"] == main["id"],
+               "mirrors": bool(o.get("replicationSource")), "x": o.get("pos", {}).get("x", 0), "y": o.get("pos", {}).get("y", 0)}
+        for key in ("hdr", "wcg", "brightness", "autoBrightness"):
+            if key in o:
+                row[key] = o[key]
+        if "iccProfilePath" in o:
+            row["icc"] = o["iccProfilePath"]
+        found.append(row)
+    arrange, mode = "right", "extend"
+    on = [o for o in outs if o.get("enabled")]
+    others = [o for o in outs if main and o["id"] != main["id"]]
+    if len(outs) > 1 and len(on) == 1:
+        mode = "only:" + on[0]["name"]
+    elif others and main:
+        second = others[0]
+        dx = second.get("pos", {}).get("x", 0) - main.get("pos", {}).get("x", 0)
+        dy = second.get("pos", {}).get("y", 0) - main.get("pos", {}).get("y", 0)
+        arrange = ("left" if dx < 0 else "right") if abs(dx) >= abs(dy) else ("above" if dy < 0 else "below")
+        if second.get("replicationSource"):
+            mode = "duplicate"
+    return {"list": found, "arrange": arrange, "mode": mode}
+
+
+def logical_size(o):
+    size = o.get("size") or {}
+    w, h = size.get("width", 0), size.get("height", 0)
+    if o.get("rotation") in (2, 8):
+        w, h = h, w
+    scale = o.get("scale") or 1
+    return round(w / scale), round(h / scale)
+
+
+def screen(name, what, value):
+    outs = [o for o in screens_raw() if o.get("connected", True)]
+    this = next((o for o in outs if o["name"] == name), None)
+    if this is None:
+        raise Problem("That display is no longer connected.")
+    live = [o for o in outs if o.get("enabled")]
+    main = min(live, key=lambda o: o.get("priority") or 99, default=this)
+    others = [o for o in outs if o["id"] != main["id"]]
+    args = []
+    if what == "main":
+        if not this.get("enabled"):
+            args.append("output.%s.enable" % name)
+        args.append("output.%s.priority.1" % name)
+        rank = 2
+        for o in outs:
+            if o["name"] != name:
+                args.append("output.%s.priority.%d" % (o["name"], rank))
+                rank += 1
+    elif what == "arrange" and value in ("left", "right", "above", "below"):
+        if this["id"] == main["id"]:
+            raise Problem("Choose where the other display is.")
+        mw, mh = logical_size(main)
+        w, h = logical_size(this)
+        x, y = {"left": (0, 0), "right": (mw, 0), "above": (0, 0), "below": (0, mh)}[value]
+        mx, my = {"left": (w, 0), "right": (0, 0), "above": (0, h), "below": (0, 0)}[value]
+        args += ["output.%s.position.%d,%d" % (main["name"], mx, my), "output.%s.position.%d,%d" % (name, x, y)]
+    elif what == "mode" and value in ("extend", "duplicate", "only"):
+        if not others:
+            raise Problem("Only one display is connected.")
+        if value == "only":
+            args += ["output.%s.enable" % name, "output.%s.priority.1" % name, "output.%s.mirror.none" % name]
+            args += ["output.%s.disable" % o["name"] for o in outs if o["name"] != name]
+        else:
+            args += ["output.%s.enable" % o["name"] for o in outs]
+            args += ["output.%s.mirror.%s" % (o["name"], main["name"] if value == "duplicate" else "none") for o in others]
+            if value == "extend":
+                x = logical_size(main)[0]
+                args.append("output.%s.position.0,0" % main["name"])
+                for o in others:
+                    args.append("output.%s.position.%d,0" % (o["name"], x))
+                    x += logical_size(o)[0]
+    elif what in ("hdr", "wcg") and what in this:
+        args.append("output.%s.%s.%s" % (name, what, "enable" if value == "true" else "disable"))
+    elif what == "auto-brightness" and "autoBrightness" in this:
+        args.append("output.%s.autoBrightness.%s" % (name, "enable" if value == "true" else "disable"))
+    elif what == "brightness" and "brightness" in this:
+        args.append("output.%s.brightness.%d" % (name, max(1, min(100, int(float(value))))))
+    elif what == "icc" and "iccProfilePath" in this:
+        if value == "none":
+            args.append("output.%s.colorProfileSource.EDID" % name)
+        else:
+            if not (os.path.isfile(value) and value.lower().endswith((".icc", ".icm"))):
+                raise Problem("Choose a colour profile file (.icc or .icm).")
+            args += ["output.%s.iccprofile.%s" % (name, value), "output.%s.colorProfileSource.ICC" % name]
+    else:
+        raise Problem("This display cannot do that.")
+    run("kscreen-doctor", *args, check=True)
+
+
 def firmware():
     return dict(l.split("=", 1) for l in admin("firmware").strip().split("\n") if "=" in l)
 
 
 TOPICS = {"network": network, "vpn": vpn, "wifi-saved": lambda: {"list": connections("802-11-wireless")}, "battery": battery,
           "machine": machine, "login": login, "storage": storage, "backups": backups, "layouts": layouts, "controllers": controllers,
-          "sun": sun, "drives": drives, "hotspot": hotspot_state, "firmware": firmware}
+          "sun": sun, "screens": screens, "drives": drives, "hotspot": hotspot_state, "firmware": firmware}
 ACTIONS = {
     "connection-up": lambda i: nm_apply(uuid(i)),
     "connection-down": lambda i: run("nmcli", "connection", "down", uuid(i), check=True),
@@ -457,7 +563,7 @@ ACTIONS = {
     "ip-manual": ip_manual, "ip-auto": ip_auto, "dns": dns, "metered": metered, "hotspot": hotspot, "vpn-import": vpn_import,
     "warp": lambda on: run("warp-cli", "connect" if on == "true" else "disconnect", check=True),
     "login-set": login_set, "login-add": login_add, "login-remove": login_remove, "uninstall": uninstall,
-    "backup": backup, "restore": restore, "eject": eject, "face": face,
+    "backup": backup, "restore": restore, "eject": eject, "screen": screen, "face": face,
     "lid": lambda v: admin("lid", v) and None, "power-button": lambda v: admin("power-button", v) and None,
     "locale": lambda part, v: admin("locale", part, v) and None,
     "delete-user": lambda who: admin("delete-user", who) and None,

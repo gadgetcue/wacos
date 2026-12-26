@@ -134,7 +134,7 @@ def outputs():
 
 def main_output():
     outs = [o for o in outputs() if o.get("enabled")]
-    return outs[0] if outs else None
+    return min(outs, key=lambda o: o.get("priority") or 99) if outs else None
 
 
 def mode_of(out):

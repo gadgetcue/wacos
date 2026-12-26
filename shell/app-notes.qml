@@ -1,155 +1,850 @@
 //@ pragma UseQApplication
 //@ pragma AppId org.wacos.Notes
 import Quickshell
+import Quickshell.Io
 import QtQuick
+import WacOS.Notes
 
-// Notes: folders on the left, the notes of a folder in the middle, the chosen note on the right.
+// Notes, after MacDock's Notes app (mac-dock/NotesApp.cs, NotesFormat.cs, NotesShare.cs): folders and tags on the
+// floating sidebar, the notes of a folder grouped by day in the middle, the open note on the right under a toolbar
+// of glass capsules. The note's formatting is done by the WacOS.Notes helper (tools/notesdoc).
+// A note is { id, folder ("" = the Notes folder), text, fmt, at, pinned }; deleted ones wait 30 days in extra.trash.
 ShellRoot {
 	AppWindow {
 		id: win
 		title: "Notes"
-		implicitWidth: 860
-		implicitHeight: 540
-		minimumSize: Qt.size(640, 380)
+		implicitWidth: 1040
+		implicitHeight: 620
+		minimumSize: Qt.size(912, 500)
+
+		readonly property int sideW: 214
+		readonly property int listW: 236
+		readonly property int barH: 52
+		readonly property color chosen: Theme.dark ? "#785e18" : "#ffdd82"   // the open note's row, as in MacDock
+		readonly property color folderInk: "#eba500"
+		readonly property color popFill: Theme.dark ? Qt.rgba(0.15, 0.155, 0.18, 1) : Qt.rgba(0.98, 0.98, 0.99, 1)
+		readonly property string home: Quickshell.env("HOME")
 
 		AppStore { id: db; name: "notes" }
-		readonly property var folders: ["All Notes"].concat((db.extra.folders || ["Notes"]))
-		property string folder: "All Notes"
+		property var notes: []      // the notes, newest change wins; see load()
+		property var meta: ({})     // { folders, trash, current }
+		NoteDoc { id: doc; document: editor.textDocument }
+
+		// ---------- the notes ----------
+		readonly property var userFolders: meta.folders || notes.map(n => n.folder || "").filter((f, i, l) => f !== "" && l.indexOf(f) === i)
+		readonly property var trash: meta.trash || []
+		readonly property var tags: {
+			const found = {}
+			for (const n of notes) for (const m of ((n.text || "").match(/(^|[^\w#])#[\w\u00c0-\uffff-]+/g) || [])) found[m.substring(m.indexOf("#")).toLowerCase()] = true
+			return Object.keys(found).sort()
+		}
+		property string folder: "all"   // all, loose (the Notes folder), deleted, f:<folder name>, or a #tag
 		property string query: ""
-		property real current: -1 // id of the open note
-		readonly property var shown: db.items.filter(n => (folder === "All Notes" || n.folder === folder)
-			&& (query === "" || (n.text || "").toLowerCase().indexOf(query.toLowerCase()) >= 0)).sort((a, b) => (b.pinned ? 1 : 0) - (a.pinned ? 1 : 0) || b.at - a.at)
-		readonly property var note: db.items.find(n => n.id === current) || null
+		property real current: -1        // id of the open note
+		property real fresh: -1          // a note just made: it goes away again if left empty
+		property real zoom: 1            // the page only, for as long as the window is open
+		property bool formatOpen: false
+		property var menu: null          // { x, y, items: [[label, run] or null for a rule] }
+		property var sheet: null         // { title, message, field, ok, danger, where, ext, run, cancel }
+		property int tick: 0             // moves when the cursor or the format under it changes
+		property bool quiet: false       // the page is being filled, not edited
 
-		function titleOf(n) { const t = (n.text || "").split("\n")[0].trim(); return t === "" ? "New Note" : t }
-		function restOf(n) { const l = (n.text || "").split("\n").slice(1).join(" ").trim(); return l === "" ? "No additional text" : l }
+		readonly property bool inTrash: folder === "deleted"
+		readonly property var note: (inTrash ? trash : notes).find(n => n.id === current) || null
+		readonly property bool editable: note !== null && !inTrash
+
+		function matches(n) {
+			if (query !== "" && (n.text || "").toLowerCase().indexOf(query.toLowerCase()) < 0) return false
+			if (folder === "all" || folder === "deleted") return true
+			if (folder === "loose") return (n.folder || "") === ""
+			if (folder.charAt(0) === "#") return (n.text || "").toLowerCase().indexOf(folder) >= 0
+			return "f:" + n.folder === folder
+		}
+		readonly property var shown: inTrash ? trash.filter(matches).sort((a, b) => b.deleted - a.deleted)
+			: notes.filter(matches).sort((a, b) => (b.pinned ? 1 : 0) - (a.pinned ? 1 : 0) || b.at - a.at)
+		function group(n) {
+			if (n.pinned) return "Pinned"
+			const day = 86400000, today = new Date(); today.setHours(0, 0, 0, 0)
+			const d = new Date(n.at); d.setHours(0, 0, 0, 0)
+			const days = Math.round((today - d) / day)
+			return days <= 0 ? "Today" : days <= 1 ? "Yesterday" : days <= 7 ? "Previous 7 Days" : days <= 30 ? "Previous 30 Days" : String(d.getFullYear())
+		}
+		// The list's rows: a heading where the day group changes, then its notes.
+		readonly property var rows: {
+			const out = []; let g = null
+			for (const n of shown) {
+				if (!inTrash && group(n) !== g) { g = group(n); out.push({ head: g }) }
+				out.push({ n: n })
+			}
+			return out
+		}
+		function lines(n) { return (n.text || "").split(/[\n\u2028]/).map(l => l.trim()).filter(l => l !== "") }
+		function titleOf(n) { const l = lines(n); return l.length > 0 ? l[0] : "New Note" }
+		function restOf(n) { const l = lines(n); return l.length > 1 ? l[1] : "No additional text" }
 		function when(ms) {
-			const d = new Date(ms), now = new Date()
-			return d.toDateString() === now.toDateString() ? Qt.formatTime(d, "h:mm AP") : Qt.formatDate(d, "dd-MMM-yy")
+			const d = new Date(ms)
+			return d.toDateString() === new Date().toDateString() ? Qt.formatTime(d, "h:mm AP") : Qt.formatDate(d, "dd/MM/yy")
 		}
-		function update(fn) { const list = db.items.slice(); fn(list); db.items = list }
+		function count(key) {
+			if (key === "deleted") return trash.length
+			return notes.filter(n => key === "all" || (key === "loose" ? (n.folder || "") === "" : "f:" + n.folder === key)).length
+		}
+		function setItems(fn) { const list = notes.slice(); fn(list); dirty = true; notes = list; db.items = list }
+		function setExtra(key, value, soft) { const e = Object.assign({}, meta); e[key] = value; if (!soft) dirty = true; meta = e; db.extra = e }
+		function patch(id, change) { setItems(l => { const i = l.findIndex(n => n.id === id); if (i >= 0) l[i] = Object.assign({}, l[i], change) }) }
+
+		// Writes the page back to its note. The date moves only when something was really changed.
+		function flush() {
+			saveTimer.stop()
+			if (!editable || quiet) return
+			const t = doc.text(), f = doc.format(), n = note
+			if (n.text === t && (n.fmt || "") === f) return
+			patch(n.id, n.text === t && t === "" ? { fmt: f } : { text: t, fmt: f, at: Date.now() })
+		}
+		function open(id) {
+			flush()
+			if (fresh >= 0 && fresh !== id) {
+				const gone = fresh; fresh = -1
+				const n = notes.find(x => x.id === gone)
+				if (n && (n.text || "").trim() === "") setItems(l => { const i = l.findIndex(x => x.id === gone); if (i >= 0) l.splice(i, 1) })
+			}
+			formatOpen = false
+			quiet = true
+			current = id
+			const n = note
+			editor.text = n ? n.text || "" : ""
+			doc.apply(n ? n.fmt || "" : "", n !== null && id === fresh)
+			editor.cursorPosition = 0
+			page.contentY = 0
+			quiet = false
+			if (n && !inTrash && meta.current !== id) setExtra("current", id, true)   // soft: remembering the open note is no reason to stop reading the file
+		}
+		function openFirst() { open(shown.length > 0 ? shown[0].id : -1) }
+		function pick(f) {
+			flush(); folder = f
+			if (!shown.some(n => n.id === current)) openFirst(); else open(current)
+		}
 		function add() {
+			flush()
+			if (folder === "deleted" || folder.charAt(0) === "#") folder = "all"
+			search.text = ""
 			const id = Date.now()
-			update(l => l.push({ id: id, folder: folder === "All Notes" ? (folders[1] || "Notes") : folder, text: "", at: id, pinned: false }))
-			current = id; editor.forceActiveFocus()
+			setItems(l => l.push({ id: id, folder: folder.substring(0, 2) === "f:" ? folder.substring(2) : "", text: "", fmt: "", at: id, pinned: false }))
+			fresh = id
+			open(id)
+			editor.forceActiveFocus()
 		}
-		function remove() { if (!note) return; const id = current; current = -1; update(l => { const i = l.findIndex(n => n.id === id); if (i >= 0) l.splice(i, 1) }) }
-		function setText(t) { if (!note || note.text === t) return; const id = current; update(l => { const i = l.findIndex(n => n.id === id); if (i >= 0) l[i] = Object.assign({}, l[i], { text: t, at: Date.now() }) }) }
-		function togglePin() { if (!note) return; const id = current; update(l => { const i = l.findIndex(n => n.id === id); if (i >= 0) l[i] = Object.assign({}, l[i], { pinned: !l[i].pinned }) }) }
-		function addFolder(name) {
-			name = name.trim(); if (name === "" || folders.indexOf(name) >= 0) return
-			const e = Object.assign({}, db.extra); e.folders = (db.extra.folders || ["Notes"]).concat([name]); db.extra = e
+		// No question asked: the note can be brought back from Recently Deleted, as on the Mac.
+		function remove() {
+			if (!editable) return
+			flush()
+			const n = note; fresh = -1
+			setItems(l => { const i = l.findIndex(x => x.id === n.id); if (i >= 0) l.splice(i, 1) })
+			if ((n.text || "").trim() !== "") setExtra("trash", trash.concat([Object.assign({}, n, { deleted: Date.now(), pinned: false })]))
+			current = -1; openFirst()
+		}
+		function recover(id) {
+			const n = trash.find(x => x.id === id); if (!n) return
+			const back = Object.assign({}, n); delete back.deleted
+			if (back.folder && userFolders.indexOf(back.folder) < 0) back.folder = ""
+			setExtra("trash", trash.filter(x => x.id !== id))
+			setItems(l => l.push(back))
+			folder = "all"; open(id)
+		}
+		function purge(id) { setExtra("trash", trash.filter(x => x.id !== id)); current = -1; openFirst() }
+		function togglePin(id) { flush(); const n = notes.find(x => x.id === id); if (n) patch(id, { pinned: !n.pinned }) }
+		function move(id, to) { flush(); patch(id, { folder: to }); if (!shown.some(n => n.id === current)) openFirst() }
+		function duplicate(id) {
+			flush()
+			const n = notes.find(x => x.id === id); if (!n) return
+			const copy = Object.assign({}, n, { id: Date.now(), at: Date.now(), pinned: false })
+			setItems(l => l.push(copy)); open(copy.id)
+		}
+		function okName(name) { return name !== "" && userFolders.indexOf(name) < 0 }
+		function newFolder() {
+			sheet = { title: "New Folder", message: "", field: "New Folder", ok: "Create", run: name => { if (!okName(name)) return; setExtra("folders", userFolders.concat([name])); pick("f:" + name) } }
+		}
+		function renameFolder(from) {
+			sheet = { title: "Rename Folder", message: "", field: from, ok: "Rename", run: to => {
+				if (!okName(to)) return
+				flush()
+				setItems(l => { for (let i = 0; i < l.length; i++) if (l[i].folder === from) l[i] = Object.assign({}, l[i], { folder: to }) })
+				setExtra("folders", userFolders.map(f => f === from ? to : f)); pick("f:" + to)
+			} }
+		}
+		function removeFolder(name) {
+			flush()
+			setItems(l => { for (let i = 0; i < l.length; i++) if (l[i].folder === name) l[i] = Object.assign({}, l[i], { folder: "" }) })
+			setExtra("folders", userFolders.filter(f => f !== name)); pick("all")
+		}
+		function tell(title, message) { sheet = { title: title, message: message || "", ok: "OK", single: true, run: () => {} } }
+
+		// ---------- menus ----------
+		function moveMenu(x, y, id) {
+			const n = notes.find(v => v.id === id); if (!n) return
+			menu = { x: x, y: y, items: [""].concat(userFolders).map(to => [to === "" ? "Notes" : to, (n.folder || "") === to ? null : () => move(id, to)]) }
+		}
+		function noteMenu(x, y, n) {
+			if (inTrash) {
+				menu = { x: x, y: y, items: [
+					["Recover", () => recover(n.id)],
+					["Delete Immediately", () => { sheet = { title: "Delete this note forever?", message: "This cannot be undone.", ok: "Delete", danger: true, run: () => purge(n.id) } }]
+				] }
+				return
+			}
+			menu = { x: x, y: y, items: [
+				[n.pinned ? "Unpin Note" : "Pin Note", () => togglePin(n.id)],
+				["Move to…", () => moveMenu(x, y, n.id)],
+				["Duplicate", () => duplicate(n.id)],
+				["Copy Text", (n.text || "") === "" ? null : () => doc.copy(doc.plainOf(n.text, n.fmt || ""))],
+				["Share…", () => shareMenu(x, y)],
+				null,
+				["Delete", () => remove()]
+			] }
+		}
+		function folderMenu(x, y, name) {
+			menu = { x: x, y: y, items: [["Rename Folder…", () => renameFolder(name)], ["Delete Folder (keeps its notes)", () => removeFolder(name)]] }
+		}
+		function trashMenu(x, y) {
+			menu = { x: x, y: y, items: [["Delete All…", trash.length === 0 ? null : () => { sheet = { title: "Delete all " + trash.length + " notes forever?", message: "This cannot be undone.", ok: "Delete All", danger: true, run: () => { setExtra("trash", []); current = -1; openFirst() } } }]] }
 		}
 
-		// Folders
-		Rectangle {
+		// ---------- sharing: the whole note, or the selected text. Nothing is sent by Notes itself. ----------
+		function fileName(max) {
+			let name = doc.title().replace(/[\\\/:*?"<>|\x00-\x1f]/g, " ").trim().replace(/^\.+/, "")
+			if (name.length > max) name = name.substring(0, max).trim()
+			return name === "" ? "Note" : name
+		}
+		function shareMenu(x, y) {
+			if (!editable) return
+			flush()
+			const part = doc.hasSelection(), some = doc.plain(part).trim() !== "", links = doc.links(part)
+			const row = (label, run) => [label, some ? run : null]
+			menu = { x: x, y: y, items: [
+				row(part ? "Copy Selection" : "Copy Note", () => doc.copy(doc.plain(part))),
+				links.length > 0 ? row(links.length === 1 ? "Copy Link" : "Copy Links", () => doc.copy(links.join("\n"))) : undefined,
+				null,
+				row("Mail", () => mail(part)),
+				row("Share as File…", () => shareFile(part)),
+				null,
+				row("Export as Markdown…", () => exportAs("md", part)),
+				row("Export as Plain Text…", () => exportAs("txt", part)),
+				row("Export as PDF…", () => exportAs("pdf", part)),
+				row("Print…", () => printNote(part))
+			].filter(it => it !== undefined) }
+		}
+		function mail(part) {
+			const body = doc.plain(part), url = "mailto:?subject=" + encodeURIComponent(doc.title().substring(0, 150)) + "&body="
+			const tooLong = url.length + encodeURIComponent(body).length > 1900   // mail links have a length limit
+			if (tooLong) doc.copy(body)
+			Quickshell.execDetached(["xdg-open", tooLong ? url : url + encodeURIComponent(body)])
+			if (tooLong) tell("Note copied", "It is too long for a mail link. Paste it into the draft.")
+		}
+		// A text file of the note in a folder of its own, shown in Files so that it can be sent from there.
+		function shareFile(part) {
+			const dir = (Quickshell.env("XDG_CACHE_HOME") || home + "/.cache") + "/wacos/share", path = dir + "/" + fileName(60) + ".txt"
+			worker.then = ok => { if (ok && doc.saveText(path, doc.plain(part))) Quickshell.execDetached(["wacos-app", "files", dir]); else tell("Couldn't share this note") }
+			worker.exec(["mkdir", "-p", dir])
+		}
+		function exportAs(ext, part) {
+			sheet = { title: "Export as " + ({ md: "Markdown", txt: "Plain Text", pdf: "PDF" })[ext], message: "", field: fileName(80), ok: "Export", where: "Documents", ext: ext, run: (name, where) => {
+				name = name.replace(/[\/\x00-\x1f]/g, " ").trim(); if (name === "") name = "Note"
+				const dir = home + "/" + where, path = dir + "/" + name + "." + ext
+				worker.then = ok => {
+					const done = ok && (ext === "pdf" ? doc.savePdf(path, part) : doc.saveText(path, ext === "md" ? doc.markdown(part) : doc.plain(part) + "\n"))
+					if (done) sheet = { title: "Exported to " + where, message: name + "." + ext, ok: "OK", other: "Show in Files", run: () => {}, alt: () => Quickshell.execDetached(["wacos-app", "files", dir]) }
+					else tell("Couldn't export this note", "The file could not be written to " + where + ".")
+				}
+				worker.exec(["mkdir", "-p", dir])
+			} }
+		}
+		function printNote(part) {
+			const path = "/tmp/wacos-note-" + Date.now() + ".pdf"
+			if (!doc.savePdf(path, part)) { tell("Couldn't print this note"); return }
+			worker.then = ok => { if (!ok) tell("No printer is set up", "Add a printer in Settings, or use Export as PDF.") }
+			worker.exec(["sh", "-c", "command -v lp >/dev/null && lpstat -d 2>/dev/null | grep -q ': ' && lp -t \"$2\" \"$1\"", "sh", path, doc.title()])
+		}
+		Process {
+			id: worker
+			property var then: null
+			onExited: code => { const f = then; then = null; if (f) f(code === 0) }
+		}
+
+		// ---------- formatting ----------
+		function on(name) { tick; return doc.isOn(name) }
+		function format(name) {
+			if (!editable) return
+			doc.command(name)
+			editor.forceActiveFocus()
+		}
+		Connections {
+			target: doc
+			function onStateChanged() { win.tick++ }
+			function onEdited() { if (!win.quiet && !doc.loading && win.editable) saveTimer.restart() }
+		}
+		Timer { id: saveTimer; interval: 400; onTriggered: win.flush() }
+		// The saved file can arrive a moment after the window, and reads of it lag behind writes, so the window
+		// works on its own copy: filled from the file until the first change here, written back on every change.
+		property bool dirty: false
+		function load() {
+			if (dirty) return
+			notes = JSON.parse(JSON.stringify(db.items || []))
+			meta = JSON.parse(JSON.stringify(db.extra || {}))
+			if (current >= 0 || notes.length === 0) return
+			const last = notes.find(n => n.id === meta.current)
+			if (last) open(last.id); else openFirst()
+		}
+		Component.onCompleted: Qt.callLater(load)
+		Connections {
+			target: db
+			function onItemsChanged() { Qt.callLater(win.load) }
+			function onExtraChanged() { Qt.callLater(win.load) }
+		}
+		// Notes deleted more than 30 days ago go for good, as on the Mac.
+		Timer {
+			interval: 1500; running: true
+			onTriggered: { const old = Date.now() - 30 * 86400000; if (win.trash.some(n => n.deleted < old)) win.setExtra("trash", win.trash.filter(n => n.deleted >= old)) }
+		}
+		onClosed: flush()
+
+		component Key: Shortcut { enabled: win.sheet === null }
+		Key { sequence: "Ctrl+N"; onActivated: win.add() }
+		Key { sequence: "Ctrl+F"; onActivated: { search.forceActiveFocus(); search.selectAll() } }
+		Key { sequence: "Ctrl+W"; onActivated: { win.flush(); win.closeNow() } }
+		Key { sequence: "Ctrl+B"; onActivated: win.format("bold") }
+		Key { sequence: "Ctrl+I"; onActivated: win.format("italic") }
+		Key { sequence: "Ctrl+U"; onActivated: win.format("underline") }
+		Key { sequence: "Ctrl+Shift+X"; onActivated: win.format("strike") }
+		Key { sequence: "Ctrl+Shift+T"; onActivated: win.format("title") }
+		Key { sequence: "Ctrl+Shift+H"; onActivated: win.format("heading") }
+		Key { sequence: "Ctrl+Shift+J"; onActivated: win.format("subheading") }
+		Key { sequence: "Ctrl+Shift+B"; onActivated: win.format("body") }
+		Key { sequence: "Ctrl+Shift+M"; onActivated: win.format("mono") }
+		Key { sequence: "Ctrl+Shift+L"; onActivated: win.format("check") }
+		Key { sequence: "Ctrl+]"; onActivated: win.format("indent") }
+		Key { sequence: "Ctrl+["; onActivated: win.format("outdent") }
+		Key { sequences: ["Ctrl+=", "Ctrl++"]; onActivated: win.zoom = Math.min(2.5, win.zoom + 0.25) }
+		Key { sequence: "Ctrl+-"; onActivated: win.zoom = Math.max(0.75, win.zoom - 0.25) }
+		Key { sequence: "Ctrl+0"; onActivated: win.zoom = 1 }
+		Shortcut {
+			sequence: "Escape"
+			enabled: win.menu !== null || win.formatOpen || win.sheet !== null || search.activeFocus
+			onActivated: {
+				if (win.sheet !== null) { const s = win.sheet; win.sheet = null; if (s.cancel) s.cancel() }
+				else if (win.menu !== null) win.menu = null
+				else if (win.formatOpen) win.formatOpen = false
+				else { search.text = ""; editor.forceActiveFocus() }
+			}
+		}
+
+		// ---------- sidebar: folders, tags, New Folder ----------
+		Item {
 			id: side
-			anchors { left: parent.left; top: parent.top; bottom: parent.bottom }
-			width: 204; color: "transparent"
+			width: win.sideW; height: parent.height
 			SidePanel {}
-			Column {
-				anchors { fill: parent; leftMargin: 16; rightMargin: 8; bottomMargin: 16; topMargin: 50 }
-				spacing: 2
-				Repeater {
-					model: win.folders
-					Rectangle {
-						id: fr
-						required property string modelData
-						width: parent.width; height: 30; radius: 8
-						color: win.folder === modelData ? Theme.fillStrong : (fma.containsMouse ? Theme.fill : "transparent")
-						Ico { x: 8; anchors.verticalCenter: parent.verticalCenter; name: "folder"; size: 16; color: "#ffcc33" }
-						Text { x: 32; anchors.verticalCenter: parent.verticalCenter; text: fr.modelData; color: Theme.text; font { family: Theme.font; pixelSize: 13; weight: Font.Medium } }
-						Text { anchors { right: parent.right; rightMargin: 8; verticalCenter: parent.verticalCenter } text: db.items.filter(n => fr.modelData === "All Notes" || n.folder === fr.modelData).length; color: Theme.text2; font { family: Theme.font; pixelSize: 12 } }
-						MouseArea { id: fma; anchors.fill: parent; hoverEnabled: true; onClicked: win.folder = fr.modelData }
+			Flickable {
+				anchors { fill: parent; leftMargin: 16; rightMargin: 8; topMargin: 48; bottomMargin: 50 }
+				contentHeight: sideCol.height; clip: true
+				Column {
+					id: sideCol
+					width: parent.width
+					spacing: 2
+					Repeater {
+						model: [{ key: "all", n: "All Notes" }, { key: "loose", n: "Notes" }]
+							.concat(win.userFolders.map(f => ({ key: "f:" + f, n: f, own: true })))
+							.concat([{ key: "deleted", n: "Recently Deleted", icon: "trash" }])
+							.concat(win.tags.length > 0 ? [{ head: "Tags" }] : [])
+							.concat(win.tags.map(t => ({ key: t, n: t, tag: true })))
+						Item {
+							id: fr
+							required property var modelData
+							readonly property bool on: !modelData.head && win.folder === modelData.key
+							width: sideCol.width; height: modelData.head ? 30 : 30
+							Text { visible: !!fr.modelData.head; x: 8; anchors { bottom: parent.bottom; bottomMargin: 5 } text: fr.modelData.head || ""; color: Theme.text2; font { family: Theme.font; pixelSize: 11; weight: Font.DemiBold } }
+							Rectangle { visible: !fr.modelData.head; anchors.fill: parent; radius: 8; color: fr.on ? Theme.accent : fma.containsMouse ? Theme.fill : "transparent" }
+							Ico { visible: !fr.modelData.head && !fr.modelData.tag; x: 8; y: 7; name: fr.modelData.icon || "folder"; size: 16; color: fr.on ? "#ffffff" : win.folderInk }
+							Text {
+								visible: !fr.modelData.head
+								x: fr.modelData.tag ? 10 : 32; anchors.verticalCenter: parent.verticalCenter; width: parent.width - x - (cnt.visible ? cnt.width + 14 : 8); elide: Text.ElideRight
+								text: fr.modelData.n || ""; color: fr.on ? "#ffffff" : Theme.text
+								font { family: Theme.font; pixelSize: 13; weight: Font.DemiBold }
+							}
+							Text {
+								id: cnt
+								visible: !fr.modelData.head && !fr.modelData.tag
+								anchors { right: parent.right; rightMargin: 9; verticalCenter: parent.verticalCenter }
+								text: visible ? win.count(fr.modelData.key) : ""; color: fr.on ? "#ffffff" : Theme.text2; opacity: 0.85
+								font { family: Theme.font; pixelSize: 12 }
+							}
+							MouseArea {
+								id: fma
+								enabled: !fr.modelData.head; anchors.fill: parent; hoverEnabled: true
+								acceptedButtons: Qt.LeftButton | Qt.RightButton
+								onClicked: e => {
+									if (e.button === Qt.RightButton) {
+										const at = mapToItem(overlay, e.x, e.y)
+										if (fr.modelData.own) win.folderMenu(at.x, at.y, fr.modelData.n)
+										else if (fr.modelData.key === "deleted") win.trashMenu(at.x, at.y)
+										return
+									}
+									win.pick(fr.modelData.key)
+								}
+							}
+						}
 					}
 				}
 			}
-			Rectangle {
-				anchors { left: parent.left; right: parent.right; bottom: parent.bottom; margins: 16; rightMargin: 8 }
-				height: 28; radius: 8; color: newFolder.activeFocus ? Theme.fill : "transparent"
-				Text { x: 8; anchors.verticalCenter: parent.verticalCenter; text: "+"; color: Theme.text2; font { family: Theme.font; pixelSize: 15 } }
-				TextInput {
-					id: newFolder
-					anchors { fill: parent; leftMargin: 26; rightMargin: 8 }
-					verticalAlignment: TextInput.AlignVCenter
-					color: Theme.text; font { family: Theme.font; pixelSize: 13 }
-					onAccepted: { win.addFolder(text); text = ""; focus = false }
-					Text { visible: parent.text === ""; anchors.verticalCenter: parent.verticalCenter; text: "New Folder"; color: Theme.text2; font: parent.font }
-				}
+			Item {
+				anchors { left: parent.left; right: parent.right; bottom: parent.bottom; leftMargin: 16; rightMargin: 8; bottomMargin: 16 }
+				height: 28
+				Rectangle { anchors.fill: parent; radius: 8; color: nfm.containsMouse ? Theme.fill : "transparent" }
+				Ico { x: 8; anchors.verticalCenter: parent.verticalCenter; name: "plus"; size: 13; color: Theme.text2 }
+				Text { x: 30; anchors.verticalCenter: parent.verticalCenter; text: "New Folder"; color: Theme.text2; font { family: Theme.font; pixelSize: 13 } }
+				MouseArea { id: nfm; anchors.fill: parent; hoverEnabled: true; onClicked: win.newFolder() }
 			}
 		}
 
-		// List
+		// ---------- the notes of the folder ----------
 		Item {
 			id: list
-			anchors { left: side.right; top: parent.top; bottom: parent.bottom }
-			width: 230
-			Rectangle {
-				id: search
-				x: 10; y: 10; width: parent.width - 20; height: 28; radius: 14; color: Theme.fill
-				Ico { x: 9; anchors.verticalCenter: parent.verticalCenter; name: "search"; size: 14; color: Theme.text2 }
+			x: win.sideW; y: win.barH; width: win.listW; height: parent.height - y
+			ListView {
+				id: lv
+				anchors { fill: parent; leftMargin: 8; rightMargin: 8; bottomMargin: 8 }
+				clip: true
+				model: win.rows
+				// The rows are made anew when a note is saved; the place scrolled to stays.
+				property real keep: 0
+				onContentYChanged: if (!moving && count > 0) keepTimer.restart()
+				Timer { id: keepTimer; interval: 50; onTriggered: lv.keep = lv.contentY }
+				onModelChanged: contentY = Math.max(0, Math.min(keep, contentHeight - height))
+				delegate: Item {
+					id: row
+					required property var modelData
+					readonly property var n: modelData.n || null
+					readonly property bool on: n !== null && win.current === n.id
+					width: ListView.view.width; height: n ? 62 : 30
+					Text { visible: !row.n; x: 8; anchors.verticalCenter: parent.verticalCenter; text: row.modelData.head || ""; color: Theme.text; font { family: Theme.font; pixelSize: 13; weight: Font.Bold } }
+					Rectangle { visible: !!row.n; width: parent.width; height: 58; radius: 8; color: row.on ? win.chosen : rma.containsMouse ? Theme.fill : "transparent" }
+					Ico { visible: !!row.n && !!row.n.pinned; x: 9; y: 10; name: "pin"; size: 12; stroke: 1.9; color: row.on ? Theme.text : win.folderInk }
+					Text {
+						visible: !!row.n; x: row.n && row.n.pinned ? 26 : 10; y: 8; width: parent.width - x - 10; elide: Text.ElideRight
+						text: row.n ? win.titleOf(row.n) : ""; color: Theme.text
+						font { family: Theme.font; pixelSize: 13; weight: Font.DemiBold }
+					}
+					Text {
+						visible: !!row.n; x: 10; y: 32; width: parent.width - 20; elide: Text.ElideRight
+						text: row.n ? win.when(win.inTrash ? row.n.deleted : row.n.at) + "  " + win.restOf(row.n) : ""
+						color: row.on ? Theme.text : Theme.text2
+						font { family: Theme.font; pixelSize: 12 }
+					}
+					MouseArea {
+						id: rma
+						enabled: !!row.n; width: parent.width; height: 58; hoverEnabled: true
+						acceptedButtons: Qt.LeftButton | Qt.RightButton
+						onClicked: e => {
+							if (win.current !== row.n.id) win.open(row.n.id)
+							if (e.button === Qt.RightButton) { const at = mapToItem(overlay, e.x, e.y); win.noteMenu(at.x, at.y, row.n) }
+						}
+					}
+				}
+			}
+			Text { visible: win.shown.length === 0; anchors.horizontalCenter: parent.horizontalCenter; y: 24; text: "No Notes"; color: Theme.text2; font { family: Theme.font; pixelSize: 14 } }
+		}
+		// The divider runs the whole height of the window.
+		Rectangle { x: win.sideW + win.listW; width: 1; height: parent.height; color: win.sep }
+
+		// ---------- toolbar: capsules of round buttons, search at the far end ----------
+		component Group: Rectangle {
+			height: 34; radius: 17
+			color: Theme.dark ? Qt.rgba(1, 1, 1, 0.075) : Qt.rgba(1, 1, 1, 0.7)
+			border { width: 1; color: Theme.dark ? Qt.rgba(1, 1, 1, 0.07) : Qt.rgba(0, 0, 0, 0.06) }
+		}
+		component Tool: Item {
+			id: tool
+			property string icon
+			property string label: ""       // letters in place of an icon: Aa, B, I, U
+			property bool dim: false
+			property bool lit: false
+			property string tip: ""
+			signal clicked()
+			width: 34; height: 34
+			opacity: dim ? 0.32 : 1
+			Rectangle { anchors { fill: parent; margins: 2 } radius: 15; color: tool.lit ? Theme.fillStrong : tma.containsMouse && !tool.dim ? Theme.fill : "transparent"; scale: tma.pressed && !tool.dim ? 0.92 : 1; Behavior on scale { NumberAnimation { duration: Theme.fast; easing.type: Easing.OutCubic } } }
+			Ico { visible: tool.label === ""; anchors.centerIn: parent; name: tool.icon; size: 17; color: Theme.text }
+			Text {
+				visible: tool.label !== ""; anchors.centerIn: parent; anchors.verticalCenterOffset: tool.label === "U" ? -1 : 0
+				text: tool.label; color: Theme.text
+				font { family: Theme.font; pixelSize: 15; weight: tool.label === "B" ? Font.Bold : Font.Normal; italic: tool.label === "I"; underline: tool.label === "U"; strikeout: tool.label === "S" }
+			}
+			MouseArea { id: tma; anchors.fill: parent; hoverEnabled: true; onClicked: if (!tool.dim) tool.clicked() }
+		}
+		Item {
+			id: bar
+			x: win.sideW + win.listW + 1; width: parent.width - x; height: win.barH
+			readonly property bool wide: width >= 10 + 34 + 12 + 34 * 7 + 10 + 34 * 4 + 12 + 96 + 12
+			Row {
+				x: 10; y: 9; spacing: 0
+				Group { width: 34; Tool { icon: "compose"; tip: "New Note"; onClicked: win.add() } }
+				Item { width: 12; height: 1 }
+				Group {
+					width: fmtRow.width
+					Row {
+						id: fmtRow
+						Tool { id: aa; label: "Aa"; dim: !win.editable; lit: win.formatOpen; onClicked: win.formatOpen = !win.formatOpen }
+						Tool { label: "B"; dim: !win.editable; lit: win.editable && win.on("bold"); onClicked: win.format("bold") }
+						Tool { label: "I"; dim: !win.editable; lit: win.editable && win.on("italic"); onClicked: win.format("italic") }
+						Tool { label: "U"; dim: !win.editable; lit: win.editable && win.on("underline"); onClicked: win.format("underline") }
+						Tool { icon: "checklist"; dim: !win.editable; lit: win.editable && win.on("check"); onClicked: win.format("check") }
+						Tool { icon: "list"; dim: !win.editable; lit: win.editable && win.on("bullet"); onClicked: win.format("bullet") }
+						Tool { icon: "numbers"; dim: !win.editable; lit: win.editable && win.on("number"); onClicked: win.format("number") }
+					}
+				}
+				Item { width: 10; height: 1 }
+				Group {
+					width: actRow.width
+					Row {
+						id: actRow
+						Tool { icon: "pin"; dim: !win.editable; lit: win.editable && !!win.note.pinned; onClicked: win.togglePin(win.current) }
+						Tool { id: moveTool; icon: "folder"; dim: !win.editable; onClicked: { const at = mapToItem(overlay, 0, height + 4); win.moveMenu(at.x, at.y, win.current) } }
+						Tool { icon: "trash"; dim: !win.editable; onClicked: win.remove() }
+						Tool { id: shareTool; icon: "share"; dim: !win.editable; onClicked: { const at = mapToItem(overlay, 0, height + 4); win.shareMenu(at.x, at.y) } }
+					}
+				}
+			}
+			// Search sits at the far end of the toolbar; over the list when the window is too narrow for that.
+			Group {
+				id: find
+				x: bar.wide ? parent.width - width - 12 : -win.listW + 9
+				y: bar.wide ? 9 : win.barH - 43
+				width: bar.wide ? Math.min(180, parent.width - (10 + 34 + 12 + 34 * 7 + 10 + 34 * 4 + 12) - 12) : win.listW - 20
+				Ico { x: 11; anchors.verticalCenter: parent.verticalCenter; name: "search"; size: 14; color: Theme.text2 }
 				TextInput {
-					anchors { fill: parent; leftMargin: 30; rightMargin: 10 }
-					verticalAlignment: TextInput.AlignVCenter; clip: true
-					color: Theme.text; font { family: Theme.font; pixelSize: 13 }
-					onTextChanged: win.query = text
+					id: search
+					anchors { fill: parent; leftMargin: 31; rightMargin: 12 }
+					verticalAlignment: TextInput.AlignVCenter; clip: true; selectByMouse: true
+					color: Theme.text; selectionColor: Theme.accent; font { family: Theme.font; pixelSize: 13 }
+					onTextChanged: { win.flush(); win.query = text.trim(); if (!win.shown.some(n => n.id === win.current)) win.openFirst() }
 					Text { visible: parent.text === ""; anchors.verticalCenter: parent.verticalCenter; text: "Search"; color: Theme.text2; font: parent.font }
 				}
 			}
-			ListView {
-				anchors { fill: parent; topMargin: 48; leftMargin: 8; rightMargin: 8; bottomMargin: 8 }
-				clip: true; spacing: 2
-				model: win.shown
-				delegate: Rectangle {
-					id: row
-					required property var modelData
-					width: ListView.view.width; height: 54; radius: 10
-					color: win.current === modelData.id ? "#c9a227" : (rma.containsMouse ? Theme.fill : "transparent")
-					Text { x: 10; y: 8; width: parent.width - 20; elide: Text.ElideRight; text: (row.modelData.pinned ? "• " : "") + win.titleOf(row.modelData); color: Theme.text; font { family: Theme.font; pixelSize: 13; weight: Font.DemiBold } }
-					Text { x: 10; y: 29; width: parent.width - 20; elide: Text.ElideRight; text: win.when(row.modelData.at) + "  " + win.restOf(row.modelData); color: win.current === row.modelData.id ? Theme.text : Theme.text2; font { family: Theme.font; pixelSize: 12 } }
-					MouseArea { id: rma; anchors.fill: parent; hoverEnabled: true; onClicked: win.current = row.modelData.id }
-				}
-			}
-			Text { visible: win.shown.length === 0; anchors.centerIn: parent; text: "No Notes"; color: Theme.text2; font { family: Theme.font; pixelSize: 13 } }
-			Rectangle { anchors { right: parent.right; top: parent.top; bottom: parent.bottom } width: 1; color: win.sep }
 		}
 
-		// Editor
+		// ---------- the page ----------
 		Item {
-			anchors { left: list.right; right: parent.right; top: parent.top; bottom: parent.bottom }
-			Row {
-				x: 12; y: 8; spacing: 4
-				Repeater {
-					model: [["pen", "New Note"], ["pin", "Pin"], ["trash", "Delete"]]
-					Rectangle {
-						id: tb
-						required property var modelData
-						required property int index
-						width: 32; height: 28; radius: 14
-						color: tma.containsMouse ? Theme.fill : "transparent"
-						opacity: index === 0 || win.note ? 1 : 0.35
-						Ico { anchors.centerIn: parent; name: tb.modelData[0]; size: 17; color: tb.index === 1 && win.note && win.note.pinned ? "#ffcc33" : Theme.text }
-						MouseArea { id: tma; anchors.fill: parent; hoverEnabled: true; onClicked: tb.index === 0 ? win.add() : tb.index === 1 ? win.togglePin() : win.remove() }
+			id: pageArea
+			x: win.sideW + win.listW + 1; y: win.barH; width: parent.width - x; height: parent.height - y
+			Text {
+				visible: win.note === null; anchors.centerIn: parent
+				text: win.inTrash ? "No note selected" : "Select a note, or press Ctrl+N."; color: Theme.text2; font { family: Theme.font; pixelSize: 14 }
+			}
+			Flickable {
+				id: page
+				visible: win.note !== null
+				anchors.fill: parent
+				clip: true
+				contentHeight: (editor.y + editor.contentHeight + 40) * win.zoom
+				boundsBehavior: Flickable.StopAtBounds
+				function reveal() {
+					const r = editor.cursorRectangle, top = (editor.y + r.y) * win.zoom, bottom = (editor.y + r.y + r.height) * win.zoom
+					if (top < contentY + 8) contentY = Math.max(0, top - 8)
+					else if (bottom > contentY + height - 12) contentY = bottom - height + 12
+				}
+				WheelHandler {
+					acceptedModifiers: Qt.ControlModifier
+					onWheel: e => { win.zoom = Math.max(0.75, Math.min(2.5, win.zoom + (e.angleDelta.y > 0 ? 0.125 : -0.125))) }
+				}
+				Item {
+					id: paper
+					width: page.width / win.zoom; height: editor.y + Math.max(editor.contentHeight, (page.height / win.zoom) - editor.y - 12)
+					scale: win.zoom; transformOrigin: Item.TopLeft
+					Behavior on scale { NumberAnimation { duration: Theme.normal; easing.type: Easing.OutCubic } }
+					Text {
+						anchors.horizontalCenter: parent.horizontalCenter; y: 6
+						text: win.note ? (win.inTrash ? "Deleted " : "") + new Date(win.inTrash ? win.note.deleted : win.note.at).toLocaleString(Qt.locale(), "d MMMM yyyy 'at' h:mm AP") : ""
+						color: Theme.text2; font { family: Theme.font; pixelSize: 12 }
+					}
+					// A click below the last line goes to the end of the note.
+					MouseArea { anchors.fill: parent; enabled: win.editable; cursorShape: Qt.IBeamCursor; onClicked: { editor.forceActiveFocus(); editor.cursorPosition = editor.length } }
+					TextEdit {
+						id: editor
+						x: 34; y: 34; width: parent.width - 60
+						textFormat: TextEdit.PlainText
+						wrapMode: TextEdit.Wrap
+						readOnly: !win.editable
+						opacity: win.inTrash ? 0.6 : 1
+						selectByMouse: true; persistentSelection: true
+						color: Theme.text; selectionColor: Theme.dark ? "#8a6d1c" : "#ffe08a"; selectedTextColor: Theme.text
+						font { family: Theme.font; pixelSize: 15 }
+						tabStopDistance: 28
+						onCursorPositionChanged: { doc.cursor = cursorPosition; Qt.callLater(page.reveal) }
+						onSelectionStartChanged: doc.selectionStart = selectionStart
+						onSelectionEndChanged: doc.selectionEnd = selectionEnd
+						onActiveFocusChanged: if (!activeFocus) win.flush()
+						function land(p) { if (p < 0) return false; cursorPosition = p; return true }
+						Keys.onPressed: e => {
+							if (readOnly) return
+							const plain = !(e.modifiers & (Qt.ControlModifier | Qt.AltModifier | Qt.MetaModifier))
+							if ((e.key === Qt.Key_Return || e.key === Qt.Key_Enter) && plain && !(e.modifiers & Qt.ShiftModifier)) e.accepted = land(doc.enter())
+							else if (e.key === Qt.Key_Backspace && plain) e.accepted = land(doc.backspace())
+							else if (e.key === Qt.Key_Tab && plain) e.accepted = land(doc.tab(false))
+							else if (e.key === Qt.Key_Backtab) e.accepted = land(doc.tab(true))
+						}
+					}
+					// Bullets, dashes, numbers, checkboxes and the quote bar, drawn beside their paragraphs.
+					Repeater {
+						model: doc.markers
+						Item {
+							id: mk
+							required property var modelData
+							readonly property bool live: modelData.end <= editor.length
+							readonly property rect first: { doc.revision; editor.width; editor.contentHeight; return live ? editor.positionToRectangle(modelData.pos) : Qt.rect(0, 0, 0, 0) }
+							readonly property rect last: { doc.revision; editor.width; editor.contentHeight; return live ? editor.positionToRectangle(modelData.end) : Qt.rect(0, 0, 0, 0) }
+							readonly property real lx: (modelData.quote ? 16 : 0) + modelData.inset - 28
+							x: editor.x; y: editor.y + first.y; width: editor.width; height: last.y + last.height - first.y
+							opacity: editor.opacity; visible: live
+							Rectangle { visible: mk.modelData.quote; x: 2; width: 3; height: parent.height; radius: 1.5; color: Theme.text2; opacity: 0.6 }
+							Text {
+								visible: mk.modelData.kind === "bullet" || mk.modelData.kind === "dash" || mk.modelData.kind === "number"
+								x: mk.lx; width: 22; height: mk.first.height
+								horizontalAlignment: Text.AlignRight; verticalAlignment: Text.AlignVCenter
+								text: mk.modelData.kind === "bullet" ? "\u2022" : mk.modelData.kind === "dash" ? "\u2013" : mk.modelData.label
+								color: Theme.text; font { family: Theme.font; pixelSize: mk.modelData.size; features: { "tnum": 1 } }
+							}
+							Rectangle {
+								visible: mk.modelData.kind === "check"
+								x: mk.lx + 3; y: (mk.first.height - height) / 2; width: 17; height: 17; radius: 8.5
+								color: mk.modelData.checked ? "#f5b90f" : "transparent"
+								border { width: mk.modelData.checked ? 0 : 1.5; color: Theme.text2 }
+								scale: cma.pressed ? 0.88 : 1
+								Behavior on scale { NumberAnimation { duration: Theme.fast; easing.type: Easing.OutCubic } }
+								Ico { visible: mk.modelData.checked; anchors.centerIn: parent; name: "check"; size: 11; stroke: 3; color: "#ffffff" }
+								MouseArea { id: cma; anchors { fill: parent; margins: -4 } enabled: win.editable; onClicked: doc.toggleCheck(mk.modelData.pos) }
+							}
+						}
 					}
 				}
 			}
-			Text { visible: !!win.note; anchors.horizontalCenter: parent.horizontalCenter; y: 44; text: win.note ? Qt.formatDateTime(new Date(win.note.at), "dddd, MMMM d, yyyy h:mm AP") : ""; color: Theme.text2; font { family: Theme.font; pixelSize: 12 } }
-			Flickable {
-				anchors { fill: parent; topMargin: 68; leftMargin: 22; rightMargin: 14; bottomMargin: 10 }
-				clip: true; contentHeight: editor.implicitHeight
-				TextEdit {
-					id: editor
-					width: parent.width
-					visible: !!win.note
-					wrapMode: TextEdit.Wrap
-					color: Theme.text; selectionColor: Theme.accent
-					font { family: Theme.font; pixelSize: 14 }
-					property real shownId: -1
-					Connections { target: win; function onCurrentChanged() { editor.shownId = win.current; editor.text = win.note ? win.note.text : "" } }
-					onTextChanged: if (shownId === win.current) win.setText(text)
+		}
+
+		// ---------- things that float over the window: the Aa popover, menus, sheets ----------
+		Item {
+			id: overlay
+			anchors.fill: parent
+			z: 50
+			MouseArea { anchors.fill: parent; visible: win.menu !== null || win.formatOpen; acceptedButtons: Qt.AllButtons; onPressed: { win.menu = null; win.formatOpen = false } }
+
+			// The Aa popover of macOS Notes: B I U S and highlight on top, the paragraph styles, the lists,
+			// block quote, then indent and alignment. It lives inside the window, so the note keeps the keyboard.
+			Item {
+				id: fmt
+				visible: opacity > 0
+				opacity: win.formatOpen ? 1 : 0
+				scale: win.formatOpen ? 1 : 0.96
+				transformOrigin: Item.Top
+				Behavior on opacity { NumberAnimation { duration: Theme.fast; easing.type: Easing.OutCubic } }
+				Behavior on scale { NumberAnimation { duration: Theme.fast; easing.type: Easing.OutCubic } }
+				readonly property real anchorX: bar.x + 10 + 34 + 12 + 17
+				x: Math.max(8, Math.min(anchorX - 48, parent.width - width - 8)); y: 50
+				width: 224; height: fmtCol.height + 16
+				Rectangle { x: fmt.anchorX - fmt.x - 7; y: -6; width: 14; height: 14; rotation: 45; color: win.popFill; border { width: 1; color: win.sep } }
+				Rectangle { anchors.fill: parent; radius: 12; color: win.popFill; border { width: 1; color: win.sep } }
+				Rectangle { x: fmt.anchorX - fmt.x - 9; y: 1; width: 18; height: 8; color: win.popFill }
+				MouseArea { anchors.fill: parent; acceptedButtons: Qt.AllButtons }
+				component Rule: Item { width: fmtCol.width; height: 9; Rectangle { anchors.centerIn: parent; width: parent.width - 12; height: 1; color: win.sep } }
+				component Cell: Item {
+					id: cell
+					property string name
+					property string label: ""
+					property string icon: ""
+					property bool toggle: true
+					height: 30
+					Rectangle { anchors { fill: parent; rightMargin: 2 } radius: 8; color: cell.toggle && win.formatOpen && win.on(cell.name) ? Theme.fillStrong : cm.containsMouse ? Theme.fill : "transparent" }
+					Ico { visible: cell.icon !== ""; anchors.centerIn: parent; name: cell.icon; size: 16; color: Theme.text }
+					Text { visible: cell.label !== ""; anchors.centerIn: parent; text: cell.label; color: Theme.text; font { family: Theme.font; pixelSize: 15; weight: cell.label === "B" ? Font.Bold : Font.Normal; italic: cell.label === "I"; underline: cell.label === "U"; strikeout: cell.label === "S" } }
+					MouseArea { id: cm; anchors.fill: parent; hoverEnabled: true; onClicked: win.format(cell.name) }   // the toggles leave the popover open
+				}
+				component Choice: Item {
+					id: ch
+					property string name
+					property string label
+					property int px: 13
+					property int weight: Font.Normal
+					property string face: Theme.font
+					width: fmtCol.width; height: Math.max(26, px + 13)
+					Rectangle { anchors.fill: parent; radius: 7; color: chm.containsMouse ? Theme.accent : "transparent" }
+					Ico { visible: win.formatOpen && win.on(ch.name); x: 8; anchors.verticalCenter: parent.verticalCenter; name: "check"; size: 12; stroke: 2.2; color: chm.containsMouse ? "#ffffff" : Theme.text }
+					Text { x: 28; anchors.verticalCenter: parent.verticalCenter; text: ch.label; color: chm.containsMouse ? "#ffffff" : Theme.text; font { family: ch.face; pixelSize: ch.px; weight: ch.weight } }
+					MouseArea { id: chm; anchors.fill: parent; hoverEnabled: true; onClicked: { win.format(ch.name); win.formatOpen = false } }   // styles and lists close it, as a menu does
+				}
+				Column {
+					id: fmtCol
+					x: 8; y: 8; width: parent.width - 16
+					Row {
+						Cell { width: fmtCol.width / 4; name: "bold"; label: "B" }
+						Cell { width: fmtCol.width / 4; name: "italic"; label: "I" }
+						Cell { width: fmtCol.width / 4; name: "underline"; label: "U" }
+						Cell { width: fmtCol.width / 4; name: "strike"; label: "S" }
+					}
+					Row {
+						Repeater {
+							model: doc.markColors()
+							Item {
+								id: mc
+								required property string modelData
+								required property int index
+								width: fmtCol.width / 6; height: 30
+								Rectangle { anchors.centerIn: parent; width: 24; height: 24; radius: 12; color: "transparent"; border { width: 1.5; color: Theme.text2 } visible: mcm.containsMouse || (win.formatOpen && win.on("mark" + mc.index) && mc.index > 0) }
+								Rectangle {
+									anchors.centerIn: parent; width: 16; height: 16; radius: 8
+									color: mc.index === 0 ? "transparent" : mc.modelData
+									border { width: mc.index === 0 ? 1.4 : 0; color: Theme.text2 }
+									Rectangle { visible: mc.index === 0; anchors.centerIn: parent; width: 14; height: 1.4; rotation: -45; color: Theme.text2 }
+								}
+								MouseArea { id: mcm; anchors.fill: parent; hoverEnabled: true; onClicked: win.format("mark" + mc.index) }
+							}
+						}
+					}
+					Rule {}
+					Choice { name: "title"; label: "Title"; px: 20; weight: Font.Bold }
+					Choice { name: "heading"; label: "Heading"; px: 16; weight: Font.Bold }
+					Choice { name: "subheading"; label: "Subheading"; px: 14; weight: Font.DemiBold }
+					Choice { name: "body"; label: "Body" }
+					Choice { name: "mono"; label: "Monostyled"; face: "JetBrains Mono" }
+					Rule {}
+					Choice { name: "bullet"; label: "\u2022   Bulleted List" }
+					Choice { name: "dash"; label: "\u2013   Dashed List" }
+					Choice { name: "number"; label: "1.  Numbered List" }
+					Choice { name: "check"; label: "\u25cb  Checklist" }
+					Rule {}
+					Choice { name: "quote"; label: "|   Block Quote" }
+					Rule {}
+					Row {
+						Cell { width: fmtCol.width / 5; name: "outdent"; icon: "outdent"; toggle: false }
+						Cell { width: fmtCol.width / 5; name: "indent"; icon: "indent"; toggle: false }
+						Cell { width: fmtCol.width / 5; name: "left"; icon: "alignl" }
+						Cell { width: fmtCol.width / 5; name: "center"; icon: "alignc" }
+						Cell { width: fmtCol.width / 5; name: "right"; icon: "alignr" }
+					}
 				}
 			}
-			Text { visible: !win.note; anchors.centerIn: parent; text: "Choose a note, or make a new one."; color: Theme.text2; font { family: Theme.font; pixelSize: 13 } }
+
+			// Menu
+			Rectangle {
+				id: pop
+				visible: win.menu !== null
+				x: win.menu ? Math.max(8, Math.min(win.menu.x, overlay.width - width - 8)) : 0
+				y: win.menu ? Math.max(8, Math.min(win.menu.y, overlay.height - height - 8)) : 0
+				width: 230; height: popCol.implicitHeight + 10; radius: 10
+				color: win.popFill
+				border { width: 1; color: win.sep }
+				MouseArea { anchors.fill: parent; acceptedButtons: Qt.AllButtons }
+				Column {
+					id: popCol
+					x: 5; y: 5; width: parent.width - 10
+					Repeater {
+						model: win.menu ? win.menu.items : []
+						Item {
+							id: mi
+							required property var modelData
+							readonly property bool off: !!modelData && !modelData[1]
+							width: popCol.width; height: modelData ? 24 : 9
+							Rectangle { visible: !mi.modelData; anchors.centerIn: parent; width: parent.width - 16; height: 1; color: win.sep }
+							Rectangle { visible: !!mi.modelData && !mi.off && mm.containsMouse; anchors.fill: parent; radius: 6; color: Theme.accent }
+							Text { visible: !!mi.modelData; x: 10; width: parent.width - 20; elide: Text.ElideRight; anchors.verticalCenter: parent.verticalCenter; text: mi.modelData ? mi.modelData[0] : ""; color: mm.containsMouse && !mi.off ? "#ffffff" : Theme.text; opacity: mi.off ? 0.35 : 1; font { family: Theme.font; pixelSize: 13 } }
+							MouseArea { id: mm; enabled: !!mi.modelData; anchors.fill: parent; hoverEnabled: true; onClicked: { if (mi.off) return; const run = mi.modelData[1]; win.menu = null; run() } }
+						}
+					}
+				}
+			}
+
+			// Sheet: a question, a name to type, or where to export to.
+			Rectangle {
+				anchors.fill: parent; visible: opacity > 0
+				color: Qt.rgba(0, 0, 0, 0.28); opacity: win.sheet !== null ? 1 : 0
+				Behavior on opacity { NumberAnimation { duration: Theme.fast; easing.type: Easing.OutCubic } }
+				MouseArea { anchors.fill: parent; acceptedButtons: Qt.AllButtons; hoverEnabled: true; onWheel: e => e.accepted = true }
+			}
+			Rectangle {
+				id: sh
+				property var s: null     // the sheet last shown stays drawn while it fades away
+				Connections { target: win; function onSheetChanged() { if (win.sheet !== null) { sh.s = win.sheet; sh.where = win.sheet.where || "Documents"; name.text = win.sheet.field || ""; if (win.sheet.field !== undefined) { name.forceActiveFocus(); name.selectAll() } else sh.forceActiveFocus() } else editor.forceActiveFocus() } }
+				property string where: "Documents"
+				visible: opacity > 0
+				opacity: win.sheet !== null ? 1 : 0
+				scale: win.sheet !== null ? 1 : 0.96
+				Behavior on opacity { NumberAnimation { duration: Theme.fast; easing.type: Easing.OutCubic } }
+				Behavior on scale { NumberAnimation { duration: Theme.normal; easing.type: Easing.OutCubic } }
+				anchors.centerIn: parent
+				width: 320; height: shCol.height + 36; radius: 20
+				color: win.popFill
+				border { width: 1; color: win.sep }
+				function accept() { const s = win.sheet; if (!s) return; const text = name.text.trim(); if (s.field !== undefined && text === "") return; win.sheet = null; s.run(text, sh.where) }
+				function dismiss() { const s = win.sheet; win.sheet = null; if (s && s.cancel) s.cancel() }
+				Keys.onReturnPressed: accept()
+				Keys.onEnterPressed: accept()
+				Column {
+					id: shCol
+					x: 18; y: 18; width: parent.width - 36; spacing: 10
+					Text { width: parent.width; wrapMode: Text.Wrap; text: sh.s ? sh.s.title : ""; color: Theme.text; font { family: Theme.font; pixelSize: 14; weight: Font.Bold } }
+					Text { visible: text !== ""; width: parent.width; wrapMode: Text.Wrap; text: sh.s ? sh.s.message || "" : ""; color: Theme.text2; font { family: Theme.font; pixelSize: 12 } }
+					Rectangle {
+						visible: !!sh.s && sh.s.field !== undefined
+						width: parent.width; height: 30; radius: 15; color: Theme.fill
+						border { width: name.activeFocus ? 2 : 0; color: Theme.accent }
+						TextInput {
+							id: name
+							anchors { fill: parent; leftMargin: 12; rightMargin: 12 }
+							verticalAlignment: TextInput.AlignVCenter; clip: true; selectByMouse: true
+							color: Theme.text; selectionColor: Theme.accent; font { family: Theme.font; pixelSize: 13 }
+							onAccepted: sh.accept()
+						}
+					}
+					Row {
+						visible: !!sh.s && !!sh.s.where
+						spacing: 8
+						Text { anchors.verticalCenter: parent.verticalCenter; text: "Where:"; color: Theme.text2; font { family: Theme.font; pixelSize: 12 } }
+						Rectangle {
+							width: whereRow.width + 4; height: 28; radius: 14; color: Theme.fill
+							Row {
+								id: whereRow
+								x: 2; y: 2
+								Repeater {
+									model: ["Documents", "Desktop", "Downloads"]
+									Rectangle {
+										id: wb
+										required property string modelData
+										width: wt.implicitWidth + 18; height: 24; radius: 12
+										color: sh.where === modelData ? (Theme.dark ? Qt.rgba(1, 1, 1, 0.22) : "#ffffff") : "transparent"
+										Text { id: wt; anchors.centerIn: parent; text: wb.modelData; color: Theme.text; font { family: Theme.font; pixelSize: 12; weight: sh.where === wb.modelData ? Font.DemiBold : Font.Normal } }
+										MouseArea { anchors.fill: parent; onClicked: sh.where = wb.modelData }
+									}
+								}
+							}
+						}
+					}
+					Item { width: 1; height: 2 }
+					Row {
+						anchors.right: parent.right; spacing: 8
+						layoutDirection: Qt.LeftToRight
+						component Btn: Rectangle {
+							id: btn
+							property string label
+							property bool main: false
+							property bool danger: false
+							signal clicked()
+							width: Math.max(76, bt.implicitWidth + 28); height: 30; radius: 15
+							color: main ? (danger ? "#ff453a" : Theme.accent) : Theme.fillStrong
+							opacity: bm.pressed ? 0.8 : 1
+							Text { id: bt; anchors.centerIn: parent; text: btn.label; color: btn.main ? "#ffffff" : Theme.text; font { family: Theme.font; pixelSize: 13; weight: btn.main ? Font.DemiBold : Font.Medium } }
+							MouseArea { id: bm; anchors.fill: parent; onClicked: btn.clicked() }
+						}
+						Btn { visible: !!sh.s && !!sh.s.other; label: sh.s && sh.s.other ? sh.s.other : ""; onClicked: { const s = win.sheet; win.sheet = null; if (s && s.alt) s.alt() } }
+						Btn { visible: !!sh.s && !sh.s.single && !sh.s.other; label: "Cancel"; onClicked: sh.dismiss() }
+						Btn { label: sh.s ? sh.s.ok : ""; main: true; danger: !!sh.s && !!sh.s.danger; onClicked: sh.accept() }
+					}
+				}
+			}
 		}
 	}
 }

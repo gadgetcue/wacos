@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
-"""Rings Clock's alarms and timers, also while the Clock window is closed.
+"""Rings Clock's alarms and timers, and announces due reminders and calendar alerts, also with those
+windows closed.
 
 Reads ~/.local/share/wacos/clock.json (written by the Clock app) once a second. When an alarm or a timer is due it
 writes $XDG_RUNTIME_DIR/wacos-clock-ring.json, opens Clock (which shows Snooze and Stop), sends a notification and
@@ -10,7 +11,7 @@ plays the chosen sound until it is stopped, for at most a minute.
   wacos-clockd --snooze         stop it and ring again in 9 minutes
   wacos-clockd --preview NAME   play a sound once (Radar, Chime, Bells, Pulse)
 """
-import fcntl, json, math, os, shutil, struct, subprocess, sys, time, wave
+import calendar, datetime, fcntl, json, math, os, shutil, struct, subprocess, sys, time, wave
 
 HOME = os.path.expanduser("~")
 DATA = os.path.join(os.environ.get("XDG_DATA_HOME", HOME + "/.local/share"), "wacos", "clock.json")
@@ -92,6 +93,57 @@ def ring(kind, label, sound, snooze=True, when=""):
         pass
 
 
+REPEAT_DAYS = {1: 1, 2: 7}
+
+
+def falls_on(start, repeat, day, skip=()):
+    """Whether something starting on `start` (a date) with this repeat comes round on `day`."""
+    if day == start:
+        return True
+    if not repeat or day < start or day.isoformat() in skip:
+        return False
+    if repeat in REPEAT_DAYS:
+        return (day - start).days % REPEAT_DAYS[repeat] == 0
+    months = (day.year - start.year) * 12 + day.month - start.month
+    last = calendar.monthrange(day.year, day.month)[1]
+    return day.day == min(start.day, last) and (repeat == 3 or months % 12 == 0)
+
+
+def due_now(data_dir, now):
+    """(key, app, title, body) for every reminder and event alert that falls in this minute."""
+    now = now.replace(second=0, microsecond=0)
+    out = []
+    for r in read(os.path.join(data_dir, "reminders.json"), {}).get("items", []):
+        if r.get("done") or not r.get("due"):
+            continue
+        at = r.get("time") or "09:00"   # a day without a time is announced in the morning
+        if r["due"] == now.date().isoformat() and at == now.strftime("%H:%M"):
+            out.append((("reminder", r.get("id"), r["due"], at), "reminders", r.get("text", "Reminder"), r.get("notes") or "Reminder"))
+    for e in read(os.path.join(data_dir, "calendar.json"), {}).get("items", []):
+        before = e.get("alert")
+        if before is None or before < 0 or not e.get("day"):
+            continue
+        hh, mm = (e.get("start") or "09:00").split(":")
+        when = now + datetime.timedelta(minutes=before)      # the start this alert belongs to
+        try:
+            start = datetime.date.fromisoformat(e["day"])
+        except ValueError:
+            continue
+        if (when.hour, when.minute) == (int(hh), int(mm)) and falls_on(start, e.get("repeat", 0), when.date(), e.get("skip", [])):
+            text = when.strftime("%A %-d %B") + (", " + e["start"] if e.get("start") else "")
+            out.append((("event", e.get("id"), when.date().isoformat(), before), "calendar", e.get("text", "Event"), text + (" · " + e["loc"] if e.get("loc") else "")))
+    return out
+
+
+def announce(app, title, body):
+    if shutil.which("notify-send"):
+        subprocess.Popen(["notify-send", "-a", app.title(), "-i", "wacos-" + app, title, body],
+                         stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    path = sound_file("Chime")
+    if path:
+        player(path)
+
+
 def loop():
     fired = set()
     started = time.time()
@@ -101,6 +153,10 @@ def loop():
         lt = time.localtime(now)
         extra = read(DATA, {}).get("extra", {})
         minute = time.strftime("%Y-%m-%d %H:%M", lt)
+        for key, app, title, body in due_now(os.path.dirname(DATA), datetime.datetime.fromtimestamp(now)):
+            if key not in fired:
+                fired.add(key)
+                announce(app, title, body)
         for a in extra.get("alarms", []):
             if not a.get("on") or a.get("h") != lt.tm_hour or a.get("m") != lt.tm_min:
                 continue

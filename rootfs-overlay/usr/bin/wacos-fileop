@@ -8,6 +8,12 @@
   wacos-fileop trash <item>...               move items to the Trash
   wacos-fileop delete <item>...              delete at once
   wacos-fileop emptytrash                    empty the Trash
+  wacos-fileop rename <item> <new name>      rename an item
+  wacos-fileop newfile <folder> [name]       an empty file ("untitled.txt")
+  wacos-fileop alias <item>...               "<name> alias" beside each item (a link)
+  wacos-fileop expand <archive>...           unpack each archive into a folder named after it, beside it
+  wacos-fileop eject <mount point>           unmount a drive and power it down when it can be
+  wacos-fileop undo                          take back the last copy, move, rename, duplicate, new item or Trash
   wacos-fileop view <name> recents           list of recently changed files
   wacos-fileop view <name> find <folder> <text>   list of items under a folder whose name has the text
   wacos-fileop view <name> links <item>...   list of the given items
@@ -96,13 +102,111 @@ def view(name: str, kind: str, rest: list) -> int:
     return 0
 
 
+JOURNAL = Path.home() / ".cache" / "wacos" / "files-undo.json"
+
+
+def journal(kind: str, pairs: list):
+    """Remember what was just done, newest last, so Undo can take it back. pairs: [from, to] as text."""
+    import json
+    if not pairs:
+        return
+    try:
+        log = json.loads(JOURNAL.read_text())
+    except (OSError, ValueError):
+        log = []
+    log.append({"op": kind, "items": pairs})
+    JOURNAL.parent.mkdir(parents=True, exist_ok=True)
+    JOURNAL.write_text(json.dumps(log[-30:]))
+
+
+def to_trash(item: Path) -> bool:
+    return subprocess.call(["kioclient", "move", str(item), "trash:/"], stdout=subprocess.DEVNULL) == 0
+
+
+def from_trash(original: str) -> bool:
+    """Put the newest item in the Trash that came from this place back where it was."""
+    import configparser
+    import urllib.parse
+    base = Path.home() / ".local" / "share" / "Trash"
+    best = None
+    for card in (base / "info").glob("*.trashinfo"):
+        ini = configparser.ConfigParser(interpolation=None)
+        try:
+            ini.read(card)
+            where = urllib.parse.unquote(ini["Trash Info"]["Path"])
+            when = ini["Trash Info"].get("DeletionDate", "")
+        except (KeyError, configparser.Error):
+            continue
+        if where == original and (best is None or when > best[0]):
+            best = (when, card)
+    if best is None or os.path.lexists(original):
+        return False
+    held = base / "files" / best[1].name[:-len(".trashinfo")]
+    shutil.move(str(held), original)
+    best[1].unlink()
+    return True
+
+
+def undo() -> int:
+    import json
+    try:
+        log = json.loads(JOURNAL.read_text())
+        last = log.pop()
+    except (OSError, ValueError, IndexError):
+        return 0
+    failed = 0
+    for src, dst in reversed(last["items"]):
+        try:
+            if last["op"] in ("move", "rename"):      # back to where, or what, it was
+                if os.path.lexists(dst) and not os.path.lexists(src):
+                    shutil.move(dst, src)
+            elif last["op"] == "made":                # something new: to the Trash, never deleted
+                if os.path.lexists(dst):
+                    failed += not to_trash(Path(dst))
+            elif last["op"] == "trash":
+                failed += not from_trash(src)
+        except OSError as e:
+            print(f"{dst}: {e}", file=sys.stderr)
+            failed += 1
+    JOURNAL.write_text(json.dumps(log))
+    return 1 if failed else 0
+
+
 def main() -> int:
     if len(sys.argv) < 2:
         print(__doc__, file=sys.stderr)
         return 2
     if sys.argv[1] == "view" and len(sys.argv) >= 4:
         return view(sys.argv[2], sys.argv[3], sys.argv[4:])
+    if sys.argv[1] == "undo":
+        return undo()
+    if sys.argv[1] == "rename" and len(sys.argv) == 4:
+        item, new = real(Path(sys.argv[2])), sys.argv[3].replace("/", ":").strip()
+        target = item.with_name(new)
+        if not new or new in (".", "..") or os.path.lexists(target):
+            return 1
+        item.rename(target)
+        journal("rename", [[str(item), str(target)]])
+        return 0
+    if sys.argv[1] == "newfile" and len(sys.argv) >= 3:
+        target = free(Path(sys.argv[2]) / (sys.argv[3] if len(sys.argv) > 3 else "untitled.txt"))
+        target.touch()
+        journal("made", [["", str(target)]])
+        print(target)
+        return 0
+    if sys.argv[1] == "eject" and len(sys.argv) == 3:
+        dev = subprocess.run(["findmnt", "-n", "-o", "SOURCE", sys.argv[2]], capture_output=True, text=True).stdout.strip()
+        if not dev or sys.argv[2] == "/":
+            return 1
+        if subprocess.call(["udisksctl", "unmount", "-b", dev]) != 0:
+            subprocess.run(["notify-send", "-a", "Files", "The disk could not be ejected", "A file on it is still in use."])
+            return 1
+        whole = subprocess.run(["lsblk", "-n", "-o", "PKNAME", dev], capture_output=True, text=True).stdout.strip().splitlines()
+        if whole and whole[0]:
+            subprocess.call(["udisksctl", "power-off", "-b", "/dev/" + whole[0]], stderr=subprocess.DEVNULL)
+        return 0
     op, args = sys.argv[1], [Path(a) for a in sys.argv[2:]]
+    done = []
     if op in ("copy", "move"):
         args = args[:1] + [real(a) for a in args[1:]]
     else:
@@ -118,6 +222,7 @@ def main() -> int:
                     raise OSError("a folder cannot go inside itself")
                 target = free(folder / item.name)
                 shutil.move(str(item), str(target)) if op == "move" else copy(item, target)
+                done.append([str(item), str(target)])
             except OSError as e:
                 print(f"{item}: {e}", file=sys.stderr)
                 failed += 1
@@ -125,7 +230,9 @@ def main() -> int:
         for item in args:
             try:
                 stem, ext = (item.name, "") if item.is_dir() else (item.stem, item.suffix)
-                copy(item, free(item.with_name(f"{stem} copy{ext}")))
+                target = free(item.with_name(f"{stem} copy{ext}"))
+                copy(item, target)
+                done.append(["", str(target)])
             except OSError as e:
                 print(f"{item}: {e}", file=sys.stderr)
                 failed += 1
@@ -134,9 +241,37 @@ def main() -> int:
         name = (args[0].stem if args[0].is_file() else args[0].name) if len(args) == 1 else "Archive"
         target = free(folder / f"{name}.zip")
         failed = subprocess.call(["zip", "-r", "-q", "-y", str(target), *[a.name for a in args]], cwd=folder)
+        done.append(["", str(target)])
+    elif op == "alias":
+        for item in args:
+            try:
+                target = free(item.with_name(item.name + " alias"))
+                target.symlink_to(item)
+                done.append(["", str(target)])
+            except OSError as e:
+                print(f"{item}: {e}", file=sys.stderr)
+                failed += 1
+    elif op == "expand":
+        # Into a folder named after the archive, beside it; nothing already there is ever written over.
+        for item in args:
+            name = item.name
+            for end in (".tar.gz", ".tar.bz2", ".tar.xz", ".tar.zst"):
+                if name.lower().endswith(end):
+                    name = name[:-len(end)]
+                    break
+            else:
+                name = item.stem
+            target = free(item.with_name(name))
+            target.mkdir()
+            if subprocess.call(["bsdtar", "-xf", str(item), "-C", str(target)]) != 0:
+                failed += 1
+            done.append(["", str(target)])
     elif op == "trash":
         for item in args:
-            failed += subprocess.call(["kioclient", "move", str(item), "trash:/"], stdout=subprocess.DEVNULL) != 0
+            if to_trash(item):
+                done.append([str(item), ""])
+            else:
+                failed += 1
     elif op == "delete":
         for item in args:
             try:
@@ -149,6 +284,7 @@ def main() -> int:
     else:
         print(__doc__, file=sys.stderr)
         return 2
+    journal({"move": "move", "trash": "trash"}.get(op, "made"), done if op != "delete" else [])
     if failed:
         subprocess.run(["notify-send", "-a", "Files", "Some items could not be handled", "See the log for details."])
     return 1 if failed else 0

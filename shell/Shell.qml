@@ -28,7 +28,17 @@ Singleton {
 
 	// Menu shown by the menu bar: { x, items: [{ text, action } | { separator: true }] }
 	property var menu: null
-	function openMenu(x, items) { menu = { x: x, items: items }; panel = "menu" }
+	// up: the menu grows upward from the Dock; centre: x is the middle of the thing clicked
+	function openMenu(x, items, up) { menu = { x: x, items: items, up: up === true }; panel = "menu" }
+	readonly property var minimisedWindows: windows.filter(w => w.minimized)
+	// Sign-in items are plain autostart files, as on any Linux desktop.
+	function loginFile(id) { return Quickshell.env("HOME") + "/.config/autostart/" + id + ".desktop" }
+	function setOpenAtLogin(entry, on) {
+		if (on) run(["sh", "-c", 'mkdir -p ~/.config/autostart && for d in /usr/share/applications ~/.local/share/applications; do [ -f "$d/$1.desktop" ] && cp "$d/$1.desktop" ~/.config/autostart/; done', "sh", entry.id])
+		else run(["rm", "-f", loginFile(entry.id)])
+		const l = (Prefs.opt("login-items", []) || []).filter(i => i !== entry.id); if (on) l.push(entry.id); Prefs.setOpt("login-items", l)
+	}
+	function pin(id, on) { const l = []; for (const i of Prefs.pinned) if (i !== id) l.push(i); if (on) l.push(id); Prefs.pinned = l }
 
 	// ---- windows -------------------------------------------------------
 	property var windows: []
@@ -100,6 +110,10 @@ Singleton {
 			const e = DesktopEntries.byId(id)
 			if (e) add(e.id, e, id)
 		}
+		for (const id of launching) {
+			const e = DesktopEntries.byId(id)
+			if (e) add(e.id, e, id)
+		}
 		for (const w of windows) {
 			const e = entryFor(w.app)
 			const item = add(e ? e.id : (w.app || w.resource || w.id), e, w.app)
@@ -111,7 +125,7 @@ Singleton {
 
 	function activateApp(item) {
 		if (item.windows.length === 0) {
-			if (item.entry) item.entry.execute()
+			if (item.entry) start(item.entry)
 			return
 		}
 		// Prefer the window nearest the top of the stack.
@@ -129,7 +143,20 @@ Singleton {
 		list.sort((a, b) => a.name.localeCompare(b.name))
 		return list
 	}
-	function launch(entry) { close(); entry.execute() }
+	// Every way of starting an app goes through here, so its Dock icon starts bouncing at the click, whatever kind
+	// of app it is (Linux, Mac, Windows, Android), and stops when its first window appears.
+	property var launching: []      // ids of apps started and not yet on screen
+	// spot: where on the screen the app was started from (its Dock icon), so that its window grows out of it
+	function start(entry, spot) {
+		if (!entry) return
+		if (spot && Theme.motion && Prefs.opt("open-effect", "scale") !== "off") run(["wacos-origin", "screen", String(entry.id).toLowerCase(), Math.round(spot.x), Math.round(spot.y), Math.round(spot.width), Math.round(spot.height)])
+		if (launching.indexOf(entry.id) < 0) launching = launching.concat([entry.id])
+		launchTimeout.restart()
+		entry.execute()
+	}
+	function launched(id) { if (launching.indexOf(id) >= 0) launching = launching.filter(i => i !== id) }
+	Timer { id: launchTimeout; interval: 12000; onTriggered: root.launching = [] }
+	function launch(entry) { close(); start(entry) }
 	function missionControl() { run(["qdbus6", "org.kde.kglobalaccel", "/component/kwin", "org.kde.kglobalaccel.Component.invokeShortcut", "Overview"]) }
 
 	// ---- system figures ------------------------------------------------
@@ -243,12 +270,12 @@ Singleton {
 	onNightLightChanged: { if (nightOpt !== nightLight) Prefs.setOpt("night-light", nightLight); run(["wacos-setting", "set", "night-light", nightLight ? "true" : "false"]) }
 
 	// Tell the compositor's glass effect about the glass settings.
-	readonly property string glassKey: [Prefs.glassLevel, Prefs.glassBend, Prefs.glassLiquid, Prefs.glassGrain].join(" ")
+	readonly property string glassKey: [Prefs.glassLevel, Prefs.glassBend, Prefs.glassLiquid, Prefs.glassGrain, Theme.dark].join(" ")
 	onGlassKeyChanged: glassTimer.restart()
 	Timer {
 		id: glassTimer
 		interval: 250; running: true
-		onTriggered: root.run(["wacos-glass", String(Prefs.glassLevel), String(Prefs.glassBend), Prefs.glassLiquid ? "1" : "0", Prefs.glassGrain ? "1" : "0"])
+		onTriggered: root.run(["wacos-glass", String(Prefs.glassLevel), String(Prefs.glassBend), Prefs.glassLiquid ? "1" : "0", Prefs.glassGrain ? "1" : "0", Theme.dark ? "1" : "0"])
 	}
 
 	// Make other apps and window title bars follow light/dark and the accent colour.

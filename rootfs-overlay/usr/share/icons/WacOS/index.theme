@@ -1,0 +1,4 @@
+[Icon Theme]
+Name=WacOS
+Comment=WacOS pointers
+Inherits=breeze_cursors

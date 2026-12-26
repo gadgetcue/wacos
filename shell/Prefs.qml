@@ -43,7 +43,7 @@ Singleton {
 			id: store
 			property bool dark: true
 			property string accent: "#3b8dff"
-			property int dockIcon: 50
+			property int dockIcon: 48
 			property bool magnify: true
 			property bool showWidgets: true
 			property bool showIsland: true

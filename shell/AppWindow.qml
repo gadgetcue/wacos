@@ -19,6 +19,8 @@ FloatingWindow {
 	property int head: 0
 	readonly property int lightsWidth: 90
 	property bool dimWhenInactive: true
+	property bool canMinimise: true
+	property bool canZoom: true
 	color: "transparent"
 	visible: true
 	// Apps that run alone quit on close; windows inside the desktop shell set this false and handle shut().
@@ -52,6 +54,7 @@ FloatingWindow {
 			z: 100
 			active: win.activeFocusItem !== null || !win.dimWhenInactive
 			zoomed: win.maximized
+			canMinimise: win.canMinimise; canZoom: win.canZoom
 			onCloseClicked: win.closeNow()
 			onMinimiseClicked: win.minimized = true
 			onZoomClicked: win.maximized = !win.maximized

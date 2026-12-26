@@ -14,14 +14,14 @@ LazyLoader {
 
 	AppWindow {
 		id: win
-		title: "System Settings"
+		title: Pages.title(page) || "System Settings"   // Apple: the title names the pane on show
 		implicitWidth: 920
 		implicitHeight: 640
 		minimumSize: Qt.size(760, 480)
 		quitOnClose: false
 		onShut: Shell.settingsOpen = false
 
-		property string page: Shell.settingsPage || "general"
+		property string page: Shell.settingsPage || Prefs.opt("settings-last", "general")   // opens where it was left
 		property string query: ""
 		readonly property int sideIcon: Prefs.opt("side-icon", 22)
 
@@ -42,7 +42,7 @@ LazyLoader {
 			if (at < 0 || at >= hist.length) return
 			histAt = at; page = hist[at]
 		}
-		onPageChanged: { Shell.settingsPage = page; if (hist[histAt] !== page) { hist = hist.slice(0, histAt + 1).concat([page]); histAt = hist.length - 1 } dropdown = null }
+		onPageChanged: { Shell.settingsPage = page; Prefs.setOpt("settings-last", page); if (hist[histAt] !== page) { hist = hist.slice(0, histAt + 1).concat([page]); histAt = hist.length - 1 } dropdown = null }
 		// Actions a row's button can ask for by name.
 		function act(name) {
 			if (name === "lock") Shell.locked = true
@@ -747,7 +747,7 @@ LazyLoader {
 				spacing: 0
 				Group {
 					title: ""
-					Row_ { first: true; label: "Dock size"; Slider_ { value: (Prefs.dockIcon - 36) / 36; onMoved: v => Prefs.dockIcon = Math.round(36 + v * 36) } }
+					Row_ { first: true; label: "Dock size"; Slider_ { value: (Prefs.dockIcon - 32) / 64; onMoved: v => Prefs.dockIcon = Math.round(32 + v * 64) } }
 					Row_ { label: "Magnification"; Switch_ { on: Prefs.magnify; onToggled: v => Prefs.magnify = v } }
 				}
 				Group {

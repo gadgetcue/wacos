@@ -44,7 +44,7 @@ rclick() { move $1 $2; ptr d 3; ptr u 3; sleep 0.6; }
 dclick() { move $1 $2; ptr d 1; ptr u 1; ptr d 1; ptr u 1; sleep 0.6; }
 drag() { move $1 $2; ptr d 1; for i in 1 2 3 4 5 6; do move $(( $1 + ($3 - $1) * i / 6 )) $(( $2 + ($4 - $2) * i / 6 )); done; ptr u 1; sleep 0.5; }
 scroll() { move $1 $2; ptr s $3; sleep 0.4; }
-key() { wtype -k "$1"; sleep 0.3; }
+key() { wtype -k Shift_L -s 40 -k "$1"; sleep 0.3; }   # the first key of a new virtual keyboard is often lost
 keys() { wtype -M "$1" -k "$2" -m "$1"; sleep 0.3; }
 type() { wtype -d 15 "$1"; sleep 0.3; }
 SH

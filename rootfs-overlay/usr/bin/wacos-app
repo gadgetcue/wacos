@@ -8,6 +8,9 @@ file="$dir/app-$1.qml"
 case "$1" in
 	files)
 		[ -n "$2" ] && { p="${2#file://}"; [ -d "$p" ] || p="$(dirname "$p")"; export WACOS_OPEN="$(cd "$p" 2>/dev/null && pwd)"; } ;;
+	terminal)
+		# Every launch is a new window, at the folder given.
+		[ -n "$2" ] && { p="${2#file://}"; [ -d "$p" ] || p="$(dirname "$p")"; export WACOS_OPEN="$(cd "$p" 2>/dev/null && pwd)"; } ;;
 	textedit|preview|sheets)
 		# Document apps: with a file, a new window for that file; without one, the running copy keeps its window.
 		if [ -n "$2" ]; then export WACOS_OPEN="$(realpath -- "${2#file://}")"

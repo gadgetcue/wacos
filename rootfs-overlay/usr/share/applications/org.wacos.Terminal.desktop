@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=Terminal
+Comment=Command line
+Exec=wacos-app terminal %f
+Icon=wacos-terminal
+StartupWMClass=org.wacos.Terminal
+Categories=System;TerminalEmulator;

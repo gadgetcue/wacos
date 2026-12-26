@@ -1,0 +1,77 @@
+#!/usr/bin/env python3
+"""Runs a shell in a terminal of its own for the Terminal app and passes its output on.
+
+  wacos-pty COLS ROWS [FOLDER [COMMAND...]]
+
+Output: one JSON string per line with what the shell printed; {"exit": code} when it ends.
+Input: one JSON value per line: a string is typed into the shell, [cols, rows] is a new size.
+"""
+import codecs, fcntl, json, os, pty, select, signal, struct, sys, termios
+
+
+def main():
+    a = sys.argv[1:]
+    cols, rows = (int(a[0]), int(a[1])) if len(a) >= 2 else (80, 24)
+    folder = a[2] if len(a) >= 3 and os.path.isdir(a[2]) else os.path.expanduser("~")
+    cmd = a[3:] or [os.environ.get("SHELL") or "/bin/bash", "-l"]
+    pid, fd = pty.fork()
+    if pid == 0:
+        os.chdir(folder)
+        env = dict(os.environ, TERM="xterm-256color", COLORTERM="truecolor", TERM_PROGRAM="WacOS_Terminal")
+        try:
+            os.execvpe(cmd[0], cmd, env)
+        except Exception as e:
+            print("The shell could not be started: %s" % e)
+            os._exit(127)
+    size = lambda c, r: fcntl.ioctl(fd, termios.TIOCSWINSZ, struct.pack("HHHH", r, c, 0, 0))
+    size(cols, rows)
+    dec = codecs.getincrementaldecoder("utf-8")("replace")
+    out, pending = sys.stdout, b""
+    stdin = sys.stdin.buffer.fileno()
+    watch = [fd, stdin]
+    while True:
+        try:
+            ready, _, _ = select.select(watch, [], [])
+        except InterruptedError:
+            continue
+        if fd in ready:
+            try:
+                data = os.read(fd, 65536)
+            except OSError:
+                data = b""
+            if not data:
+                break
+            text = dec.decode(data)
+            if text:
+                out.write(json.dumps(text) + "\n")
+                out.flush()
+        if stdin in ready:
+            data = os.read(stdin, 65536)
+            if not data:           # the window went away
+                try:
+                    os.kill(pid, signal.SIGHUP)
+                except OSError:
+                    pass
+                break
+            pending += data
+            while b"\n" in pending:
+                line, pending = pending.split(b"\n", 1)
+                try:
+                    v = json.loads(line)
+                except ValueError:
+                    continue
+                if isinstance(v, str):
+                    os.write(fd, v.encode())
+                elif isinstance(v, list) and len(v) == 2:
+                    size(max(2, int(v[0])), max(1, int(v[1])))
+    try:
+        _, status = os.waitpid(pid, os.WNOHANG)
+        code = os.waitstatus_to_exitcode(status) if status else 0
+    except Exception:
+        code = 0
+    out.write(json.dumps({"exit": code}) + "\n")
+    out.flush()
+
+
+if __name__ == "__main__":
+    main()

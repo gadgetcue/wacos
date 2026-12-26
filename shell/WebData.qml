@@ -10,12 +10,28 @@ Item {
 	visible: false
 	readonly property string home: Quickshell.env("HOME")
 
-	AppStore { id: db; name: "web" }
-	AppStore { id: hist; name: "web-history" }   // items: [{ u, t, at }] newest first
+	// A profile keeps its own bookmarks, history, tabs, website store, passwords and extensions.
+	// pid is "" for the first profile; the others name the first one as their base and share its settings.
+	property string pid: ""
+	property var base: null
+	readonly property var root: base || data
+	readonly property string tail: pid === "" ? "" : "-" + pid
+	AppStore { id: db; name: "web" + data.tail }
+	AppStore { id: hist; name: "web-history" + data.tail }   // items: [{ u, t, at }] newest first
+	WebRun { id: runner }
+	function run(command, input, env, done) { runner.run(command, input, env, done) }
 
 	// Nothing is read or changed before both saved files have arrived.
 	readonly property bool ready: db.ready && hist.ready
-	function remember(key, value) { const e = Object.assign({}, db.extra); e[key] = value; db.extra = e }
+	// Bookmarks, the Reading List and Tab Groups travel with sync, so the time each was last changed is kept.
+	readonly property var synced: ["favs", "marks", "folders", "reading", "groups"]
+	function remember(key, value, at) {
+		const e = Object.assign({}, db.extra); e[key] = value
+		if (synced.indexOf(key) >= 0) { const m = Object.assign({}, e.mods || {}); m[key] = at || Date.now(); e.mods = m; if (!at) sync.soon() }
+		db.extra = e
+	}
+	readonly property var extra: db.extra
+	function wipe() { db.extra = ({}); hist.items = []; shield.clearCookies(); normal.clearHttpCache() }
 
 	// ---------- settings ----------
 	readonly property var defaults: ({
@@ -29,11 +45,157 @@ Item {
 		zoom: 1.0, autoplay: true, fullAddress: false, develop: false, javascript: true,
 		sleepTabs: true, keepHistory: "year",
 		readerTheme: "auto", readerFont: "sans", readerSize: 19,
+		profileName: "Personal", profileColor: "#3b8dff",
+		passwords: true, contactName: "", contactEmail: "", contactPhone: "", contactStreet: "", contactCity: "", contactPostcode: "", contactCountry: "",
+		trEngine: "google", trUrl: "", trKey: "", trLang: "",
+		syncMode: "off", syncFolder: "", syncUrl: "", syncUser: "", syncDevice: "",
 		startFavs: true, startFrequent: true, startPrivacy: true, startReading: true, startClosed: true, startBg: "none"
 	})
-	readonly property var settings: db.extra.settings || ({})
+	readonly property var ownSettings: db.extra.settings || ({})
+	readonly property var settings: root.ownSettings
 	function opt(k) { return settings[k] !== undefined ? settings[k] : defaults[k] }
-	function setOpt(k, v) { const s = Object.assign({}, settings); s[k] = v; remember("settings", s) }
+	function setOpt(k, v) { if (base) { base.setOpt(k, v); return } const s = Object.assign({}, ownSettings); s[k] = v; remember("settings", s) }
+
+	// ---------- profiles ----------
+	readonly property var ownProfiles: db.extra.profiles || []       // [{ id, name, color }], kept by the first profile
+	readonly property var profiles: root.ownProfiles
+	readonly property var me: pid === "" ? ({ id: "", name: opt("profileName"), color: opt("profileColor") }) : (profiles.find(p => p.id === pid) || ({ id: pid, name: "Profile", color: "#8e8e93" }))
+	readonly property var everyProfile: [{ id: "", name: opt("profileName"), color: opt("profileColor") }].concat(profiles)
+	readonly property var profileColors: ["#3b8dff", "#34c759", "#ff9f0a", "#ff453a", "#bf5af2", "#ff375f", "#64d2ff", "#8e8e93"]
+	function addProfile(name) {
+		const id = "p" + Date.now().toString(36)
+		root.remember("profiles", profiles.concat([{ id: id, name: name.trim() || "Profile", color: profileColors[(profiles.length + 1) % profileColors.length] }]))
+		return id
+	}
+	function editProfile(id, key, value) {
+		if (id === "") { setOpt(key === "name" ? "profileName" : "profileColor", value); return }
+		root.remember("profiles", profiles.map(p => p.id === id ? Object.assign({}, p, { [key]: value }) : p))
+	}
+	signal profileRemoved(string id)
+	function removeProfile(id) { if (id === "") return; root.profileRemoved(id); root.remember("profiles", profiles.filter(p => p.id !== id)) }
+
+	// ---------- passwords: the list of sites and names is kept here, the passwords themselves in the system keyring ----------
+	readonly property var logins: db.extra.logins || []          // [{ h, u }]
+	readonly property var neverSave: db.extra.neverSave || []    // sites never to offer saving for
+	readonly property string keyProfile: pid === "" ? "main" : pid
+	property int keyringState: 0                                  // 0 not asked yet, 1 there, -1 missing
+	function checkKeyring(done) { run(["wacos-keyring", "check"], "", null, code => { root.keyringState = code === 0 ? 1 : -1; if (done) done(code === 0) }) }
+	function loginsFor(h) { return logins.filter(l => l.h === h) }
+	function password(h, u, done) { run(["wacos-keyring", "get", keyProfile, h, u], "", null, (code, out) => done(code === 0 ? out.replace(/\n$/, "") : null)) }
+	function saveLogin(h, u, p, done) {
+		run(["wacos-keyring", "store", keyProfile, h, u], p, null, (code, out, err) => {
+			if (code === 0) root.keyringState = 1
+			if (code === 0) remember("logins", logins.filter(l => !(l.h === h && l.u === u)).concat([{ h: h, u: u }]).sort((a, b) => a.h.localeCompare(b.h)))
+			else root.keyringState = -1
+			if (done) done(code === 0)
+		})
+	}
+	function removeLogin(h, u) { run(["wacos-keyring", "delete", keyProfile, h, u], "", null, null); remember("logins", logins.filter(l => !(l.h === h && l.u === u))) }
+	function setNever(h, on) { remember("neverSave", on ? neverSave.filter(x => x !== h).concat([h]) : neverSave.filter(x => x !== h)) }
+	function strongPassword() {
+		const a = "abcdefghijkmnopqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ23456789"
+		let s = ""
+		for (let i = 0; i < 18; i++) s += (i === 6 || i === 12 ? "-" : "") + a.charAt(Math.floor(Math.random() * a.length))
+		return s
+	}
+	readonly property var contact: ({ name: opt("contactName"), email: opt("contactEmail"), phone: opt("contactPhone"), street: opt("contactStreet"), city: opt("contactCity"), postcode: opt("contactPostcode"), country: opt("contactCountry") })
+	readonly property bool hasContact: opt("contactName") !== "" || opt("contactEmail") !== ""
+
+	// ---------- extensions (Chrome's kind), one set per profile ----------
+	readonly property var extManager: normalProfile ? normalProfile.extensionManager : null
+	property int extTick: 0
+	// The engine carries a few parts of its own built the same way (its PDF viewer, for one); those are not listed.
+	readonly property var extensions: { extTick; extPaths; const l = extManager ? extManager.extensions : [], out = []; for (let i = 0; i < l.length; i++) if (extPaths.indexOf(l[i].path) >= 0) out.push(l[i]); return out }
+	readonly property string extFolder: home + "/.local/share/wacos/web-extensions" + tail
+	property string extBusy: ""
+	signal extensionResult(bool ok, string message)
+	Connections {
+		target: data.extManager
+		function onLoadFinished(e) {
+			// the engine loads an extension switched off; the ones in Web's list are meant to run
+			// (not from inside this signal: the engine crashes when asked there)
+			if (e.error === "") extOn.restart()
+			data.extTick++
+			if (data.extBusy === "") return
+			data.extBusy = ""
+			if (e.error !== "") { data.extensionResult(false, e.error); return }
+			if (data.extPaths.indexOf(e.path) < 0) data.remember("extPaths", data.extPaths.concat([e.path]))
+			data.extensionResult(true, "“" + e.name + "” was added")
+		}
+		function onUnloadFinished(e) { data.extTick++ }
+		function onUninstallFinished(e) { data.extTick++ }
+	}
+	Timer {
+		id: extOn; interval: 300
+		onTriggered: {
+			const l = data.extensions
+			for (let i = 0; i < l.length; i++) if (l[i].error === "" && !l[i].isEnabled && data.extOff.indexOf(l[i].path) < 0) shield.setExtensionOn(l[i].path, true)
+			data.extTick++
+		}
+	}
+	function addExtension(source) {
+		if (source.trim() === "" || extBusy !== "") return
+		extBusy = source
+		run(["wacos-webext", source.trim().replace(/^~/, home), extFolder], "", null, (code, out, err) => {
+			if (code !== 0) { extBusy = ""; extensionResult(false, err || "The extension could not be added."); return }
+			extManager.loadExtension(out.trim())
+		})
+	}
+	// Web keeps the list of added extensions itself and hands them to the engine each time it starts.
+	readonly property var extPaths: db.extra.extPaths || []
+	readonly property var extOff: db.extra.extOff || []           // folders of extensions that are switched off
+	property bool extLoaded: false
+	function loadExtensions() { if (extLoaded || !extManager) return; extLoaded = true; for (const p of extPaths) if (extOff.indexOf(p) < 0) extManager.loadExtension(p) }
+	function removeExtension(path) {
+		shield.unloadExtension(path)
+		remember("extPaths", extPaths.filter(p => p !== path)); remember("extOff", extOff.filter(p => p !== path))
+		if (path.indexOf(extFolder + "/") === 0) Quickshell.execDetached(["rm", "-rf", "--", path])
+		extTick++
+	}
+	function enableExtension(path, on) {
+		if (on) { remember("extOff", extOff.filter(p => p !== path)); extManager.loadExtension(path) }
+		else { remember("extOff", extOff.concat([path])); shield.unloadExtension(path) }
+		extTick++
+	}
+	// what the Settings list shows: every added extension, loaded or switched off
+	readonly property var extList: { extTick; return extPaths.map(p => { const e = extensions.find(x => x.path === p); return { path: p, on: extOff.indexOf(p) < 0, name: e ? e.name : p.replace(/.*\//, ""), description: e ? e.description : "Switched off", error: e ? e.error : "", popup: e ? e.actionPopupUrl.toString() : "" } }) }
+	function storeId(u) { const m = /^https:\/\/(?:chromewebstore\.google\.com|chrome\.google\.com\/webstore)\/detail\/(?:[^\/]+\/)?([a-p]{32})/.exec(u || ""); return m ? m[1] : "" }
+	function hasExtension(id) { return extPaths.some(p => p.indexOf("/" + id) >= 0) }
+
+	// ---------- translation ----------
+	readonly property var languages: [["en", "English"], ["hi", "Hindi"], ["mr", "Marathi"], ["es", "Spanish"], ["fr", "French"], ["de", "German"], ["it", "Italian"], ["pt", "Portuguese"], ["nl", "Dutch"],
+		["ru", "Russian"], ["uk", "Ukrainian"], ["pl", "Polish"], ["tr", "Turkish"], ["ar", "Arabic"], ["bn", "Bengali"], ["ur", "Urdu"], ["gu", "Gujarati"], ["ta", "Tamil"], ["te", "Telugu"],
+		["zh-CN", "Chinese (Simplified)"], ["zh-TW", "Chinese (Traditional)"], ["ja", "Japanese"], ["ko", "Korean"], ["id", "Indonesian"], ["vi", "Vietnamese"], ["th", "Thai"]]
+	readonly property string myLanguage: { const want = opt("trLang") || Qt.locale().name.substring(0, 2); return languages.some(l => l[0] === want) ? want : "en" }
+	function languageName(code) { const l = languages.find(x => x[0] === code); return l ? l[1] : code }
+	readonly property string trService: opt("trEngine") === "libre" ? (host(opt("trUrl")) || "your LibreTranslate server") : "Google Translate"
+	// Translate a list of short texts; done(list or null, why it failed).
+	function translateTexts(list, to, done) {
+		const x = new XMLHttpRequest(), libre = opt("trEngine") === "libre"
+		x.onreadystatechange = () => {
+			if (x.readyState !== 4) return
+			if (x.status !== 200) { done(null, x.status === 0 ? "The translation service could not be reached." : "The translation service answered " + x.status + "."); return }
+			try {
+				const r = JSON.parse(x.responseText)
+				let out
+				if (libre) out = Array.isArray(r.translatedText) ? r.translatedText : [r.translatedText]
+				else out = list.length === 1 && !Array.isArray(r[0]) ? [r[0]] : r.map(e => Array.isArray(e) ? e[0] : e)
+				done(out.length === list.length ? out : null, "The translation service gave an answer Web could not read.")
+			} catch (e) { done(null, "The translation service gave an answer Web could not read.") }
+		}
+		if (libre) {
+			if (opt("trUrl") === "") { done(null, "Enter the address of a LibreTranslate server in Web Settings first."); return }
+			x.open("POST", opt("trUrl").replace(/\/+$/, "").replace(/\/translate$/, "") + "/translate")
+			x.setRequestHeader("Content-Type", "application/json")
+			const body = { q: list, source: "auto", target: to.substring(0, 2) === "zh" ? (to === "zh-TW" ? "zt" : "zh") : to, format: "text" }
+			if (opt("trKey") !== "") body.api_key = opt("trKey")
+			x.send(JSON.stringify(body))
+		} else {
+			x.open("POST", "https://translate.googleapis.com/translate_a/t?client=gtx&sl=auto&tl=" + encodeURIComponent(to) + "&format=text")
+			x.setRequestHeader("Content-Type", "application/x-www-form-urlencoded")
+			x.send(list.map(t => "q=" + encodeURIComponent(t)).join("&"))
+		}
+	}
 
 	// ---------- search ----------
 	readonly property var engines: ({
@@ -133,6 +295,7 @@ Item {
 	}
 	onReadyChanged: {
 		if (!ready) return
+		loadExtensions()
 		const keep = ({ day: 864e5, week: 6048e5, month: 2592e6, year: 31536e6 })[opt("keepHistory")]
 		if (keep && hist.items.some(h => h.at < Date.now() - keep)) hist.items = hist.items.filter(h => h.at >= Date.now() - keep)
 	}
@@ -183,24 +346,36 @@ Item {
 	}
 
 	// ---------- the engine ----------
-	readonly property alias normal: normalProfile
+	readonly property WebEngineProfile normal: normalProfile
 	readonly property alias secret: privateProfile
 	function agent(p) { return p.httpUserAgent.replace(/ QtWebEngine\/[\d.]+/, "") }
-	WebEngineProfile {
-		id: normalProfile
-		storageName: "wacos-web"
-		offTheRecord: false
-		persistentCookiesPolicy: data.opt("cookies") === "session" ? WebEngineProfile.NoPersistentCookies : WebEngineProfile.ForcePersistentCookies
+	// The normal profile is made from a prototype, so that it is disk-based from its first moment:
+	// a profile that starts in memory and is switched over crashes the engine when an extension is switched on.
+	property WebEngineProfile normalProfile: null
+	WebEngineProfilePrototype {
+		id: normalProto
+		storageName: "wacos-web" + data.tail
+		persistentCookiesPolicy: WebEngineProfile.ForcePersistentCookies
 		httpCacheType: WebEngineProfile.DiskHttpCache
 		httpCacheMaximumSize: 200 * 1024 * 1024
 		persistentPermissionsPolicy: WebEngineProfile.StoreOnDisk
-		downloadPath: data.home + "/Downloads"
-		onDownloadRequested: d => data.download(d)
-		Component.onCompleted: httpUserAgent = data.agent(normalProfile)
 	}
+	Component.onCompleted: {
+		const p = normalProto.instance()
+		p.downloadPath = data.home + "/Downloads"
+		p.httpUserAgent = data.agent(p)
+		normalProfile = p
+		if (data.ready) loadExtensions()
+	}
+	Binding {
+		target: data.normalProfile; when: data.normalProfile !== null && data.ready
+		property: "persistentCookiesPolicy"
+		value: data.opt("cookies") === "session" ? WebEngineProfile.NoPersistentCookies : WebEngineProfile.ForcePersistentCookies
+	}
+	Connections { target: data.normalProfile; function onDownloadRequested(d) { data.download(d) } }
 	WebEngineProfile {
 		id: privateProfile
-		storageName: "wacos-web-private"
+		storageName: "wacos-web-private" + data.tail
 		offTheRecord: true
 		downloadPath: data.home + "/Downloads"
 		onDownloadRequested: d => data.download(d)
@@ -220,6 +395,11 @@ Item {
 		onBlocked: (tracker, page) => data.trackerBlocked(tracker, page)
 	}
 	function allowInsecure(h) { shield.allowInsecure(h) }
+
+	// ---------- sync ----------
+	WebSync { id: sync; store: data }
+	readonly property alias sync: sync
+	function applySynced(key, value, at) { remember(key, value, at) }
 
 	// ---------- downloads ----------
 	property var downloads: []      // download requests, newest first

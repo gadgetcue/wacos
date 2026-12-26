@@ -15,7 +15,20 @@ AppWindow {
 	property bool main: false           // the window whose tabs come back next time
 	property string appUrl: ""          // set for a web app window: one site, a slim toolbar
 	property var startUrls: []
-	signal wantWindow(var o)            // ask the app for another window: { priv, urls, app }
+	signal wantWindow(var o)            // ask the app for another window: { priv, urls, app, prof }
+	property var pip: null              // the app's Picture in Picture window
+	property string settingsPane: "general"
+	function openSettings(pane) { settingsPane = pane; settingsOpen = true }
+	// Picture in Picture: the tab's page moves into a small window that floats over everything.
+	function startPip(p) {
+		if (!p || !pip) return
+		if (pip.page && pip.page !== p) pip.end()
+		p.run(Scripts.pipStart, r => { if (!r) { say("There is no video on this page"); return } pip.begin(p, r) })
+	}
+	function loginFocused(p) {
+		if (p !== page || priv || pop !== "" || !store.opt("passwords") || store.loginsFor(p.host).length === 0) return
+		openPop("keys", keyBtn)
+	}
 
 	quitOnClose: false
 	title: appUrl !== "" ? (cur && cur.title !== "" ? cur.title : "Web App") : cur && cur.url !== "" ? (cur.title || store.host(cur.url)) : priv ? "Private Browsing" : "Start Page"
@@ -133,7 +146,7 @@ AppWindow {
 		setState(l, i < current || (i === current && current === l.length) ? current - 1 : current)
 		drop(t)
 	}
-	function drop(t) { if (t.page) t.page.destroy(); t.destroy() }
+	function drop(t) { if (t.page) { if (pip && pip.page === t.page) pip.end(); t.page.destroy() } t.destroy() }
 	function closeOthers(t) { const gone = tabs.filter(x => x !== t && !x.pinned); setState(tabs.filter(x => x === t || x.pinned), 0); setState(tabs, tabs.indexOf(t)); gone.forEach(drop) }
 	function reopen() { const c = store.takeClosed(); if (c) newTab(c.u) }
 	function moveTab(from, to) {
@@ -211,7 +224,7 @@ AppWindow {
 	Timer {
 		interval: 60000; repeat: true; running: win.store.opt("sleepTabs")
 		onTriggered: {
-			for (const t of win.tabs) if (t !== win.cur && t.page && !t.audible && !t.loading && Date.now() - t.used > 15 * 60000
+			for (const t of win.tabs) if (t !== win.cur && t.page && !t.audible && !t.loading && !t.page.inPip && Date.now() - t.used > 15 * 60000
 				&& t.page.view.lifecycleState === WebEngineView.LifecycleState.Active) t.page.view.lifecycleState = WebEngineView.LifecycleState.Discarded
 		}
 	}
@@ -220,6 +233,7 @@ AppWindow {
 	function copy(text) { Quickshell.clipboardText = text; say("Copied") }
 	function say(text) { toast = text; toastOff.restart() }
 	Timer { id: toastOff; interval: 2600; onTriggered: win.toast = "" }
+	Connections { target: win.store; function onExtensionResult(ok, message) { win.say(message) } }
 	function focusAddress() { addrInput.text = cur ? cur.url : ""; addrInput.forceActiveFocus(); addrInput.selectAll(); buildSugg("") }
 	function openPop(name, item) {
 		if (pop === name) { pop = ""; return }
@@ -245,7 +259,7 @@ AppWindow {
 		else say("Saved to Downloads as a PDF")
 	}
 	function savePage() { if (page) { page.view.triggerWebAction(WebEngineView.SavePage); } }
-	function translate() { if (cur && /^https?:/.test(cur.url)) newTab("https://translate.google.com/translate?sl=auto&tl=" + Qt.locale().name.substring(0, 2) + "&u=" + encodeURIComponent(cur.url), { next: true }) }
+	function translate() { if (page) { pop = ""; openPop("translate", pageBtn) } }
 	function addToDock() {
 		if (!cur || !/^https?:/.test(cur.url)) return
 		const name = (cur.title || store.host(cur.url)).replace(/[\n\r]/g, " ").substring(0, 40), id = "wacos-webapp-" + store.host(cur.url).replace(/[^a-z0-9]+/gi, "-")
@@ -266,7 +280,7 @@ AppWindow {
 			["Copy Link", () => copy(link)], null)
 		if (r.mediaType === ContextMenuRequest.MediaTypeImage) l.push(["Open Image in New Tab", () => newTab(media, { next: true })], ["Save Image to Downloads", act(WebEngineView.DownloadImageToDisk)],
 			["Copy Image", act(WebEngineView.CopyImageToClipboard)], ["Copy Image Address", () => copy(media)], null)
-		else if (media !== "") l.push(["Open Media in New Tab", () => newTab(media, { next: true })], ["Download Media", act(WebEngineView.DownloadMediaToDisk)], ["Copy Media Address", () => copy(media)], null)
+		else if (media !== "") l.push(["Enter Picture in Picture", () => startPip(p), { dim: r.mediaType !== ContextMenuRequest.MediaTypeVideo }], ["Open Media in New Tab", () => newTab(media, { next: true })], ["Download Media", act(WebEngineView.DownloadMediaToDisk)], ["Copy Media Address", () => copy(media)], null)
 		if (r.isContentEditable) {
 			for (const w of r.spellCheckerSuggestions) l.push([w, () => v.replaceMisspelledWord(w)])
 			if (r.spellCheckerSuggestions.length > 0) l.push(null)
@@ -489,6 +503,15 @@ AppWindow {
 					WTool { size: 32; plain: true; icon: "fwd"; tip: "Forward"; dim: !win.page || !win.page.view.canGoForward; onClicked: win.page.view.goForward() }
 				}
 			}
+			// the profile this window belongs to, once there is more than one
+			Rectangle {
+				id: profBtn
+				visible: win.appUrl === "" && win.store.profiles.length > 0 && tools.room > 420
+				width: Math.min(130, profName.implicitWidth + 40); height: 34; radius: 17; color: profMa.containsMouse ? Theme.fillStrong : Theme.fill
+				Rectangle { x: 9; anchors.verticalCenter: parent.verticalCenter; width: 16; height: 16; radius: 8; color: win.store.me.color; WIco { anchors.centerIn: parent; name: "person"; size: 10; stroke: 2; color: "#ffffff" } }
+				Text { id: profName; x: 31; width: parent.width - 40; anchors.verticalCenter: parent.verticalCenter; elide: Text.ElideRight; text: win.store.me.name; color: Theme.text; font { family: Theme.font; pixelSize: 12; weight: Font.Medium } }
+				MouseArea { id: profMa; anchors.fill: parent; hoverEnabled: true; onClicked: win.openPop("profile", profBtn) }
+			}
 		}
 		Row {
 			id: rightRow
@@ -497,6 +520,7 @@ AppWindow {
 				id: downBtn; visible: win.store.downloads.length > 0; icon: "down"; tip: "Downloads"; tint: win.store.downloading ? Theme.accent : Theme.text
 				onClicked: win.openPop("downloads", downBtn)
 			}
+			WTool { id: extBtn; visible: win.appUrl === "" && !win.priv && win.store.extPaths.length > 0; icon: "puzzle"; tip: "Extensions"; onClicked: win.openPop("ext", extBtn) }
 			WTool { id: shareBtn; icon: "share"; tip: "Share"; dim: !win.cur || win.cur.url === ""; onClicked: win.openPop("share", shareBtn) }
 			WTool { visible: win.appUrl === ""; icon: "plus"; tip: "New Tab"; onClicked: win.newTab("", {}) }
 			WTool { visible: win.appUrl === ""; icon: "tabs"; on: win.overview; tip: "Tab Overview"; onClicked: { win.snap(); win.overview = !win.overview } }
@@ -591,6 +615,27 @@ AppWindow {
 					width: 52; height: 24; radius: 12; color: Theme.accent
 					Text { anchors.centerIn: parent; text: "Done"; color: "#ffffff"; font { family: Theme.font; pixelSize: 11; weight: Font.DemiBold } }
 					MouseArea { anchors.fill: parent; onClicked: win.page.stopHiding() }
+				}
+				// an extension's page in the Chrome Web Store: add it here
+				Rectangle {
+					id: addExt
+					readonly property string ext: win.cur && !win.priv ? win.store.storeId(win.cur.url) : ""
+					visible: !win.typing && ext !== "" && !win.store.hasExtension(ext)
+					anchors.verticalCenter: parent.verticalCenter
+					width: addExtText.implicitWidth + 20; height: 24; radius: 12; color: Theme.accent
+					Text { id: addExtText; anchors.centerIn: parent; text: win.store.extBusy !== "" ? "Adding…" : "Add to Web"; color: "#ffffff"; font { family: Theme.font; pixelSize: 11; weight: Font.DemiBold } }
+					MouseArea { anchors.fill: parent; onClicked: win.store.addExtension(addExt.ext) }
+				}
+				WTool {
+					visible: !win.typing && !!win.page && (win.page.translated !== "" || win.page.translating)
+					size: 30; plain: true; glyph: 15; icon: "translate"; tint: Theme.accent; spin: false; id: trBtn
+					onClicked: win.openPop("translate", trBtn)
+				}
+				WTool {
+					id: keyBtn
+					visible: !win.typing && !!win.page && !win.priv && (win.page.loginFields || (win.page.formFields && win.store.hasContact))
+					size: 30; plain: true; glyph: 15; icon: "key"; tint: win.page && win.store.loginsFor(win.page.host).length > 0 ? Theme.accent : addr.ink2
+					onClicked: win.openPop("keys", keyBtn)
 				}
 				WTool {
 					visible: !win.typing && !!win.page && win.page.trackers.length > 0
@@ -688,6 +733,21 @@ AppWindow {
 		id: content
 		x: win.sideW + win.railW; y: win.topH; width: parent.width - x; height: parent.height - y
 		Item { id: pages; anchors.fill: parent }
+		// the tab's page is away in the Picture in Picture window
+		Rectangle {
+			visible: !!win.page && win.page.inPip && !win.overview
+			anchors.fill: parent; z: 3; color: Theme.dark ? "#1c1c1e" : "#f2f2f4"
+			Column {
+				anchors.centerIn: parent; spacing: 14
+				WIco { anchors.horizontalCenter: parent.horizontalCenter; name: "pip"; size: 44; stroke: 1.3; color: Theme.text2 }
+				Text { anchors.horizontalCenter: parent.horizontalCenter; text: "This video is playing in Picture in Picture"; color: Theme.text2; font { family: Theme.font; pixelSize: 14 } }
+				Rectangle {
+					anchors.horizontalCenter: parent.horizontalCenter; width: backText.implicitWidth + 32; height: 32; radius: 16; color: Theme.fill
+					Text { id: backText; anchors.centerIn: parent; text: "Bring It Back"; color: Theme.text; font { family: Theme.font; pixelSize: 13 } }
+					MouseArea { anchors.fill: parent; onClicked: win.pip.end() }
+				}
+			}
+		}
 		Rectangle { visible: !win.pageFull && !!win.page; width: parent.width; height: 1; color: win.sep; z: 3 }
 		WebStart { anchors.fill: parent; visible: !!win.cur && win.cur.url === "" && !win.overview; win: win; z: 2 }
 
@@ -792,6 +852,35 @@ AppWindow {
 				anchors { right: parent.right; rightMargin: 10; verticalCenter: parent.verticalCenter } spacing: 6
 				Rectangle { width: 92; height: 30; radius: 15; color: Theme.fill; Text { anchors.centerIn: parent; text: "Don’t Allow"; color: Theme.text; font { family: Theme.font; pixelSize: 12 } } MouseArea { anchors.fill: parent; onClicked: askBar.answer(false) } }
 				Rectangle { width: 70; height: 30; radius: 15; color: Theme.accent; Text { anchors.centerIn: parent; text: "Allow"; color: "#ffffff"; font { family: Theme.font; pixelSize: 12; weight: Font.DemiBold } } MouseArea { anchors.fill: parent; onClicked: askBar.answer(true) } }
+			}
+		}
+		// a name and password were just sent: offer to keep them
+		Rectangle {
+			id: saveBar
+			readonly property var l: win.page ? win.page.pendingLogin : null
+			visible: !!l && !askBar.visible
+			anchors { horizontalCenter: parent.horizontalCenter; top: parent.top; topMargin: 10 } z: 8
+			width: Math.min(parent.width - 20, 620); height: 52; radius: 26
+			color: Theme.dark ? Qt.rgba(0.165, 0.17, 0.195, 0.985) : Qt.rgba(0.975, 0.975, 0.985, 0.985)
+			RectangularShadow { anchors.fill: parent; z: -1; radius: 26; blur: 24; offset: Qt.vector2d(0, 6); color: Qt.rgba(0, 0, 0, Theme.dark ? 0.4 : 0.18) }
+			function answer(what) {
+				const p = win.page, l = saveBar.l
+				p.pendingLogin = null
+				if (what === "never") win.store.setNever(l.h, true)
+				else if (what === "save") win.store.saveLogin(l.h, l.u, l.p, ok => win.say(ok ? "Password saved in the keyring" : "The system keyring is not available, so the password was not saved"))
+			}
+			WIco { x: 18; anchors.verticalCenter: parent.verticalCenter; name: "key"; size: 18; color: Theme.accent }
+			Text {
+				x: 46; width: parent.width - 46 - saveRow.width - 18; anchors.verticalCenter: parent.verticalCenter; wrapMode: Text.Wrap; maximumLineCount: 2; elide: Text.ElideRight; textFormat: Text.PlainText
+				text: saveBar.l ? (saveBar.l.update ? "Update the saved password" : "Save this password") + (saveBar.l.u !== "" ? " for “" + saveBar.l.u + "”" : "") + " on " + saveBar.l.h + "?" : ""
+				color: Theme.text; font { family: Theme.font; pixelSize: 13 }
+			}
+			Row {
+				id: saveRow
+				anchors { right: parent.right; rightMargin: 10; verticalCenter: parent.verticalCenter } spacing: 6
+				Rectangle { visible: !!saveBar.l && !saveBar.l.update; width: 62; height: 30; radius: 15; color: Theme.fill; Text { anchors.centerIn: parent; text: "Never"; color: Theme.text; font { family: Theme.font; pixelSize: 12 } } MouseArea { anchors.fill: parent; onClicked: saveBar.answer("never") } }
+				Rectangle { width: 76; height: 30; radius: 15; color: Theme.fill; Text { anchors.centerIn: parent; text: "Not Now"; color: Theme.text; font { family: Theme.font; pixelSize: 12 } } MouseArea { anchors.fill: parent; onClicked: saveBar.answer("no") } }
+				Rectangle { width: saveBar.l && saveBar.l.update ? 74 : 62; height: 30; radius: 15; color: Theme.accent; Text { anchors.centerIn: parent; text: saveBar.l && saveBar.l.update ? "Update" : "Save"; color: "#ffffff"; font { family: Theme.font; pixelSize: 12; weight: Font.DemiBold } } MouseArea { anchors.fill: parent; onClicked: saveBar.answer("save") } }
 			}
 		}
 		WebOverview { anchors.fill: parent; z: 20; win: win }

@@ -74,3 +74,114 @@ function hideApply(selectors) {
 
 // A short description of the page, for the Reading List.
 var describe = "(function(){var m=document.querySelector('meta[name=description],meta[property=\"og:description\"]');return m?m.content.slice(0,160):((document.body&&document.body.innerText)||'').replace(/\\s+/g,' ').slice(0,160)})()";
+
+
+// ---------- passwords and AutoFill ----------
+// Watches the page's sign-in fields. It tells the app when a name and password are sent, and when a sign-in
+// field is clicked, so saved names can be offered. Runs apart from the page's own scripts.
+var loginWatch = `(function () {
+	const say = o => console.log("__wacos__" + JSON.stringify(o));
+	const shown = e => !!(e.offsetWidth || e.offsetHeight) && getComputedStyle(e).visibility !== "hidden";
+	const passes = () => Array.from(document.querySelectorAll("input[type=password]")).filter(shown);
+	const nameFor = p => {
+		const scope = p.form || document, all = Array.from(scope.querySelectorAll("input")).filter(i => /^(text|email|tel|)$/.test(i.type) && shown(i));
+		const tagged = all.find(i => /username|email/.test(i.autocomplete || "")); if (tagged) return tagged;
+		let best = null; for (const i of all) if (i.compareDocumentPosition(p) & Node.DOCUMENT_POSITION_FOLLOWING) best = i;
+		return best;
+	};
+	const report = () => {
+		const p = passes().find(x => x.value !== ""); 
+		if (!p) { const u = Array.from(document.querySelectorAll("input")).find(i => /username|email/.test(i.autocomplete || "") && i.value !== ""); if (u) try { sessionStorage.setItem("__wacosUser", u.value) } catch (e) {} return; }
+		const n = nameFor(p); let user = n ? n.value : "";
+		if (user === "") try { user = sessionStorage.getItem("__wacosUser") || "" } catch (e) {}
+		const fresh = passes().length > 1 || /new-password/.test(p.autocomplete || "");
+		say({ login: { u: user, p: p.value, fresh: fresh } });
+	};
+	if (!window.__wacosLogin) {
+		window.__wacosLogin = true;
+		document.addEventListener("submit", report, true);
+		document.addEventListener("click", e => { const b = e.target.closest && e.target.closest("button, input[type=submit], input[type=button], [role=button]"); if (b) report(); }, true);
+		document.addEventListener("keydown", e => { if (e.key === "Enter" && e.target.matches && e.target.matches("input")) report(); }, true);
+		document.addEventListener("focusin", e => {
+			const t = e.target; if (!t.matches || !t.matches("input")) return;
+			if (t.type === "password" || (passes().length > 0 && nameFor(passes()[0]) === t)) say({ loginFocus: { fresh: passes().length > 1 || /new-password/.test((passes()[0] || t).autocomplete || ""), empty: t.value === "" } });
+		}, true);
+	}
+	const ps = passes();
+	return { fields: ps.length > 0, fresh: ps.length > 1 || ps.some(p => /new-password/.test(p.autocomplete || "")), form: document.querySelectorAll("input[autocomplete], input[name*=mail i], input[name*=name i]").length > 1 };
+})()`
+
+function setField() { return `const put = (el, v) => { const d = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value"); d.set.call(el, v); el.dispatchEvent(new Event("input", { bubbles: true })); el.dispatchEvent(new Event("change", { bubbles: true })); };` }
+
+function loginFill(user, pass) {
+	return `(function () { ${setField()}
+	const shown = e => !!(e.offsetWidth || e.offsetHeight);
+	const ps = Array.from(document.querySelectorAll("input[type=password]")).filter(shown); 
+	const u = ${JSON.stringify(user)}, p = ${JSON.stringify(pass)};
+	if (ps.length === 0) { const n = Array.from(document.querySelectorAll("input")).find(i => /^(text|email)$/.test(i.type) && shown(i)); if (n) { put(n, u); return true } return false; }
+	const scope = ps[0].form || document, all = Array.from(scope.querySelectorAll("input")).filter(i => /^(text|email|tel|)$/.test(i.type) && shown(i));
+	let n = all.find(i => /username|email/.test(i.autocomplete || "")); if (!n) for (const i of all) if (i.compareDocumentPosition(ps[0]) & Node.DOCUMENT_POSITION_FOLLOWING) n = i;
+	if (n && u !== "") put(n, u);
+	put(ps[0], p); return true; })()`
+}
+function strongFill(pass) {
+	return `(function () { ${setField()}
+	const ps = Array.from(document.querySelectorAll("input[type=password]")).filter(e => !!(e.offsetWidth || e.offsetHeight));
+	const fresh = ps.filter(p => /new-password/.test(p.autocomplete || "")); (fresh.length > 0 ? fresh : ps).forEach(p => put(p, ${JSON.stringify(pass)})); return ps.length; })()`
+}
+function contactFill(c) {
+	return `(function () { ${setField()}
+	const c = ${JSON.stringify(c)}, parts = c.name.trim().split(/\\s+/), first = parts[0] || "", last = parts.length > 1 ? parts[parts.length - 1] : "";
+	const rules = [[/\\bemail\\b|e-?mail/i, c.email], [/given-name|first.?name|fname/i, first], [/family-name|last.?name|surname|lname/i, last], [/\\bname\\b|full.?name|your.?name/i, c.name],
+		[/\\btel\\b|phone|mobile/i, c.phone], [/street-address|address-line1|address.?1|street|\\baddress\\b/i, c.street], [/address-level2|city|town/i, c.city], [/postal-code|post.?code|zip|pin.?code/i, c.postcode], [/country/i, c.country]];
+	let n = 0;
+	for (const i of document.querySelectorAll("input")) {
+		if (!/^(text|email|tel|)$/.test(i.type) || i.value !== "" || !(i.offsetWidth || i.offsetHeight)) continue;
+		const key = [i.type === "email" ? "email" : i.type === "tel" ? "tel" : "", i.autocomplete, i.name, i.id, i.getAttribute("aria-label") || "", i.placeholder || ""].join(" ");
+		for (const r of rules) if (r[1] && r[0].test(key)) { put(i, r[1]); n++; break; }
+	}
+	return n; })()`
+}
+
+// ---------- translation ----------
+// Gathers the page's visible text, piece by piece; the pieces are translated and put back in place.
+var trCollect = `(function () {
+	const skip = /^(SCRIPT|STYLE|NOSCRIPT|TEXTAREA|CODE|PRE|SVG|MATH|KBD|SAMP|IFRAME)$/i;
+	if (window.__wacosTr) window.__wacosTr.nodes.forEach((n, i) => { n.nodeValue = window.__wacosTr.orig[i] });
+	const nodes = [], w = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT, { acceptNode: n => {
+		const p = n.parentElement; if (!p || skip.test(p.tagName) || p.closest("[translate=no], .notranslate, [contenteditable=true]")) return NodeFilter.FILTER_REJECT;
+		return /[\\p{L}]{2}/u.test(n.nodeValue) ? NodeFilter.FILTER_ACCEPT : NodeFilter.FILTER_REJECT; } });
+	while (w.nextNode() && nodes.length < 6000) nodes.push(w.currentNode);
+	const seen = nodes.filter(n => { const p = n.parentElement; return p.offsetWidth || p.offsetHeight || p.getClientRects().length });
+	window.__wacosTr = { nodes: seen, orig: seen.map(n => n.nodeValue), title: document.title };
+	return { texts: seen.map(n => n.nodeValue.trim()), title: document.title, lang: (document.documentElement.lang || "").toLowerCase() };
+})()`
+function trApply(start, list) {
+	return `(function () { const t = window.__wacosTr; if (!t) return; const l = ${JSON.stringify(list)};
+	l.forEach((s, i) => { const n = t.nodes[${start} + i]; if (!n || typeof s !== "string") return; const o = t.orig[${start} + i]; n.nodeValue = o.match(/^\\s*/)[0] + s + o.match(/\\s*$/)[0]; }); })()`
+}
+function trTitle(title) { return `document.title = ${JSON.stringify(title)}` }
+var trRestore = `(function () { const t = window.__wacosTr; if (!t) return; t.nodes.forEach((n, i) => { n.nodeValue = t.orig[i] }); document.title = t.title; window.__wacosTr = null; })()`
+
+// ---------- Picture in Picture ----------
+// The page's main video is stretched over the whole page; the app then shows the page in a small floating window.
+var pipFind = `(function () { const v = Array.from(document.querySelectorAll("video")).filter(v => v.readyState > 0 || v.currentSrc || v.src).sort((a, b) => (!b.paused - !a.paused) || (b.offsetWidth * b.offsetHeight - a.offsetWidth * a.offsetHeight))[0]; return !!v; })()`
+var pipStart = `(function () {
+	const v = Array.from(document.querySelectorAll("video")).filter(v => v.readyState > 0 || v.currentSrc || v.src).sort((a, b) => (!b.paused - !a.paused) || (b.offsetWidth * b.offsetHeight - a.offsetWidth * a.offsetHeight))[0];
+	if (!v) return null;
+	v.setAttribute("data-wacos-pip", "");
+	for (let p = v.parentElement; p && p !== document.documentElement; p = p.parentElement) p.setAttribute("data-wacos-pip-up", "");
+	let s = document.getElementById("wacos-pip-style");
+	if (!s) { s = document.createElement("style"); s.id = "wacos-pip-style"; document.documentElement.appendChild(s); }
+	s.textContent = "html, body { overflow: hidden !important; background: #000 !important; }" +
+		"[data-wacos-pip-up] { transform: none !important; filter: none !important; backdrop-filter: none !important; perspective: none !important; contain: none !important; will-change: auto !important; clip-path: none !important; opacity: 1 !important; z-index: 2147483646 !important; }" +
+		"body *:not([data-wacos-pip-up]):not([data-wacos-pip]) { visibility: hidden !important; }" +
+		"[data-wacos-pip] { visibility: visible !important; position: fixed !important; left: 0 !important; top: 0 !important; width: 100vw !important; height: 100vh !important; max-width: none !important; max-height: none !important; margin: 0 !important; padding: 0 !important; border: 0 !important; object-fit: contain !important; background: #000 !important; z-index: 2147483647 !important; transform: none !important; }";
+	v.controls = false;
+	return { paused: v.paused, w: v.videoWidth || 16, h: v.videoHeight || 9 };
+})()`
+var pipStop = `(function () { const s = document.getElementById("wacos-pip-style"); if (s) s.remove();
+	document.querySelectorAll("[data-wacos-pip]").forEach(e => e.removeAttribute("data-wacos-pip")); document.querySelectorAll("[data-wacos-pip-up]").forEach(e => e.removeAttribute("data-wacos-pip-up")); })()`
+var pipToggle = `(function () { const v = document.querySelector("[data-wacos-pip]"); if (!v) return null; if (v.paused) v.play(); else v.pause(); return v.paused; })()`
+var pipState = `(function () { const v = document.querySelector("[data-wacos-pip]"); return v ? { paused: v.paused, ended: v.ended, t: v.currentTime, d: v.duration || 0 } : null; })()`
+function pipSeek(by) { return `(function () { const v = document.querySelector("[data-wacos-pip]"); if (v) v.currentTime = Math.max(0, v.currentTime + (${by})); })()` }

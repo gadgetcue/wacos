@@ -120,6 +120,24 @@ Item {
 						onClicked: m => { if (m.button === Qt.RightButton) { const at = te.mapToItem(win.menuLayer, m.x, m.y); win.tabMenu(modelData, at.x, at.y) } else if (m.button === Qt.MiddleButton) win.closeTab(modelData); else win.select(index) }
 					}
 				}
+				// tabs open on your other computers, when sync is on
+				Repeater {
+					model: win.priv ? [] : side.store.sync.others
+					Column {
+						id: dev
+						required property var modelData
+						width: parent.width
+						Label { text: dev.modelData.name }
+						Repeater {
+							model: dev.modelData.tabs
+							Entry {
+								required property var modelData
+								image: side.store.iconFor(modelData.u); tint: Theme.text2; label: modelData.t || side.store.host(modelData.u)
+								onClicked: m => win.newTab(modelData.u, { next: true })
+							}
+						}
+					}
+				}
 			}
 
 			// ----- Bookmarks -----

@@ -317,6 +317,9 @@ var pages = {
 			{ t: "toggle", k: "bar-search", d: true, label: "Spotlight" },
 			{ t: "toggle", k: "bar-cc", d: true, label: "Control Centre" },
 			{ t: "toggle", k: "bar-bell", d: true, label: "Notification Centre" }
+		] },
+		{ title: "Control Centre", rows: [
+			{ t: "toggle", k: "cc-icon-anim", d: true, label: "Animate icons", detail: "Icons move when their button is clicked." }
 		] }
 	] },
 

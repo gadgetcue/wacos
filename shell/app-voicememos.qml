@@ -65,7 +65,7 @@ ShellRoot {
 			}
 		}
 		function readWave() { if (!memo) { wave = null; return } peaker.forId = current; peaker.command = ["wacos-memo", "peaks", fileOf(memo), "150"]; peaker.running = true }
-		onCurrentChanged: { player.stop(); trimming = false; wave = null; readWave() }
+		onCurrentChanged: { player.stop(); trimming = false; wave = null; Qt.callLater(readWave) }
 
 		// ---- Recording ----
 		property bool recording: false

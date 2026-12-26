@@ -19,7 +19,7 @@ wl-clipboard desktop-file-utils brightnessctl playerctl grim libnotify-bin
 # Everyday apps
 dolphin konsole kwrite gwenview ark epiphany-browser
 # App layers
-flatpak waydroid wine wine64 winetricks cabextract gamemode
+flatpak waydroid winetricks cabextract gamemode
 libfuse2t64 fuse3 libjpeg8 ffmpeg libgif7 libpulse0
 # Installer and boot
 calamares grub-pc-bin grub-efi-amd64-bin grub-efi-amd64-signed shim-signed grub2-common os-prober
@@ -35,3 +35,6 @@ libglu1-mesa libllvm21 libfmt10 zip unzip
 udisks2 ntfs-3g exfatprogs kio-extras firmware-sof-signed alsa-ucm-conf bluez-obexd thermald cups
 # System Settings: writes the compositor's settings and tells it, display modes, firewall, screen recording
 libkf6config-bin libkscreen-bin ufw wf-recorder slurp
+qml6-module-qtquick-pdf
+libarchive-tools
+# Wine comes from WineHQ (build/wine.sh), the NVIDIA packages from build/nvidia.sh

@@ -1,0 +1,30 @@
+#!/bin/bash
+# Runs once at start-up, before the login screen. On a computer with an NVIDIA card that the current driver
+# supports (GeForce GTX 16 series and newer), installs the driver packages that ship inside the image; no network
+# is needed. On every other computer it does nothing. The card is then used on demand (prime-run, games, DaVinci
+# Resolve) while the built-in graphics keep driving the screen on laptops with both.
+POOL=/usr/share/wacos/nvidia/pool
+LOG=/var/log/wacos-nvidia.log
+[ -d "$POOL" ] || exit 0
+found=""
+for dev in /sys/bus/pci/devices/*; do
+	[ "$(cat "$dev/vendor" 2>/dev/null)" = "0x10de" ] || continue
+	case "$(cat "$dev/class" 2>/dev/null)" in 0x03*) ;; *) continue ;; esac
+	id=$(( $(cat "$dev/device") ))
+	# Turing (0x1e00) and later are what the open kernel modules support
+	[ "$id" -ge $((0x1e00)) ] && found="$dev"
+done
+[ -n "$found" ] || exit 0
+VER=$(cat /usr/share/wacos/nvidia/version 2>/dev/null)
+if ! dpkg -s "nvidia-driver-$VER-open" >/dev/null 2>&1; then
+	echo "$(date) installing NVIDIA $VER for $found" >> "$LOG"
+	# a live session has little room in memory: stop rather than fill it
+	DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends -o Acquire::Retries=0 "$POOL"/*.deb >> "$LOG" 2>&1 || { echo "install failed" >> "$LOG"; exit 0; }
+fi
+modprobe nvidia >> "$LOG" 2>&1 && modprobe nvidia_uvm nvidia_modeset nvidia_drm >> "$LOG" 2>&1
+if ! [ -e /proc/driver/nvidia/version ]; then
+	# Most often Secure Boot refusing a module, or a kernel newer than the packaged modules.
+	echo "$(date) module did not load: $(mokutil --sb-state 2>/dev/null)" >> "$LOG"
+	touch /run/wacos-nvidia-failed
+fi
+exit 0

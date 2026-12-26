@@ -1,0 +1,12 @@
+{
+    "KPlugin": {
+        "Id": "wacosrules",
+        "Name": "WacOS window rules",
+        "Description": "Every app window gets the WacOS frame with the window buttons and opens fully on screen below the menu bar.",
+        "Version": "1.0",
+        "License": "GPL-2.0-or-later"
+    },
+    "X-Plasma-API": "javascript",
+    "X-Plasma-MainScript": "code/main.js",
+    "KPackageStructure": "KWin/Script"
+}

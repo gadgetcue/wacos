@@ -14,6 +14,8 @@ Row {
 	readonly property int pitch: 26
 	property bool active: true      // the window is in front
 	property bool zoomed: false     // the zoom symbol points inward
+	property bool canMinimise: true // false: the disc is grey and does nothing (Apple: a settings window dims minimise and zoom)
+	property bool canZoom: true
 	signal closeClicked()
 	signal minimiseClicked()
 	signal zoomClicked()
@@ -30,7 +32,8 @@ Row {
 			id: disc
 			required property var modelData
 			required property int index
-			readonly property bool lit: root.active || over.hovered
+			readonly property bool usable: index === 0 || (index === 1 ? root.canMinimise : root.canZoom)
+			readonly property bool lit: usable && (root.active || over.hovered)
 			readonly property real dim: press.pressed && lit ? 0.76 : 1
 			width: root.d; height: root.d; radius: root.d / 2
 			color: lit ? Qt.darker(modelData.fill, 1 / dim) : (Theme.dark ? "#4d4d50" : "#d1d1d6")
@@ -66,7 +69,7 @@ Row {
 			MouseArea {
 				id: press
 				anchors { fill: parent; margins: -4 }
-				onClicked: { if (disc.index === 0) root.closeClicked(); else if (disc.index === 1) root.minimiseClicked(); else root.zoomClicked() }
+				onClicked: { if (!disc.usable) return; if (disc.index === 0) root.closeClicked(); else if (disc.index === 1) root.minimiseClicked(); else root.zoomClicked() }
 			}
 		}
 	}

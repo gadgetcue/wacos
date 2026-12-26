@@ -1,7 +1,10 @@
 #!/usr/bin/env python3
 """Pass the glass settings to the compositor's glass effect (tools/glass).
 
-usage: wacos-glass <level 0-100> <bend 0-100> <liquid 0|1> <grain 0|1>
+usage: wacos-glass <level 0-100> <bend 0-100> <liquid 0|1> <grain 0|1> [dark 0|1]
+
+With "dark" given, the glass adapts to its backdrop: bright things behind it are dimmed under the dark appearance
+and dark things lifted under the light one, so that text on the glass stays readable.
 
 Writes the [Effect-wacosglass] group of ~/.config/kwinrc and asks the compositor to read it again.
 """
@@ -23,10 +26,12 @@ if path.exists():
 group = "Effect-wacosglass"
 if not ini.has_section(group):
     ini.add_section(group)
-ini.set(group, "BlurStrength", str(1 + level * 14 // 100))  # 1..15 from Clear to Tinted
+ini.set(group, "BlurStrength", str(6 + level * 9 // 100))  # 6..15 from Clear to Tinted: even the clearest glass blurs what is behind it, as on macOS 27
 ini.set(group, "Bend", str(bend))
 ini.set(group, "Liquid", "true" if liquid else "false")
 ini.set(group, "Grain", "true" if grain else "false")
+if len(sys.argv) > 5:
+    ini.set(group, "Adapt", "1" if sys.argv[5] == "1" else "-1")
 path.parent.mkdir(parents=True, exist_ok=True)
 with open(path, "w") as f:
     ini.write(f, space_around_delimiters=False)

@@ -67,17 +67,32 @@ PanelWindow {
 	}
 
 	// ---------------- menu ----------------
+	// One menu for the whole shell: menu bar menus drop from the bar, Dock menus rise from the Dock.
+	// Items: { text, action, check, off (dimmed), head (small grey title) } or { separator: true }.
 	Glass {
 		id: menu
+		readonly property bool up: !!(Shell.menu && Shell.menu.up)
+		property int blink: -1          // row that is flashing after a click
 		visible: win.cur === "menu"
 		strong: true
 		radius: 12
-		opacity: win.t; scale: win.zoom; transformOrigin: Item.TopLeft
-		x: Shell.menu ? Math.min(Shell.menu.x, win.width - width - 8) : 0
-		y: Theme.barHeight + 2 + win.slide
+		opacity: win.t; scale: win.zoom; transformOrigin: up ? Item.Bottom : Item.TopLeft
+		x: Shell.menu ? Math.max(8, Math.min(up ? Shell.menu.x - width / 2 : Shell.menu.x, win.width - width - 8)) : 0
+		y: up ? win.height - Theme.dockIcon - 34 - height - win.slide : Theme.barHeight + 2 + win.slide
 		width: 250
 		height: menuCol.implicitHeight + 12
 		MouseArea { anchors.fill: parent }
+		// As on the Mac: the chosen row blinks once, then the menu goes away and the action runs.
+		SequentialAnimation {
+			id: blinker
+			property var run: null
+			property int row: -1
+			ScriptAction { script: menu.blink = -2 }
+			PauseAnimation { duration: Theme.motion ? 55 : 0 }
+			ScriptAction { script: menu.blink = blinker.row }
+			PauseAnimation { duration: Theme.motion ? 70 : 0 }
+			ScriptAction { script: { menu.blink = -1; Shell.close(); if (blinker.run) blinker.run() } }
+		}
 		Column {
 			id: menuCol
 			anchors { left: parent.left; right: parent.right; top: parent.top; margins: 6 }
@@ -86,20 +101,38 @@ PanelWindow {
 				Item {
 					id: mi
 					required property var modelData
+					required property int index
+					readonly property bool plain: !modelData.separator && !modelData.head
+					readonly property bool lit: plain && !modelData.off && (menu.blink === -1 ? mma.containsMouse : menu.blink === index)
 					width: menuCol.width
-					height: modelData.separator ? 11 : 26
+					height: modelData.separator ? 11 : modelData.head ? 22 : 26
 					Rectangle { visible: !!mi.modelData.separator; anchors.centerIn: parent; width: parent.width - 16; height: 1; color: Theme.line }
+					Text {
+						visible: !!mi.modelData.head
+						anchors { verticalCenter: parent.verticalCenter; left: parent.left; leftMargin: 10 }
+						text: mi.modelData.head || ""; color: Theme.text2; font { family: Theme.font; pixelSize: 11; weight: Font.DemiBold }
+					}
 					Rectangle {
-						visible: !mi.modelData.separator
+						visible: mi.plain
 						anchors.fill: parent; radius: 7
-						color: mma.containsMouse ? Theme.accent : "transparent"
+						color: mi.lit ? Theme.accent : "transparent"
 						Text {
-							anchors { verticalCenter: parent.verticalCenter; left: parent.left; leftMargin: 10 }
+							visible: !!mi.modelData.check
+							anchors { verticalCenter: parent.verticalCenter; left: parent.left; leftMargin: 8 }
+							text: "✓"; color: mi.lit ? Theme.accentText : Theme.text; font { family: Theme.font; pixelSize: 12; weight: Font.DemiBold }
+						}
+						Text {
+							anchors { verticalCenter: parent.verticalCenter; left: parent.left; leftMargin: 24; right: parent.right; rightMargin: 10 }
 							text: mi.modelData.text || ""
-							color: mma.containsMouse ? Theme.accentText : Theme.text
+							elide: Text.ElideMiddle
+							color: mi.lit ? Theme.accentText : Theme.text
+							opacity: mi.modelData.off ? 0.4 : 1
 							font { family: Theme.font; pixelSize: 13 }
 						}
-						MouseArea { id: mma; anchors.fill: parent; hoverEnabled: true; onClicked: { Shell.close(); mi.modelData.action() } }
+						MouseArea {
+							id: mma; anchors.fill: parent; hoverEnabled: true
+							onClicked: { if (mi.modelData.off || blinker.running) return; blinker.row = mi.index; blinker.run = mi.modelData.action || null; blinker.restart() }
+						}
 					}
 				}
 			}

@@ -29,9 +29,8 @@ PanelWindow {
 	Region {
 		id: ccBlur
 		regions: [
-			Region { item: tWifi; radius: 31 }, Region { item: tBt; radius: 31 }, Region { item: tDark; radius: 31 },
-			Region { item: tFocus; radius: 31 }, Region { item: tPlay; radius: 34 },
-			Region { item: r1; radius: 31 }, Region { item: r2; radius: 31 }, Region { item: r3; radius: 31 }, Region { item: r4; radius: 31 },
+			Region { item: tWifi; radius: 31 }, Region { item: tBt; radius: 31 }, Region { item: tFiles; radius: 31 }, Region { item: tNight; radius: 31 }, Region { item: tMission; radius: 31 }, Region { item: tNote; radius: 31 }, Region { item: tSaver; radius: 31 }, Region { item: tFocus; radius: 31 }, Region { item: tDisp; radius: 31 }, Region { item: tDark; radius: 31 }, Region { item: tSet; radius: 31 }, Region { item: tTimer; radius: 31 },
+			Region { item: tPlay; radius: 34 },
 			Region { item: bright; radius: 31 }, Region { item: sound; radius: 31 }, Region { item: tEdit; radius: 15 }
 		]
 	}
@@ -341,10 +340,10 @@ PanelWindow {
 			spacing: cc.gap
 			Row {
 				spacing: cc.gap
-				// Left: connection toggles.
+				// Left column of capsules, as in MacDock.
 				Column {
 					id: leftCol
-					width: 160
+					width: (cc.width - cc.gap) / 2
 					spacing: cc.gap
 					Toggle {
 						id: tWifi; width: parent.width
@@ -361,21 +360,36 @@ PanelWindow {
 						onToggled: { if (cc.bt) cc.bt.enabled = !cc.bt.enabled; else Shell.openSettings("bluetooth") }
 					}
 					Toggle {
-						id: tDark; width: parent.width
-						icon: "moon"; title: "Dark Mode"
-						on: Theme.dark; sub: Theme.dark ? "On" : "Off"
-						onToggled: Prefs.dark = !Prefs.dark
+						id: tFiles; width: parent.width
+						icon: "folder"; title: "Files"; sub: "Open"
+						onToggled: { Shell.close(); Shell.run(["dolphin"]) }
 					}
 					Toggle {
-						id: tFocus; width: parent.width
-						icon: "focus"; title: "Focus"
-						on: Shell.doNotDisturb; sub: Shell.doNotDisturb ? "On" : ""
-						onToggled: Shell.doNotDisturb = !Shell.doNotDisturb
+						id: tNight; width: parent.width
+						icon: "sun"; title: "Night Light"
+						on: Prefs.nightLight; sub: Prefs.nightLight ? "On" : "Off"
+						onToggled: Prefs.nightLight = !Prefs.nightLight
+					}
+					Toggle {
+						id: tMission; width: parent.width
+						icon: "mission"; title: "Mission"; sub: "Control"
+						onToggled: { Shell.close(); Shell.missionControl() }
+					}
+					Toggle {
+						id: tNote; width: parent.width
+						icon: "list"; title: "Quick"; sub: "Note"
+						onToggled: { Shell.close(); Shell.run(["wacos-app", "notes"]) }
+					}
+					Toggle {
+						id: tSaver; width: parent.width
+						icon: "batt"; title: "Battery"
+						on: Shell.powerSaver; sub: Shell.powerSaver ? "Saver on" : "Saver off"
+						onToggled: { Shell.powerSaver = !Shell.powerSaver; Shell.run(["powerprofilesctl", "set", Shell.powerSaver ? "power-saver" : "balanced"]) }
 					}
 				}
-				// Right: Now Playing, then round buttons.
+				// Right column: Now Playing on top, then more capsules.
 				Column {
-					width: cc.width - leftCol.width - cc.gap
+					width: (cc.width - cc.gap) / 2
 					spacing: cc.gap
 					Capsule {
 						id: tPlay
@@ -383,18 +397,19 @@ PanelWindow {
 						radius: 34
 						Rectangle {
 							id: art
-							x: 16; y: 14; width: 44; height: 44; radius: 10
+							x: 14; y: 14; width: 40; height: 40; radius: 9
 							color: Theme.fillStrong
 							clip: true
-							Image { anchors.fill: parent; source: cc.player && cc.player.trackArtUrl ? cc.player.trackArtUrl : ""; fillMode: Image.PreserveAspectCrop; asynchronous: true }
+							Ico { anchors.centerIn: parent; name: "music"; size: 18; color: Theme.text2; visible: artImg.status !== Image.Ready }
+							Image { id: artImg; anchors.fill: parent; source: cc.player && cc.player.trackArtUrl ? cc.player.trackArtUrl : ""; fillMode: Image.PreserveAspectCrop; asynchronous: true }
 						}
-						Text {
-							x: 16; y: 66; width: parent.width - 32; elide: Text.ElideRight
-							text: cc.player && cc.player.trackTitle ? cc.player.trackTitle : "Not Playing"
-							color: Theme.text; font { family: Theme.font; pixelSize: 14; weight: Font.DemiBold }
+						Column {
+							anchors { left: art.right; leftMargin: 9; right: parent.right; rightMargin: 12; verticalCenter: art.verticalCenter }
+							Text { width: parent.width; elide: Text.ElideRight; text: cc.player && cc.player.trackTitle ? cc.player.trackTitle : "Not Playing"; color: Theme.text; font { family: Theme.font; pixelSize: 13; weight: Font.DemiBold } }
+							Text { width: parent.width; elide: Text.ElideRight; visible: text.length > 0; text: cc.player && cc.player.trackArtist ? cc.player.trackArtist : ""; color: Theme.text2; font { family: Theme.font; pixelSize: 12 } }
 						}
 						Row {
-							anchors { horizontalCenter: parent.horizontalCenter; bottom: parent.bottom; bottomMargin: 14 }
+							anchors { horizontalCenter: parent.horizontalCenter; bottom: parent.bottom; bottomMargin: 16 }
 							spacing: 22
 							Repeater {
 								model: [["prev", () => { if (cc.player) cc.player.previous() }],
@@ -411,15 +426,34 @@ PanelWindow {
 							}
 						}
 					}
-					Row {
-						spacing: parent.width - cc.unit * 2
-						Round { id: r1; icon: "mission"; onClicked: { Shell.close(); Shell.missionControl() } }
-						Round { id: r2; icon: "display"; onClicked: Shell.openSettings("displays") }
+					Toggle {
+						id: tFocus; width: parent.width
+						icon: "focus"; title: "Focus"
+						on: Shell.doNotDisturb; sub: Shell.doNotDisturb ? "On" : "Off"
+						onToggled: Shell.doNotDisturb = !Shell.doNotDisturb
 					}
-					Row {
-						spacing: parent.width - cc.unit * 2
-						Round { id: r3; icon: "apps"; onClicked: Shell.toggle("launchpad") }
-						Round { id: r4; icon: "lock"; onClicked: { Shell.close(); Shell.locked = true } }
+					Toggle {
+						id: tDisp; width: parent.width
+						icon: "display"; title: "Displays"
+						onToggled: Shell.openSettings("displays")
+					}
+					Toggle {
+						id: tDark; width: parent.width
+						icon: "moon"; title: "Dark Mode"
+						on: Theme.dark; sub: Theme.dark ? "On" : "Off"
+						onToggled: Prefs.dark = !Prefs.dark
+					}
+					Toggle {
+						id: tSet; width: parent.width
+						icon: "settings"; title: "System"; sub: "Settings"
+						onToggled: Shell.openSettings("general")
+					}
+					Toggle {
+						id: tTimer; width: parent.width
+						icon: "clock"; title: "Timer"
+						on: Shell.timerRunning
+						sub: Shell.timerRunning ? Shell.timerText : ""
+						onToggled: Shell.timerToggle()
 					}
 				}
 			}

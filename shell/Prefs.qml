@@ -21,6 +21,8 @@ Singleton {
 	property alias glassLiquid: store.glassLiquid
 	property alias glassGrain: store.glassGrain
 	property alias appGlass: store.appGlass
+	property alias nightLight: store.nightLight
+	property alias weatherCity: store.weatherCity
 
 	FileView {
 		path: (Quickshell.env("XDG_CONFIG_HOME") || (Quickshell.env("HOME") + "/.config")) + "/wacos/settings.json"
@@ -45,6 +47,8 @@ Singleton {
 			property bool glassLiquid: true  // false = flat frosted glass
 			property bool glassGrain: true
 			property string appGlass: "liquid" // liquid, frosted or off
+			property bool nightLight: false
+			property string weatherCity: ""   // empty = the city of the time zone
 			property list<string> pinned: ["org.kde.dolphin", "org.gnome.Epiphany", "org.wacos.Settings", "org.kde.konsole", "org.kde.kwrite", "org.kde.gwenview"]
 		}
 	}

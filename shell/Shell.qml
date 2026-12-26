@@ -183,6 +183,18 @@ Singleton {
 
 	function run(cmd) { Quickshell.execDetached(cmd) }
 
+	// The timer shared by the desktop widget and Control Centre.
+	property int timerSecs: 300
+	property bool timerRunning: false
+	readonly property string timerText: String(Math.floor(timerSecs / 60)).padStart(2, "0") + ":" + String(timerSecs % 60).padStart(2, "0")
+	function timerToggle() { if (timerSecs === 0) timerSecs = 300; timerRunning = !timerRunning }
+	function timerReset() { timerRunning = false; timerSecs = 300 }
+	Timer { interval: 1000; repeat: true; running: root.timerRunning; onTriggered: { root.timerSecs -= 1; if (root.timerSecs <= 0) { root.timerRunning = false; root.timerSecs = 0; root.run(["notify-send", "-a", "Timer", "Timer", "Time is up."]) } } }
+
+	property bool powerSaver: false
+	readonly property bool nightLight: Prefs.nightLight
+	onNightLightChanged: run(["wacos-nightlight", nightLight ? "on" : "off"])
+
 	// Tell the compositor's glass effect about the glass settings.
 	readonly property string glassKey: [Prefs.glassLevel, Prefs.glassBend, Prefs.glassLiquid, Prefs.glassGrain].join(" ")
 	onGlassKeyChanged: glassTimer.restart()

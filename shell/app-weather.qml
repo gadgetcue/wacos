@@ -47,13 +47,14 @@ ShellRoot {
 				if (!f || !f.current) { if (!feed(c)) put(c, { error: true }); return }
 				f.fetched = Date.now()
 				f.aqi = feed(c) && feed(c).aqi !== undefined ? feed(c).aqi : -1
-				put(c, f)
-				get(airApi + "?current=us_aqi&" + at, a => { if (a && a.current && feed(c) && !feed(c).error) { const g = Object.assign({}, feed(c)); g.aqi = a.current.us_aqi; put(c, g) } })
+				put(c, f); share(c)
+				get(airApi + "?current=us_aqi&" + at, a => { if (a && a.current && feed(c) && !feed(c).error) { const g = Object.assign({}, feed(c)); g.aqi = a.current.us_aqi; put(c, g); share(c) } })
 			})
 		}
 		function refresh() { for (const c of cities) load(c) }
 		Timer { interval: 900000; running: true; repeat: true; onTriggered: win.refresh() }
 		Component.onCompleted: {
+			Quickshell.execDetached(["mkdir", "-p", cacheDir])
 			if (cities.length > 0) { refresh(); return }
 			// First start: the city set for the desktop's weather, or the city of the time zone.
 			const tz = zoneCity()
@@ -65,6 +66,14 @@ ShellRoot {
 		}
 		property bool firstFailed: false
 		function zoneCity() { const z = Quickshell.env("TZ") || tzName.text.trim(); return (z.split("/").pop() || "London").replace(/_/g, " ") }
+		// The first city's forecast is also kept for the desktop's weather widgets.
+		readonly property string cacheDir: (Quickshell.env("XDG_CACHE_HOME") || (Quickshell.env("HOME") + "/.cache")) + "/wacos"
+		FileView { id: cacheFile; path: win.cacheDir + "/weather.json"; printErrors: false }
+		function share(c) {
+			const f = feed(c)
+			if (!f || f.error || cities.length === 0 || key(cities[0]) !== key(c)) return
+			cacheFile.setText(JSON.stringify({ place: { name: c.name, lat: c.lat, lon: c.lon }, current: f.current, hourly: f.hourly, daily: f.daily, utc_offset_seconds: f.utc_offset_seconds, aqi: f.aqi, fetched: f.fetched }))
+		}
 		FileView { id: tzName; path: "/etc/timezone"; blockLoading: true; printErrors: false }
 		function addCity(p) {
 			const c = { name: p.name, region: [p.admin1, p.country].filter(x => x && x !== p.name).join(", "), lat: p.latitude, lon: p.longitude }

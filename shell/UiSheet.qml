@@ -13,6 +13,7 @@ Item {
 	signal dismissed()
 	visible: dim.opacity > 0.01
 	function close() { open = false; dismissed() }
+	Shortcut { sequence: "Escape"; enabled: root.open; onActivated: root.close() }
 	Rectangle { id: dim; anchors.fill: parent; color: "#000000"; opacity: root.open ? 0.32 : 0; Behavior on opacity { NumberAnimation { duration: Theme.normal } } }
 	MouseArea { anchors.fill: parent; enabled: root.open; acceptedButtons: Qt.AllButtons; hoverEnabled: true; onWheel: w => w.accepted = true; onClicked: root.close() }
 	Rectangle {

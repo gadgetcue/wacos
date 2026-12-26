@@ -1,0 +1,85 @@
+#!/usr/bin/env python3
+"""Small PDF and picture jobs for the built-in apps (TextEdit, Preview, Photos). Originals are never changed.
+
+  wacos-pdf join OUT.pdf PAGE.png...        pictures, one per page, into a PDF
+  wacos-pdf reduce IN OUT KB                a smaller copy of a picture (JPEG) or PDF, aiming at KB kilobytes
+  wacos-pdf convert IN OUT                  a copy in the format of OUT's ending (png, jpg, webp, bmp, tiff, gif, pdf)
+  wacos-pdf info FILE                       width, height and pages as JSON
+"""
+import io, json, os, sys
+from PIL import Image, ImageOps
+
+
+def flat(im):
+    """A picture ready for JPEG or PDF: upright, no transparency."""
+    im = ImageOps.exif_transpose(im)
+    if im.mode in ("RGBA", "LA", "P"):
+        im = im.convert("RGBA")
+        bg = Image.new("RGB", im.size, "white")
+        bg.paste(im, mask=im.split()[-1])
+        return bg
+    return im.convert("RGB")
+
+
+def frames(path):
+    im = Image.open(path)
+    out = []
+    for i in range(getattr(im, "n_frames", 1)):
+        im.seek(i)
+        out.append(flat(im.copy()))
+    return out
+
+
+def join(out, pages):
+    ims = [flat(Image.open(p)) for p in pages]
+    ims[0].save(out, "PDF", resolution=96.0, save_all=True, append_images=ims[1:])
+
+
+def reduce(src, out, kb):
+    target = kb * 1024
+    im = flat(Image.open(src))
+    scale = 1.0
+    while True:
+        cur = im if scale == 1.0 else im.resize((max(1, int(im.width * scale)), max(1, int(im.height * scale))), Image.LANCZOS)
+        for q in (90, 82, 74, 66, 58, 50, 42, 34):
+            buf = io.BytesIO()
+            cur.save(buf, "PDF" if out.lower().endswith(".pdf") else "JPEG", quality=q, optimize=True)
+            if buf.tell() <= target:
+                break
+        if buf.tell() <= target or scale < 0.12:
+            break
+        scale *= 0.82
+    with open(out, "wb") as f:
+        f.write(buf.getvalue())
+    print(json.dumps({"bytes": buf.tell(), "width": cur.width, "height": cur.height}))
+
+
+def convert(src, out):
+    ims = frames(src)
+    ext = os.path.splitext(out)[1].lower().lstrip(".")
+    kind = {"jpg": "JPEG", "jpeg": "JPEG", "png": "PNG", "webp": "WEBP", "bmp": "BMP", "tif": "TIFF", "tiff": "TIFF", "gif": "GIF", "pdf": "PDF"}[ext]
+    if kind == "PNG":
+        ImageOps.exif_transpose(Image.open(src)).save(out, "PNG")
+    elif kind in ("PDF", "TIFF", "GIF") and len(ims) > 1:
+        ims[0].save(out, kind, save_all=True, append_images=ims[1:])
+    else:
+        ims[0].save(out, kind, quality=92) if kind in ("JPEG", "WEBP") else ims[0].save(out, kind)
+
+
+def main():
+    a = sys.argv[1:]
+    if not a:
+        sys.exit(__doc__)
+    if a[0] == "join":
+        join(a[1], a[2:])
+    elif a[0] == "reduce":
+        reduce(a[1], a[2], int(a[3]))
+    elif a[0] == "convert":
+        convert(a[1], a[2])
+    elif a[0] == "info":
+        im = Image.open(a[1])
+        print(json.dumps({"width": im.width, "height": im.height, "pages": getattr(im, "n_frames", 1)}))
+
+
+if __name__ == "__main__":
+    main()

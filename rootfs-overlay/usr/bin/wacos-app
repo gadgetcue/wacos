@@ -5,9 +5,14 @@
 dir="${WACOS_SHELL_DIR:-/usr/share/wacos/shell}"
 file="$dir/app-$1.qml"
 [ -f "$file" ] || { echo "wacos-app: no app called '$1'" >&2; exit 1; }
-if [ "$1" = files ]; then
-	[ -n "$2" ] && { p="${2#file://}"; [ -d "$p" ] || p="$(dirname "$p")"; export WACOS_OPEN="$(cd "$p" 2>/dev/null && pwd)"; }
-else
-	pgrep -u "$(id -u)" -f "qs -p $file" >/dev/null && exit 0
-fi
+case "$1" in
+	files)
+		[ -n "$2" ] && { p="${2#file://}"; [ -d "$p" ] || p="$(dirname "$p")"; export WACOS_OPEN="$(cd "$p" 2>/dev/null && pwd)"; } ;;
+	textedit|preview|sheets)
+		# Document apps: with a file, a new window for that file; without one, the running copy keeps its window.
+		if [ -n "$2" ]; then export WACOS_OPEN="$(realpath -- "${2#file://}")"
+		else pgrep -u "$(id -u)" -f "qs -p $file" >/dev/null && exit 0; fi ;;
+	*)
+		pgrep -u "$(id -u)" -f "qs -p $file" >/dev/null && exit 0 ;;
+esac
 exec qs -p "$file"

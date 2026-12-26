@@ -73,6 +73,8 @@ rename_app org.gnome.Epiphany "Web"
 rename_app winetricks "Windows App Tools"
 rename_app Waydroid "Android"
 rename_app calamares "Install WacOS" hide
+# KDE Connect only works for the Phone app (shell/app-phone.qml), so its own launchers stay out of sight.
+for app in app sms nonplasma; do rename_app org.kde.kdeconnect.$app "KDE Connect" hide; done
 # Services nobody needs on a desktop image.
 in_chroot systemctl mask apt-daily.timer apt-daily-upgrade.timer motd-news.timer e2scrub_all.timer >/dev/null 2>&1 || true
 in_chroot systemctl disable waydroid-container.service >/dev/null 2>&1 || true

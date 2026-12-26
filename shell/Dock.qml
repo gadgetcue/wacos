@@ -129,6 +129,27 @@ Variants {
 			DockItem { id: tail; special: "trash"; label: "Trash"; visible: Prefs.opt("dock-trash", true) !== false }
 		}
 
+		// The genie effect draws a minimised window into its place here, so the compositor is told where each one sits
+		// and where the next one will (just left of the Trash). Sent only when the layout has changed and settled.
+		property string genieSent: ""
+		function genieTargets() {
+			const part = (k, r) => k + "=" + Math.round(r.x) + "," + Math.round(r.y) + "," + Math.round(r.width) + "," + Math.round(r.height)
+			const out = []
+			for (let i = 0; i < mins.count; i++) { const d = mins.itemAt(i); if (d && d.win_) out.push(part(d.win_.id, d.spot())) }
+			const p = row.mapToItem(null, row.width, 0), top = win.screen.height - win.height + p.y
+			const edge = tail.visible ? p.x - win.icon - win.gap : p.x
+			out.push(part("next", Qt.rect(edge - (win.icon + win.gap) / 2, top, win.icon, win.icon)))
+			return out.join(";")
+		}
+		Timer {
+			id: genieTimer; interval: 180
+			onTriggered: { if (win.hovering) { restart(); return } const t = win.genieTargets(); if (t !== win.genieSent) { win.genieSent = t; Shell.run(["wacos-genie", t]) } }
+		}
+		Connections { target: row; function onWidthChanged() { genieTimer.restart() } function onXChanged() { genieTimer.restart() } }
+		Connections { target: mins; function onCountChanged() { genieTimer.restart() } }
+		Connections { target: win; function onIconChanged() { genieTimer.restart() } function onHeightChanged() { genieTimer.restart() } }
+		Component.onCompleted: genieTimer.restart()
+
 		component Divider: Item {
 			width: 9 + win.gap; height: win.icon
 			anchors.bottom: parent ? parent.bottom : undefined
@@ -178,7 +199,11 @@ Variants {
 				if (!Theme.motion || Prefs.opt("dock-bounce", true) === false) return
 				launching = true; waited = 0; hopV = 322; ball.start()
 			}
-			onRunningChanged: if (running) launching = false
+			// Bounces while the shell says this app is starting, however it was started (Dock, Applications, Spotlight).
+			readonly property bool starting: !!app && !!app.entry && Shell.launching.indexOf(app.entry.id) >= 0 && !running
+			onStartingChanged: { if (starting) launch(); else launching = false }
+			Component.onCompleted: if (starting) launch()
+			onRunningChanged: if (running) { launching = false; if (app && app.entry) Shell.launched(app.entry.id) }
 			FrameAnimation {
 				id: ball
 				onTriggered: {
@@ -284,7 +309,7 @@ Variants {
 					m.push({ text: "Keep in Dock", check: it.isPinned, action: () => Shell.pin(id, !it.isPinned) })
 					m.push({ text: "Open at Login", check: atLogin, action: () => Shell.setOpenAtLogin(e, !atLogin) })
 					m.push({ separator: true })
-					m.push({ text: running ? "New Window" : "Open", action: () => { if (!running) it.launch(); e.execute() } })
+					m.push({ text: running ? "New Window" : "Open", action: () => Shell.start(e) })
 				}
 				if (running) {
 					const ws = app.windows.map(w => w.id)
@@ -294,12 +319,14 @@ Variants {
 				}
 				return m
 			}
+			// This icon's place on the screen.
+			function spot() { const p = face.mapToItem(null, 0, 0); return Qt.rect(p.x, win.screen.height - win.height + p.y, face.width, face.height) }
 			function open() {
 				if (special === "launchpad") { Shell.toggle("launchpad"); return }
 				if (special === "trash") { Shell.run(["wacos-app", "files", Quickshell.env("HOME") + "/.local/share/Trash/files"]); return }
 				if (special === "downloads") { Shell.run(["wacos-app", "files", Quickshell.env("HOME") + "/Downloads"]); return }
 				if (special === "window") { Shell.wm("activate " + win_.id); return }
-				if (!running) { launch(); if (app.entry) app.entry.execute() }
+				if (!running) Shell.start(app.entry, it.spot())
 				else Shell.activateApp(app)
 			}
 
@@ -324,7 +351,7 @@ Variants {
 				onClicked: e => {
 					if (moved) { moved = false; return }
 					if (e.button === Qt.RightButton) { Shell.openMenu(it.mapToItem(null, it.width / 2, 0).x, it.menuItems(), true); return }
-					if (e.button === Qt.MiddleButton && it.app && it.app.entry) { it.launch(); it.app.entry.execute(); return }
+					if (e.button === Qt.MiddleButton && it.app && it.app.entry) { Shell.start(it.app.entry); return }
 					it.open()
 				}
 			}

@@ -149,11 +149,13 @@ ROTATIONS = {"1": "none", "2": "left", "4": "inverted", "8": "right"}
 # ---------- the settings ----------
 
 MIN_SPEED = {"slow": 550, "normal": 380, "fast": 280, "veryfast": 200}
+MIN_RESTORE = {"slow": 470, "normal": 330, "fast": 240, "veryfast": 175}
 FILTERS = {"protanopia": 0, "deuteranopia": 1, "tritanopia": 2}
 
 
 def set_min_effect(v):
-    effect("magiclamp", v == "genie")
+    effect("magiclamp", False)
+    effect("wacosgenie", v == "genie")
     effect("squash", v == "scale")
 
 
@@ -308,9 +310,10 @@ SET = {
     "tile-edges": lambda v: (kwrite("kwinrc", "Windows", "ElectricBorderTiling", truth(v)), reconfigure()),
     "tile-top": lambda v: (kwrite("kwinrc", "Windows", "ElectricBorderMaximize", truth(v)), reconfigure()),
     "min-effect": set_min_effect,
-    "min-speed": lambda v: (kwrite("kwinrc", "Effect-magiclamp", "AnimationDuration", MIN_SPEED.get(v, 380)),
+    "min-speed": lambda v: (kwrite("kwinrc", "Effect-wacosgenie", "Minimise", MIN_SPEED.get(v, 380)),
+                            kwrite("kwinrc", "Effect-wacosgenie", "Restore", MIN_RESTORE.get(v, 330)),
                             kwrite("kwinrc", "Effect-squash", "AnimationDuration", MIN_SPEED.get(v, 380)),
-                            kwin("/Effects", "org.kde.kwin.Effects.reconfigureEffect", "magiclamp"),
+                            kwin("/Effects", "org.kde.kwin.Effects.reconfigureEffect", "wacosgenie"),
                             kwin("/Effects", "org.kde.kwin.Effects.reconfigureEffect", "squash")),
     "open-effect": set_open_effect,
     "anim-effects": lambda v: (kwrite("kdeglobals", "KDE", "AnimationDurationFactor", "1" if truth(v) else "0"), reconfigure()),

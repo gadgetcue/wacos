@@ -1,0 +1,6 @@
+#!/bin/sh
+# Tell the compositor where minimised windows sit in the Dock (see tools/genie/genie.h).
+# usage: wacos-genie "<window id>=x,y,w,h;...;next=x,y,w,h"
+[ $# -eq 1 ] || { echo 'usage: wacos-genie "<id>=x,y,w,h;...;next=x,y,w,h"' >&2; exit 2; }
+kwriteconfig6 --file kwinrc --group Effect-wacosgenie --key Targets "$1"
+exec qdbus6 org.kde.KWin /Effects org.kde.kwin.Effects.reconfigureEffect wacosgenie >/dev/null

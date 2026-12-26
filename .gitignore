@@ -8,3 +8,5 @@ target/
 .bisect
 .vmtmp/
 .vmextra.tar
+__pycache__/
+.vmglass.so

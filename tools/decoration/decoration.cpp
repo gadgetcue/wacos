@@ -10,7 +10,13 @@
 #include <KDecoration3/DecorationShadow>
 #include <KPluginFactory>
 
+#include <QFile>
+#include <QFileInfo>
+#include <QDateTime>
+#include <QDir>
 #include <QFont>
+#include <QJsonDocument>
+#include <QJsonObject>
 #include <QFontMetricsF>
 #include <QImage>
 #include <QPainter>
@@ -34,6 +40,31 @@ constexpr int ShadowOffset = 12;
 bool isDark(const QColor &c)
 {
     return c.redF() * 0.299 + c.greenF() * 0.587 + c.blueF() * 0.114 < 0.5;
+}
+
+// The glass choices of the desktop shell (~/.config/wacos/settings.json), read again when the file changes.
+struct GlassPrefs {
+    bool dark = true;
+    qreal solid = 0.764;
+};
+GlassPrefs glassPrefs()
+{
+    static GlassPrefs prefs;
+    static QDateTime stamp;
+    const QString path = QDir::homePath() + QStringLiteral("/.config/wacos/settings.json");
+    const QDateTime changed = QFileInfo(path).lastModified();
+    if (changed != stamp) {
+        stamp = changed;
+        QFile file(path);
+        if (file.open(QIODevice::ReadOnly)) {
+            const QJsonObject o = QJsonDocument::fromJson(file.readAll()).object();
+            prefs.dark = o.value(QStringLiteral("dark")).toBool(true);
+            const QString mode = o.value(QStringLiteral("appGlass")).toString(QStringLiteral("liquid"));
+            const int level = o.value(QStringLiteral("glassLevel")).toInt(20);
+            prefs.solid = mode == QLatin1String("off") ? 1.0 : mode == QLatin1String("frosted") ? 0.90 : 0.72 + 0.22 * level / 100.0;
+        }
+    }
+    return prefs;
 }
 
 // One shadow picture for all windows of a kind (active or not).
@@ -119,7 +150,7 @@ public:
             update();
         });
         connect(w, &DecoratedWindow::maximizedChanged, this, &WacosDecoration::refresh);
-        connect(w, &DecoratedWindow::widthChanged, this, &WacosDecoration::layout);
+        connect(w, &DecoratedWindow::widthChanged, this, &WacosDecoration::refresh);
         connect(w, &DecoratedWindow::heightChanged, this, &WacosDecoration::layout);
         refresh();
         return true;
@@ -135,9 +166,19 @@ public:
         return false;
     }
 
+    // The built-in apps are glass from edge to edge: their bar is the same glass as their content.
+    bool isGlassApp() const
+    {
+        return window()->windowClass().contains(QLatin1String("org.wacos."), Qt::CaseInsensitive);
+    }
+
     QColor barColor() const
     {
         auto w = window();
+        if (isGlassApp()) {
+            const GlassPrefs prefs = glassPrefs();
+            return prefs.dark ? QColor::fromRgbF(0.11, 0.115, 0.135, prefs.solid) : QColor::fromRgbF(0.95, 0.955, 0.965, prefs.solid);
+        }
         return w->color(w->isActive() ? ColorGroup::Active : ColorGroup::Inactive, ColorRole::TitleBar);
     }
 
@@ -152,7 +193,9 @@ public:
         painter->save();
         painter->setRenderHint(QPainter::Antialiasing);
         painter->setPen(Qt::NoPen);
+        painter->setCompositionMode(QPainter::CompositionMode_Source);
         painter->setBrush(bar);
+
         if (flat) {
             painter->drawRect(top);
         } else {
@@ -163,6 +206,7 @@ public:
             path.addRect(QRectF(0, TitleHeight - Corner, size().width(), Corner));
             painter->drawPath(path.simplified());
         }
+        painter->setCompositionMode(QPainter::CompositionMode_SourceOver);
 
         // Title, centred on the window, kept clear of the buttons.
         QFont font(QStringLiteral("Inter"));
@@ -208,6 +252,7 @@ private:
         setResizeOnlyBorders(flat ? QMarginsF() : QMarginsF(6, 6, 6, 6));
         setOpaque(false);
         layout();
+        setBlurRegion(isGlassApp() ? QRegion(0, 0, int(size().width()), int(TitleHeight)) : QRegion());
         if (flat) {
             setBorderRadius(BorderRadius());
             setBorderOutline(BorderOutline());
@@ -216,7 +261,8 @@ private:
             // The bar draws its own top corners; KWin rounds the bottom of the content.
             setBorderRadius(BorderRadius(0, 0, Corner, Corner));
             const bool dark = isDark(barColor());
-            setBorderOutline(BorderOutline(1, dark ? QColor(255, 255, 255, 30) : QColor(0, 0, 0, 34), BorderRadius(Corner)));
+            Q_UNUSED(dark)
+            setBorderOutline(BorderOutline()); // no line around windows, as in MacDock; the shadow sets them apart
             static std::shared_ptr<DecorationShadow> activeShadow;
             static std::shared_ptr<DecorationShadow> idleShadow;
             auto &shadow = w->isActive() ? activeShadow : idleShadow;

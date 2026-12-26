@@ -13,6 +13,10 @@ if [ -f "$DARLING_BUILD/.wacos-built" ]; then
 	chroot "$TOOLROOT" /usr/bin/env -i PATH=/usr/bin:/bin HOME=/root DESTDIR="$ROOT" ninja -C "$DARLING_BUILD" install >/dev/null
 	( cd "$(cat "$DARLING_BUILD/.wacos-source")" && git describe --always --dirty ) > "$ROOT/opt/darling/VERSION"
 	sed -i 's/$/ (WacOS build, with Apple-silicon translator)/' "$ROOT/opt/darling/VERSION"
+	# The source tree does not build every Swift runtime library (they are prebuilt files on a server
+	# we cannot reach) or every framework. Take the files it lacks from the nightly package; those are Intel only.
+	NIGHTLY="$(ls "${DARLING_DIR:-/mnt/project-files/wacos/vendor}"/darling-*-macho.tar.xz /home/user/dl/darling/darling-*-macho.tar.xz 2>/dev/null | head -1)"
+	[ -n "$NIGHTLY" ] && tar -xJf "$NIGHTLY" -C "$ROOT" --no-same-owner --skip-old-files
 else
 	SRC="${DARLING_DIR:-/mnt/project-files/wacos/vendor}"
 	[ -d "$SRC" ] || SRC=/home/user/dl/darling

@@ -49,7 +49,7 @@ Singleton {
 			property string appGlass: "liquid" // liquid, frosted or off
 			property bool nightLight: false
 			property string weatherCity: ""   // empty = the city of the time zone
-			property list<string> pinned: ["org.kde.dolphin", "org.gnome.Epiphany", "org.wacos.Settings", "org.kde.konsole", "org.kde.kwrite", "org.kde.gwenview"]
+			property list<string> pinned: ["org.wacos.Files", "org.gnome.Epiphany", "org.wacos.Settings", "org.kde.konsole", "org.kde.kwrite", "org.kde.gwenview"]
 		}
 	}
 }

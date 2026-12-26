@@ -3,7 +3,7 @@
 #   .dmg .app (Mac)   .exe .msi (Windows)   .apk (Android)   .deb .flatpakref .AppImage (Linux)
 say() { notify-send -a "WacOS" -i dialog-information "$1" "$2" 2>/dev/null; }
 case "$1" in
-	--mac-applications) mkdir -p "$HOME/Applications"; exec dolphin "$HOME/Applications" ;;
+	--mac-applications) mkdir -p "$HOME/Applications"; exec wacos-app files "$HOME/Applications" ;;
 	""|-h|--help) sed -n '2,3p' "$0"; exit 0 ;;
 esac
 f=$(realpath -- "$1" 2>/dev/null || printf %s "$1")

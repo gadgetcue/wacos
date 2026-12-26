@@ -20,7 +20,7 @@ PanelWindow {
 	WlrLayershell.namespace: "wacos-overlay"
 	WlrLayershell.keyboardFocus: WlrKeyboardFocus.Exclusive
 	BackgroundEffect.blurRegion: Shell.panel === "cc" ? ccBlur : Shell.panel === "launchpad" ? padBlur : panelBlur
-	Region { id: padBlur; regions: [ Region { item: padHead; radius: 30 }, Region { item: pad; radius: 28 } ] }
+	Region { id: padBlur; item: pad; radius: 22 }
 	Region {
 		id: panelBlur
 		item: Shell.panel === "spotlight" ? spot : Shell.panel === "menu" ? menu : null
@@ -85,46 +85,13 @@ PanelWindow {
 	}
 
 	// ---------------- Applications ----------------
-	// Header pill above the grid, as in MacDock: title on the left, search on the right.
-	Glass {
-		id: padHead
-		visible: pad.visible
-		anchors { horizontalCenter: pad.horizontalCenter; bottom: pad.top; bottomMargin: 14 }
-		width: Math.min(560, pad.width)
-		height: 60
-		radius: 30
-		scale: pad.scale; opacity: pad.opacity
-		MouseArea { anchors.fill: parent }
-		RowLayout {
-			anchors { fill: parent; leftMargin: 22; rightMargin: 13 }
-			spacing: 12
-			Ico { name: "apps"; size: 22; color: Theme.text }
-			Text { text: "Applications"; color: Theme.text; font { family: Theme.font; pixelSize: 22; weight: Font.Medium } }
-			Item { Layout.fillWidth: true }
-			Rectangle {
-				Layout.preferredWidth: 220; Layout.preferredHeight: 34; radius: 17
-				color: Theme.fill
-				Ico { id: sIco; name: "search"; size: 15; color: Theme.text2; anchors { left: parent.left; leftMargin: 12; verticalCenter: parent.verticalCenter } }
-				TextInput {
-					id: padSearch
-					focus: Shell.panel === "launchpad"
-					anchors { left: sIco.right; leftMargin: 8; right: parent.right; rightMargin: 12; verticalCenter: parent.verticalCenter }
-					color: Theme.text; font { family: Theme.font; pixelSize: 14 }
-					clip: true
-					Keys.onReturnPressed: if (pad.shown.length > 0) Shell.launch(pad.shown[0])
-					Text { visible: !parent.text; text: "Search"; color: Theme.text2; font: parent.font }
-				}
-			}
-		}
-	}
-
 	Glass {
 		id: pad
 		visible: Shell.panel === "launchpad"
-		anchors { horizontalCenter: parent.horizontalCenter; verticalCenter: parent.verticalCenter; verticalCenterOffset: 22 }
-		width: Math.min(980, win.width - 120)
-		height: Math.min(600, win.height - 280)
-		radius: 28
+		anchors { horizontalCenter: parent.horizontalCenter; verticalCenter: parent.verticalCenter; verticalCenterOffset: -10 }
+		width: Math.min(760, win.width - 120)
+		height: Math.min(520, win.height - 220)
+		radius: 22
 		scale: visible ? 1 : 0.96
 		opacity: visible ? 1 : 0
 		Behavior on scale { NumberAnimation { duration: Theme.normal; easing.type: Easing.OutCubic } }
@@ -150,19 +117,42 @@ PanelWindow {
 		})
 
 		ColumnLayout {
-			anchors { fill: parent; margins: 26 }
-			spacing: 16
+			anchors { fill: parent; leftMargin: 16; rightMargin: 10; topMargin: 12; bottomMargin: 12 }
+			spacing: 10
+			// One panel, as in MacDock: the header is a type-to-search field named "Applications".
+			RowLayout {
+				Layout.fillWidth: true; Layout.rightMargin: 6
+				spacing: 10
+				Ico { name: "apps"; size: 20; color: Theme.text }
+				TextInput {
+					id: padSearch
+					Layout.fillWidth: true
+					focus: Shell.panel === "launchpad"
+					color: Theme.text; font { family: Theme.font; pixelSize: 20; weight: Font.Medium }
+					clip: true
+					Keys.onReturnPressed: if (pad.shown.length > 0) Shell.launch(pad.shown[0])
+					Text { visible: !parent.text; text: "Applications"; color: Theme.text; opacity: 0.8; font: parent.font }
+				}
+				Item {
+					Layout.preferredWidth: 30; Layout.preferredHeight: 26
+					Rectangle { anchors.fill: parent; radius: 8; color: moreMa.containsMouse ? Theme.fill : "transparent" }
+					Row { anchors.centerIn: parent; spacing: 3; Repeater { model: 3; Rectangle { width: 3.5; height: 3.5; radius: 2; color: Theme.text } } }
+					MouseArea { id: moreMa; anchors.fill: parent; hoverEnabled: true; onClicked: Shell.openSettings("dock") }
+				}
+			}
+			Rectangle { Layout.fillWidth: true; Layout.rightMargin: 6; Layout.preferredHeight: 1; color: Qt.rgba(1, 1, 1, Theme.dark ? 0.10 : 0); border.width: 0; Rectangle { anchors.fill: parent; visible: !Theme.dark; color: Qt.rgba(0, 0, 0, 0.10) } }
 			Row {
-				spacing: 8
+				spacing: 6
 				Repeater {
 					model: Object.keys(pad.categories)
 					Rectangle {
 						id: pill
 						required property string modelData
 						readonly property bool on: pad.category === modelData
-						width: pt.implicitWidth + 28; height: 30; radius: 15
-						color: on ? "#ffffff" : (pma.containsMouse ? Theme.fillStrong : Theme.fill)
-						Text { id: pt; anchors.centerIn: parent; text: pill.modelData; color: pill.on ? "#1d1d1f" : Theme.text; font { family: Theme.font; pixelSize: 13; weight: Font.Medium } }
+						width: pt.implicitWidth + 18; height: 24; radius: 7
+						color: on ? Theme.fillStrong : (pma.containsMouse ? Theme.fillStrong : Theme.fill)
+						border { width: on ? 1 : 0; color: Qt.rgba(1, 1, 1, 0.25) }
+						Text { id: pt; anchors.centerIn: parent; text: pill.modelData === "All" ? "All Apps" : pill.modelData; color: Theme.text; font { family: Theme.font; pixelSize: 12; weight: Font.Medium } }
 						MouseArea { id: pma; anchors.fill: parent; hoverEnabled: true; onClicked: pad.category = pill.modelData }
 					}
 				}
@@ -171,18 +161,21 @@ PanelWindow {
 				id: grid
 				Layout.fillWidth: true; Layout.fillHeight: true
 				clip: true
-				cellWidth: Math.floor(width / 7); cellHeight: 124
+				cellWidth: Math.floor((width - 8) / 7); cellHeight: 100
+				ScrollBar.vertical: ScrollBar { policy: ScrollBar.AsNeeded; width: 6 }
 				model: pad.shown
 				boundsBehavior: Flickable.StopAtBounds
 				delegate: Item {
 					id: cell
 					required property var modelData
+					required property int index
 					width: grid.cellWidth; height: grid.cellHeight
-					Rectangle { anchors { fill: parent; margins: 4 } radius: 16; color: cma.containsMouse ? Theme.fill : "transparent" }
+					Rectangle { anchors { fill: parent; margins: 4 } radius: 12; color: cma.containsMouse ? Theme.fill : "transparent" }
+					Rectangle { visible: cell.index >= 7; width: parent.width; height: 1; color: Theme.dark ? Qt.rgba(1, 1, 1, 0.07) : Qt.rgba(0, 0, 0, 0.07) }
 					Column {
 						anchors.centerIn: parent
-						spacing: 8
-						AppIcon { anchors.horizontalCenter: parent.horizontalCenter; size: 64; icon: cell.modelData.icon; scale: cma.pressed ? 0.94 : 1; Behavior on scale { NumberAnimation { duration: 90 } } }
+						spacing: 6
+						AppIcon { anchors.horizontalCenter: parent.horizontalCenter; size: 48; icon: cell.modelData.icon; scale: cma.pressed ? 0.94 : 1; Behavior on scale { NumberAnimation { duration: 90 } } }
 						Text {
 							width: cell.width - 16; horizontalAlignment: Text.AlignHCenter
 							text: cell.modelData.name; elide: Text.ElideRight
@@ -362,7 +355,7 @@ PanelWindow {
 					Toggle {
 						id: tFiles; width: parent.width
 						icon: "folder"; title: "Files"; sub: "Open"
-						onToggled: { Shell.close(); Shell.run(["dolphin"]) }
+						onToggled: { Shell.close(); Shell.run(["wacos-app", "files"]) }
 					}
 					Toggle {
 						id: tNight; width: parent.width

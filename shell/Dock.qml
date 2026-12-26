@@ -140,7 +140,7 @@ Variants {
 				acceptedButtons: Qt.LeftButton | Qt.MiddleButton
 				onClicked: e => {
 					if (it.special === "launchpad") { Shell.toggle("launchpad"); return }
-					if (it.special === "trash") { Shell.run(["dolphin", "trash:/"]); return }
+					if (it.special === "trash") { Shell.run(["wacos-app", "files", Quickshell.env("HOME") + "/.local/share/Trash/files"]); return }
 					if (e.button === Qt.MiddleButton || !it.running) {
 						bounceAnim.restart()
 						if (it.app.entry) it.app.entry.execute()

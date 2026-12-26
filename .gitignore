@@ -6,3 +6,4 @@
 *.tar.xz
 target/
 .bisect
+.vmtmp/

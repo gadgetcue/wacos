@@ -62,7 +62,7 @@ for line in open(src, encoding="utf-8").read().splitlines():
 open(dst, "w", encoding="utf-8").write("\n".join(out) + "\n")
 PY
 }
-rename_app org.kde.dolphin "Files"
+rename_app org.kde.dolphin "Dolphin" hide   # our own Files app (shell/app-files.qml) replaces it
 rename_app org.kde.gwenview "Photos"
 rename_app org.kde.ark "Archive Utility"
 rename_app org.kde.kate "Code Editor"

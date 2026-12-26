@@ -861,7 +861,8 @@ void BlurEffect::blur(const RenderTarget &renderTarget, const RenderViewport &vi
         m_lensPass.shader->setUniform(m_lensPass.halfpixelLocation, halfpixel);
         m_lensPass.shader->setUniform(m_lensPass.offsetLocation, float(m_offset));
         m_lensPass.shader->setUniform(m_lensPass.opacityLocation, float(modulation));
-        m_lensPass.shader->setUniform(m_lensPass.bendLocation, float(m_bend));
+        // App windows get flat frosted glass: bending the picture at a window edge reads as a bright outline.
+        m_lensPass.shader->setUniform(m_lensPass.bendLocation, w->decoration() || w->isNormalWindow() || w->isDialog() ? 0.0f : float(m_bend));
         m_lensPass.shader->setUniform(m_lensPass.scaleLocation, float(sc));
         m_lensPass.shader->setUniform(m_lensPass.grainLocation, m_grain ? 1.0f : 0.0f);
         m_lensPass.shader->setUniform(m_lensPass.texSizeLocation, QVector2D(scaledBackgroundRect.width(), scaledBackgroundRect.height()));

@@ -8,7 +8,15 @@
   wacos-fileop trash <item>...               move items to the Trash
   wacos-fileop delete <item>...              delete at once
   wacos-fileop emptytrash                    empty the Trash
+  wacos-fileop view <name> recents           list of recently changed files
+  wacos-fileop view <name> find <folder> <text>   list of items under a folder whose name has the text
+  wacos-fileop view <name> links <item>...   list of the given items
+
+A "view" is a folder of links under ~/.cache/wacos/files-virtual that the Files app shows as a list.
+Work on a link in such a folder is done on the item it points to.
 """
+import os
+import time
 import shutil
 import subprocess
 import sys
@@ -34,11 +42,71 @@ def copy(src: Path, dst: Path):
         shutil.copy2(src, dst, follow_symlinks=False)
 
 
+VIRTUAL = Path.home() / ".cache" / "wacos" / "files-virtual"
+SKIP = {"node_modules", "__pycache__", "Trash"}
+
+
+def real(item: Path) -> Path:
+    """The item a link in a view stands for."""
+    if item.is_symlink() and VIRTUAL in item.parents:
+        return Path(os.readlink(item))
+    return item
+
+
+def walk(root: Path, limit: int = 20000):
+    seen = 0
+    for folder, dirs, files in os.walk(root):
+        dirs[:] = [d for d in dirs if not d.startswith(".") and d not in SKIP]
+        for name in dirs + files:
+            if name.startswith("."):
+                continue
+            seen += 1
+            if seen > limit:
+                return
+            yield Path(folder) / name
+
+
+def view(name: str, kind: str, rest: list) -> int:
+    if not name or "/" in name or name.startswith("."):
+        return 2
+    folder = VIRTUAL / name
+    folder.mkdir(parents=True, exist_ok=True)
+    for old in folder.iterdir():
+        if old.is_symlink():
+            old.unlink()
+    if kind == "recents":
+        cutoff = time.time() - 30 * 86400
+        found = []
+        for item in walk(Path.home()):
+            try:
+                if item.is_file() and item.stat().st_mtime >= cutoff:
+                    found.append((item.stat().st_mtime, item))
+            except OSError:
+                pass
+        items = [item for _, item in sorted(found, reverse=True)[:80]]
+    elif kind == "find" and len(rest) == 2:
+        text = rest[1].lower()
+        items = [item for item in walk(Path(rest[0])) if text in item.name.lower()][:500]
+    elif kind == "links":
+        items = [Path(r) for r in rest if os.path.lexists(r)]
+    else:
+        return 2
+    for item in items:
+        free(folder / item.name).symlink_to(item)
+    return 0
+
+
 def main() -> int:
     if len(sys.argv) < 2:
         print(__doc__, file=sys.stderr)
         return 2
+    if sys.argv[1] == "view" and len(sys.argv) >= 4:
+        return view(sys.argv[2], sys.argv[3], sys.argv[4:])
     op, args = sys.argv[1], [Path(a) for a in sys.argv[2:]]
+    if op in ("copy", "move"):
+        args = args[:1] + [real(a) for a in args[1:]]
+    else:
+        args = [real(a) for a in args]
     failed = 0
     if op in ("copy", "move"):
         folder, items = args[0], args[1:]

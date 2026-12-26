@@ -26,6 +26,7 @@ var paths = {
  "home": "M4 11l8-7 8 7M6 10v9h12v-9M10 19v-5h4v5",
  "down": "M12 4v11M7.5 11l4.5 4.5 4.5-4.5M5 20h14",
  "doc": "M7 3h7l4 4v14H7zM14 3v4h4",
+ "columns": "M4 5h16v14H4zM9.5 5v14M14.5 5v14",
  "grid": "M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z",
  "back": "M14.5 5l-7 7 7 7",
  "fwd": "M9.5 5l7 7-7 7",

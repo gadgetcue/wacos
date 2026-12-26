@@ -20,11 +20,11 @@ echo wacos > "$ROOT/etc/hostname"
 printf '127.0.0.1 localhost\n127.0.1.1 wacos\n' > "$ROOT/etc/hosts"
 cat > "$ROOT/etc/os-release" <<EOF
 NAME="WacOS"
-PRETTY_NAME="WacOS ${VERSION:-0.4}"
+PRETTY_NAME="WacOS ${VERSION:-0.5}"
 ID=wacos
 ID_LIKE="ubuntu debian"
-VERSION_ID="${VERSION:-0.4}"
-VERSION="${VERSION:-0.4} (based on Ubuntu 26.10)"
+VERSION_ID="${VERSION:-0.5}"
+VERSION="${VERSION:-0.5} (based on Ubuntu 26.10)"
 UBUNTU_CODENAME=stonking
 VERSION_CODENAME=stonking
 HOME_URL="https://github.com/gadgetcue/wacos"

@@ -72,6 +72,15 @@ def walk(root: Path, limit: int = 20000):
             yield Path(folder) / name
 
 
+def setting(key: str, fallback):
+    """A choice made in System Settings."""
+    import json
+    try:
+        return json.loads((Path.home() / ".config" / "wacos" / "settings.json").read_text())["opts"].get(key, fallback)
+    except (OSError, ValueError, KeyError, AttributeError):
+        return fallback
+
+
 def view(name: str, kind: str, rest: list) -> int:
     if not name or "/" in name or name.startswith("."):
         return 2
@@ -80,7 +89,9 @@ def view(name: str, kind: str, rest: list) -> int:
     for old in folder.iterdir():
         if old.is_symlink():
             old.unlink()
-    if kind == "recents":
+    if kind == "recents" and not setting("privacy-recents", True):
+        items = []
+    elif kind == "recents":
         cutoff = time.time() - 30 * 86400
         found = []
         for item in walk(Path.home()):

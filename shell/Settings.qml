@@ -142,11 +142,7 @@ LazyLoader {
 						width: parent.width; height: 64
 						visible: win.query === ""
 						Rectangle { x: 10; y: 1; width: parent.width - 20; height: 62; radius: 9; color: win.page === "users" ? Theme.accent : SetUi.hover; visible: pma.containsMouse && win.page !== "users" }
-						Rectangle {
-							id: av; x: 16; y: 11; width: 42; height: 42; radius: 21
-							gradient: Gradient { GradientStop { position: 0; color: Qt.lighter(Theme.accent, 1.25) } GradientStop { position: 1; color: Theme.accent } }
-							Text { anchors.centerIn: parent; text: Shell.userName.charAt(0).toUpperCase(); color: "#ffffff"; font { family: Theme.font; pixelSize: 19; weight: Font.DemiBold } }
-						}
+						Avatar { x: 16; y: 11; size: 42 }
 						Text { x: 68; y: 14; width: parent.width - 80; elide: Text.ElideRight; text: Shell.userName; color: SetUi.text; font { family: Theme.font; pixelSize: 15; weight: Font.Bold } }
 						Text { x: 68; y: 35; width: parent.width - 80; elide: Text.ElideRight; text: "Local account"; color: SetUi.dim; font { family: Theme.font; pixelSize: 12 } }
 						MouseArea { id: pma; anchors.fill: parent; hoverEnabled: true; onClicked: win.go("users") }

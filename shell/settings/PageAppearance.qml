@@ -13,11 +13,12 @@ ColumnLayout {
 			first: true; label: "Appearance"
 			implicitHeight: 118
 			Repeater {
-				model: [{ name: "Light", dark: false }, { name: "Dark", dark: true }]
+				model: [{ name: "Auto", dark: false, auto: true }, { name: "Light", dark: false }, { name: "Dark", dark: true }]
 				Item {   // a small drawing of a window in that look
 					id: look
 					required property var modelData
-					readonly property bool on: Prefs.dark === modelData.dark
+					readonly property bool auto_: Prefs.opt("appearance-auto", false) === true
+					readonly property bool on: modelData.auto ? auto_ : !auto_ && Prefs.dark === modelData.dark
 					width: 92; height: 92
 					Rectangle {
 						width: 92; height: 64; radius: 11; color: "transparent"
@@ -31,17 +32,26 @@ ColumnLayout {
 								Rectangle { x: 5; y: 16; width: 36; height: 5; radius: 2.5; color: Theme.accent }
 								Rectangle { x: 5; y: 25; width: 26; height: 4; radius: 2; color: look.modelData.dark ? "#4a4a4e" : "#d8d8dc" }
 							}
+							Rectangle {   // Auto: the right half is the dark look
+								visible: look.modelData.auto === true
+								x: parent.width / 2; width: parent.width / 2; height: parent.height; clip: true; radius: 0
+								topRightRadius: 7; bottomRightRadius: 7
+								gradient: Gradient { GradientStop { position: 0; color: "#27406e" } GradientStop { position: 1; color: "#151b33" } }
+								Rectangle { x: 14 - parent.width; y: 14; width: 62; height: 38; radius: 5; color: "#262628"; Rectangle { x: 5; y: 16; width: 36; height: 5; radius: 2.5; color: Theme.accent } Rectangle { x: 5; y: 25; width: 26; height: 4; radius: 2; color: "#4a4a4e" } }
+							}
 						}
 					}
 					Text { anchors.horizontalCenter: parent.horizontalCenter; y: 70; text: look.modelData.name; color: look.on ? SetUi.text : SetUi.dim; font { family: Theme.font; pixelSize: 13; weight: look.on ? Font.DemiBold : Font.Normal } }
-					MouseArea { anchors.fill: parent; onClicked: Prefs.dark = look.modelData.dark }
+					MouseArea { anchors.fill: parent; onClicked: { Prefs.setOpt("appearance-auto", look.modelData.auto === true); if (!look.modelData.auto) Prefs.dark = look.modelData.dark } }
 				}
 			}
 		}
 		SetRow {
 			label: "Accent colour"
+			readonly property var fixed: ["#3b8dff", "#a55eea", "#ff5fa2", "#ff5f57", "#ff9f0a", "#f7c600", "#34c759", "#8e8e93"]
+			id: accents
 			Repeater {
-				model: ["#3b8dff", "#a55eea", "#ff5fa2", "#ff5f57", "#ff9f0a", "#f7c600", "#34c759", "#8e8e93"]
+				model: accents.fixed
 				Rectangle {
 					id: dot
 					required property string modelData
@@ -52,6 +62,7 @@ ColumnLayout {
 					MouseArea { anchors { fill: parent; margins: -4 } onClicked: Prefs.accent = dot.modelData }
 				}
 			}
+			WColorWell { rainbow: true; lit: !accents.fixed.some(c => Qt.colorEqual(c, Prefs.accent)); value: Prefs.accent; anchors.verticalCenter: parent.verticalCenter; onPicked: v => Prefs.accent = v }
 		}
 		SetRow {
 			label: "Settings style"

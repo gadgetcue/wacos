@@ -1,0 +1,19 @@
+#!/bin/sh
+# Mount USB drives as they are plugged in and say where: one line "path<TAB>name" for each.
+# The desktop shell runs this while AutoPlay is on (System Settings > Bluetooth & Devices).
+udevadm monitor --udev --subsystem-match=block --property | while read -r line; do
+	case "$line" in
+		UDEV*) action="" dev="" usage="" bus="" ;;
+		ACTION=*) action="${line#*=}" ;;
+		DEVNAME=*) dev="${line#*=}" ;;
+		ID_FS_USAGE=*) usage="${line#*=}" ;;
+		ID_BUS=*) bus="${line#*=}" ;;
+		"")
+			if [ "$action" = add ] && [ "$usage" = filesystem ] && [ "$bus" = usb ]; then
+				udisksctl mount --no-user-interaction -b "$dev" >/dev/null 2>&1
+				at="$(findmnt -nro TARGET --source "$dev" | head -1 | sed 's/\\x20/ /g')"
+				[ -n "$at" ] && printf '%s\t%s\n' "$at" "$(basename "$at")"
+			fi
+			action="" ;;
+	esac
+done

@@ -9,19 +9,19 @@ Singleton {
 	readonly property bool golden: Prefs.opt("settings-style", "golden") !== "tahoe"
 	readonly property bool dark: Theme.dark
 	// How solid the window is; the sidebar lets more of the desktop through than the page.
-	readonly property bool solid: Prefs.appGlass === "off"
+	readonly property bool solid: Prefs.appGlass === "off" || Theme.contrast
 	readonly property real pageAlpha: solid ? 1 : 0.94
 	readonly property real sideAlpha: solid ? 1 : 0.72
 	readonly property color content: dark ? (golden ? Qt.rgba(0.114, 0.114, 0.114, pageAlpha) : Qt.rgba(0.145, 0.145, 0.153, pageAlpha)) : Qt.rgba(0.965, 0.965, 0.970, pageAlpha)
 	readonly property color side: dark ? (golden ? Qt.rgba(0.133, 0.133, 0.133, sideAlpha) : Qt.rgba(0.145, 0.145, 0.153, sideAlpha)) : (golden ? Qt.rgba(0.925, 0.925, 0.930, sideAlpha) : Qt.rgba(0.965, 0.965, 0.976, sideAlpha))
 	readonly property color bar: dark ? Qt.rgba(1, 1, 1, 0.03) : Qt.rgba(1, 1, 1, 0.5)
 	readonly property color card: dark ? Qt.rgba(1, 1, 1, golden ? 0.036 : 0.045) : "#ffffff"
-	readonly property color cardLine: dark ? Qt.rgba(1, 1, 1, 0.055) : (golden ? "#e8e8ea" : "#dadae0")
-	readonly property color rowLine: dark ? Qt.rgba(1, 1, 1, 0.072) : "#e6e6e8"
-	readonly property color divider: dark ? Qt.rgba(1, 1, 1, 0.075) : Qt.rgba(0, 0, 0, 0.11)
-	readonly property color text: dark ? (golden ? "#dedede" : "#ececf0") : "#1e1e20"
-	readonly property color dim: dark ? "#98989c" : "#6e6e73"
-	readonly property color chevron: dark ? "#78787a" : "#a0a0aa"
+	readonly property color cardLine: Theme.contrast ? Theme.line : dark ? Qt.rgba(1, 1, 1, 0.055) : (golden ? "#e8e8ea" : "#dadae0")
+	readonly property color rowLine: Theme.contrast ? Theme.line : dark ? Qt.rgba(1, 1, 1, 0.072) : "#e6e6e8"
+	readonly property color divider: Theme.contrast ? Theme.line : dark ? Qt.rgba(1, 1, 1, 0.075) : Qt.rgba(0, 0, 0, 0.11)
+	readonly property color text: Theme.contrast ? Theme.text : dark ? (golden ? "#dedede" : "#ececf0") : "#1e1e20"
+	readonly property color dim: Theme.contrast ? Theme.text2 : dark ? "#98989c" : "#6e6e73"
+	readonly property color chevron: Theme.contrast ? Theme.text2 : dark ? "#78787a" : "#a0a0aa"
 	readonly property color hover: dark ? Qt.rgba(1, 1, 1, 0.086) : Qt.rgba(0, 0, 0, 0.055)
 	readonly property color searchFill: dark ? Qt.rgba(1, 1, 1, 0.12) : Qt.rgba(1, 1, 1, 0.62)
 

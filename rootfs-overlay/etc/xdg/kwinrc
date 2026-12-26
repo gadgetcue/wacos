@@ -1,6 +1,7 @@
 [Plugins]
 blurEnabled=false
 wacosglassEnabled=true
+wacosrulesEnabled=true
 contrastEnabled=true
 magiclampEnabled=true
 squashEnabled=false

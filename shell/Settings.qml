@@ -1064,6 +1064,7 @@ LazyLoader {
 					Row_ { first: true; label: "Mac app layer"; value: win.facts.darling ? "Installed (" + win.facts.darling + ")" : "Not installed" }
 					Row_ { label: "Install an app"; detail: "Open a .dmg file and drag the app to Applications, as on a Mac. It then appears in Applications and Spotlight."; Button_ { text: "Open Applications Folder"; onClicked: Shell.run(["wacos-open", "--mac-applications"]) } }
 					Row_ { label: "Refresh the list of installed Mac apps"; Button_ { text: "Refresh"; onClicked: Shell.run(["wacos-mac", "sync"]) } }
+					Row_ { label: "Keep Mac apps ready"; detail: "Starts the Mac app layer quietly after you sign in, so the first Mac app opens faster. Uses some memory while no Mac app is open."; Switch_ { on: Prefs.opt("mac-keep-ready", true); onToggled: v => { Prefs.setOpt("mac-keep-ready", v); if (v) Shell.run(["wacos-mac", "warm"]) } } }
 				}
 				Note { text: "Apps made for Intel Macs run directly. Apps made only for Apple silicon are translated, which is slower. Some apps do not run yet." }
 			}

@@ -1,0 +1,10 @@
+<!DOCTYPE RCC><RCC version="1.0">
+<qresource prefix="/effects/wacosglass/">
+  <file>shaders/downsample.frag</file>
+  <file>shaders/noise.frag</file>
+  <file>shaders/lens.frag</file>
+  <file>shaders/lens.vert</file>
+  <file>shaders/upsample.frag</file>
+  <file>shaders/vertex.vert</file>
+</qresource>
+</RCC>

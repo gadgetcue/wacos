@@ -1,0 +1,7 @@
+[Desktop Entry]
+Type=Application
+Name=Reminders
+Exec=wacos-app reminders
+Icon=wacos-remind
+Categories=Office;
+StartupWMClass=org.wacos.Reminders

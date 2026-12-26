@@ -1,0 +1,7 @@
+[Desktop Entry]
+Type=Application
+Name=Calendar
+Exec=wacos-app calendar
+Icon=wacos-cal
+Categories=Office;Calendar;
+StartupWMClass=org.wacos.Calendar

@@ -24,7 +24,7 @@ using namespace KDecoration3;
 namespace
 {
 constexpr qreal TitleHeight = 30;
-constexpr qreal Corner = 12;
+constexpr qreal Corner = 16;
 constexpr qreal ButtonSize = 12;
 constexpr qreal ButtonGap = 8;
 constexpr qreal ButtonLeft = 12;

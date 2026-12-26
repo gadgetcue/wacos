@@ -509,10 +509,26 @@ LazyLoader {
 				Group {
 					title: "Liquid Glass"
 					Row_ {
-						first: true; label: "Tint"
-						detail: "How strongly glass panels are tinted. Lower shows more of what is behind them."
-						Slider_ { value: (Prefs.glassTint - 0.3) / 0.6; onMoved: v => Prefs.glassTint = 0.3 + v * 0.6 }
+						first: true; label: "Liquid Glass style"
+						detail: "Bends what is behind the Dock, menu bar, panels and widgets at their edges. Off gives flat frosted glass."
+						Switch_ { on: Prefs.glassLiquid; onToggled: v => Prefs.glassLiquid = v }
 					}
+					Row_ {
+						label: "Clear"
+						detail: "Drag toward Tinted for more blur and a stronger tint."
+						Slider_ { value: Prefs.glassLevel / 100; onMoved: v => Prefs.glassLevel = Math.round(v * 100) }
+					}
+					Row_ {
+						visible: Prefs.glassLiquid
+						label: "Edge bending"
+						Slider_ { value: Prefs.glassBend / 100; onMoved: v => Prefs.glassBend = Math.round(v * 100) }
+					}
+					Row_ {
+						label: "Glass in app windows"
+						Picker { options: [{ label: "Liquid", value: "liquid" }, { label: "Frosted", value: "frosted" }, { label: "Off", value: "off" }]; value: Prefs.appGlass; onPicked: v => Prefs.appGlass = v }
+					}
+					Row_ { label: "Glass rim"; Switch_ { on: Prefs.glassRim; onToggled: v => Prefs.glassRim = v } }
+					Row_ { visible: Prefs.glassLiquid; label: "Remove grain"; Switch_ { on: !Prefs.glassGrain; onToggled: v => Prefs.glassGrain = !v } }
 				}
 			}
 		}

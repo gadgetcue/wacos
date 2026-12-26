@@ -1,0 +1,7 @@
+[Desktop Entry]
+Type=Application
+Name=Activity Monitor
+Exec=wacos-app activity
+Icon=wacos-activity
+Categories=System;Monitor;
+StartupWMClass=org.wacos.ActivityMonitor

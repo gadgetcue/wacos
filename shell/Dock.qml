@@ -104,22 +104,10 @@ Variants {
 				anchors.horizontalCenter: parent.horizontalCenter
 				y: it.bounce
 				AppIcon {
-					visible: !it.special
 					anchors.fill: parent
 					size: parent.width
-					icon: it.app ? (it.app.entry ? it.app.entry.icon : (it.app.icon || "")) : ""
-				}
-				// Built-in tiles for Applications and Trash.
-				Rectangle {
-					visible: !!it.special
-					anchors { fill: parent; margins: parent.width * 0.06 }
-					radius: width * 0.235
-					gradient: Gradient {
-						GradientStop { position: 0; color: it.special === "trash" ? "#8c93a3" : "#4aa3ff" }
-						GradientStop { position: 1; color: it.special === "trash" ? "#565c6b" : "#1764e8" }
-					}
-					border.width: 1; border.color: Qt.rgba(1, 1, 1, 0.28)
-					Ico { anchors.centerIn: parent; name: it.special === "trash" ? "trash" : "apps"; color: "#ffffff"; size: parent.width * 0.56; stroke: 1.6 }
+					icon: it.special === "launchpad" ? "wacos-apps" : it.special === "trash" ? "wacos-trash"
+						: it.app ? (it.app.entry ? it.app.entry.icon : (it.app.icon || "")) : ""
 				}
 			}
 

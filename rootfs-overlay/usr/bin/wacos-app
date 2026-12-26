@@ -1,0 +1,8 @@
+#!/bin/sh
+# Open one of the apps that come with WacOS (calculator, notes, reminders, calendar, activity).
+# A second launch brings no second copy: the running one keeps its window.
+dir="${WACOS_SHELL_DIR:-/usr/share/wacos/shell}"
+file="$dir/app-$1.qml"
+[ -f "$file" ] || { echo "wacos-app: no app called '$1'" >&2; exit 1; }
+pgrep -u "$(id -u)" -f "qs -p $file" >/dev/null && exit 0
+exec qs -p "$file"

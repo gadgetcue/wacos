@@ -1,0 +1,7 @@
+[Desktop Entry]
+Type=Application
+Name=Notes
+Exec=wacos-app notes
+Icon=wacos-notes
+Categories=Office;
+StartupWMClass=org.wacos.Notes

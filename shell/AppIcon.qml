@@ -13,51 +13,43 @@ Item {
 	implicitWidth: size
 	implicitHeight: size
 
-	// icon name -> [symbol, top colour, bottom colour]
+	// icon name -> drawing in assets/icons
 	readonly property var own: ({
-		"org.kde.dolphin": ["files", "#55b4ff", "#1668e8"], "system-file-manager": ["files", "#55b4ff", "#1668e8"],
-		"org.gnome.Epiphany": ["web", "#5ed1ff", "#0a7bf0"], "web-browser": ["web", "#5ed1ff", "#0a7bf0"],
-		"preferences-system": ["settings", "#a9aeb9", "#5d6372"],
-		"utilities-terminal": ["term", "#454853", "#16171b"],
-		"kwrite": ["notes", "#ffe27a", "#ffb100"], "kate": ["code", "#b79cff", "#6b46e5"],
-		"gwenview": ["photos", "#ff9f6b", "#ff3d77"], "ark": ["doc", "#d9b78c", "#a8774a"],
-		"waydroid": ["android", "#6fe39a", "#17a34a"], "winetricks": ["win", "#6cc4ff", "#1f6fe0"],
-		"system-software-install": ["down", "#55b4ff", "#1668e8"], "calamares": ["down", "#55b4ff", "#1668e8"],
-		"wacos-app-textedit": ["pen", "#74e3d3", "#12998f"], "wacos-app-chess": ["games", "#8d8f9c", "#3c3e49"],
-		"wacos-app-windows": ["win", "#6cc4ff", "#1f6fe0"]
+		"org.kde.dolphin": "files", "system-file-manager": "files",
+		"org.gnome.Epiphany": "web", "web-browser": "web",
+		"preferences-system": "settings", "utilities-terminal": "term",
+		"kwrite": "pen", "kate": "code", "gwenview": "photos", "ark": "archive",
+		"waydroid": "android", "winetricks": "win", "wine": "win",
+		"system-software-install": "down", "calamares": "down",
+		"wacos-app-textedit": "pen", "wacos-app-chess": "games", "wacos-app-windows": "win",
+		"wacos-apps": "apps", "wacos-trash": "trash", "user-trash": "trash",
+		"wacos-notes": "notes", "wacos-calc": "calc", "wacos-cal": "cal", "wacos-remind": "remind",
+		"wacos-activity": "activity", "wacos-clock": "clock", "wacos-music": "music"
 	})
-	readonly property var mine: own[icon] || null
+	readonly property string mine: own[icon] || ""
 	readonly property bool tileShaped: icon.startsWith("wacos-mac-") || icon.startsWith("/")
 	readonly property real inset: size * 0.06
-	readonly property real corner: (size - 2 * inset) * 0.235
 
-	// Our own tile.
+	// Soft shadow under the tile.
 	Rectangle {
-		visible: root.mine !== null
-		anchors { fill: parent; margins: root.inset }
-		radius: root.corner
-		gradient: Gradient {
-			GradientStop { position: 0; color: root.mine ? root.mine[1] : "#ffffff" }
-			GradientStop { position: 1; color: root.mine ? root.mine[2] : "#ffffff" }
-		}
-		border.width: 1; border.color: Qt.rgba(1, 1, 1, 0.28)
-		Ico { anchors.centerIn: parent; name: root.mine ? root.mine[0] : ""; color: "#ffffff"; size: parent.width * 0.56; stroke: 1.6 }
+		visible: !root.tileShaped
+		x: root.inset; y: root.inset + root.size * 0.035
+		width: root.size - 2 * root.inset; height: width
+		radius: width * 0.26
+		color: Qt.rgba(0, 0, 0, 0.22)
 	}
 
-	// Neutral tile under icons that are not tile-shaped.
-	Rectangle {
-		visible: root.mine === null && !root.tileShaped
+	// Our own drawing, or a neutral tile under icons that are not tile-shaped.
+	Image {
+		visible: !root.tileShaped
 		anchors { fill: parent; margins: root.inset }
-		radius: root.corner
-		gradient: Gradient {
-			GradientStop { position: 0; color: "#ffffff" }
-			GradientStop { position: 1; color: "#dfe1e8" }
-		}
-		border.width: 1; border.color: Qt.rgba(0, 0, 0, 0.10)
+		source: Qt.resolvedUrl("assets/icons/wacos-" + (root.mine || "plain") + ".svg")
+		sourceSize: Qt.size(Math.max(64, Math.round(root.size * 2)), Math.max(64, Math.round(root.size * 2)))
+		smooth: true; mipmap: true; asynchronous: false
 	}
 
 	IconImage {
-		visible: root.mine === null
+		visible: root.mine === ""
 		anchors.centerIn: parent
 		implicitSize: root.tileShaped ? root.size : root.size * 0.62
 		source: root.icon.startsWith("/") ? "file://" + root.icon

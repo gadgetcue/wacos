@@ -1,0 +1,11 @@
+{
+    "KPlugin": {
+        "Category": "Appearance",
+        "Description": "Blurs the background behind glass surfaces and bends it at their edges",
+        "EnabledByDefault": true,
+        "Id": "wacosglass",
+        "License": "GPL",
+        "Name": "WacOS Glass"
+    },
+    "X-KDE-ConfigModule": ""
+}

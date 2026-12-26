@@ -1,5 +1,6 @@
 [Plugins]
-blurEnabled=true
+blurEnabled=false
+wacosglassEnabled=true
 contrastEnabled=true
 magiclampEnabled=true
 squashEnabled=false
@@ -10,9 +11,15 @@ fadeEnabled=true
 dimscreenEnabled=true
 shakecursorEnabled=true
 
-[Effect-blur]
-BlurStrength=11
+# The glass behind the Dock, menu bar, panels and app windows (tools/glass). The desktop shell
+# rewrites these in the person's own kwinrc when they change Settings > Appearance.
+[Effect-wacosglass]
+BlurStrength=4
+Saturation=160
 NoiseStrength=0
+Liquid=true
+Bend=60
+Grain=true
 
 [Effect-magiclamp]
 AnimationDuration=320

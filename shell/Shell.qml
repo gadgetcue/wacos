@@ -183,6 +183,15 @@ Singleton {
 
 	function run(cmd) { Quickshell.execDetached(cmd) }
 
+	// Tell the compositor's glass effect about the glass settings.
+	readonly property string glassKey: [Prefs.glassLevel, Prefs.glassBend, Prefs.glassLiquid, Prefs.glassGrain].join(" ")
+	onGlassKeyChanged: glassTimer.restart()
+	Timer {
+		id: glassTimer
+		interval: 250; running: true
+		onTriggered: root.run(["wacos-glass", String(Prefs.glassLevel), String(Prefs.glassBend), Prefs.glassLiquid ? "1" : "0", Prefs.glassGrain ? "1" : "0"])
+	}
+
 	// Make other apps and window title bars follow light/dark and the accent colour.
 	readonly property string appearanceKey: (Prefs.dark ? "dark" : "light") + " " + Prefs.accent
 	onAppearanceKeyChanged: appearanceTimer.restart()

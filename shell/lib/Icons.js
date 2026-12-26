@@ -66,5 +66,10 @@ var paths = {
  "apps": "M5 5h5v5H5zM14 5h5v5h-5zM5 14h5v5H5zM14 14h5v5h-5z",
  "cpu": "M7 7h10v10H7zM10 10h4v4h-4zM9 4v3M15 4v3M9 17v3M15 17v3M4 9h3M4 15h3M17 9h3M17 15h3",
  "keyboard": "M3 7h18v10H3zM7 11h.01M11 11h.01M15 11h.01M8 14h8",
+ "folder": "M3 7.5A1.5 1.5 0 0 1 4.5 6h4l2 2h9A1.5 1.5 0 0 1 21 9.5v8a1.5 1.5 0 0 1-1.5 1.5h-15A1.5 1.5 0 0 1 3 17.5z",
+ "pin": "M9 4h6l-1 6 3 3H7l3-3zM12 13v7",
+ "flag": "M6 21V4M6 4h11l-2 4 2 4H6",
+ "list": "M8 7h12M8 12h12M8 17h12M4 7h.01M4 12h.01M4 17h.01",
+ "stop": "M7 7h10v10H7z",
  "mission": "M3 5h18v10H3zM6 19h4M14 19h4"
 };

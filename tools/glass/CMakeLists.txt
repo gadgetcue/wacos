@@ -1,0 +1,18 @@
+cmake_minimum_required(VERSION 3.20)
+project(wacosglass LANGUAGES CXX)
+set(CMAKE_CXX_STANDARD 23)
+set(CMAKE_CXX_STANDARD_REQUIRED ON)
+set(CMAKE_AUTOMOC ON)
+set(CMAKE_AUTORCC ON)
+find_package(ECM REQUIRED NO_MODULE)
+set(CMAKE_MODULE_PATH ${ECM_MODULE_PATH})
+find_package(Qt6 REQUIRED COMPONENTS Core Gui Widgets DBus)
+find_package(KF6 REQUIRED COMPONENTS Config CoreAddons WindowSystem I18n)
+find_package(KWin REQUIRED)
+find_package(KDecoration3 REQUIRED)
+find_package(epoxy REQUIRED)
+
+# The glass effect: KWin's blur effect with a lens pass (see README in this folder).
+add_library(wacosglass MODULE blur.cpp main.cpp glass.qrc)
+target_link_libraries(wacosglass PRIVATE KWin::kwin KF6::ConfigCore KF6::CoreAddons KDecoration3::KDecoration Qt6::Gui epoxy::epoxy)
+set_target_properties(wacosglass PROPERTIES PREFIX "")

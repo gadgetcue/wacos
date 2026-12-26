@@ -1,0 +1,7 @@
+[Desktop Entry]
+Type=Application
+Name=Calculator
+Exec=wacos-app calculator
+Icon=wacos-calc
+Categories=Utility;Calculator;
+StartupWMClass=org.wacos.Calculator

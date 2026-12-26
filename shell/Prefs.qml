@@ -15,6 +15,12 @@ Singleton {
 	property alias wallpaper: store.wallpaper
 	property alias glassTint: store.glassTint
 	property alias pinned: store.pinned
+	property alias glassRim: store.glassRim
+	property alias glassLevel: store.glassLevel
+	property alias glassBend: store.glassBend
+	property alias glassLiquid: store.glassLiquid
+	property alias glassGrain: store.glassGrain
+	property alias appGlass: store.appGlass
 
 	FileView {
 		path: (Quickshell.env("XDG_CONFIG_HOME") || (Quickshell.env("HOME") + "/.config")) + "/wacos/settings.json"
@@ -33,6 +39,12 @@ Singleton {
 			property bool showIsland: true
 			property string wallpaper: ""
 			property real glassTint: 0.62
+			property bool glassRim: true
+			property int glassLevel: 20      // 0 clear .. 100 tinted
+			property int glassBend: 60       // edge bending, 0..100
+			property bool glassLiquid: true  // false = flat frosted glass
+			property bool glassGrain: true
+			property string appGlass: "liquid" // liquid, frosted or off
 			property list<string> pinned: ["org.kde.dolphin", "org.gnome.Epiphany", "org.wacos.Settings", "org.kde.konsole", "org.kde.kwrite", "org.kde.gwenview"]
 		}
 	}

@@ -14,13 +14,16 @@ Item {
 	property string folder: home
 	readonly property string home: Quickshell.env("HOME")
 	readonly property var places: [["Desktop", "display"], ["Documents", "doc"], ["Downloads", "down"], ["Pictures", "image"], ["Music", "music"], ["Home", "home"]]
-	function open(types, then) { saving = false; endings = types || []; done = then; chosen = ""; sheet.open = true }
-	function save(name, types, then) { saving = true; endings = types || []; done = then; chosen = ""; nameField.text = name; kind = 0; sheet.open = true; nameField.input.forceActiveFocus(); nameField.input.selectAll() }
+	property bool folders: false     // choosing a folder instead of a file
+	function pickFolder(then) { folders = true; saving = false; endings = []; done = then; chosen = ""; sheet.open = true }
+	function open(types, then) { folders = false; saving = false; endings = types || []; done = then; chosen = ""; sheet.open = true }
+	function save(name, types, then) { folders = false; saving = true; endings = types || []; done = then; chosen = ""; nameField.text = name; kind = 0; sheet.open = true; nameField.input.forceActiveFocus(); nameField.input.selectAll() }
 	property string chosen: ""
 	property int kind: 0
 	function finish(path) { sheet.open = false; if (done) done(path) }
 	function accept() {
-		if (saving) {
+		if (folders) finish(chosen !== "" ? chosen : folder)
+		else if (saving) {
 			let n = nameField.text.trim(); if (n === "") return
 			if (endings.length > 0 && !new RegExp("\\.(" + endings.join("|") + ")$", "i").test(n)) n += "." + endings[kind]
 			finish(folder + "/" + n)
@@ -30,7 +33,7 @@ Item {
 		id: sheet
 		cardWidth: 620; cardHeight: 440
 		Keys.onReturnPressed: root.accept()
-		Text { x: 20; y: 16; text: root.saving ? "Save" : "Open"; color: Theme.text; font { family: Theme.font; pixelSize: 15; weight: Font.DemiBold } }
+		Text { x: 20; y: 16; text: root.folders ? "Choose Folder" : root.saving ? "Save" : "Open"; color: Theme.text; font { family: Theme.font; pixelSize: 15; weight: Font.DemiBold } }
 		Row {
 			visible: root.saving
 			x: 110; y: 12; spacing: 8
@@ -94,7 +97,7 @@ Item {
 		Row {
 			anchors { right: parent.right; bottom: parent.bottom; margins: 14 } spacing: 8
 			UiButton { text: "Cancel"; onClicked: sheet.open = false }
-			UiButton { text: root.saving ? "Save" : "Open"; kind: "accent"; enabled: root.saving ? nameField.text.trim() !== "" : (root.chosen !== ""); onClicked: { if (!root.saving && root.chosen !== "" && model.isFolder(model.indexOf("file://" + root.chosen))) { root.folder = root.chosen; root.chosen = "" } else root.accept() } }
+			UiButton { text: root.folders ? "Choose" : root.saving ? "Save" : "Open"; kind: "accent"; enabled: root.folders || (root.saving ? nameField.text.trim() !== "" : (root.chosen !== "")); onClicked: { if (!root.folders && !root.saving && root.chosen !== "" && model.isFolder(model.indexOf("file://" + root.chosen))) { root.folder = root.chosen; root.chosen = "" } else root.accept() } }
 		}
 	}
 }

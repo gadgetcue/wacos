@@ -191,25 +191,6 @@ ShellRoot {
 				}
 			}
 		}
-		component Tool: Rectangle {
-			id: tb
-			property string icon: ""
-			property bool on: false
-			property bool enabled: true
-			signal clicked()
-			width: 32; height: 28; radius: 14
-			color: on ? Theme.fillStrong : tm.containsMouse && enabled ? Theme.fill : "transparent"
-			opacity: enabled ? 1 : 0.35
-			Behavior on color { ColorAnimation { duration: Theme.fast } }
-			Ico { anchors.centerIn: parent; name: tb.icon; size: 16; color: Theme.text }
-			MouseArea { id: tm; anchors.fill: parent; hoverEnabled: true; onClicked: if (tb.enabled) tb.clicked() }
-		}
-		component Group: Rectangle {
-			default property alias inner: groupRow.data
-			height: 32; width: groupRow.implicitWidth + 4; radius: 16; color: Theme.fill
-			Row { id: groupRow; x: 2; y: 2 }
-		}
-
 		Item {
 			id: root
 			anchors.fill: parent
@@ -281,18 +262,18 @@ ShellRoot {
 				height: 48
 				Row {
 					x: 12; y: 8; spacing: 8
-					Group { Tool { icon: "sidebar"; on: win.sidebarShown; onClicked: win.sidebarShown = !win.sidebarShown } }
-					Group {
-						Tool { icon: "zoomout"; enabled: !!win.page; onClicked: view.zoomBy(0.8) }
-						Tool { icon: "zoomin"; enabled: !!win.page; onClicked: view.zoomBy(1.25) }
+					UiGroup { UiTool { icon: "sidebar"; on: win.sidebarShown; onClicked: win.sidebarShown = !win.sidebarShown } }
+					UiGroup {
+						UiTool { icon: "zoomout"; enabled: !!win.page; onClicked: view.zoomBy(0.8) }
+						UiTool { icon: "zoomin"; enabled: !!win.page; onClicked: view.zoomBy(1.25) }
 					}
-					Group {
-						Tool { icon: "rotate"; enabled: !!win.page; onClicked: win.rotate(-90) }
-						Tool { icon: "flip"; enabled: !!win.page; onClicked: win.flip(true) }
-						Tool { icon: "crop"; enabled: !!win.page; on: cropBox.active; onClicked: { cropBox.active = !cropBox.active; if (cropBox.active) cropBox.reset() } }
-						Tool { icon: "sliders"; enabled: !!win.page; on: adjust.shown; onClicked: adjust.shown = !adjust.shown }
+					UiGroup {
+						UiTool { icon: "rotate"; enabled: !!win.page; onClicked: win.rotate(-90) }
+						UiTool { icon: "flip"; enabled: !!win.page; onClicked: win.flip(true) }
+						UiTool { icon: "crop"; enabled: !!win.page; on: cropBox.active; onClicked: { cropBox.active = !cropBox.active; if (cropBox.active) cropBox.reset() } }
+						UiTool { icon: "sliders"; enabled: !!win.page; on: adjust.shown; onClicked: adjust.shown = !adjust.shown }
 					}
-					Group { Tool { icon: "pen"; enabled: !!win.page; on: win.markup; onClicked: win.markup = !win.markup } }
+					UiGroup { UiTool { icon: "pen"; enabled: !!win.page; on: win.markup; onClicked: win.markup = !win.markup } }
 				}
 				Text {
 					anchors.centerIn: parent; visible: bar.width > 640
@@ -302,13 +283,13 @@ ShellRoot {
 				}
 				Row {
 					anchors { right: parent.right; rightMargin: 12 } y: 8; spacing: 8
-					Group {
-						Tool { icon: "undo"; enabled: win.undoStack.length > 0; onClicked: win.undo() }
-						Tool { icon: "redo"; enabled: win.redoStack.length > 0; onClicked: win.redo() }
+					UiGroup {
+						UiTool { icon: "undo"; enabled: win.undoStack.length > 0; onClicked: win.undo() }
+						UiTool { icon: "redo"; enabled: win.redoStack.length > 0; onClicked: win.redo() }
 					}
-					Group {
-						Tool { icon: "share"; enabled: !!win.page; onClicked: exportSheet.open = true }
-						Tool {
+					UiGroup {
+						UiTool { icon: "share"; enabled: !!win.page; onClicked: exportSheet.open = true }
+						UiTool {
 							icon: "dots"
 							onClicked: menu.popup(root.width - 250, 44, [
 								["Open…", () => files.open(["png", "jpg", "jpeg", "webp", "gif", "bmp", "tif", "tiff", "pdf"], p => win.load(p, true))],
@@ -326,13 +307,13 @@ ShellRoot {
 					x: 12; y: 46; spacing: 8
 					visible: opacity > 0.01; opacity: win.markup ? 1 : 0
 					Behavior on opacity { NumberAnimation { duration: Theme.normal } }
-					Group {
+					UiGroup {
 						Repeater {
 							model: [["pen", "pen"], ["hl", "highlighter"], ["line", "minus"], ["arrow", "send"], ["rect", "stop"], ["oval", "shape"], ["text", "text"], ["sig", "sign"]]
-							Tool { required property var modelData; icon: modelData[1]; on: win.tool === modelData[0]; onClicked: { win.tool = modelData[0]; cropBox.active = false; if (modelData[0] === "sig" && !db.extra.signature) sigSheet.open = true } }
+							UiTool { required property var modelData; icon: modelData[1]; on: win.tool === modelData[0]; onClicked: { win.tool = modelData[0]; cropBox.active = false; if (modelData[0] === "sig" && !db.extra.signature) sigSheet.open = true } }
 						}
 					}
-					Group {
+					UiGroup {
 						Repeater {
 							model: ["#ff453a", "#ff9f0a", "#ffd60a", "#30d158", "#3b8dff", "#b46bff", "#1c1c1f", "#ffffff"]
 							Item {
@@ -343,7 +324,7 @@ ShellRoot {
 							}
 						}
 					}
-					Group {
+					UiGroup {
 						Repeater {
 							model: 3
 							Item {
@@ -354,7 +335,7 @@ ShellRoot {
 							}
 						}
 					}
-					Group { visible: win.tool === "sig"; Tool { icon: "pen"; onClicked: sigSheet.open = true } }
+					UiGroup { visible: win.tool === "sig"; UiTool { icon: "pen"; onClicked: sigSheet.open = true } }
 				}
 			}
 

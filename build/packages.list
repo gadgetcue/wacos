@@ -26,7 +26,7 @@ calamares grub-pc-bin grub-efi-amd64-bin grub-efi-amd64-signed shim-signed grub2
 squashfs-tools rsync parted dosfstools e2fsprogs btrfs-progs cryptsetup
 # Tools
 curl ca-certificates nano less bash-completion pciutils usbutils
-# App helpers and our window frame
-7zip python3 python3-pil kwin-style-aurorae efibootmgr qml6-module-org-kde-milou
+# App helpers
+7zip python3 python3-pil efibootmgr qml6-module-org-kde-milou
 # Libraries the Mac app layer loads for 3D graphics (OpenGL helper, and LLVM for its Metal layer)
 libglu1-mesa libllvm21

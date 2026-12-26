@@ -43,8 +43,6 @@ Variants {
 			const w = Shell.activeWindow
 			const name = Shell.activeAppName
 			if (title === "app") return [
-				{ text: "About " + name, action: () => {} },
-				{ separator: true },
 				{ text: "Hide " + name, action: () => { if (w) Shell.wm("minimize " + w.id) } },
 				{ separator: true },
 				{ text: "Quit " + name, action: () => { if (w) Shell.wm("close " + w.id) } }
@@ -61,7 +59,11 @@ Variants {
 				{ separator: true },
 				{ text: "Close Window", action: () => { if (w) Shell.wm("close " + w.id) } }
 			]
-			return [{ text: "No items", action: () => {} }]
+			// Help
+			return [
+				{ text: "About This Computer", action: () => Shell.openSettings("about") },
+				{ text: "Mac, Windows and Android Apps", action: () => Shell.openSettings("mac") }
+			]
 		}
 
 		component BarButton: Rectangle {
@@ -91,7 +93,7 @@ Variants {
 			BarButton { id: logo; icon: "logo"; onClicked: Shell.openMenu(logo.mapToItem(null, 0, 0).x, bar.systemMenu) }
 			BarButton { id: appBtn; label: Shell.activeAppName; bold: true; onClicked: Shell.openMenu(appBtn.mapToItem(null, 0, 0).x, bar.appMenu("app")) }
 			Repeater {
-				model: ["File", "Edit", "View", "Window", "Help"]
+				model: ["File", "Window", "Help"]   // only menus whose items do something
 				BarButton {
 					id: mb
 					required property string modelData

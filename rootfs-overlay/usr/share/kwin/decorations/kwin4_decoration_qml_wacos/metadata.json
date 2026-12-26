@@ -1,9 +1,0 @@
-{
-    "KPackageStructure": "KWin/Decoration",
-    "KPlugin": {
-        "Description": "WacOS window frame: round coloured buttons on the left, centred title",
-        "Id": "kwin4_decoration_qml_wacos",
-        "License": "GPL-3.0-or-later",
-        "Name": "WacOS"
-    }
-}

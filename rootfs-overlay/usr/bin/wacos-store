@@ -1,0 +1,3 @@
+#!/bin/sh
+# App Store: opens the Flathub catalogue of Linux apps in the browser.
+exec xdg-open "https://flathub.org"

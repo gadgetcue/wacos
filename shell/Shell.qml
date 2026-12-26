@@ -56,7 +56,7 @@ Singleton {
 		// Mac and Windows apps name their windows after the program, not the launcher file.
 		const want = String(appId).toLowerCase()
 		const all = DesktopEntries.applications.values
-		return all.find(e => (e.startupClass || "").toLowerCase() === want)
+		return all.find(e => { const c = (e.startupClass || "").toLowerCase(); return c !== "" && (c === want || want.endsWith("." + c)) })
 			|| all.find(e => (e.name || "").toLowerCase() === want)
 			|| all.find(e => (e.id || "").toLowerCase().endsWith("." + want))
 			|| all.find(e => e.id && want.endsWith("." + e.id.toLowerCase()))

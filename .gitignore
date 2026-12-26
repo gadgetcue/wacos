@@ -9,3 +9,4 @@ target/
 .vmtmp/
 .vmextra.tar
 __pycache__/
+.vmglass.so

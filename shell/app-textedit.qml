@@ -326,6 +326,7 @@ ShellRoot {
 			Item {
 				id: printer
 				visible: false
+				x: -6000      // laid out beside the window, never over it
 				width: 794; height: 1123
 				property string target: ""
 				property bool toPrinter: false

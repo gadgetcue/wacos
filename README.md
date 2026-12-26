@@ -4,12 +4,36 @@ A Mac-style desktop operating system that runs Linux, Windows, Android and macOS
 
 Status: early build. See `docs/research.md` for what each app layer can really run.
 
-| Apps | Layer | State |
+| Apps | Layer | State in version 0.1 |
 |---|---|---|
-| Linux | native, plus Flatpak and .deb | works |
-| Windows | Wine and Proton | most apps and games; no kernel anti-cheat games |
-| Android | Waydroid | works; needs an Intel or AMD GPU for speed |
-| macOS | Darling (nightly) | experimental; Intel Mac apps only, many apps do not run |
+| Linux | native packages, Flatpak | works |
+| Windows | Wine 10 | Notepad opens a window; other apps not tried yet; no kernel anti-cheat games |
+| Android | Waydroid | set-up path is there; needs a one-time 1 GB download |
+| macOS (Intel apps) | Darling | TextEdit and Chess run; .dmg install works; many real apps still fail to start |
+| macOS (Apple-silicon apps) | Darling with the Dynarmic translator | our own build, see `build/darling-build.sh` |
+
+## What was tested
+
+Tests ran in QEMU without hardware acceleration and directly on the build machine. Nothing has been run on a real computer yet.
+
+Passed:
+
+- Live ISO boots to the desktop; the disc self-check passes; no crashes
+- Installer: every page, erase a disk, copy the system, create the user; the installed disk boots to the login screen and signing in reaches the desktop
+- Desktop: menu bar and its menus, Dock with magnification, Launchpad, Spotlight, Control Centre, notifications, widgets, the top pill, all 16 Settings pages, dark mode in apps, window frame
+- Wi-Fi (virtual adapter): list networks, join with a password, address received
+- Bluetooth (virtual adapter): adapter and nearby device listed
+- Mac apps: install window for an .app, real .dmg unpack and install with icon and launcher, TextEdit typing, Chess window
+- Windows apps: Notepad window
+- Mac, Windows and Linux windows side by side
+
+Not tested, or known not to work:
+
+- Real hardware of any kind: graphics cards, real Wi-Fi and Bluetooth chips, sound, sleep, battery, touchpads
+- UEFI installs (the test machine is BIOS), disk encryption, dual boot
+- Speed and memory on real hardware (the emulator is far too slow to judge smoothness)
+- Chess draws its 3D board only partly; Mac windows can open partly off screen
+- The lock screen is a cover, not a secure lock
 
 ## Layout
 

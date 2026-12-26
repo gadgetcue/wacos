@@ -7,7 +7,30 @@ Rectangle {
 	id: st
 	required property var win
 	readonly property var store: win.store
-	property string pane: "general"
+	readonly property string pane: win.settingsPane
+	property string shownPassword: ""      // "host user" of the password that is showing
+	property string shownValue: ""
+	onVisibleChanged: { shownPassword = ""; shownValue = ""; if (visible) store.checkKeyring(null) }
+	// a field that keeps nothing itself: it hands what was typed to whoever uses it
+	component Typed: Rectangle {
+		id: ty
+		property string hint: ""
+		property string value: ""
+		property bool secret: false
+		readonly property alias text: tin.text
+		signal done(string text)
+		function clear() { tin.text = "" }
+		width: 250; height: 30; radius: 15; color: Theme.fill; border { width: tin.activeFocus ? 2 : 0; color: Theme.accent }
+		TextInput {
+			id: tin
+			anchors { fill: parent; leftMargin: 14; rightMargin: 14 } verticalAlignment: TextInput.AlignVCenter; clip: true; selectByMouse: true
+			color: Theme.text; selectionColor: Theme.accent; font { family: Theme.font; pixelSize: 13 }
+			echoMode: ty.secret ? TextInput.Password : TextInput.Normal
+			text: ty.value
+			onEditingFinished: ty.done(text)
+			Text { visible: parent.text === ""; anchors.verticalCenter: parent.verticalCenter; text: ty.hint; color: Theme.text2; font: parent.font }
+		}
+	}
 	anchors.fill: parent
 	visible: opacity > 0
 	opacity: win.settingsOpen ? 1 : 0
@@ -62,7 +85,7 @@ Rectangle {
 
 	Rectangle {
 		anchors.centerIn: parent
-		width: Math.min(700, parent.width - 40); height: Math.min(600, parent.height - 40); radius: 24
+		width: Math.min(800, parent.width - 40); height: Math.min(620, parent.height - 40); radius: 24
 		color: Theme.dark ? Qt.rgba(0.135, 0.14, 0.16, 0.995) : Qt.rgba(0.955, 0.955, 0.965, 0.995)
 		scale: win.settingsOpen ? 1 : 0.97
 		Behavior on scale { NumberAnimation { duration: Theme.normal; easing.type: Easing.OutCubic } }
@@ -72,15 +95,16 @@ Rectangle {
 			id: tabsRow
 			anchors.horizontalCenter: parent.horizontalCenter; y: 12; spacing: 4
 			Repeater {
-				model: [["general", "General", "general"], ["tabs", "Tabs", "tabs"], ["search", "Search", "search"], ["privacy", "Privacy", "hand"], ["websites", "Websites", "web"], ["advanced", "Advanced", "settings"]]
+				model: [["general", "General", "general"], ["tabs", "Tabs", "tabs"], ["profiles", "Profiles", "users"], ["passwords", "Passwords", "key"], ["search", "Search", "search"], ["privacy", "Privacy", "hand"],
+					["websites", "Websites", "web"], ["extensions", "Extensions", "puzzle"], ["sync", "Sync", "sync"], ["advanced", "Advanced", "settings"]]
 				Rectangle {
 					id: tb
 					required property var modelData
 					readonly property bool lit: st.pane === modelData[0]
-					width: 78; height: 54; radius: 14; color: lit ? Theme.fillStrong : tm.containsMouse ? Theme.fill : "transparent"
-					WIco { anchors.horizontalCenter: parent.horizontalCenter; y: 8; name: tb.modelData[2]; size: 20; color: tb.lit ? Theme.accent : Theme.text2 }
+					width: 70; height: 54; radius: 14; color: lit ? Theme.fillStrong : tm.containsMouse ? Theme.fill : "transparent"
+					Ico { anchors.horizontalCenter: parent.horizontalCenter; y: 8; name: tb.modelData[2]; size: 20; color: tb.lit ? Theme.accent : Theme.text2 }
 					Text { anchors { horizontalCenter: parent.horizontalCenter; bottom: parent.bottom; bottomMargin: 7 } text: tb.modelData[1]; color: tb.lit ? Theme.accent : Theme.text2; font { family: Theme.font; pixelSize: 11; weight: tb.lit ? Font.DemiBold : Font.Normal } }
-					MouseArea { id: tm; anchors.fill: parent; hoverEnabled: true; onClicked: { st.pane = tb.modelData[0]; flick.contentY = 0 } }
+					MouseArea { id: tm; anchors.fill: parent; hoverEnabled: true; onClicked: { win.settingsPane = tb.modelData[0]; flick.contentY = 0 } }
 				}
 			}
 		}
@@ -126,6 +150,139 @@ Rectangle {
 				}
 
 				Column {
+					visible: st.pane === "profiles"; width: parent.width
+					Caption { text: "Profiles" }
+					Card {
+						Repeater {
+							model: st.store.everyProfile
+							Row2 {
+								id: prow
+								required property var modelData
+								label: modelData.id === st.store.pid ? "This window" : ""
+								note: modelData.id === "" ? "The first profile. It cannot be removed." : ""
+								Row {
+									spacing: 8
+									Typed { width: 170; value: prow.modelData.name; hint: "Name"; onDone: t => { if (t.trim() !== "" && t !== prow.modelData.name) st.store.editProfile(prow.modelData.id, "name", t.trim()) } }
+									Row {
+										anchors.verticalCenter: parent.verticalCenter; spacing: 4
+										Repeater {
+											model: st.store.profileColors
+											Rectangle {
+												required property string modelData
+												width: 18; height: 18; radius: 9; color: modelData; anchors.verticalCenter: parent.verticalCenter
+												border { width: prow.modelData.color === modelData ? 2 : 0; color: Theme.text }
+												MouseArea { anchors.fill: parent; anchors.margins: -5; onClicked: st.store.editProfile(prow.modelData.id, "color", parent.modelData) }
+											}
+										}
+									}
+									Btn { label: "Open"; onClicked: { win.settingsOpen = false; win.wantWindow({ prof: prow.modelData.id }) } }
+									Btn { visible: prow.modelData.id !== ""; label: "Delete"; danger: true; onClicked: { if (prow.modelData.id === st.store.pid) win.say("Close this profile's windows from another profile to delete it"); else st.store.removeProfile(prow.modelData.id) } }
+								}
+							}
+						}
+						Row2 {
+							label: "New profile"
+							Row { spacing: 8; Typed { id: newProf; width: 200; hint: "Work, School…"; onDone: t => {} } Btn { label: "Create"; onClicked: { if (newProf.text.trim() === "") return; st.store.addProfile(newProf.text); newProf.clear(); win.say("Profile created") } } }
+						}
+					}
+					Text { width: parent.width; topPadding: 10; leftPadding: 14; rightPadding: 14; wrapMode: Text.Wrap; color: Theme.text2; font { family: Theme.font; pixelSize: 11 }
+						text: "Each profile keeps its own favourites, bookmarks, history, Tab Groups, cookies and sign-ins, saved passwords and extensions. Settings are shared. Deleting a profile closes its windows and removes everything it kept." }
+				}
+
+				Column {
+					visible: st.pane === "passwords"; width: parent.width
+					Caption { text: "Passwords" }
+					Card {
+						Row2 { label: "Offer to save and fill in passwords"; note: "Passwords are kept encrypted in the WacOS keyring, never in a file of Web's. Never offered in Private Browsing."; Flip { key: "passwords" } }
+						Row2 {
+							label: "Keyring"
+							note: st.store.root.keyringState === 1 ? "The system keyring is answering." : st.store.root.keyringState === -1 ? "The system keyring is not answering, so passwords cannot be saved or filled in right now." : "Checking…"
+							Btn { label: "Check Again"; onClicked: st.store.checkKeyring(null) }
+						}
+					}
+					Caption { text: st.store.logins.length === 0 ? "No saved passwords in this profile" : "Saved in “" + st.store.me.name + "”" }
+					Card {
+						visible: st.store.logins.length > 0
+						Repeater {
+							model: st.store.logins
+							Row2 {
+								id: lrow
+								required property var modelData
+								readonly property string key: modelData.h + " " + modelData.u
+								label: modelData.h
+								note: (modelData.u || "(no name)") + (st.shownPassword === key ? "   ·   " + st.shownValue : "")
+								Row {
+									spacing: 8
+									Btn { label: st.shownPassword === lrow.key ? "Hide" : "Show"; onClicked: { if (st.shownPassword === lrow.key) { st.shownPassword = ""; st.shownValue = "" } else st.store.password(lrow.modelData.h, lrow.modelData.u, p => { st.shownPassword = lrow.key; st.shownValue = p === null ? "(the keyring did not answer)" : p }) } }
+									Btn { label: "Copy"; onClicked: st.store.password(lrow.modelData.h, lrow.modelData.u, p => { if (p !== null) win.copy(p); else win.say("The keyring did not give the password") }) }
+									Btn { label: "Remove"; danger: true; onClicked: st.store.removeLogin(lrow.modelData.h, lrow.modelData.u) }
+								}
+							}
+						}
+					}
+					Caption { visible: st.store.neverSave.length > 0; text: "Never saved for" }
+					Card {
+						visible: st.store.neverSave.length > 0
+						Repeater { model: st.store.neverSave; Row2 { required property string modelData; label: modelData; Btn { label: "Remove"; onClicked: st.store.setNever(parent.parent.modelData, false) } } }
+					}
+					Caption { text: "AutoFill contact info" }
+					Card {
+						Row2 { label: "Name"; Entry { key: "contactName"; hint: "First and last name" } }
+						Row2 { label: "Email"; Entry { key: "contactEmail"; hint: "name@example.com" } }
+						Row2 { label: "Phone"; Entry { key: "contactPhone" } }
+						Row2 { label: "Street"; Entry { key: "contactStreet" } }
+						Row2 { label: "City"; Entry { key: "contactCity" } }
+						Row2 { label: "Postcode"; Entry { key: "contactPostcode" } }
+						Row2 { label: "Country"; note: "Filled in from the key button in the address field, only when you choose it."; Entry { key: "contactCountry" } }
+					}
+				}
+
+				Column {
+					visible: st.pane === "extensions"; width: parent.width
+					Caption { text: "Extensions in “" + st.store.me.name + "”" }
+					Card {
+						Repeater {
+							model: st.visible ? st.store.extList : []
+							Row2 {
+								id: erow
+								required property var modelData
+								label: modelData.name
+								note: modelData.error !== "" ? modelData.error : modelData.description
+								Row { spacing: 8; Btn { label: "Remove"; danger: true; onClicked: st.store.removeExtension(erow.modelData.path) } WToggle { anchors.verticalCenter: parent.verticalCenter; on: erow.modelData.on; onToggled: v => st.store.enableExtension(erow.modelData.path, v) } }
+							}
+						}
+						Row2 {
+							label: "Add an extension"
+							note: "Paste the address of its page in the Chrome Web Store, or the path of a .crx file, a .zip file or a folder. On a Chrome Web Store page the address field also shows “Add to Web”."
+							Row { spacing: 8; Typed { id: extSrc; width: 230; hint: "chromewebstore.google.com/detail/…"; onDone: t => {} } Btn { label: st.store.extBusy !== "" ? "Adding…" : "Add"; onClicked: { st.store.addExtension(extSrc.text); extSrc.clear() } } }
+						}
+						Row2 { label: "Find extensions"; Btn { label: "Open Chrome Web Store"; onClicked: { win.settingsOpen = false; win.newTab("https://chromewebstore.google.com/category/extensions", {}) } } }
+					}
+					Text { width: parent.width; topPadding: 10; leftPadding: 14; rightPadding: 14; wrapMode: Text.Wrap; color: Theme.text2; font { family: Theme.font; pixelSize: 11 }
+						text: "Web runs extensions made for Chrome, not Safari's own. The engine supports the common parts (scripts and styles added to pages, an extension's own panel and options, storage, messaging); extensions that need other parts of Chrome may not work fully. Extensions are off in Private Browsing." }
+				}
+
+				Column {
+					visible: st.pane === "sync"; width: parent.width
+					Caption { text: "Sync between your computers" }
+					Card {
+						Row2 { label: "Sync through"; Pick { key: "syncMode"; model: [["off", "Off"], ["folder", "A Folder"], ["dav", "WebDAV"]] } }
+						Row2 { visible: st.store.opt("syncMode") === "folder"; label: "Folder"; note: "A folder that Syncthing, Nextcloud, Dropbox or a similar service already keeps the same on your computers."; Entry { key: "syncFolder"; hint: "~/Sync" } }
+						Row2 { visible: st.store.opt("syncMode") === "dav"; label: "Server address"; Entry { key: "syncUrl"; hint: "https://cloud.example.com/remote.php/dav/files/me/Web" } }
+						Row2 { visible: st.store.opt("syncMode") === "dav"; label: "Name"; Entry { key: "syncUser" } }
+						Row2 { visible: st.store.opt("syncMode") === "dav"; label: "Password"; note: "Kept in the WacOS keyring."; Typed { secret: true; hint: "Type it, then press Return"; onDone: t => { if (t !== "") { st.store.sync.setDavPassword(t); win.say("Password kept in the keyring") } } } }
+						Row2 { label: "This computer's name"; note: "Shown on your other computers above its open tabs."; Entry { key: "syncDevice"; hint: st.store.sync.deviceName } }
+						Row2 {
+							label: st.store.sync.busy ? "Syncing…" : st.store.sync.error !== "" ? "Sync did not work" : st.store.sync.last > 0 ? "Synced at " + Qt.formatTime(new Date(st.store.sync.last), "h:mm AP") : st.store.sync.on ? "Not synced yet" : "Sync is off"
+							note: st.store.sync.error
+							Btn { label: "Sync Now"; onClicked: { if (st.store.sync.on) st.store.sync.now(); else win.say("Choose a folder or a server first") } }
+						}
+					}
+					Text { width: parent.width; topPadding: 10; leftPadding: 14; rightPadding: 14; wrapMode: Text.Wrap; color: Theme.text2; font { family: Theme.font; pixelSize: 11 }
+						text: "Favourites, bookmarks, the Reading List and Tab Groups are kept the same on every computer that uses the same folder or server, and the sidebar lists the tabs open on the others. For each of these the copy changed last wins. Passwords and history stay on this computer. This is Web's own sync, not iCloud: it works between WacOS computers, not with Safari on a Mac or iPhone." }
+				}
+
+				Column {
 					visible: st.pane === "search"; width: parent.width
 					Caption { text: "Search engine" }
 					Card {
@@ -165,6 +322,13 @@ Rectangle {
 							label: "Page zoom"; note: "For sites you have not set a zoom for."
 							Pick { key: "zoom"; model: [[0.75, "75%"], [0.9, "90%"], [1.0, "100%"], [1.1, "110%"], [1.25, "125%"], [1.5, "150%"]] }
 						}
+					}
+					Caption { text: "Translation" }
+					Card {
+						Row2 { label: "Translate pages into"; note: "Page menu > Translate Page lists every language; this one comes first."; Pick { key: "trLang"; model: [["", "System"], ["en", "English"], ["hi", "Hindi"], ["mr", "Marathi"], ["es", "Spanish"], ["fr", "French"], ["de", "German"]] } }
+						Row2 { label: "Translate with"; note: "The page's text is sent to the service you choose. Google Translate needs nothing set up. LibreTranslate is open source and can run on your own computer or server."; Pick { key: "trEngine"; model: [["google", "Google Translate"], ["libre", "LibreTranslate"]] } }
+						Row2 { visible: st.store.opt("trEngine") === "libre"; label: "LibreTranslate server"; Entry { key: "trUrl"; hint: "https://translate.example.com" } }
+						Row2 { visible: st.store.opt("trEngine") === "libre"; label: "API key"; note: ""; Entry { key: "trKey"; hint: "Only if the server asks for one" } }
 					}
 					Caption { text: "Media and permissions" }
 					Card {

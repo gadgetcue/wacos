@@ -1,0 +1,18 @@
+#!/bin/sh
+# Passwords of the Web app, kept in the system keyring (the Secret Service), never in a file.
+#   wacos-keyring check                           exit 0 when a keyring answers
+#   wacos-keyring store  <profile> <host> <user>  the password is read from standard input
+#   wacos-keyring get    <profile> <host> <user>  prints the password
+#   wacos-keyring delete <profile> <host> <user>
+# A locked or missing keyring must not hang the browser, so every call gives up after a few seconds.
+command -v secret-tool >/dev/null 2>&1 || { echo "secret-tool is not installed" >&2; exit 3; }
+op="$1"; p="${2:-main}"; h="$3"; u="$4"
+case "$op" in
+check)  # a ping starts the keyring service when it is installed but not yet running
+        timeout 6 dbus-send --session --print-reply --dest=org.freedesktop.secrets /org/freedesktop/secrets org.freedesktop.DBus.Peer.Ping >/dev/null 2>&1 ;;
+store)  [ -n "$h" ] || exit 2
+        timeout 20 secret-tool store --label="Web: $u at $h" application wacos-web profile "$p" host "$h" user "$u" ;;
+get)    timeout 20 secret-tool lookup application wacos-web profile "$p" host "$h" user "$u" ;;
+delete) timeout 20 secret-tool clear application wacos-web profile "$p" host "$h" user "$u" ;;
+*)      echo "usage: wacos-keyring check | store|get|delete <profile> <host> <user>" >&2; exit 2 ;;
+esac

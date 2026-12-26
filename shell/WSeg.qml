@@ -23,7 +23,7 @@ Rectangle {
 				color: lit ? (Theme.dark ? Qt.rgba(1, 1, 1, 0.22) : "#ffffff") : "transparent"
 				Row {
 					anchors.centerIn: parent; spacing: 6
-					WIco { id: ic; visible: !!c.modelData[2]; name: c.modelData[2] || ""; size: 16; anchors.verticalCenter: parent.verticalCenter }
+					Ico { id: ic; visible: !!c.modelData[2]; name: c.modelData[2] || ""; size: 16; anchors.verticalCenter: parent.verticalCenter }
 					Text { id: lab; visible: !!c.modelData[1]; text: c.modelData[1] || ""; color: Theme.text; anchors.verticalCenter: parent.verticalCenter; font { family: Theme.font; pixelSize: 12; weight: c.lit ? Font.DemiBold : Font.Normal } }
 				}
 				MouseArea { anchors.fill: parent; onClicked: seg.picked(c.modelData[0]) }

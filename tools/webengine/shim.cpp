@@ -7,6 +7,8 @@
 #include <QtWebEngineCore/QWebEngineUrlRequestInterceptor>
 #include <QtWebEngineCore/QWebEngineUrlRequestInfo>
 #include <QtWebEngineCore/QWebEngineCookieStore>
+#include <QtWebEngineCore/QWebEngineExtensionManager>
+#include <QtWebEngineCore/QWebEngineExtensionInfo>
 #include <QtQml/qqml.h>
 #include <QFile>
 #include <QSet>
@@ -96,6 +98,22 @@ public:
 	// Remove All Website Data: every cookie of the profile.
 	Q_INVOKABLE void clearCookies() { if (m_profile) m_profile->cookieStore()->deleteAllCookies(); }
 	Q_INVOKABLE void allowInsecure(const QString &host) { m_noHttps.insert(host); }
+	// Switch an extension (by its folder) on or off. Done here because the engine crashes when
+	// QML hands an extension record back to its manager.
+	Q_INVOKABLE bool setExtensionOn(const QString &path, bool on) {
+		if (!m_profile) return false;
+		auto *m = m_profile->extensionManager();
+		const auto all = m->extensions();
+		for (const auto &e : all) if (e.path() == path) { if (e.isEnabled() != on) m->setExtensionEnabled(e, on); return true; }
+		return false;
+	}
+	Q_INVOKABLE bool unloadExtension(const QString &path) {
+		if (!m_profile) return false;
+		auto *m = m_profile->extensionManager();
+		const auto all = m->extensions();
+		for (const auto &e : all) if (e.path() == path) { m->unloadExtension(e); return true; }
+		return false;
+	}
 signals:
 	void profileChanged();
 	void changed();

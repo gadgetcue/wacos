@@ -77,7 +77,7 @@ Item {
 				visible: win.priv
 				width: parent.width; height: visible ? 96 : 0; radius: 22; y: 20
 				color: Theme.dark ? Qt.rgba(1, 1, 1, 0.09) : Qt.rgba(0, 0, 0, 0.07)
-				WIco { x: 24; anchors.verticalCenter: parent.verticalCenter; name: "hand"; size: 34; stroke: 1.5; color: Theme.text }
+				Ico { x: 24; anchors.verticalCenter: parent.verticalCenter; name: "hand"; size: 34; stroke: 1.5; color: Theme.text }
 				Column {
 					x: 76; width: parent.width - 100; anchors.verticalCenter: parent.verticalCenter; spacing: 4
 					Text { text: "Private Browsing"; color: Theme.text; font { family: Theme.font; pixelSize: 18; weight: Font.Bold } }
@@ -106,7 +106,7 @@ Item {
 				id: report
 				visible: start.store.opt("startPrivacy")
 				width: parent.width; height: 76; radius: 22; color: start.cardFill
-				WIco { x: 22; anchors.verticalCenter: parent.verticalCenter; name: "shield"; size: 28; stroke: 1.5; color: start.ink }
+				Ico { x: 22; anchors.verticalCenter: parent.verticalCenter; name: "shield"; size: 28; stroke: 1.5; color: start.ink }
 				Text { id: big; x: 64; anchors.verticalCenter: parent.verticalCenter; text: start.store.blockedWeek; color: start.ink; font { family: Theme.font; pixelSize: 28; weight: Font.Bold } }
 				Text {
 					x: big.x + big.width + 14; width: parent.width - x - 20; anchors.verticalCenter: parent.verticalCenter; wrapMode: Text.Wrap
@@ -146,7 +146,7 @@ Item {
 						id: cc
 						required property var modelData
 						width: Math.min(260, ct.implicitWidth + 46); height: 32; radius: 16; color: cma.containsMouse ? Qt.lighter(start.cardFill, 1.3) : start.cardFill
-						WIco { x: 12; anchors.verticalCenter: parent.verticalCenter; name: "clock"; size: 14; color: start.ink2 }
+						Ico { x: 12; anchors.verticalCenter: parent.verticalCenter; name: "clock"; size: 14; color: start.ink2 }
 						Text { id: ct; x: 34; width: Math.min(implicitWidth, 214); anchors.verticalCenter: parent.verticalCenter; elide: Text.ElideRight; text: cc.modelData.t || start.store.host(cc.modelData.u); color: start.ink; font { family: Theme.font; pixelSize: 12 } }
 						MouseArea { id: cma; anchors.fill: parent; hoverEnabled: true; acceptedButtons: Qt.LeftButton | Qt.MiddleButton; onClicked: m => start.open(cc.modelData.u, m) }
 					}
@@ -163,7 +163,7 @@ Item {
 		width: 68; height: 32; radius: 16; color: start.editing ? Theme.accent : start.onArt ? Qt.rgba(1, 1, 1, 0.2) : Theme.fill
 		Row {
 			anchors.centerIn: parent; spacing: 6
-			WIco { name: "general"; size: 14; color: start.editing ? "#ffffff" : start.ink; anchors.verticalCenter: parent.verticalCenter }
+			Ico { name: "general"; size: 14; color: start.editing ? "#ffffff" : start.ink; anchors.verticalCenter: parent.verticalCenter }
 			Text { text: "Edit"; color: start.editing ? "#ffffff" : start.ink; font { family: Theme.font; pixelSize: 12; weight: Font.Medium } }
 		}
 		MouseArea { anchors.fill: parent; onClicked: start.editing = !start.editing }

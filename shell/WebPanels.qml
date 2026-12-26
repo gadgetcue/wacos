@@ -28,7 +28,7 @@ Item {
 		width: parent ? parent.width : 0; height: 34; radius: 10
 		color: lma.containsMouse && !dim ? Theme.fill : "transparent"
 		opacity: dim ? 0.4 : 1
-		WIco { x: 10; anchors.verticalCenter: parent.verticalCenter; name: line.icon; size: 16; color: line.check ? Theme.accent : Theme.text }
+		Ico { x: 10; anchors.verticalCenter: parent.verticalCenter; name: line.icon; size: 16; color: line.check ? Theme.accent : Theme.text }
 		Text { x: 38; anchors.verticalCenter: parent.verticalCenter; width: parent.width - 48 - val.implicitWidth; elide: Text.ElideRight; text: line.label; color: Theme.text; font { family: Theme.font; pixelSize: 13 } }
 		Text { id: val; anchors { right: parent.right; rightMargin: 10; verticalCenter: parent.verticalCenter } text: line.value; color: Theme.text2; font { family: Theme.font; pixelSize: 12 } }
 		MouseArea { id: lma; anchors.fill: parent; hoverEnabled: true; onClicked: if (!line.dim) line.clicked() }
@@ -78,7 +78,12 @@ Item {
 			}
 			Line { icon: "eyeoff"; label: "Hide Distracting Items…"; dim: !panels.page; onClicked: { win.pop = ""; panels.page.startHiding(); win.say("Click anything on the page to hide it. Press Esc when done.") } }
 			Line { visible: !!panels.page && (panels.store.site(panels.page.host).hidden || []).length > 0; height: visible ? 34 : 0; icon: "image"; label: "Show Hidden Items"; value: panels.page ? String((panels.store.site(panels.page.host).hidden || []).length) : ""; onClicked: { win.pop = ""; panels.page.showHidden() } }
-			Line { icon: "translate"; label: "Translate Page"; dim: !panels.page; onClicked: { win.pop = ""; win.translate() } }
+			Line {
+				icon: "translate"; dim: !panels.page
+				label: panels.page && panels.page.translated !== "" ? "Translated to " + panels.store.languageName(panels.page.translated) : "Translate Page…"; check: !!panels.page && panels.page.translated !== ""
+				onClicked: win.pop = "translate"
+			}
+			Line { visible: !!panels.page && panels.page.hasVideo; height: visible ? 34 : 0; icon: "pip"; label: "Enter Picture in Picture"; onClicked: { win.pop = ""; win.startPip(panels.page) } }
 			Line {
 				visible: Theme.dark; height: visible ? 34 : 0
 				icon: "moon"; label: "Dark Version of This Site"; check: !!panels.page && panels.page.darkOn; value: panels.page && panels.page.darkOn ? "On" : "Off"; dim: !panels.page
@@ -87,7 +92,7 @@ Item {
 			Rule {}
 			Item {
 				width: parent.width; height: 38
-				WIco { x: 10; anchors.verticalCenter: parent.verticalCenter; name: "textsize"; size: 16 }
+				Ico { x: 10; anchors.verticalCenter: parent.verticalCenter; name: "textsize"; size: 16 }
 				Text { x: 38; anchors.verticalCenter: parent.verticalCenter; text: "Page Zoom"; color: Theme.text; font { family: Theme.font; pixelSize: 13 } }
 				Row {
 					anchors { right: parent.right; rightMargin: 6; verticalCenter: parent.verticalCenter } spacing: 4
@@ -152,7 +157,7 @@ Item {
 					readonly property string path: modelData.downloadDirectory + "/" + modelData.downloadFileName
 					width: parent.width; height: 50; radius: 12; color: dma.containsMouse ? Theme.fill : "transparent"
 					MouseArea { id: dma; anchors.fill: parent; hoverEnabled: true; onDoubleClicked: if (dl.done) Quickshell.execDetached(["xdg-open", dl.path]) }
-					WIco { x: 10; anchors.verticalCenter: parent.verticalCenter; name: "doc"; size: 22; stroke: 1.4; color: Theme.text2 }
+					Ico { x: 10; anchors.verticalCenter: parent.verticalCenter; name: "doc"; size: 22; stroke: 1.4; color: Theme.text2 }
 					Text { x: 42; y: 8; width: parent.width - 110; elide: Text.ElideMiddle; text: dl.modelData.downloadFileName; color: Theme.text; font { family: Theme.font; pixelSize: 13 } }
 					Rectangle {
 						visible: dl.going; x: 42; y: 29; width: parent.width - 116; height: 4; radius: 2; color: Theme.fillStrong
@@ -226,7 +231,7 @@ Item {
 			width: parent.width; spacing: 8
 			Row {
 				spacing: 12
-				Rectangle { width: 44; height: 44; radius: 22; color: Theme.accent; WIco { anchors.centerIn: parent; name: "shield"; size: 22; color: "#ffffff" } }
+				Rectangle { width: 44; height: 44; radius: 22; color: Theme.accent; Ico { anchors.centerIn: parent; name: "shield"; size: 22; color: "#ffffff" } }
 				Column {
 					anchors.verticalCenter: parent.verticalCenter
 					Text { text: (panels.page ? panels.page.trackers.length : 0) + (panels.page && panels.page.trackers.length === 1 ? " tracker stopped" : " trackers stopped"); color: Theme.text; font { family: Theme.font; pixelSize: 16; weight: Font.Bold } }
@@ -241,13 +246,126 @@ Item {
 					Item {
 						required property string modelData
 						width: parent.width; height: 26
-						WIco { x: 2; anchors.verticalCenter: parent.verticalCenter; name: "eyeoff"; size: 14; color: Theme.text2 }
+						Ico { x: 2; anchors.verticalCenter: parent.verticalCenter; name: "eyeoff"; size: 14; color: Theme.text2 }
 						Text { x: 26; anchors.verticalCenter: parent.verticalCenter; text: parent.modelData; color: Theme.text; font { family: Theme.font; pixelSize: 13 } }
 					}
 				}
 			}
 			Rule {}
 			Text { text: panels.store.blockedWeek + " stopped in the last seven days"; color: Theme.text2; font { family: Theme.font; pixelSize: 12 } }
+		}
+	}
+
+	// ---------- translate ----------
+	WPop {
+		id: trPop
+		open: win.pop === "translate"; onClosed: win.pop = ""
+		ax: win.popX; ay: win.bar - 2; panelWidth: 300; pad: 8; maxHeight: Math.min(460, win.height - win.bar - 20)
+		Column {
+			width: parent.width
+			Head { text: panels.page && panels.page.translating ? "Translating…" : "Translate Page" }
+			Line { visible: !!panels.page && panels.page.translated !== ""; height: visible ? 34 : 0; icon: "reload"; label: "Show Original"; onClicked: { panels.page.showOriginal(); win.pop = "" } }
+			Rule { visible: !!panels.page && panels.page.translated !== ""; height: visible ? 9 : 0 }
+			Flickable {
+				width: parent.width; height: Math.min(langs.height, trPop.maxHeight - 150); contentHeight: langs.height; clip: true
+				Column {
+					id: langs
+					width: parent.width
+					Repeater {
+						// your own language first
+						model: panels.store.languages.filter(l => l[0] === panels.store.myLanguage).concat(panels.store.languages.filter(l => l[0] !== panels.store.myLanguage))
+						Line {
+							required property var modelData
+							icon: panels.page && panels.page.translated === modelData[0] ? "check" : "translate"; check: !!panels.page && panels.page.translated === modelData[0]
+							label: modelData[1]
+							onClicked: { panels.page.translate(modelData[0]); win.pop = "" }
+						}
+					}
+				}
+			}
+			Rule {}
+			Text { x: 10; width: parent.width - 20; bottomPadding: 6; wrapMode: Text.Wrap; text: "The page's text is sent to " + panels.store.trService + " to be translated. Choose the service in Web Settings."; color: Theme.text2; font { family: Theme.font; pixelSize: 11 } }
+		}
+	}
+
+	// ---------- saved passwords and AutoFill for this page ----------
+	WPop {
+		open: win.pop === "keys"; onClosed: win.pop = ""
+		ax: win.popX; ay: win.bar - 2; panelWidth: 300; pad: 8
+		Column {
+			width: parent.width
+			Head { text: panels.page ? panels.page.host : "Passwords" }
+			Repeater {
+				model: panels.page && !win.priv ? panels.store.loginsFor(panels.page.host) : []
+				Line { required property var modelData; icon: "key"; label: modelData.u || "(no name)"; value: "Fill"; onClicked: { win.pop = ""; panels.page.fillLogin(modelData.u) } }
+			}
+			Text { visible: !!panels.page && panels.store.loginsFor(panels.page.host).length === 0; x: 10; width: parent.width - 20; bottomPadding: 6; wrapMode: Text.Wrap; text: win.priv ? "Saved passwords are not offered in Private Browsing." : "No password saved for this website yet. Sign in and Web offers to save it."; color: Theme.text2; font { family: Theme.font; pixelSize: 12 } }
+			Rule {}
+			Line { icon: "lock"; label: "Suggest Strong Password"; dim: !panels.page || !panels.page.loginFields; onClicked: { win.pop = ""; panels.page.fillStrong() } }
+			Line { icon: "person"; label: "AutoFill Contact Info"; dim: !panels.page || !panels.store.hasContact; onClicked: { win.pop = ""; panels.page.fillContact() } }
+			Rule {}
+			Line { icon: "general"; label: "Passwords…"; onClicked: { win.pop = ""; win.openSettings("passwords") } }
+		}
+	}
+
+	// ---------- extensions ----------
+	property var extPopup: null      // the extension whose own panel is showing
+	WPop {
+		open: win.pop === "ext"; onClosed: { win.pop = ""; panels.extPopup = null }
+		ax: win.popX; ay: win.bar - 2; align: 1; panelWidth: panels.extPopup ? 400 : 300; pad: 8
+		Column {
+			width: parent.width
+			visible: !panels.extPopup; height: visible ? implicitHeight : 0
+			Head { text: "Extensions" }
+			Repeater {
+				model: win.pop === "ext" ? panels.store.extList : []
+				Line {
+					required property var modelData
+					icon: "puzzle"; label: modelData.name; dim: !modelData.on; value: !modelData.on ? "Off" : modelData.popup !== "" ? "Open" : ""
+					onClicked: { if (modelData.popup !== "") panels.extPopup = modelData }
+				}
+			}
+			Text { visible: panels.store.extList.length === 0; x: 10; width: parent.width - 20; bottomPadding: 6; wrapMode: Text.Wrap; text: "No extensions yet."; color: Theme.text2; font { family: Theme.font; pixelSize: 12 } }
+			Rule {}
+			Line { icon: "general"; label: "Manage Extensions…"; onClicked: { win.pop = ""; win.openSettings("extensions") } }
+		}
+		Column {
+			width: parent.width; visible: !!panels.extPopup; height: visible ? implicitHeight : 0; spacing: 6
+			Item {
+				width: parent.width; height: 30
+				WTool { size: 28; plain: true; glyph: 14; icon: "back"; onClicked: panels.extPopup = null }
+				Text { x: 34; anchors.verticalCenter: parent.verticalCenter; width: parent.width - 40; elide: Text.ElideRight; text: panels.extPopup ? panels.extPopup.name : ""; color: Theme.text; font { family: Theme.font; pixelSize: 14; weight: Font.Bold } }
+			}
+			Loader {
+				width: parent.width; height: 460
+				active: !!panels.extPopup && win.pop === "ext"
+				sourceComponent: WebEngineView { profile: win.priv ? panels.store.secret : panels.store.normal; url: panels.extPopup ? panels.extPopup.popup : ""; backgroundColor: "#ffffff"; onWindowCloseRequested: { win.pop = ""; panels.extPopup = null }
+					onNewWindowRequested: r => { win.newTab(r.requestedUrl.toString(), { next: true }); win.pop = ""; panels.extPopup = null } }
+			}
+		}
+	}
+
+	// ---------- profiles ----------
+	WPop {
+		open: win.pop === "profile"; onClosed: win.pop = ""
+		ax: win.popX; ay: win.bar - 2; panelWidth: 280; pad: 8
+		Column {
+			width: parent.width
+			Head { text: "Profiles" }
+			Repeater {
+				model: win.pop === "profile" ? panels.store.everyProfile : []
+				Rectangle {
+					id: pr
+					required property var modelData
+					width: parent.width; height: 34; radius: 10; color: pm.containsMouse ? Theme.fill : "transparent"
+					Rectangle { x: 10; anchors.verticalCenter: parent.verticalCenter; width: 18; height: 18; radius: 9; color: pr.modelData.color; Ico { anchors.centerIn: parent; name: "person"; size: 11; stroke: 2; color: "#ffffff" } }
+					Text { x: 38; anchors.verticalCenter: parent.verticalCenter; width: parent.width - 130; elide: Text.ElideRight; text: pr.modelData.name; color: Theme.text; font { family: Theme.font; pixelSize: 13; weight: pr.modelData.id === panels.store.pid ? Font.DemiBold : Font.Normal } }
+					Text { anchors { right: parent.right; rightMargin: 10; verticalCenter: parent.verticalCenter } text: "New Window"; color: Theme.text2; font { family: Theme.font; pixelSize: 12 } }
+					MouseArea { id: pm; anchors.fill: parent; hoverEnabled: true; onClicked: { win.pop = ""; win.wantWindow({ prof: pr.modelData.id }) } }
+				}
+			}
+			Rule {}
+			Line { icon: "general"; label: "Manage Profiles…"; onClicked: { win.pop = ""; win.openSettings("profiles") } }
 		}
 	}
 

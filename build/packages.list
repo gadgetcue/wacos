@@ -20,6 +20,8 @@ wl-clipboard desktop-file-utils brightnessctl playerctl grim libnotify-bin
 dolphin konsole kwrite gwenview ark
 # The engine of Web, our browser (shell/app-web.qml)
 qml6-module-qtwebengine qml6-module-qtwebchannel
+# Web keeps passwords in the system keyring, unlocked by the sign-in password (libpam-gnome-keyring)
+libsecret-tools gnome-keyring libpam-gnome-keyring
 # App layers
 flatpak waydroid winetricks cabextract gamemode
 libfuse2t64 fuse3 libjpeg8 ffmpeg libgif7 libpulse0

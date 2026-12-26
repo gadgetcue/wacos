@@ -69,7 +69,8 @@ rename_app org.kde.gwenview "Photos"
 rename_app org.kde.ark "Archive Utility"
 rename_app org.kde.kate "Code Editor"
 rename_app org.kde.kwrite "Text Editor"
-rename_app org.kde.konsole "Terminal"
+rename_app org.kde.konsole "Konsole" hide   # Terminal is our own app (shell/app-terminal.qml)
+rename_app org.gnome.Epiphany "Epiphany" hide
 rename_app winetricks "Windows App Tools"
 rename_app Waydroid "Android"
 rename_app calamares "Install WacOS" hide

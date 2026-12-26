@@ -96,6 +96,7 @@ var pages = {
 			{ t: "link", label: "Apps & Login Items", page: "login" },
 			{ t: "link", label: "Default Apps", page: "defaults" },
 			{ t: "link", label: "AutoPlay", page: "autoplay" },
+			{ t: "link", label: "Screenshots", page: "capture" },
 			{ t: "link", label: "Sharing", page: "sharing" },
 			{ t: "link", label: "Finder", page: "finder" },
 			{ t: "link", label: "Transfer or Reset", page: "reset" },
@@ -129,6 +130,15 @@ var pages = {
 			{ t: "pick", k: "app-text", sys: true, dyn: true, label: "Text files" },
 			{ t: "pick", k: "app-archives", sys: true, dyn: true, label: "Archives" }
 		] }
+	] },
+	capture: { parent: "general", name: "Screenshots", groups: [
+		{ title: "After Taking a Picture", rows: [
+			{ t: "toggle", k: "shot-copy", d: true, label: "Copy it to the clipboard" },
+			{ t: "toggle", k: "shot-notify", d: true, label: "Show a notification" },
+			{ t: "toggle", k: "shot-open", d: false, label: "Open the picture" },
+			{ t: "pick", k: "shot-keep", d: 0, label: "Move old screenshots to the Trash", detail: "Only pictures this tool saved in the folder above.", opts: [[0, "Never"], [1, "After a day"], [7, "After a week"], [30, "After a month"]] }
+		] },
+		{ rows: [ { t: "link", label: "Keyboard Shortcuts", page: "shortcuts" } ] }
 	] },
 	autoplay: { parent: "general", name: "AutoPlay", groups: [
 		{ rows: [
@@ -495,7 +505,7 @@ var files = {
 	storage: "PageStorage.qml", update: "PageUpdate.qml", printers: "PagePrinters.qml",
 	vpn: "PageVpn.qml", screentime: "PageTime.qml", password: "PagePassword.qml", games: "PageGames.qml", address: "PageAddress.qml",
 	hotspot: "PageHotspot.qml", usage: "PageUsage.qml", login: "PageLogin.qml", backup: "PageBackup.qml", startup: "PageStartup.qml",
-	advanced: "PageAdvanced.qml", details: "PageDetails.qml", barorder: "PageBarOrder.qml", layouts: "PageLayouts.qml", shortcuts: "PageShortcuts.qml"
+	advanced: "PageAdvanced.qml", details: "PageDetails.qml", barorder: "PageBarOrder.qml", layouts: "PageLayouts.qml", shortcuts: "PageShortcuts.qml", capture: "PageCapture.qml"
 }
 // What the hand-made parts hold, so that search finds it.
 var extra = {
@@ -509,7 +519,7 @@ var extra = {
 	address: ["IP address", "DNS servers", "Router"], hotspot: ["Share the internet connection"], usage: ["Data used", "Metered connection"],
 	login: ["Open at login", "Remove an app"], backup: ["Back up settings", "Restore settings"], startup: ["Restart to startup options"],
 	advanced: ["Restart the desktop"], details: ["Serial number", "Warranty"], barorder: ["Order of menu bar items"], layouts: ["Add a keyboard language"],
-	shortcuts: ["Spotlight", "Launchpad", "Mission Control", "Screenshot", "Force quit"],
+	shortcuts: ["Spotlight", "Launchpad", "Mission Control", "Screenshot", "Force quit"], capture: ["Screenshot folder"],
 	storage: ["Free space", "Size of your folders"], update: ["Check for updates"], printers: ["Printers"]
 }
 

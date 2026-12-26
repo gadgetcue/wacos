@@ -61,7 +61,7 @@ Scope {
 			// A tiny copy of the desktop picture scaled up is a cheap, smooth blur.
 			Image {
 				anchors.fill: parent
-				source: Shell.wallpaper
+				source: Prefs.opt("lock-picture", "") !== "" ? "file://" + Prefs.opt("lock-picture", "") : Shell.wallpaper
 				fillMode: Image.PreserveAspectCrop
 				sourceSize.width: Prefs.opt("lock-blur", true) === false ? 1920 : 48
 				smooth: true

@@ -1,7 +1,7 @@
 #!/bin/bash
 # Build the bootable WacOS ISO (live system + installer) from the root filesystem.
 . "$(dirname "$0")/lib.sh"
-VERSION="${VERSION:-0.4}"
+VERSION="${VERSION:-0.5}"
 OUT="${1:-/home/user/build/out/wacos-$VERSION-amd64.iso}"
 WORK=/home/user/build/iso
 umount_chroot

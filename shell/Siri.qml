@@ -48,6 +48,12 @@ Item {
 		Qt.callLater(() => field.focusNow())
 		if (Isle.siriListen) wakeListen.start()
 		takeAsk()
+		if (Isle.wantKey) {
+			Isle.wantKey = false
+			const local = service === "device" || service === "ollama" || service === "lmstudio"
+			need = local ? "" : "key"; mode = "answer"
+			answer = local ? "That service runs on this computer and needs no key. Pick an online service first." : "Paste your API key for the chosen service. It is kept in a file only you can read."
+		}
 	}
 	// opened by the shortcut or the wake phrase: listen at once, once the helper has said what is installed
 	Timer { id: wakeListen; interval: 350; onTriggered: { Isle.siriListen = false; if (siri.canHear) siri.listen() } }
@@ -209,6 +215,20 @@ Item {
 			spacing: 8
 			IslandButton { visible: siri.copyText !== ""; size: 28; label: "Copy"; onClicked: { Isle.copy(siri.copyText); siri.copyText = "" } }
 			IslandButton { visible: siri.need === "key" || siri.need === "model"; size: 28; label: "Open Siri Settings"; onClicked: { Isle.close(); Shell.openSettings("siri") } }
+		}
+		IslandField {
+			id: keyField
+			visible: siri.need === "key" && siri.service !== "device"
+			width: parent.width; height: 34; hint: "API key, then Return"; icon: "lock"; secret: true
+			onAccepted: t => { if (t.trim() === "") return; keySave.key = t.trim(); keySave.stdinEnabled = true; keySave.running = true; text = "" }
+		}
+		Process {
+			id: keySave
+			property string key: ""
+			command: ["wacos-siri", "setkey", siri.service]
+			stdinEnabled: true
+			onStarted: { write(key); key = ""; stdinEnabled = false }
+			onExited: code => { siri.need = ""; siri.answer = code === 0 ? "Key saved." : "The key could not be saved."; siri.mode = "answer" }
 		}
 		// voice not installed yet: offer the download
 		Column {

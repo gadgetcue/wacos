@@ -18,6 +18,7 @@ Singleton {
 	property bool speaking: false
 	property var downloads: ({})              // part -> { done, total, unpacking } while it downloads
 	property string downloadError: ""
+	property bool wakeSet: false
 	property string user: ""                  // who is listening: "dictation" or "siri"
 	signal heard(string text)                 // a finished phrase
 	signal finished()                         // listening has ended
@@ -62,10 +63,10 @@ Singleton {
 	}
 	function event(e) {
 		switch (e.e) {
-		case "status": have = e.have; sizes = e.sizes; systemVoice = e.system_voice; break
+		case "status": have = e.have; sizes = e.sizes; systemVoice = e.system_voice; if (wakeWanted && have["kws"] && have["tokens"] && wakeSet !== true) { wakeSet = true; setWake() } break
 		case "download": { const d = Object.assign({}, downloads); d[e.what] = { done: e.done, total: e.total, unpacking: e.unpacking === true }; downloads = d; break }
 		case "downloaded": { const d = Object.assign({}, downloads); delete d[e.what]; downloads = d; if (!e.ok) downloadError = e.msg; break }
-		case "state": state = e.s; need = e.what || []; message = e.msg || ""; if (e.s === "error" && speaking) speaking = false; break
+		case "state": if (e.msg === "wake" && e.s === "need") { downloadAll(e.what); break } state = e.s; need = e.what || []; message = e.msg || ""; if (e.s === "error" && speaking) speaking = false; break
 		case "level": level = e.v; break
 		case "partial": partial = e.text; break
 		case "final": heard(e.text); break

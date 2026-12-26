@@ -6,6 +6,7 @@ Rectangle {
 	property alias text: input.text
 	property string hint: ""
 	property string icon: ""
+	property bool secret: false
 	signal accepted(string text)
 	signal edited(string text)
 	function focusNow() { input.forceActiveFocus() }
@@ -19,6 +20,7 @@ Rectangle {
 		anchors { fill: parent; leftMargin: f.icon !== "" ? 32 : 14; rightMargin: 14 }
 		verticalAlignment: TextInput.AlignVCenter
 		clip: true; selectByMouse: true
+		echoMode: f.secret ? TextInput.Password : TextInput.Normal
 		color: "#ffffff"; selectionColor: Theme.accent
 		font { family: Theme.font; pixelSize: 13 }
 		onAccepted: f.accepted(text)

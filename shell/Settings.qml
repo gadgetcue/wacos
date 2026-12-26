@@ -753,7 +753,7 @@ LazyLoader {
 				Group {
 					title: "Desktop"
 					Row_ { first: true; label: "Show widgets on the desktop"; Switch_ { on: Prefs.showWidgets; onToggled: v => Prefs.showWidgets = v } }
-					Row_ { label: "Show what is playing at the top of the screen"; Switch_ { on: Prefs.showIsland; onToggled: v => Prefs.showIsland = v } }
+					Row_ { label: "Dynamic Island at the top of the screen"; Switch_ { on: Prefs.showIsland; onToggled: v => Prefs.showIsland = v } }
 				}
 			}
 		}

@@ -28,7 +28,7 @@ Scope {
 
 	PanelWindow {
 		id: pw
-		visible: Shell.banners.length > 0 && !Shell.doNotDisturb && (!Shell.locked || Prefs.opt("notif-lock", false) === true)
+		visible: Shell.banners.length > 0 && (Isle.str("notif-style", "island") !== "island" || !Prefs.showIsland || !Isle.on("island-notifs")) && !Shell.doNotDisturb && (!Shell.locked || Prefs.opt("notif-lock", false) === true)
 		anchors { top: true; right: true }
 		margins { top: Theme.barHeight + 8; right: 10 }
 		implicitWidth: 360

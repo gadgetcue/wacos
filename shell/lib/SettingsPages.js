@@ -9,6 +9,7 @@
 // from the system by /usr/bin/wacos-setting. Every change is also passed to "wacos-setting set", which applies the
 // system side where there is one.
 .pragma library
+.import "IslandPages.js" as Island
 
 var sidebar = [
 	{ id: "wifi", name: "Wi-Fi", icon: "wifi", tint: "#2f7bf6", group: 0 },
@@ -21,6 +22,8 @@ var sidebar = [
 	{ id: "dock", name: "Desktop & Dock", icon: "dock", tint: "#1c1c1f", group: 1 },
 	{ id: "displays", name: "Displays", icon: "display", tint: "#2f7bf6", group: 1 },
 	{ id: "menubar", name: "Menu Bar", icon: "menubar", tint: "#8e8e93", group: 1 },
+	{ id: "island", name: "Dynamic Island", icon: "island", tint: "#1c1c1f", group: 1 },
+	{ id: "siri", name: "Siri", icon: "sparkle", tint: "#5856d6", group: 1 },
 	{ id: "spotlight", name: "Spotlight", icon: "search", tint: "#8e8e93", group: 1 },
 	{ id: "wallpaper", name: "Wallpaper", icon: "photos", tint: "#30b0c7", group: 1 },
 	{ id: "notifications", name: "Notifications", icon: "bell", tint: "#ff3b30", group: 2 },
@@ -306,6 +309,7 @@ var pages = {
 	// ---------- Keyboard, Trackpad ----------
 	keyboard: { groups: [
 		{ rows: [
+			{ t: "link", label: "Dictation", page: "dictation" },
 			{ t: "slider", k: "key-repeat-rate", sys: true, min: 2, max: 60, step: 1, label: "Key repeat rate", detail: "Repeats a second while a key is held." },
 			{ t: "slider", k: "key-repeat-delay", sys: true, min: 150, max: 1200, step: 10, label: "Delay until repeat", detail: "Shorter on the left." },
 			{ t: "text", k: "key-layouts", sys: true, label: "Keyboard languages", detail: "Layout codes with commas, the first one is used at sign-in. For example: us,in,de" }
@@ -365,3 +369,5 @@ function index() {
 	}
 	return out
 }
+
+for (var k in Island.pages) pages[k] = Island.pages[k]

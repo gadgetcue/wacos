@@ -48,7 +48,7 @@ Item {
 				id: fl
 				anchors.centerIn: parent
 				scale: 96 / 164
-				Component.onCompleted: if (Isle.hasFaces && parent.def && parent.def.face) setSource(Qt.resolvedUrl("widgets/Face.qml"), { type: parent.def.face, size: 1, data: "", width: 344, height: 164 })
+				Component.onCompleted: if (Isle.hasFaces && parent.def && parent.def.face) setSource(Qt.resolvedUrl("widgets/Face.qml"), { type: parent.def.face, size: 1, conf: "", width: 344, height: 164 })
 			}
 			Column {
 				visible: fl.status !== Loader.Ready

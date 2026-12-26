@@ -578,6 +578,39 @@ Singleton {
 	function askSiri(listen) { if (!on("island-siri")) return; open = false; siriListen = listen === true; view = "siri" }
 	Connections { target: Speech; function onWoke() { if (root.view !== "siri" && !Shell.locked) root.askSiri(true) } }
 
+	// ---------- downloads started from Settings ----------
+	// Speech parts show as live activities while they arrive; the model for this computer too.
+	property var shownParts: ({})
+	Connections {
+		target: Speech
+		function onDownloadsChanged() {
+			const now = Speech.downloads
+			for (const k in now) root.setActivity({ id: "get-" + k, icon: "down", tint: "#0a84ff", title: "Downloading speech", progress: now[k].total > 0 ? now[k].done / now[k].total : -1 })
+			for (const k in root.shownParts) if (!now[k]) { root.endActivity("get-" + k); if (Speech.downloadError === "") root.showToastLine("Download finished") }
+			root.shownParts = Object.assign({}, now)
+		}
+		function onDownloadErrorChanged() { if (Speech.downloadError !== "") root.showPop({ kind: "download", icon: "warn", title: "Download Failed", sub: Speech.downloadError, tint: "#ff9f0a" }, 5000) }
+	}
+	function getModel(name) {
+		if (modelGet.running) return
+		modelGet.command = ["wacos-siri", "device", "get", name]
+		setActivity({ id: "get-model", icon: "down", tint: "#0a84ff", title: "Downloading Siri's model", progress: -1 })
+		modelGet.running = true
+	}
+	Process {
+		id: modelGet
+		stdout: SplitParser {
+			onRead: line => {
+				let e; try { e = JSON.parse(line) } catch (x) { return }
+				if (e.e === "download") root.setActivity({ id: "get-model", icon: "down", tint: "#0a84ff", title: "Downloading Siri's model", progress: e.total > 0 ? e.done / e.total : -1 })
+				else if (e.e === "downloaded") root.showToastLine("Siri's model is ready")
+				else if (e.e === "error") root.showPop({ kind: "download", icon: "warn", title: "Download Failed", sub: e.msg, tint: "#ff9f0a" }, 5000)
+			}
+		}
+		onExited: root.endActivity("get-model")
+	}
+	property bool wantKey: false              // open Siri asking for the service's API key
+
 	// ---------- commands from outside: `qs ipc call island ...` (keyboard shortcuts and other parts of the system) ----------
 	IpcHandler {
 		target: "island"
@@ -589,6 +622,9 @@ Singleton {
 		function search(): void { root.show("alerts"); root.view = "search" }
 		function siri(): void { if (root.view === "siri") root.close(); else root.askSiri(true) }
 		function ask(text: string): void { root.siriAsk = text; if (root.view !== "siri") root.askSiri(false) }
+		function siriKey(): void { root.wantKey = true; root.askSiri(false) }
+		function siriModel(): void { root.getModel(root.str("siri-model", "qwen")) }
+		function siriVoice(): void { const v = root.str("siri-voice", "amy"); Speech.downloadAll(v === "amy" || v === "ryan" || v === "alba" ? ["lib", "voice-" + v] : ["lib"]) }
 		function dictate(): void { if (!root.on("dictation")) return; root.view = root.view === "dictation" ? "" : "dictation" }
 		function pop(kind: string, title: string, sub: string, icon: string): void { root.showPop({ kind: kind, icon: icon || "info", title: title, sub: sub }, 2600) }
 		function level(kind: string, title: string, value: real, icon: string): void { root.showPop({ kind: kind, icon: icon || "info", title: title, level: value }, 1600) }

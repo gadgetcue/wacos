@@ -1,0 +1,372 @@
+#!/usr/bin/env python3
+"""Fetches and keeps the wallpapers Settings > Wallpaper offers. The desktop shell runs it; it never runs by itself.
+
+usage: wacos-wallpaper get <address> <file> [--crop x0,y0,x1,y1] [--alt <address>] [--cap <bytes>]
+           download (or resume) one picture or clip; prints "P <done> <total>" while it runs, "E <reason>" if it fails
+       wacos-wallpaper previews <folder>      read "<file>\t<address>" lines, save each small picture, print "D <file>"
+       wacos-wallpaper scan <root>            print what is downloaded under <root> as JSON
+       wacos-wallpaper frame <clip> <jpg>     save a clip's first frame
+       wacos-wallpaper commons <words> <offset>          search Wikimedia Commons' featured pictures, print JSON
+       wacos-wallpaper commons-get <File:title> <folder> save one of them at 3840 px with its credit beside it
+       wacos-wallpaper folder <folder>        print the pictures and clips in a folder, one per line
+
+Nothing is fetched unless the person pressed a tile, a Download row or Browse. Addresses must be HTTPS and on the
+short list of hosts below; Apple's video host alone may fall back to plain HTTP, because its certificate names
+another host.
+"""
+import hashlib
+import html
+import json
+import os
+import re
+import shutil
+import subprocess
+import sys
+import time
+import urllib.error
+import urllib.parse
+import urllib.request
+from pathlib import Path
+
+HOSTS = (
+    "images.unsplash.com", "upload.wikimedia.org", "commons.wikimedia.org",
+    "cdn.esahubble.org", "cdn.esawebb.org", "cdn.eso.org",
+    "sylvan.apple.com", "aebcs-cdn-prod-na.services.firetv.amazon.dev",
+    "github.com", "objects.githubusercontent.com", "release-assets.githubusercontent.com",
+)
+HTTP_TOO = ("sylvan.apple.com",)
+AGENT = "DesktopWallpaperGallery/1.0"
+PICTURES = (".jpg", ".jpeg", ".png", ".bmp", ".webp")
+CLIPS = (".mov", ".mp4", ".m4v", ".mkv", ".webm")
+
+
+class Refused(Exception):
+    pass
+
+
+def allowed(url):
+    u = urllib.parse.urlsplit(url)
+    if u.hostname not in HOSTS or not (u.scheme == "https" or (u.scheme == "http" and u.hostname in HTTP_TOO)):
+        raise Refused("That address isn't allowed: " + (u.hostname or url))
+    return u
+
+
+class SameHosts(urllib.request.HTTPRedirectHandler):
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        allowed(newurl)
+        return super().redirect_request(req, fp, code, msg, headers, newurl)
+
+
+OPENER = urllib.request.build_opener(SameHosts)
+
+
+def open_url(url, start=0, timeout=60):
+    u = allowed(url)
+    tries = [url]
+    if u.hostname in HTTP_TOO:
+        tries = ["https://" + url.split("://", 1)[1], "http://" + url.split("://", 1)[1]]
+    last = None
+    for one in tries:
+        req = urllib.request.Request(one, headers={"User-Agent": AGENT})
+        if start > 0:
+            req.add_header("Range", "bytes=%d-" % start)
+        try:
+            return OPENER.open(req, timeout=timeout)
+        except urllib.error.HTTPError:
+            raise
+        except (urllib.error.URLError, OSError) as e:
+            last = e
+    raise last
+
+
+def say(*words):
+    print(*words, flush=True)
+
+
+def first_frame(clip, jpg):
+    try:
+        subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-ss", "0.5", "-i", str(clip), "-frames:v", "1",
+                        "-vf", "scale=1920:-2", "-q:v", "3", str(jpg)], timeout=120, check=True)
+        return True
+    except (OSError, subprocess.SubprocessError):
+        return False
+
+
+def finish_picture(part, dest, crop):
+    """Checks the file really is a picture and, when the list says so, cuts it to its frame at 3840 x 2160."""
+    try:
+        from PIL import Image
+    except ImportError:
+        os.replace(part, dest)
+        return
+    try:
+        with Image.open(part) as img:
+            img.load()
+            if crop:
+                w, h = img.size
+                box = (int(crop[0] * w), int(crop[1] * h), int(crop[2] * w), int(crop[3] * h))
+                cut = img.convert("RGB").resize((3840, 2160), Image.LANCZOS, box=box)
+                cut.save(str(dest) + ".tmp", "JPEG", quality=92, icc_profile=img.info.get("icc_profile"))
+    except Exception:
+        os.unlink(part)
+        raise Refused("The file isn't a picture.")
+    if crop:
+        os.replace(str(dest) + ".tmp", dest)
+        os.unlink(part)
+    else:
+        os.replace(part, dest)
+
+
+def get(args):
+    url, dest = args[0], Path(args[1])
+    crop = alt = None
+    cap = 0
+    i = 2
+    while i < len(args):
+        if args[i] == "--crop":
+            crop = [float(v) for v in args[i + 1].split(",")]
+        elif args[i] == "--alt":
+            alt = args[i + 1]
+        elif args[i] == "--cap":
+            cap = int(args[i + 1])
+        i += 2
+    dest.parent.mkdir(parents=True, exist_ok=True)
+    part = Path(str(dest) + ".part")
+    if alt and part.exists():
+        part.unlink()  # two sources: never resume one with the other's bytes
+    busy = False
+    try:
+        for attempt in range(3):
+            start = part.stat().st_size if part.exists() else 0
+            try:
+                reply = open_url(url, start)
+            except urllib.error.HTTPError as e:
+                if e.code == 416:
+                    part.unlink(missing_ok=True)
+                    continue
+                if alt and url != alt:
+                    url = alt
+                    continue
+                if e.code == 429:
+                    busy = True
+                    wait = int(e.headers.get("Retry-After") or 15 * (attempt + 1))
+                    if wait > 90 or attempt == 2:
+                        raise
+                    time.sleep(max(5, wait + 2))
+                    continue
+                raise
+            with reply:
+                if reply.status != 206:
+                    start = 0
+                left = int(reply.headers.get("Content-Length") or 0)
+                total = start + left
+                if cap and left and used(dest.parent) + left > cap:
+                    raise Refused("Storage limit reached. Delete a clip or raise the limit.")
+                done, told = start, 0.0
+                with open(part, "ab" if start else "wb") as out:
+                    while True:
+                        block = reply.read(1 << 17)
+                        if not block:
+                            break
+                        out.write(block)
+                        done += len(block)
+                        if time.monotonic() - told > 0.4:
+                            told = time.monotonic()
+                            say("P", done, total)
+                if left and done < total:
+                    raise Refused("The download ended early.")
+            break
+        else:
+            raise Refused("Click the picture again.")
+        if dest.suffix.lower() in CLIPS:
+            os.replace(part, dest)
+            first_frame(dest, dest.with_suffix(".jpg"))
+        else:
+            finish_picture(part, dest, crop)
+        say("P", 1, 1)
+        return 0
+    except Refused as e:
+        say("E", e)
+    except urllib.error.HTTPError as e:
+        say("E", "The photo site is busy. Wait a few minutes, then click again." if busy or e.code == 429
+            else "Couldn't download (the server answered %d)." % e.code)
+    except (urllib.error.URLError, OSError) as e:
+        say("E", "Couldn't download. Check the connection, then click again.")
+        print(repr(e), file=sys.stderr)
+    return 1
+
+
+def previews(folder):
+    folder = Path(folder)
+    folder.mkdir(parents=True, exist_ok=True)
+    for line in sys.stdin:
+        name, _, url = line.rstrip("\n").partition("\t")
+        if not url or "/" in name:
+            continue
+        dest = folder / name
+        if not dest.exists():
+            try:
+                with open_url(url, timeout=30) as reply:
+                    data = reply.read(400001)
+                if len(data) > 400000 or data[:3] != b"\xff\xd8\xff" and data[:4] != b"\x89PNG" and data[:4] != b"RIFF":
+                    continue
+                tmp = Path(str(dest) + ".tmp")
+                tmp.write_bytes(data)
+                os.replace(tmp, dest)
+                time.sleep(0.12)
+            except (Refused, urllib.error.URLError, OSError) as e:
+                print("preview failed:", name, repr(e), file=sys.stderr)
+                continue
+        say("D", name)
+    return 0
+
+
+def used(folder):
+    total = 0
+    try:
+        for f in os.scandir(folder):
+            if f.is_file():
+                total += f.stat().st_size
+    except OSError:
+        pass
+    return total
+
+
+def names(folder, kinds):
+    try:
+        return sorted(f.name for f in os.scandir(folder) if f.is_file() and f.name.lower().endswith(kinds))
+    except OSError:
+        return []
+
+
+def scan(root):
+    root = Path(root)
+    online = []
+    for name in names(root / "online", PICTURES):
+        credit = (root / "online" / name).with_suffix(".txt")
+        lines = credit.read_text(encoding="utf-8", errors="replace").splitlines() if credit.exists() else []
+        lines += [""] * 4
+        online.append({"file": name, "title": lines[0] or Path(name).stem, "by": lines[1].replace("Photographer: ", ""),
+                       "licence": lines[2].replace("Licence: ", ""), "page": lines[3].replace("Source: ", "")})
+    parts = {}
+    for sub in ("photos", "aerial"):
+        for name in names(root / sub, (".part",)):
+            parts[name[:-5]] = (root / sub / name).stat().st_size
+    say(json.dumps({"photos": names(root / "photos", PICTURES), "aerial": names(root / "aerial", CLIPS),
+                    "stills": names(root / "aerial", (".jpg",)), "previews": names(root / "previews", PICTURES),
+                    "online": online, "parts": parts, "aerialBytes": used(root / "aerial"),
+                    "reachable": os.access(root if root.exists() else root.parent, os.W_OK)}))
+    return 0
+
+
+API = "https://commons.wikimedia.org/w/api.php?action=query&format=json&prop=imageinfo"
+
+
+def api(query):
+    with open_url(API + query, timeout=60) as reply:
+        return json.loads(reply.read(8 << 20).decode("utf-8"))
+
+
+def plain(text):
+    return re.sub(r"\s+", " ", html.unescape(re.sub(r"<[^>]+>", " ", str(text or "")))).strip()
+
+
+def commons(words, offset):
+    q = words + ' filetype:bitmap filew:>3839 -painting incategory:"Featured pictures on Wikimedia Commons"'
+    try:
+        reply = api("&iiprop=url|size|mime|extmetadata&iiurlwidth=640&generator=search&gsrnamespace=6&gsrlimit=30&gsroffset=%d&gsrsearch=%s"
+                    % (int(offset), urllib.parse.quote(q)))
+    except (Refused, urllib.error.URLError, OSError, ValueError) as e:
+        say(json.dumps({"error": "Couldn't reach Wikimedia Commons. Check the connection.", "photos": [], "next": 0}))
+        print(repr(e), file=sys.stderr)
+        return 1
+    found = []
+    for page in (reply.get("query", {}).get("pages", {}) or {}).values():
+        info = (page.get("imageinfo") or [None])[0]
+        if not info:
+            continue
+        w, h = info.get("width", 0), info.get("height", 0)
+        if info.get("mime") != "image/jpeg" or w < h * 1.3 or w > h * 2.4:  # desktop shapes only
+            continue
+        meta = info.get("extmetadata", {})
+        value = lambda k: plain(meta.get(k, {}).get("value"))
+        if not value("LicenseShortName") or not info.get("thumburl"):  # no licence, no listing
+            continue
+        if re.search("painting|drawing|engraving|lithograph", value("Categories"), re.I):  # photographs only
+            continue
+        title = page.get("title", "")
+        found.append((page.get("index", 0), {
+            "file": title, "title": Path(title[5:] if title.startswith("File:") else title).stem,
+            "by": value("Artist") or "Unknown author", "licence": value("LicenseShortName"),
+            "licenceUrl": meta.get("LicenseUrl", {}).get("value") or info.get("descriptionurl", ""),
+            "page": info.get("descriptionurl", ""), "thumb": info["thumburl"]}))
+    found.sort(key=lambda p: p[0])
+    say(json.dumps({"photos": [p for _, p in found], "next": reply.get("continue", {}).get("gsroffset", 0)}))
+    return 0
+
+
+def commons_name(photo):
+    name = re.sub(r"[^\w\- ]", "", photo["title"]).strip()[:60].strip()
+    return name + "-" + hashlib.sha1(photo["file"].encode()).hexdigest()[:8] + ".jpg"
+
+
+def commons_get(text, folder):
+    photo = json.loads(text)
+    folder = Path(folder)
+    dest = folder / commons_name(photo)
+    try:
+        if not dest.exists():
+            reply = api("&iiprop=url&iiurlwidth=3840&titles=" + urllib.parse.quote(photo["file"]))
+            url = None
+            for page in reply.get("query", {}).get("pages", {}).values():
+                info = (page.get("imageinfo") or [None])[0]
+                if info:
+                    url = info.get("thumburl") or info.get("url")
+            if not url:
+                raise Refused("That picture has no address.")
+            folder.mkdir(parents=True, exist_ok=True)
+            with open_url(url) as r:
+                data = r.read(60 << 20)
+            if data[:3] != b"\xff\xd8\xff":
+                raise Refused("The file isn't a picture.")
+            Path(str(dest) + ".tmp").write_bytes(data)
+            dest.with_suffix(".txt").write_text("%s\nPhotographer: %s\nLicence: %s %s\nSource: %s\n" % (
+                photo["title"], photo["by"], photo["licence"], photo.get("licenceUrl", ""), photo["page"]), encoding="utf-8")
+            os.replace(str(dest) + ".tmp", dest)
+        say("D", dest)
+        return 0
+    except Refused as e:
+        say("E", e)
+    except (urllib.error.URLError, OSError, ValueError) as e:
+        say("E", "Couldn't download. Check the connection, then try again.")
+        print(repr(e), file=sys.stderr)
+    return 1
+
+
+def main(argv):
+    if len(argv) < 2:
+        print(__doc__)
+        return 2
+    cmd, rest = argv[1], argv[2:]
+    if cmd == "get" and len(rest) >= 2:
+        return get(rest)
+    if cmd == "previews" and rest:
+        return previews(rest[0])
+    if cmd == "scan" and rest:
+        return scan(rest[0])
+    if cmd == "frame" and len(rest) == 2:
+        return 0 if first_frame(rest[0], rest[1]) else 1
+    if cmd == "commons" and len(rest) == 2:
+        return commons(rest[0], rest[1])
+    if cmd == "commons-get" and len(rest) == 2:
+        return commons_get(rest[0], rest[1])
+    if cmd == "folder" and rest:
+        for name in names(rest[0], PICTURES + CLIPS):
+            say(os.path.join(rest[0], name))
+        return 0
+    print(__doc__)
+    return 2
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv))

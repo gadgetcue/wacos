@@ -343,7 +343,16 @@ var pages = {
 		{ rows: [
 			{ t: "button", label: "Add a printer or scanner", detail: "Opens the printing service's page, where printers on the network and on USB are listed.", text: "Add…", run: ["xdg-open", "http://localhost:631/admin"] }
 		] }
-	] }
+	] }	,
+	// ---------- Wallpaper and Screen Saver (drawn by SetWallpaper.qml and SetScreensaver.qml) ----------
+	"wallpaper-auto": { parent: "wallpaper", name: "Auto Change", groups: [] },
+	"wallpaper-online": { parent: "wallpaper", name: "Online Gallery", groups: [] },
+	"wallpaper-aerial": { parent: "wallpaper", name: "Moving Wallpapers", groups: [] },
+	"wallpaper-location": { parent: "wallpaper", name: "Download Location", groups: [] },
+	"wallpaper-credits": { parent: "wallpaper", name: "Credits", groups: [] },
+	"screensaver": { parent: "wallpaper", name: "Screen Saver", groups: [] },
+	"screensaver-standby": { parent: "screensaver", name: "StandBy", groups: [] },
+	"screensaver-media": { parent: "screensaver", name: "Photos and Videos", groups: [] }
 }
 
 function page(id) { return pages[id] || { groups: [] } }

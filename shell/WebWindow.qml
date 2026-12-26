@@ -432,8 +432,8 @@ AppWindow {
 			x: chip.small ? (chip.width - 16) / 2 : chip.vert ? 10 : Math.max(10, (chip.width - (16 + 7 + Math.min(name.implicitWidth, chip.width - 64))) / 2)
 			width: 16; height: 16
 			Image { id: fav; anchors.fill: parent; source: win.store.opt("tabIcons") && chip.t.icon.indexOf("image://favicon/data:") !== 0 ? chip.t.icon : ""; sourceSize: Qt.size(32, 32); visible: status === Image.Ready && !chip.t.loading && !closer.visible; asynchronous: true }
-			WIco { anchors.centerIn: parent; visible: !fav.visible && !chip.t.loading && !closer.visible; name: chip.t.url === "" ? "star" : "web"; size: 15; color: Theme.text2 }
-			WIco { anchors.centerIn: parent; visible: chip.t.loading && !closer.visible; name: "reload"; size: 14; color: Theme.text2; RotationAnimation on rotation { running: chip.t.loading; from: 0; to: 360; duration: 900; loops: Animation.Infinite } }
+			Ico { anchors.centerIn: parent; visible: !fav.visible && !chip.t.loading && !closer.visible; name: chip.t.url === "" ? "star" : "web"; size: 15; color: Theme.text2 }
+			Ico { anchors.centerIn: parent; visible: chip.t.loading && !closer.visible; name: "reload"; size: 14; color: Theme.text2; RotationAnimation on rotation { running: chip.t.loading; from: 0; to: 360; duration: 900; loops: Animation.Infinite } }
 		}
 		Text {
 			id: name
@@ -463,10 +463,10 @@ AppWindow {
 			visible: cma.containsMouse && !chip.t.pinned && !(chip.small && !chip.active) || xma.containsMouse
 			x: chip.small ? (chip.width - 18) / 2 : face.x - 1; anchors.verticalCenter: parent.verticalCenter
 			width: 18; height: 18; radius: 9; color: xma.containsMouse ? Theme.fillStrong : "transparent"
-			WIco { anchors.centerIn: parent; name: "x"; size: 10; stroke: 2.4; color: Theme.text }
+			Ico { anchors.centerIn: parent; name: "x"; size: 10; stroke: 2.4; color: Theme.text }
 			MouseArea { id: xma; anchors { fill: parent; margins: -5 } hoverEnabled: true; onClicked: win.closeTab(chip.t) }
 		}
-		WIco {
+		Ico {
 			id: snd
 			visible: (chip.t.audible || chip.t.muted) && !chip.small
 			anchors { right: parent.right; rightMargin: 9; verticalCenter: parent.verticalCenter }
@@ -508,7 +508,7 @@ AppWindow {
 				id: profBtn
 				visible: win.appUrl === "" && win.store.profiles.length > 0 && tools.room > 420
 				width: Math.min(130, profName.implicitWidth + 40); height: 34; radius: 17; color: profMa.containsMouse ? Theme.fillStrong : Theme.fill
-				Rectangle { x: 9; anchors.verticalCenter: parent.verticalCenter; width: 16; height: 16; radius: 8; color: win.store.me.color; WIco { anchors.centerIn: parent; name: "person"; size: 10; stroke: 2; color: "#ffffff" } }
+				Rectangle { x: 9; anchors.verticalCenter: parent.verticalCenter; width: 16; height: 16; radius: 8; color: win.store.me.color; Ico { anchors.centerIn: parent; name: "person"; size: 10; stroke: 2; color: "#ffffff" } }
 				Text { id: profName; x: 31; width: parent.width - 40; anchors.verticalCenter: parent.verticalCenter; elide: Text.ElideRight; text: win.store.me.name; color: Theme.text; font { family: Theme.font; pixelSize: 12; weight: Font.Medium } }
 				MouseArea { id: profMa; anchors.fill: parent; hoverEnabled: true; onClicked: win.openPop("profile", profBtn) }
 			}
@@ -574,7 +574,7 @@ AppWindow {
 			Row {
 				visible: !win.typing && addr.shown !== ""
 				anchors.centerIn: parent; spacing: 5
-				WIco { visible: !!win.cur && /^https:/.test(win.cur.url); name: "lock"; size: 11; color: addr.ink2; anchors.verticalCenter: parent.verticalCenter }
+				Ico { visible: !!win.cur && /^https:/.test(win.cur.url); name: "lock"; size: 11; color: addr.ink2; anchors.verticalCenter: parent.verticalCenter }
 				Text { visible: !!win.cur && /^http:/.test(win.cur.url); text: "Not Secure —"; color: addr.ink2; font { family: Theme.font; pixelSize: 13 } }
 				Text { text: addr.shown; color: addr.ink; elide: Text.ElideMiddle; width: Math.min(implicitWidth, addr.width - 170); font { family: Theme.font; pixelSize: 13 } }
 			}
@@ -605,7 +605,7 @@ AppWindow {
 					visible: !win.typing && !!win.page && (win.page.darkOffer || win.page.darkOn) && !win.page.hiding && !win.page.readerOn
 					anchors.verticalCenter: parent.verticalCenter
 					width: tryText.implicitWidth + 34; height: 24; radius: 12; color: win.page && win.page.darkOn ? Theme.accent : Theme.fillStrong
-					WIco { x: 8; anchors.verticalCenter: parent.verticalCenter; name: "moon"; size: 13; color: win.page && win.page.darkOn ? "#ffffff" : addr.ink }
+					Ico { x: 8; anchors.verticalCenter: parent.verticalCenter; name: "moon"; size: 13; color: win.page && win.page.darkOn ? "#ffffff" : addr.ink }
 					Text { id: tryText; x: 25; anchors.verticalCenter: parent.verticalCenter; text: win.page && win.page.darkOn ? "Dark" : "Try"; color: win.page && win.page.darkOn ? "#ffffff" : addr.ink; font { family: Theme.font; pixelSize: 11; weight: Font.DemiBold } }
 					MouseArea { anchors.fill: parent; onClicked: win.page.setDark(!win.page.darkOn, true) }
 				}
@@ -739,7 +739,7 @@ AppWindow {
 			anchors.fill: parent; z: 3; color: Theme.dark ? "#1c1c1e" : "#f2f2f4"
 			Column {
 				anchors.centerIn: parent; spacing: 14
-				WIco { anchors.horizontalCenter: parent.horizontalCenter; name: "pip"; size: 44; stroke: 1.3; color: Theme.text2 }
+				Ico { anchors.horizontalCenter: parent.horizontalCenter; name: "pip"; size: 44; stroke: 1.3; color: Theme.text2 }
 				Text { anchors.horizontalCenter: parent.horizontalCenter; text: "This video is playing in Picture in Picture"; color: Theme.text2; font { family: Theme.font; pixelSize: 14 } }
 				Rectangle {
 					anchors.horizontalCenter: parent.horizontalCenter; width: backText.implicitWidth + 32; height: 32; radius: 16; color: Theme.fill
@@ -757,7 +757,7 @@ AppWindow {
 			anchors.fill: parent; z: 4; color: Theme.dark ? "#1c1c1f" : "#f5f5f7"
 			Column {
 				anchors.centerIn: parent; spacing: 10; width: Math.min(460, parent.width - 60)
-				WIco { anchors.horizontalCenter: parent.horizontalCenter; name: "warn"; size: 44; stroke: 1.4; color: Theme.text2 }
+				Ico { anchors.horizontalCenter: parent.horizontalCenter; name: "warn"; size: 44; stroke: 1.4; color: Theme.text2 }
 				Text { width: parent.width; horizontalAlignment: Text.AlignHCenter; wrapMode: Text.Wrap; text: "Web can’t open the page"; color: Theme.text; font { family: Theme.font; pixelSize: 20; weight: Font.DemiBold } }
 				Text { width: parent.width; horizontalAlignment: Text.AlignHCenter; wrapMode: Text.Wrap; text: (win.cur ? "“" + win.cur.url + "” " : "") + "could not be opened. " + (win.page ? win.page.failed : ""); color: Theme.text2; font { family: Theme.font; pixelSize: 13 } }
 				Rectangle {
@@ -773,7 +773,7 @@ AppWindow {
 			anchors.fill: parent; z: 5; color: Theme.dark ? "#1c1c1f" : "#f5f5f7"
 			Column {
 				anchors.centerIn: parent; spacing: 12; width: Math.min(520, parent.width - 60)
-				WIco { name: "lock"; size: 40; stroke: 1.4; color: "#ff453a" }
+				Ico { name: "lock"; size: 40; stroke: 1.4; color: "#ff453a" }
 				Text { width: parent.width; wrapMode: Text.Wrap; text: "This Connection Is Not Private"; color: Theme.text; font { family: Theme.font; pixelSize: 22; weight: Font.Bold } }
 				Text { width: parent.width; wrapMode: Text.Wrap; text: "This website may be pretending to be “" + (win.page && win.page.cert ? win.store.host(win.page.cert.url.toString()) : "") + "” to steal your personal or financial information. You should go back to the previous page.\n\n" + (win.page && win.page.cert ? win.page.cert.description : ""); color: Theme.text2; font { family: Theme.font; pixelSize: 13 } }
 				Row {
@@ -806,7 +806,7 @@ AppWindow {
 			anchors { right: parent.right; top: parent.top; margins: 10 } z: 7
 			width: 360; height: 40; radius: 20
 			color: Theme.dark ? Qt.rgba(0.165, 0.17, 0.195, 0.98) : Qt.rgba(0.975, 0.975, 0.985, 0.98)
-			WIco { x: 13; anchors.verticalCenter: parent.verticalCenter; name: "search"; size: 14; color: Theme.text2 }
+			Ico { x: 13; anchors.verticalCenter: parent.verticalCenter; name: "search"; size: 14; color: Theme.text2 }
 			TextInput {
 				id: findInput
 				anchors { fill: parent; leftMargin: 34; rightMargin: 170 }
@@ -846,7 +846,7 @@ AppWindow {
 			width: Math.min(parent.width - 20, 520); height: 52; radius: 26
 			color: Theme.dark ? Qt.rgba(0.165, 0.17, 0.195, 0.985) : Qt.rgba(0.975, 0.975, 0.985, 0.985)
 			function answer(yes) { const p = win.page, a = ask; if (yes) a.grant(); else a.deny(); p.asks = p.asks.slice(1) }
-			WIco { x: 18; anchors.verticalCenter: parent.verticalCenter; name: askBar.kind[0]; size: 18; color: Theme.accent }
+			Ico { x: 18; anchors.verticalCenter: parent.verticalCenter; name: askBar.kind[0]; size: 18; color: Theme.accent }
 			Text { x: 46; width: parent.width - 46 - 190; anchors.verticalCenter: parent.verticalCenter; wrapMode: Text.Wrap; maximumLineCount: 2; elide: Text.ElideRight; text: askBar.ask ? "“" + win.store.host(askBar.ask.origin.toString()) + "” would like to " + askBar.kind[1] + "." : ""; color: Theme.text; font { family: Theme.font; pixelSize: 12 } }
 			Row {
 				anchors { right: parent.right; rightMargin: 10; verticalCenter: parent.verticalCenter } spacing: 6
@@ -869,7 +869,7 @@ AppWindow {
 				if (what === "never") win.store.setNever(l.h, true)
 				else if (what === "save") win.store.saveLogin(l.h, l.u, l.p, ok => win.say(ok ? "Password saved in the keyring" : "The system keyring is not available, so the password was not saved"))
 			}
-			WIco { x: 18; anchors.verticalCenter: parent.verticalCenter; name: "key"; size: 18; color: Theme.accent }
+			Ico { x: 18; anchors.verticalCenter: parent.verticalCenter; name: "key"; size: 18; color: Theme.accent }
 			Text {
 				x: 46; width: parent.width - 46 - saveRow.width - 18; anchors.verticalCenter: parent.verticalCenter; wrapMode: Text.Wrap; maximumLineCount: 2; elide: Text.ElideRight; textFormat: Text.PlainText
 				text: saveBar.l ? (saveBar.l.update ? "Update the saved password" : "Save this password") + (saveBar.l.u !== "" ? " for “" + saveBar.l.u + "”" : "") + " on " + saveBar.l.h + "?" : ""
@@ -911,7 +911,7 @@ AppWindow {
 						required property int index
 						readonly property bool lit: win.suggIndex === index || sma.containsMouse
 						width: suggCol.width; height: 32; radius: 10; color: lit ? Theme.accent : "transparent"
-						WIco { x: 10; anchors.verticalCenter: parent.verticalCenter; size: 15; color: sr.lit ? "#ffffff" : Theme.text2; name: ({ search: "search", more: "search", go: "web", tab: "tabs", mark: "book", hist: "clock" })[sr.modelData.k] }
+						Ico { x: 10; anchors.verticalCenter: parent.verticalCenter; size: 15; color: sr.lit ? "#ffffff" : Theme.text2; name: ({ search: "search", more: "search", go: "web", tab: "tabs", mark: "book", hist: "clock" })[sr.modelData.k] }
 						Text {
 							x: 36; width: parent.width - 46; anchors.verticalCenter: parent.verticalCenter; elide: Text.ElideRight; textFormat: Text.PlainText
 							text: sr.modelData.k === "search" || sr.modelData.k === "more" || sr.modelData.k === "go" ? sr.modelData.t : (sr.modelData.t || win.store.host(sr.modelData.u)) + "  —  " + (sr.modelData.k === "tab" ? "Switch to Tab" : sr.modelData.u.replace(/^https?:\/\//, ""))

@@ -20,7 +20,7 @@ Rectangle {
 	scale: tma.pressed && !dim ? 0.94 : 1
 	Behavior on scale { NumberAnimation { duration: Theme.fast; easing.type: Easing.OutCubic } }
 	Behavior on color { ColorAnimation { duration: Theme.fast } }
-	WIco {
+	Ico {
 		anchors.centerIn: parent; name: tool.icon; size: tool.glyph; color: tool.on ? "#ffffff" : tool.tint
 		RotationAnimation on rotation { running: tool.spin; from: 0; to: 360; duration: 900; loops: Animation.Infinite }
 	}

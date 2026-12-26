@@ -102,7 +102,7 @@ Rectangle {
 					required property var modelData
 					readonly property bool lit: st.pane === modelData[0]
 					width: 70; height: 54; radius: 14; color: lit ? Theme.fillStrong : tm.containsMouse ? Theme.fill : "transparent"
-					WIco { anchors.horizontalCenter: parent.horizontalCenter; y: 8; name: tb.modelData[2]; size: 20; color: tb.lit ? Theme.accent : Theme.text2 }
+					Ico { anchors.horizontalCenter: parent.horizontalCenter; y: 8; name: tb.modelData[2]; size: 20; color: tb.lit ? Theme.accent : Theme.text2 }
 					Text { anchors { horizontalCenter: parent.horizontalCenter; bottom: parent.bottom; bottomMargin: 7 } text: tb.modelData[1]; color: tb.lit ? Theme.accent : Theme.text2; font { family: Theme.font; pixelSize: 11; weight: tb.lit ? Font.DemiBold : Font.Normal } }
 					MouseArea { id: tm; anchors.fill: parent; hoverEnabled: true; onClicked: { win.settingsPane = tb.modelData[0]; flick.contentY = 0 } }
 				}

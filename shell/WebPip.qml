@@ -112,7 +112,7 @@ PanelWindow {
 				width: 32; height: 32; radius: 16; color: kma.containsMouse ? Qt.rgba(1, 1, 1, 0.34) : Qt.rgba(1, 1, 1, 0.2)
 				scale: kma.pressed ? 0.94 : 1
 				Behavior on scale { NumberAnimation { duration: Theme.fast; easing.type: Easing.OutCubic } }
-				WIco { anchors.centerIn: parent; name: k.icon; size: k.glyph; color: "#ffffff"; filled: k.icon === "playfill" || k.icon === "pausefill" }
+				Ico { anchors.centerIn: parent; name: k.icon; size: k.glyph; color: "#ffffff"; filled: k.icon === "playfill" || k.icon === "pausefill" }
 				MouseArea { id: kma; anchors.fill: parent; hoverEnabled: true; onClicked: k.clicked() }
 			}
 			Knob { id: closeBtn; x: 10; y: 10; icon: "x"; glyph: 12; onClicked: { const p = pip.page; if (!pip.paused) p.run(Scripts.pipToggle); pip.end() } }

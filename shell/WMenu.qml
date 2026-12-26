@@ -24,7 +24,7 @@ WPop {
 				width: parent.width; height: modelData ? 28 : 9
 				Rectangle { visible: !row.modelData; anchors.centerIn: parent; width: parent.width - 16; height: 1; color: Theme.line }
 				Rectangle { visible: !!row.modelData && mma.containsMouse && !row.o.dim; anchors.fill: parent; radius: 8; color: Theme.accent }
-				WIco { visible: !!row.o.check; x: 8; anchors.verticalCenter: parent.verticalCenter; name: "check"; size: 13; stroke: 2.2; color: mma.containsMouse ? "#ffffff" : Theme.text }
+				Ico { visible: !!row.o.check; x: 8; anchors.verticalCenter: parent.verticalCenter; name: "check"; size: 13; stroke: 2.2; color: mma.containsMouse ? "#ffffff" : Theme.text }
 				Text {
 					visible: !!row.modelData; x: 26; width: parent.width - 36; anchors.verticalCenter: parent.verticalCenter
 					text: row.modelData ? row.modelData[0] : ""; elide: Text.ElideRight

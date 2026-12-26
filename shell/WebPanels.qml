@@ -28,7 +28,7 @@ Item {
 		width: parent ? parent.width : 0; height: 34; radius: 10
 		color: lma.containsMouse && !dim ? Theme.fill : "transparent"
 		opacity: dim ? 0.4 : 1
-		WIco { x: 10; anchors.verticalCenter: parent.verticalCenter; name: line.icon; size: 16; color: line.check ? Theme.accent : Theme.text }
+		Ico { x: 10; anchors.verticalCenter: parent.verticalCenter; name: line.icon; size: 16; color: line.check ? Theme.accent : Theme.text }
 		Text { x: 38; anchors.verticalCenter: parent.verticalCenter; width: parent.width - 48 - val.implicitWidth; elide: Text.ElideRight; text: line.label; color: Theme.text; font { family: Theme.font; pixelSize: 13 } }
 		Text { id: val; anchors { right: parent.right; rightMargin: 10; verticalCenter: parent.verticalCenter } text: line.value; color: Theme.text2; font { family: Theme.font; pixelSize: 12 } }
 		MouseArea { id: lma; anchors.fill: parent; hoverEnabled: true; onClicked: if (!line.dim) line.clicked() }
@@ -92,7 +92,7 @@ Item {
 			Rule {}
 			Item {
 				width: parent.width; height: 38
-				WIco { x: 10; anchors.verticalCenter: parent.verticalCenter; name: "textsize"; size: 16 }
+				Ico { x: 10; anchors.verticalCenter: parent.verticalCenter; name: "textsize"; size: 16 }
 				Text { x: 38; anchors.verticalCenter: parent.verticalCenter; text: "Page Zoom"; color: Theme.text; font { family: Theme.font; pixelSize: 13 } }
 				Row {
 					anchors { right: parent.right; rightMargin: 6; verticalCenter: parent.verticalCenter } spacing: 4
@@ -157,7 +157,7 @@ Item {
 					readonly property string path: modelData.downloadDirectory + "/" + modelData.downloadFileName
 					width: parent.width; height: 50; radius: 12; color: dma.containsMouse ? Theme.fill : "transparent"
 					MouseArea { id: dma; anchors.fill: parent; hoverEnabled: true; onDoubleClicked: if (dl.done) Quickshell.execDetached(["xdg-open", dl.path]) }
-					WIco { x: 10; anchors.verticalCenter: parent.verticalCenter; name: "doc"; size: 22; stroke: 1.4; color: Theme.text2 }
+					Ico { x: 10; anchors.verticalCenter: parent.verticalCenter; name: "doc"; size: 22; stroke: 1.4; color: Theme.text2 }
 					Text { x: 42; y: 8; width: parent.width - 110; elide: Text.ElideMiddle; text: dl.modelData.downloadFileName; color: Theme.text; font { family: Theme.font; pixelSize: 13 } }
 					Rectangle {
 						visible: dl.going; x: 42; y: 29; width: parent.width - 116; height: 4; radius: 2; color: Theme.fillStrong
@@ -231,7 +231,7 @@ Item {
 			width: parent.width; spacing: 8
 			Row {
 				spacing: 12
-				Rectangle { width: 44; height: 44; radius: 22; color: Theme.accent; WIco { anchors.centerIn: parent; name: "shield"; size: 22; color: "#ffffff" } }
+				Rectangle { width: 44; height: 44; radius: 22; color: Theme.accent; Ico { anchors.centerIn: parent; name: "shield"; size: 22; color: "#ffffff" } }
 				Column {
 					anchors.verticalCenter: parent.verticalCenter
 					Text { text: (panels.page ? panels.page.trackers.length : 0) + (panels.page && panels.page.trackers.length === 1 ? " tracker stopped" : " trackers stopped"); color: Theme.text; font { family: Theme.font; pixelSize: 16; weight: Font.Bold } }
@@ -246,7 +246,7 @@ Item {
 					Item {
 						required property string modelData
 						width: parent.width; height: 26
-						WIco { x: 2; anchors.verticalCenter: parent.verticalCenter; name: "eyeoff"; size: 14; color: Theme.text2 }
+						Ico { x: 2; anchors.verticalCenter: parent.verticalCenter; name: "eyeoff"; size: 14; color: Theme.text2 }
 						Text { x: 26; anchors.verticalCenter: parent.verticalCenter; text: parent.modelData; color: Theme.text; font { family: Theme.font; pixelSize: 13 } }
 					}
 				}
@@ -358,7 +358,7 @@ Item {
 					id: pr
 					required property var modelData
 					width: parent.width; height: 34; radius: 10; color: pm.containsMouse ? Theme.fill : "transparent"
-					Rectangle { x: 10; anchors.verticalCenter: parent.verticalCenter; width: 18; height: 18; radius: 9; color: pr.modelData.color; WIco { anchors.centerIn: parent; name: "person"; size: 11; stroke: 2; color: "#ffffff" } }
+					Rectangle { x: 10; anchors.verticalCenter: parent.verticalCenter; width: 18; height: 18; radius: 9; color: pr.modelData.color; Ico { anchors.centerIn: parent; name: "person"; size: 11; stroke: 2; color: "#ffffff" } }
 					Text { x: 38; anchors.verticalCenter: parent.verticalCenter; width: parent.width - 130; elide: Text.ElideRight; text: pr.modelData.name; color: Theme.text; font { family: Theme.font; pixelSize: 13; weight: pr.modelData.id === panels.store.pid ? Font.DemiBold : Font.Normal } }
 					Text { anchors { right: parent.right; rightMargin: 10; verticalCenter: parent.verticalCenter } text: "New Window"; color: Theme.text2; font { family: Theme.font; pixelSize: 12 } }
 					MouseArea { id: pm; anchors.fill: parent; hoverEnabled: true; onClicked: { win.pop = ""; win.wantWindow({ prof: pr.modelData.id }) } }

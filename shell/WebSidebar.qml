@@ -32,7 +32,7 @@ Item {
 		width: parent ? parent.width : 0; height: 30; radius: 8
 		color: on ? Theme.accent : ema.containsMouse ? Theme.fill : "transparent"
 		Image { id: pic; x: 8 + e.inset; anchors.verticalCenter: parent.verticalCenter; width: 16; height: 16; sourceSize: Qt.size(32, 32); source: e.image; visible: status === Image.Ready; asynchronous: true }
-		WIco { visible: !pic.visible; x: 8 + e.inset; anchors.verticalCenter: parent.verticalCenter; name: e.icon || "web"; size: 16; color: e.on ? "#ffffff" : e.tint }
+		Ico { visible: !pic.visible; x: 8 + e.inset; anchors.verticalCenter: parent.verticalCenter; name: e.icon || "web"; size: 16; color: e.on ? "#ffffff" : e.tint }
 		Text { x: 32 + e.inset; width: parent.width - x - 10 - nt.implicitWidth; anchors.verticalCenter: parent.verticalCenter; elide: Text.ElideRight; text: e.label; color: e.on ? "#ffffff" : Theme.text; font { family: Theme.font; pixelSize: 13; weight: e.on ? Font.DemiBold : Font.Normal } }
 		Text { id: nt; anchors { right: parent.right; rightMargin: 8; verticalCenter: parent.verticalCenter } text: e.note; color: e.on ? "#ffffff" : Theme.text2; font { family: Theme.font; pixelSize: 11 } }
 		MouseArea { id: ema; anchors.fill: parent; hoverEnabled: true; acceptedButtons: Qt.LeftButton | Qt.RightButton | Qt.MiddleButton; onClicked: m => e.clicked(m) }
@@ -59,7 +59,7 @@ Item {
 	Rectangle {
 		visible: win.sideTab !== "groups"
 		x: 18; y: 124; width: side.width - 34; height: 28; radius: 14; color: Theme.fill
-		WIco { x: 9; anchors.verticalCenter: parent.verticalCenter; name: "search"; size: 13; color: Theme.text2 }
+		Ico { x: 9; anchors.verticalCenter: parent.verticalCenter; name: "search"; size: 13; color: Theme.text2 }
 		TextInput {
 			id: find
 			anchors { fill: parent; leftMargin: 28; rightMargin: 10 } verticalAlignment: TextInput.AlignVCenter; clip: true
@@ -167,7 +167,7 @@ Item {
 				Repeater { model: side.store.marks.filter(b => !b.f && (side.query === "" || (b.t + b.u).toLowerCase().indexOf(side.query) >= 0)); Mark {} }
 				Rectangle {
 					width: parent.width; height: 30; radius: 8; color: nf.activeFocus ? Theme.fill : "transparent"
-					WIco { x: 8; anchors.verticalCenter: parent.verticalCenter; name: "plus"; size: 15; color: Theme.text2 }
+					Ico { x: 8; anchors.verticalCenter: parent.verticalCenter; name: "plus"; size: 15; color: Theme.text2 }
 					TextInput {
 						id: nf
 						anchors { fill: parent; leftMargin: 32; rightMargin: 8 } verticalAlignment: TextInput.AlignVCenter; clip: true

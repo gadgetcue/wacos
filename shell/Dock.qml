@@ -178,7 +178,11 @@ Variants {
 				if (!Theme.motion || Prefs.opt("dock-bounce", true) === false) return
 				launching = true; waited = 0; hopV = 322; ball.start()
 			}
-			onRunningChanged: if (running) launching = false
+			// Bounces while the shell says this app is starting, however it was started (Dock, Applications, Spotlight).
+			readonly property bool starting: !!app && !!app.entry && Shell.launching.indexOf(app.entry.id) >= 0 && !running
+			onStartingChanged: { if (starting) launch(); else launching = false }
+			Component.onCompleted: if (starting) launch()
+			onRunningChanged: if (running) { launching = false; if (app && app.entry) Shell.launched(app.entry.id) }
 			FrameAnimation {
 				id: ball
 				onTriggered: {
@@ -284,7 +288,7 @@ Variants {
 					m.push({ text: "Keep in Dock", check: it.isPinned, action: () => Shell.pin(id, !it.isPinned) })
 					m.push({ text: "Open at Login", check: atLogin, action: () => Shell.setOpenAtLogin(e, !atLogin) })
 					m.push({ separator: true })
-					m.push({ text: running ? "New Window" : "Open", action: () => { if (!running) it.launch(); e.execute() } })
+					m.push({ text: running ? "New Window" : "Open", action: () => Shell.start(e) })
 				}
 				if (running) {
 					const ws = app.windows.map(w => w.id)
@@ -299,7 +303,7 @@ Variants {
 				if (special === "trash") { Shell.run(["wacos-app", "files", Quickshell.env("HOME") + "/.local/share/Trash/files"]); return }
 				if (special === "downloads") { Shell.run(["wacos-app", "files", Quickshell.env("HOME") + "/Downloads"]); return }
 				if (special === "window") { Shell.wm("activate " + win_.id); return }
-				if (!running) { launch(); if (app.entry) app.entry.execute() }
+				if (!running) Shell.start(app.entry)
 				else Shell.activateApp(app)
 			}
 
@@ -324,7 +328,7 @@ Variants {
 				onClicked: e => {
 					if (moved) { moved = false; return }
 					if (e.button === Qt.RightButton) { Shell.openMenu(it.mapToItem(null, it.width / 2, 0).x, it.menuItems(), true); return }
-					if (e.button === Qt.MiddleButton && it.app && it.app.entry) { it.launch(); it.app.entry.execute(); return }
+					if (e.button === Qt.MiddleButton && it.app && it.app.entry) { Shell.start(it.app.entry); return }
 					it.open()
 				}
 			}

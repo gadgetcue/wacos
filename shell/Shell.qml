@@ -110,6 +110,10 @@ Singleton {
 			const e = DesktopEntries.byId(id)
 			if (e) add(e.id, e, id)
 		}
+		for (const id of launching) {
+			const e = DesktopEntries.byId(id)
+			if (e) add(e.id, e, id)
+		}
 		for (const w of windows) {
 			const e = entryFor(w.app)
 			const item = add(e ? e.id : (w.app || w.resource || w.id), e, w.app)
@@ -121,7 +125,7 @@ Singleton {
 
 	function activateApp(item) {
 		if (item.windows.length === 0) {
-			if (item.entry) item.entry.execute()
+			if (item.entry) start(item.entry)
 			return
 		}
 		// Prefer the window nearest the top of the stack.
@@ -139,7 +143,18 @@ Singleton {
 		list.sort((a, b) => a.name.localeCompare(b.name))
 		return list
 	}
-	function launch(entry) { close(); entry.execute() }
+	// Every way of starting an app goes through here, so its Dock icon starts bouncing at the click, whatever kind
+	// of app it is (Linux, Mac, Windows, Android), and stops when its first window appears.
+	property var launching: []      // ids of apps started and not yet on screen
+	function start(entry) {
+		if (!entry) return
+		if (launching.indexOf(entry.id) < 0) launching = launching.concat([entry.id])
+		launchTimeout.restart()
+		entry.execute()
+	}
+	function launched(id) { if (launching.indexOf(id) >= 0) launching = launching.filter(i => i !== id) }
+	Timer { id: launchTimeout; interval: 12000; onTriggered: root.launching = [] }
+	function launch(entry) { close(); start(entry) }
 	function missionControl() { run(["qdbus6", "org.kde.kglobalaccel", "/component/kwin", "org.kde.kglobalaccel.Component.invokeShortcut", "Overview"]) }
 
 	// ---- system figures ------------------------------------------------

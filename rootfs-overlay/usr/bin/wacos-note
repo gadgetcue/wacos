@@ -1,0 +1,35 @@
+#!/bin/sh
+# Quick notes for the rest of WacOS (the Island, Control Centre, widgets, Stickies):
+#   wacos-note add "text"   save a note (text from standard input with: wacos-note add -); Notes files it under Quick Notes
+#   wacos-note list         every note as one line of JSON: { id, title, text, at, folder, pinned }, newest first
+#   wacos-note open         open the Notes app
+# Notes owns its file; other parts never write it. A new note waits as a text file until Notes takes it in,
+# at once when Notes is open, otherwise the next time it starts.
+data="${XDG_DATA_HOME:-$HOME/.local/share}/wacos"
+case "$1" in
+	add)
+		shift
+		if [ "$1" = "-" ]; then text=$(cat); else text="$*"; fi
+		[ -n "$text" ] || { echo "wacos-note: nothing to add" >&2; exit 1; }
+		mkdir -p "$data/notes-inbox" || exit 1
+		name="$(date +%s%N)-$$"
+		# Written under another name first, so that Notes never reads half a note.
+		printf '%s\n' "$text" > "$data/notes-inbox/.$name.part" && mv "$data/notes-inbox/.$name.part" "$data/notes-inbox/$name.txt"
+		;;
+	list)
+		exec python3 -c '
+import json, sys
+try:
+    notes = json.load(open(sys.argv[1])).get("items", [])
+except (OSError, ValueError):
+    notes = []
+for n in sorted(notes, key=lambda n: n.get("at", 0), reverse=True):
+    text = n.get("text", "").replace("\u2028", "\n").replace("\ufffc", "")
+    lines = [l.strip() for l in text.split("\n") if l.strip()]
+    print(json.dumps({"id": n.get("id"), "title": lines[0] if lines else "New Note", "text": text, "at": n.get("at", 0),
+                      "folder": n.get("folder", ""), "pinned": bool(n.get("pinned"))}, ensure_ascii=False))
+' "$data/notes.json"
+		;;
+	open) exec wacos-app notes ;;
+	*) sed -n '2,5p' "$0"; exit 1 ;;
+esac

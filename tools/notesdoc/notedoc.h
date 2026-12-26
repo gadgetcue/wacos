@@ -7,6 +7,7 @@
 #include <QQuickTextDocument>
 #include <QTextCharFormat>
 #include <QTextCursor>
+#include <QTextBlock>
 #include <functional>
 #include <QVariantList>
 #include <QtQml/qqmlregistration.h>
@@ -32,8 +33,11 @@ public:
 	QVariantList markers() const { return m_markers; }
 	bool loading() const { return m_loading; }
 
-	// The TextEdit holds the note's plain text already; this lays its format over it. A fresh note starts with a title line.
-	Q_INVOKABLE void apply(const QString &format, bool fresh = false);
+	// Fills the (empty) TextEdit with a note: its text, then tables, pictures and format. A fresh note starts with a title line.
+	Q_INVOKABLE void load(const QString &text, const QString &format, bool fresh = false);
+	Q_PROPERTY(QString store MEMBER m_store)   // the folder that pictures and attached files are kept in
+	Q_PROPERTY(bool dark MEMBER m_dark)        // the card of an attached file is drawn for a dark or a light page
+	Q_PROPERTY(int pageWidth MEMBER m_pageWidth) // the width of the text, so that a new picture fits
 	Q_INVOKABLE QString text() const;
 	Q_INVOKABLE QString format() const;
 	Q_INVOKABLE bool isOn(const QString &name) const;
@@ -44,6 +48,18 @@ public:
 	Q_INVOKABLE int tab(bool back);
 	Q_INVOKABLE void toggleCheck(int position);
 	Q_INVOKABLE QStringList markColors() const;
+
+	// Tables: "insert" puts one in after the cursor's paragraph; the rest work on the one the cursor is in.
+	Q_INVOKABLE bool inTable() const;
+	Q_INVOKABLE int tableCommand(const QString &name);   // insert, addRow, addColumn, deleteRow, deleteColumn, deleteTable; returns the cursor's place, or -1
+	// Pictures and files. attach() copies the file into the store and puts it at the cursor.
+	Q_INVOKABLE bool attach(const QString &path);
+	Q_INVOKABLE bool paste();                              // a picture or files on the clipboard; false when it holds neither
+	Q_INVOKABLE QString objectAt(int position) const;      // the file behind the picture or attachment at this place
+	Q_INVOKABLE QString linkAt(int position) const;        // the web address this place is part of
+	// Removes the stored files of a note that is gone for good, except those that the other notes (their formats) still use.
+	Q_INVOKABLE void discard(const QString &format, const QStringList &others) const;
+	Q_INVOKABLE QStringList takeInbox(const QString &dir) const;   // the quick notes waiting in this folder; they are removed from it
 
 	// For sharing: the selection when there is one, else the whole note.
 	Q_INVOKABLE bool hasSelection() const { return m_selEnd > m_selStart; }
@@ -66,7 +82,16 @@ signals:
 
 private:
 	struct Run { int start, length, flags, mark; };
-	struct Block { int style = 0, list = 0, indent = 0, align = 0; bool checked = false, quote = false; QString text; QList<Run> runs; };
+	struct Object { int at; QString file; int width, height, kind; };   // kind 0 picture, 1 attached file
+	struct Block {
+		int style = 0, list = 0, indent = 0, align = 0; bool checked = false, quote = false; QString text; QList<Run> runs; QList<Object> objects;
+		int rows = 0, cols = 0;   // set on the first cell of a table: the next rows x cols paragraphs are its cells
+		bool cell = false;
+	};
+	void insertObject(QTextCursor &c, const Object &o);
+	QString makeChip(const QString &stored) const;
+	void relink(const QTextBlock &b);
+	bool place(const QString &stored);
 	QTextDocument *doc() const { return m_quick ? m_quick->textDocument() : nullptr; }
 	QTextCursor selection() const;
 	void applyBlock(QTextCursor &c, int style, int list, bool checked, bool quote, int indent, int align, bool restyle);
@@ -76,12 +101,15 @@ private:
 	QList<Block> blocks(bool selectionOnly) const;
 	static QList<Block> parse(const QString &text, const QString &format);
 	static QString toPlain(const QList<Block> &b);
-	static QString toMarkdown(const QList<Block> &b);
-	static QString toHtml(const QList<Block> &b);
+	static QString toMarkdown(const QList<Block> &b, const QString &store);
+	static QString toHtml(const QList<Block> &b, const QString &store);
 
 	QQuickTextDocument *m_quick = nullptr;
 	int m_cursor = 0, m_selStart = 0, m_selEnd = 0, m_revision = 0;
-	bool m_loading = false, m_applying = false, m_queued = false;
+	QString m_store;
+	bool m_dark = false;
+	int m_pageWidth = 520;
+	bool m_loading = false, m_applying = false;
 	QVariantList m_markers;
 	// A format switched on with nothing selected: it applies to what is typed next at this place.
 	QTextCharFormat m_pending;

@@ -138,6 +138,8 @@ var pages = {
 			{ t: "toggle", k: "dock-autohide", d: false, label: "Automatically hide and show the Dock" },
 			{ t: "toggle", k: "dock-launchpad", d: true, label: "Show Launchpad button in Dock" },
 			{ t: "toggle", k: "dock-trash", d: true, label: "Show Trash in Dock" },
+			{ t: "toggle", k: "dock-downloads", d: true, label: "Show Downloads in Dock" },
+			{ t: "toggle", k: "dock-minimised", d: true, label: "Show minimised windows in Dock" },
 			{ t: "toggle", k: "dock-dots", d: true, label: "Show indicators for open apps" },
 			{ t: "toggle", k: "dock-bounce", d: true, label: "Animate opening apps" }
 		] },

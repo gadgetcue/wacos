@@ -28,7 +28,17 @@ Singleton {
 
 	// Menu shown by the menu bar: { x, items: [{ text, action } | { separator: true }] }
 	property var menu: null
-	function openMenu(x, items) { menu = { x: x, items: items }; panel = "menu" }
+	// up: the menu grows upward from the Dock; centre: x is the middle of the thing clicked
+	function openMenu(x, items, up) { menu = { x: x, items: items, up: up === true }; panel = "menu" }
+	readonly property var minimisedWindows: windows.filter(w => w.minimized)
+	// Sign-in items are plain autostart files, as on any Linux desktop.
+	function loginFile(id) { return Quickshell.env("HOME") + "/.config/autostart/" + id + ".desktop" }
+	function setOpenAtLogin(entry, on) {
+		if (on) run(["sh", "-c", 'mkdir -p ~/.config/autostart && for d in /usr/share/applications ~/.local/share/applications; do [ -f "$d/$1.desktop" ] && cp "$d/$1.desktop" ~/.config/autostart/; done', "sh", entry.id])
+		else run(["rm", "-f", loginFile(entry.id)])
+		const l = (Prefs.opt("login-items", []) || []).filter(i => i !== entry.id); if (on) l.push(entry.id); Prefs.setOpt("login-items", l)
+	}
+	function pin(id, on) { const l = []; for (const i of Prefs.pinned) if (i !== id) l.push(i); if (on) l.push(id); Prefs.pinned = l }
 
 	// ---- windows -------------------------------------------------------
 	property var windows: []

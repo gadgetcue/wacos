@@ -15,7 +15,7 @@ Singleton {
 	// Glass: a tint laid over the blurred backdrop. As in MacDock, the Clear - Tinted level scales it.
 	readonly property real tintAlpha: Math.min(0.92, 0.74 * (0.2 + 0.019 * Prefs.glassLevel))
 	readonly property color glass: dark ? Qt.rgba(0.11, 0.115, 0.14, tintAlpha) : Qt.rgba(0.96, 0.965, 0.975, tintAlpha)
-	readonly property color glassStrong: dark ? Qt.rgba(0.11, 0.115, 0.14, 0.78) : Qt.rgba(0.96, 0.965, 0.975, 0.82)
+	readonly property color glassStrong: dark ? Qt.rgba(0.11, 0.115, 0.14, 0.60) : Qt.rgba(0.96, 0.965, 0.975, 0.66)
 	readonly property color rim: dark ? Qt.rgba(1, 1, 1, 0.16) : Qt.rgba(1, 1, 1, 0.55)
 	readonly property color rimDark: dark ? Qt.rgba(0, 0, 0, 0.35) : Qt.rgba(0, 0, 0, 0.10)
 	readonly property color line: dark ? Qt.rgba(1, 1, 1, 0.13) : Qt.rgba(0, 0, 0, 0.10)

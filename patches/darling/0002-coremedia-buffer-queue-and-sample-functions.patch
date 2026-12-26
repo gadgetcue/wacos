@@ -1,12 +1,13 @@
 diff --git a/src/frameworks/CoreMedia/CMakeLists.txt b/src/frameworks/CoreMedia/CMakeLists.txt
-index 073f3839..00ac7192 100644
+index 073f3839..426f4bbf 100644
 --- a/src/frameworks/CoreMedia/CMakeLists.txt
 +++ b/src/frameworks/CoreMedia/CMakeLists.txt
-@@ -27,6 +27,7 @@ add_framework(CoreMedia
+@@ -27,6 +27,8 @@ add_framework(CoreMedia
          src/CMAttachment.c
          src/CMTimebase.c
          src/CMSimpleQueue.c
 +        src/CMBufferQueue.c
++        src/CMParameterSets.c
          src/CMMemoryPool.c
          src/CMTag.c
          src/CMTagCollection.c
@@ -201,11 +202,36 @@ index 00000000..86121ead
 +#pragma pack(pop)
 +
 +#endif
+diff --git a/src/frameworks/CoreMedia/include/CoreMedia/CMFormatDescription.h b/src/frameworks/CoreMedia/include/CoreMedia/CMFormatDescription.h
+index e25c4592..b68993a6 100644
+--- a/src/frameworks/CoreMedia/include/CoreMedia/CMFormatDescription.h
++++ b/src/frameworks/CoreMedia/include/CoreMedia/CMFormatDescription.h
+@@ -344,6 +344,20 @@ CM_EXPORT OSStatus CMVideoFormatDescriptionGetH264ParameterSetAtIndex(CMFormatDe
+ 	size_t parameterSetIndex, const uint8_t **parameterSetPointerOut, size_t *parameterSetSizeOut,
+ 	size_t *parameterSetCountOut, int *NALUnitHeaderLengthOut);
+ 
++// A video format description for an H.264 or HEVC stream, from its parameter sets (NAL units without
++// start codes or length prefixes). NALUnitHeaderLength is the size of the length prefix the stream's
++// samples use: 1, 2 or 4.
++CM_EXPORT OSStatus CMVideoFormatDescriptionCreateFromH264ParameterSets(CFAllocatorRef allocator, size_t parameterSetCount,
++	const uint8_t *const *parameterSetPointers, const size_t *parameterSetSizes, int NALUnitHeaderLength,
++	CF_RETURNS_RETAINED CMFormatDescriptionRef *formatDescriptionOut);
++CM_EXPORT OSStatus CMVideoFormatDescriptionCreateFromHEVCParameterSets(CFAllocatorRef allocator, size_t parameterSetCount,
++	const uint8_t *const *parameterSetPointers, const size_t *parameterSetSizes, int NALUnitHeaderLength,
++	CFDictionaryRef extensions, CF_RETURNS_RETAINED CMFormatDescriptionRef *formatDescriptionOut)
++	API_AVAILABLE(macos(10.13));
++CM_EXPORT OSStatus CMVideoFormatDescriptionGetHEVCParameterSetAtIndex(CMFormatDescriptionRef videoDesc,
++	size_t parameterSetIndex, const uint8_t **parameterSetPointerOut, size_t *parameterSetSizeOut,
++	size_t *parameterSetCountOut, int *NALUnitHeaderLengthOut) API_AVAILABLE(macos(10.13));
++
+ CM_EXPORT OSStatus CMAudioFormatDescriptionCreate(CFAllocatorRef allocator, const AudioStreamBasicDescription *asbd,
+ 	size_t layoutSize, const AudioChannelLayout *layout, size_t magicCookieSize, const void *magicCookie,
+ 	CFDictionaryRef extensions, CF_RETURNS_RETAINED CMAudioFormatDescriptionRef *formatDescriptionOut);
 diff --git a/src/frameworks/CoreMedia/include/CoreMedia/CMSampleBuffer.h b/src/frameworks/CoreMedia/include/CoreMedia/CMSampleBuffer.h
-index 9f3da4f0..a7fc1528 100644
+index 9f3da4f0..f746fac6 100644
 --- a/src/frameworks/CoreMedia/include/CoreMedia/CMSampleBuffer.h
 +++ b/src/frameworks/CoreMedia/include/CoreMedia/CMSampleBuffer.h
-@@ -152,6 +152,51 @@ CM_EXPORT CMItemCount CMSampleBufferGetNumSamples(CMSampleBufferRef sbuf);
+@@ -152,6 +152,77 @@ CM_EXPORT CMItemCount CMSampleBufferGetNumSamples(CMSampleBufferRef sbuf);
  CM_EXPORT OSStatus CMSampleBufferCallForEachSample(CMSampleBufferRef sbuf,
  	OSStatus (*callback)(CMSampleBufferRef sampleBuffer, CMItemCount index, void *refcon), void *refcon);
  
@@ -254,11 +280,37 @@ index 9f3da4f0..a7fc1528 100644
 +	CMSampleBufferInvalidateHandler invalidateHandler) API_AVAILABLE(macos(10.10));
 +#endif
 +
++// Audio. A sample of PCM audio is a frame; a sample of compressed audio is a packet.
++enum {
++	kCMSampleBufferFlag_AudioBufferList_Assure16ByteAlignment = (1 << 0),
++};
++CM_EXPORT OSStatus CMAudioSampleBufferCreateWithPacketDescriptions(CFAllocatorRef allocator, CMBlockBufferRef dataBuffer,
++	Boolean dataReady, CMSampleBufferMakeDataReadyCallback makeDataReadyCallback, void *makeDataReadyRefcon,
++	CMFormatDescriptionRef formatDescription, CMItemCount numSamples, CMTime presentationTimeStamp,
++	const AudioStreamPacketDescription *packetDescriptions, CF_RETURNS_RETAINED CMSampleBufferRef *sampleBufferOut);
++CM_EXPORT OSStatus CMAudioSampleBufferCreateReadyWithPacketDescriptions(CFAllocatorRef allocator,
++	CMBlockBufferRef dataBuffer, CMFormatDescriptionRef formatDescription, CMItemCount numSamples,
++	CMTime presentationTimeStamp, const AudioStreamPacketDescription *packetDescriptions,
++	CF_RETURNS_RETAINED CMSampleBufferRef *sampleBufferOut) API_AVAILABLE(macos(10.10));
++CM_EXPORT OSStatus CMSampleBufferGetAudioStreamPacketDescriptions(CMSampleBufferRef sbuf, size_t packetDescriptionsSize,
++	AudioStreamPacketDescription *packetDescriptionsOut, size_t *packetDescriptionsSizeNeededOut);
++CM_EXPORT OSStatus CMSampleBufferGetAudioStreamPacketDescriptionsPtr(CMSampleBufferRef sbuf,
++	const AudioStreamPacketDescription **packetDescriptionsPointerOut, size_t *packetDescriptionsSizeOut);
++CM_EXPORT OSStatus CMSampleBufferGetAudioBufferListWithRetainedBlockBuffer(CMSampleBufferRef sbuf,
++	size_t *bufferListSizeNeededOut, AudioBufferList *bufferListOut, size_t bufferListSize,
++	CFAllocatorRef blockBufferStructureAllocator, CFAllocatorRef blockBufferBlockAllocator, uint32_t flags,
++	CF_RETURNS_RETAINED CMBlockBufferRef *blockBufferOut);
++CM_EXPORT OSStatus CMSampleBufferCopyPCMDataIntoAudioBufferList(CMSampleBufferRef sbuf, int32_t frameOffset,
++	int32_t numFrames, AudioBufferList *bufferList);
++CM_EXPORT OSStatus CMSampleBufferSetDataBufferFromAudioBufferList(CMSampleBufferRef sbuf,
++	CFAllocatorRef blockBufferStructureAllocator, CFAllocatorRef blockBufferBlockAllocator, uint32_t flags,
++	const AudioBufferList *bufferList);
++
  CF_IMPLICIT_BRIDGING_DISABLED
  
  #endif
 diff --git a/src/frameworks/CoreMedia/include/CoreMedia/CoreMedia.h b/src/frameworks/CoreMedia/include/CoreMedia/CoreMedia.h
-index 0881a65b..99b713bb 100644
+index 0881a65b..4e686f9b 100644
 --- a/src/frameworks/CoreMedia/include/CoreMedia/CoreMedia.h
 +++ b/src/frameworks/CoreMedia/include/CoreMedia/CoreMedia.h
 @@ -29,6 +29,7 @@
@@ -269,7 +321,16 @@ index 0881a65b..99b713bb 100644
  #include <CoreMedia/CMSampleBuffer.h>
  #include <CoreMedia/CMSync.h>
  #include <CoreMedia/CMAttachment.h>
-@@ -81,35 +82,6 @@ void* CMBaseObjectGetVTable(void);
+@@ -70,8 +71,6 @@ void* CMAudioFormatDescriptionGetChannelCount(void);
+ void* CMAudioFormatDescriptionGetFormatList(void);
+ void* CMAudioFormatDescriptionGetMostCompatibleFormat(void);
+ void* CMAudioFormatDescriptionGetRichestDecodableFormat(void);
+-void* CMAudioSampleBufferCreateReadyWithPacketDescriptions(void);
+-void* CMAudioSampleBufferCreateWithPacketDescriptions(void);
+ void* CMBaseClassGetCFTypeID(void);
+ void* CMBaseGetClassID(void);
+ void* CMBaseObjectGetClassID(void);
+@@ -81,35 +80,6 @@ void* CMBaseObjectGetVTable(void);
  void* CMBaseObjectImplementsProtocol(void);
  void* CMBaseObjectIsMemberOfClass(void);
  void* CMBaseProtocolCopyDebugDescription(void);
@@ -305,18 +366,18 @@ index 0881a65b..99b713bb 100644
  void* CMByteStreamAppend(void);
  void* CMByteStreamAppendBlockBuffer(void);
  void* CMByteStreamBaseGetTypeID(void);
-@@ -163,31 +135,11 @@ void* CMNotificationCenterPostNotification(void);
+@@ -163,31 +133,6 @@ void* CMNotificationCenterPostNotification(void);
  void* CMNotificationCenterRegisterForBarrierSupport(void);
  void* CMNotificationCenterRemoveListener(void);
  void* CMNotificationCenterUnregisterForBarrierSupport(void);
 -void* CMSampleBufferCallBlockForEachSample(void);
- void* CMSampleBufferCopyPCMDataIntoAudioBufferList(void);
+-void* CMSampleBufferCopyPCMDataIntoAudioBufferList(void);
 -void* CMSampleBufferCopySampleBufferForRange(void);
 -void* CMSampleBufferCreateCopy(void);
 -void* CMSampleBufferCreateCopyWithNewTiming(void);
- void* CMSampleBufferGetAudioBufferListWithRetainedBlockBuffer(void);
- void* CMSampleBufferGetAudioStreamPacketDescriptions(void);
- void* CMSampleBufferGetAudioStreamPacketDescriptionsPtr(void);
+-void* CMSampleBufferGetAudioBufferListWithRetainedBlockBuffer(void);
+-void* CMSampleBufferGetAudioStreamPacketDescriptions(void);
+-void* CMSampleBufferGetAudioStreamPacketDescriptionsPtr(void);
 -void* CMSampleBufferGetOutputDecodeTimeStamp(void);
 -void* CMSampleBufferGetOutputDuration(void);
 -void* CMSampleBufferGetOutputSampleTimingInfoArray(void);
@@ -327,7 +388,7 @@ index 0881a65b..99b713bb 100644
 -void* CMSampleBufferHasDataFailed(void);
 -void* CMSampleBufferInvalidate(void);
 -void* CMSampleBufferSetDataBuffer(void);
- void* CMSampleBufferSetDataBufferFromAudioBufferList(void);
+-void* CMSampleBufferSetDataBufferFromAudioBufferList(void);
 -void* CMSampleBufferSetDataFailed(void);
 -void* CMSampleBufferSetDataReady(void);
 -void* CMSampleBufferSetInvalidateCallback(void);
@@ -337,6 +398,18 @@ index 0881a65b..99b713bb 100644
  void* CMSwapBigEndianClosedCaptionDescriptionToHost(void);
  void* CMSwapBigEndianHapticDescriptionToHost(void);
  void* CMSwapBigEndianImageDescriptionToHost(void);
+@@ -241,11 +186,8 @@ void* CMTimebaseSetRateAndAnchorTimeWithFlags(void);
+ void* CMVideoFormatDescriptionCopyAsBigEndianImageDescriptionBlockBuffer(void);
+ void* CMVideoFormatDescriptionCreateFromBigEndianImageDescriptionBlockBuffer(void);
+ void* CMVideoFormatDescriptionCreateFromBigEndianImageDescriptionData(void);
+-void* CMVideoFormatDescriptionCreateFromH264ParameterSets(void);
+-void* CMVideoFormatDescriptionCreateFromHEVCParameterSets(void);
+ void* CMVideoFormatDescriptionGetCleanAperture(void);
+ void* CMVideoFormatDescriptionGetExtensionKeysCommonWithImageBuffers(void);
+-void* CMVideoFormatDescriptionGetHEVCParameterSetAtIndex(void);
+ void* CMVideoFormatDescriptionGetPresentationDimensions(void);
+ void* CMVideoFormatDescriptionGetVideoDynamicRange(void);
+ void* ColorsWheelContext_RotateRad(void);
 diff --git a/src/frameworks/CoreMedia/src/CMBufferQueue.c b/src/frameworks/CoreMedia/src/CMBufferQueue.c
 new file mode 100644
 index 00000000..aef954b0
@@ -1209,15 +1282,25 @@ index 00000000..aef954b0
 +}
 +#endif
 diff --git a/src/frameworks/CoreMedia/src/CMCore.c b/src/frameworks/CoreMedia/src/CMCore.c
-index f0c490a4..8fa68825 100644
+index f0c490a4..ff286b3e 100644
 --- a/src/frameworks/CoreMedia/src/CMCore.c
 +++ b/src/frameworks/CoreMedia/src/CMCore.c
-@@ -861,6 +861,16 @@ struct opaqueCMSampleBuffer {
+@@ -31,6 +31,8 @@
+ #include <stdint.h>
+ #include <string.h>
+ #include <stdlib.h>
++#include <stddef.h>
++#include <pthread.h>
+ 
+ #pragma mark - Format descriptions
+ 
+@@ -861,6 +863,17 @@ struct opaqueCMSampleBuffer {
  	CMSampleBufferMakeDataReadyCallback makeDataReady;
  	void *makeDataReadyRefcon;
  	CMAttachmentStore bearerAttachments;
 +	CMTime outputPTS;	// numeric once CMSampleBufferSetOutputPresentationTimeStamp was called
 +	CMSampleBufferRef tracked;	// the buffer whose readiness this one reports, if any
++	AudioStreamPacketDescription *packetDescriptions;	// made on first use
 +	Boolean dataFailed;
 +	OSStatus dataFailedStatus;
 +	Boolean invalidated;
@@ -1229,12 +1312,13 @@ index f0c490a4..8fa68825 100644
  };
  
  static void sampleBufferFinalize(CFTypeRef cf)
-@@ -877,6 +887,12 @@ static void sampleBufferFinalize(CFTypeRef cf)
+@@ -877,6 +890,13 @@ static void sampleBufferFinalize(CFTypeRef cf)
  	free(sbuf->timing);
  	free(sbuf->sizes);
  	CMAttachmentStoreRelease(&sbuf->bearerAttachments);
 +	if (sbuf->tracked != NULL)
 +		CFRelease(sbuf->tracked);
++	free(sbuf->packetDescriptions);
 +#if __BLOCKS__
 +	if (sbuf->invalidateHandler != NULL)
 +		_Block_release(sbuf->invalidateHandler);
@@ -1242,7 +1326,7 @@ index f0c490a4..8fa68825 100644
  }
  
  CM_CLASS(CMSampleBuffer_, "CMSampleBuffer", .finalize = sampleBufferFinalize)
-@@ -979,7 +995,12 @@ OSStatus CMSampleBufferCreateReadyWithImageBuffer(CFAllocatorRef allocator, CVIm
+@@ -979,7 +999,12 @@ OSStatus CMSampleBufferCreateReadyWithImageBuffer(CFAllocatorRef allocator, CVIm
  		sampleTiming, sampleBufferOut);
  }
  
@@ -1256,7 +1340,7 @@ index f0c490a4..8fa68825 100644
  
  OSStatus CMSampleBufferMakeDataReady(CMSampleBufferRef sbuf)
  {
-@@ -1014,6 +1035,8 @@ CMTime CMSampleBufferGetDecodeTimeStamp(CMSampleBufferRef sbuf)
+@@ -1014,6 +1039,8 @@ CMTime CMSampleBufferGetDecodeTimeStamp(CMSampleBufferRef sbuf)
  /* No trim or speed attachments are applied to the output timing. */
  CMTime CMSampleBufferGetOutputPresentationTimeStamp(CMSampleBufferRef sbuf)
  {
@@ -1265,7 +1349,7 @@ index f0c490a4..8fa68825 100644
  	return CMSampleBufferGetPresentationTimeStamp(sbuf);
  }
  
-@@ -1030,7 +1053,7 @@ size_t CMSampleBufferGetTotalSampleSize(CMSampleBufferRef sbuf)
+@@ -1030,7 +1057,7 @@ size_t CMSampleBufferGetTotalSampleSize(CMSampleBufferRef sbuf)
  	return total;
  }
  
@@ -1274,7 +1358,7 @@ index f0c490a4..8fa68825 100644
  
  /* One timing entry for many samples gives each sample's duration. */
  CMTime CMSampleBufferGetDuration(CMSampleBufferRef sbuf)
-@@ -1112,6 +1135,392 @@ OSStatus CMSampleBufferCallForEachSample(CMSampleBufferRef sbuf,
+@@ -1112,6 +1139,669 @@ OSStatus CMSampleBufferCallForEachSample(CMSampleBufferRef sbuf,
  	return noErr;
  }
  
@@ -1664,14 +1748,813 @@ index f0c490a4..8fa68825 100644
 +	return noErr;
 +}
 +
++#pragma mark - Sample buffers: audio
++
++static const AudioStreamBasicDescription *audioFormat(CMSampleBufferRef sbuf)
++{
++	return sbuf->formatDescription != NULL ? CMAudioFormatDescriptionGetStreamBasicDescription(sbuf->formatDescription) : NULL;
++}
++
++static Boolean isNonInterleavedPCM(const AudioStreamBasicDescription *asbd)
++{
++	return asbd->mFormatID == kAudioFormatLinearPCM && (asbd->mFormatFlags & kAudioFormatFlagIsNonInterleaved)
++		&& asbd->mChannelsPerFrame > 1;
++}
++
++/* The bytes one frame takes in the data buffer. A non-interleaved stream's mBytesPerFrame is that of one
++   channel; the data buffer holds the channels one after the other. */
++static size_t pcmBytesPerFrame(const AudioStreamBasicDescription *asbd)
++{
++	return (size_t)asbd->mBytesPerFrame * (isNonInterleavedPCM(asbd) ? asbd->mChannelsPerFrame : 1);
++}
++
++OSStatus CMAudioSampleBufferCreateWithPacketDescriptions(CFAllocatorRef allocator, CMBlockBufferRef dataBuffer,
++	Boolean dataReady, CMSampleBufferMakeDataReadyCallback makeDataReadyCallback, void *makeDataReadyRefcon,
++	CMFormatDescriptionRef formatDescription, CMItemCount numSamples, CMTime presentationTimeStamp,
++	const AudioStreamPacketDescription *packetDescriptions, CMSampleBufferRef *sampleBufferOut)
++{
++	if (sampleBufferOut != NULL)
++		*sampleBufferOut = NULL;
++	const AudioStreamBasicDescription *asbd = formatDescription
++		? CMAudioFormatDescriptionGetStreamBasicDescription(formatDescription) : NULL;
++	if (sampleBufferOut == NULL || formatDescription == NULL)
++		return kCMSampleBufferError_RequiredParameterMissing;
++	if (asbd == NULL || asbd->mSampleRate < 1 || numSamples < 0)
++		return kCMSampleBufferError_InvalidMediaFormat;
++	int32_t rate = (int32_t)asbd->mSampleRate;
++	OSStatus status = noErr;
++	struct opaqueCMSampleBuffer *sbuf = NULL;
++	if (packetDescriptions == NULL) {
++		/* Without packet descriptions every sample has the size and length the format states. */
++		size_t size = asbd->mFormatID == kAudioFormatLinearPCM ? pcmBytesPerFrame(asbd) : asbd->mBytesPerPacket;
++		uint32_t frames = asbd->mFormatID == kAudioFormatLinearPCM ? 1 : asbd->mFramesPerPacket;
++		if (size == 0 || frames == 0)
++			return kCMSampleBufferError_InvalidMediaFormat;
++		CMSampleTimingInfo timing = { CMTimeMake(frames, rate), presentationTimeStamp, kCMTimeInvalid };
++		sbuf = newSampleBuffer(allocator, formatDescription, numSamples, 1, &timing, 1, &size, &status);
++	} else {
++		size_t *sizes = calloc(numSamples ? numSamples : 1, sizeof(size_t));
++		CMSampleTimingInfo *timing = calloc(numSamples ? numSamples : 1, sizeof(CMSampleTimingInfo));
++		if (sizes == NULL || timing == NULL)
++			status = kCMSampleBufferError_AllocationFailed;
++		CMTime start = presentationTimeStamp;
++		for (CMItemCount i = 0; status == noErr && i < numSamples; i++) {
++			uint32_t frames = asbd->mFramesPerPacket ? asbd->mFramesPerPacket : packetDescriptions[i].mVariableFramesInPacket;
++			sizes[i] = packetDescriptions[i].mDataByteSize;
++			timing[i] = (CMSampleTimingInfo){ CMTimeMake(frames, rate), start, kCMTimeInvalid };
++			start = CMTimeAdd(start, timing[i].duration);
++		}
++		if (status == noErr) {
++			/* Packets of one length need one timing entry. */
++			CMItemCount numTiming = asbd->mFramesPerPacket && numSamples > 0 ? 1 : numSamples;
++			sbuf = newSampleBuffer(allocator, formatDescription, numSamples, numTiming, timing, numSamples, sizes, &status);
++		}
++		free(sizes);
++		free(timing);
++	}
++	if (sbuf == NULL)
++		return status;
++	sbuf->dataBuffer = dataBuffer ? (CMBlockBufferRef)CFRetain(dataBuffer) : NULL;
++	setDataReady(sbuf, dataReady, makeDataReadyCallback, makeDataReadyRefcon);
++	*sampleBufferOut = sbuf;
++	return noErr;
++}
++
++OSStatus CMAudioSampleBufferCreateReadyWithPacketDescriptions(CFAllocatorRef allocator, CMBlockBufferRef dataBuffer,
++	CMFormatDescriptionRef formatDescription, CMItemCount numSamples, CMTime presentationTimeStamp,
++	const AudioStreamPacketDescription *packetDescriptions, CMSampleBufferRef *sampleBufferOut)
++{
++	return CMAudioSampleBufferCreateWithPacketDescriptions(allocator, dataBuffer, true, NULL, NULL, formatDescription,
++		numSamples, presentationTimeStamp, packetDescriptions, sampleBufferOut);
++}
++
++/* One description per sample (an audio sample of a compressed format is a packet): where its bytes start
++   in the data buffer and how many they are. The list is made on first use and kept with the buffer. */
++OSStatus CMSampleBufferGetAudioStreamPacketDescriptionsPtr(CMSampleBufferRef sbuf,
++	const AudioStreamPacketDescription **packetDescriptionsPointerOut, size_t *packetDescriptionsSizeOut)
++{
++	if (packetDescriptionsPointerOut != NULL)
++		*packetDescriptionsPointerOut = NULL;
++	if (packetDescriptionsSizeOut != NULL)
++		*packetDescriptionsSizeOut = 0;
++	if (sbuf == NULL)
++		return kCMSampleBufferError_RequiredParameterMissing;
++	if (sbuf->invalidated)
++		return kCMSampleBufferError_Invalidated;
++	const AudioStreamBasicDescription *asbd = audioFormat(sbuf);
++	if (asbd == NULL)
++		return kCMSampleBufferError_InvalidMediaTypeForOperation;
++	if (sbuf->numSizes == 0)
++		return kCMSampleBufferError_BufferHasNoSampleSizes;
++	struct opaqueCMSampleBuffer *mutable = (struct opaqueCMSampleBuffer *)sbuf;
++	static pthread_mutex_t lock = PTHREAD_MUTEX_INITIALIZER;
++	pthread_mutex_lock(&lock);
++	if (mutable->packetDescriptions == NULL && sbuf->numSamples > 0) {
++		AudioStreamPacketDescription *list = calloc(sbuf->numSamples, sizeof(*list));
++		SInt64 offset = 0;
++		for (CMItemCount i = 0; list != NULL && i < sbuf->numSamples; i++) {
++			size_t size = sbuf->sizes[sbuf->numSizes == 1 ? 0 : i];
++			list[i].mStartOffset = offset;
++			list[i].mDataByteSize = (UInt32)size;
++			if (asbd->mFramesPerPacket == 0 && sbuf->numTiming > 0) {
++				CMTime duration = sbuf->timing[sbuf->numTiming == 1 ? 0 : i].duration;
++				if (CMTIME_IS_NUMERIC(duration))
++					list[i].mVariableFramesInPacket = (UInt32)CMTimeConvertScale(duration, (int32_t)asbd->mSampleRate,
++						kCMTimeRoundingMethod_RoundHalfAwayFromZero).value;
++			}
++			offset += size;
++		}
++		mutable->packetDescriptions = list;
++	}
++	const AudioStreamPacketDescription *list = mutable->packetDescriptions;
++	pthread_mutex_unlock(&lock);
++	if (list == NULL && sbuf->numSamples > 0)
++		return kCMSampleBufferError_AllocationFailed;
++	if (packetDescriptionsPointerOut != NULL)
++		*packetDescriptionsPointerOut = list;
++	if (packetDescriptionsSizeOut != NULL)
++		*packetDescriptionsSizeOut = sbuf->numSamples * sizeof(AudioStreamPacketDescription);
++	return noErr;
++}
++
++OSStatus CMSampleBufferGetAudioStreamPacketDescriptions(CMSampleBufferRef sbuf, size_t packetDescriptionsSize,
++	AudioStreamPacketDescription *packetDescriptionsOut, size_t *packetDescriptionsSizeNeededOut)
++{
++	const AudioStreamPacketDescription *list;
++	size_t needed = 0;
++	OSStatus status = CMSampleBufferGetAudioStreamPacketDescriptionsPtr(sbuf, &list, &needed);
++	if (packetDescriptionsSizeNeededOut != NULL)
++		*packetDescriptionsSizeNeededOut = needed;
++	if (status != noErr || packetDescriptionsOut == NULL)
++		return status;
++	if (packetDescriptionsSize < needed)
++		return kCMSampleBufferError_ArrayTooSmall;
++	if (needed > 0)
++		memcpy(packetDescriptionsOut, list, needed);
++	return noErr;
++}
++
++/* The media data as an AudioBufferList whose buffers point into a block buffer that the caller releases.
++   Interleaved and compressed audio is one buffer; non-interleaved PCM is one buffer per channel, the data
++   buffer holding the channels one after the other. */
++OSStatus CMSampleBufferGetAudioBufferListWithRetainedBlockBuffer(CMSampleBufferRef sbuf, size_t *bufferListSizeNeededOut,
++	AudioBufferList *bufferListOut, size_t bufferListSize, CFAllocatorRef blockBufferStructureAllocator,
++	CFAllocatorRef blockBufferBlockAllocator, uint32_t flags, CMBlockBufferRef *blockBufferOut)
++{
++	if (blockBufferOut != NULL)
++		*blockBufferOut = NULL;
++	if (sbuf == NULL || (bufferListOut != NULL && blockBufferOut == NULL))
++		return kCMSampleBufferError_RequiredParameterMissing;
++	if (sbuf->invalidated)
++		return kCMSampleBufferError_Invalidated;
++	const AudioStreamBasicDescription *asbd = audioFormat(sbuf);
++	if (asbd == NULL)
++		return kCMSampleBufferError_InvalidMediaTypeForOperation;
++	UInt32 buffers = isNonInterleavedPCM(asbd) ? asbd->mChannelsPerFrame : 1;
++	size_t needed = offsetof(AudioBufferList, mBuffers) + buffers * sizeof(AudioBuffer);
++	if (bufferListSizeNeededOut != NULL)
++		*bufferListSizeNeededOut = needed;
++	if (bufferListOut == NULL)
++		return bufferListSizeNeededOut != NULL ? noErr : kCMSampleBufferError_RequiredParameterMissing;
++	if (bufferListSize < needed)
++		return kCMSampleBufferError_ArrayTooSmall;
++	if (sbuf->dataBuffer == NULL)
++		return kCMSampleBufferError_BufferNotReady;
++
++	size_t length = CMBlockBufferGetDataLength(sbuf->dataBuffer);
++	char *data = NULL;
++	CMBlockBufferRef block = NULL;
++	OSStatus status = noErr;
++	if (CMBlockBufferIsRangeContiguous(sbuf->dataBuffer, 0, 0))
++		status = CMBlockBufferGetDataPointer(sbuf->dataBuffer, 0, NULL, NULL, &data);
++	Boolean misaligned = (flags & kCMSampleBufferFlag_AudioBufferList_Assure16ByteAlignment) && ((uintptr_t)data & 15);
++	if (status == noErr && data != NULL && !misaligned)
++		block = (CMBlockBufferRef)CFRetain(sbuf->dataBuffer);
++	else if (status == noErr) {
++		/* The data is in pieces, or not where the caller needs it: the caller gets a copy in one piece. */
++		status = CMBlockBufferCreateContiguous(blockBufferStructureAllocator, sbuf->dataBuffer, blockBufferBlockAllocator,
++			NULL, 0, 0, kCMBlockBufferAlwaysCopyDataFlag, &block);
++		if (status == noErr && length > 0)
++			status = CMBlockBufferGetDataPointer(block, 0, NULL, NULL, &data);
++	}
++	if (status != noErr) {
++		if (block != NULL)
++			CFRelease(block);
++		return status;
++	}
++	bufferListOut->mNumberBuffers = buffers;
++	size_t each = length / buffers;
++	for (UInt32 i = 0; i < buffers; i++) {
++		bufferListOut->mBuffers[i].mNumberChannels = buffers > 1 ? 1 : asbd->mChannelsPerFrame;
++		bufferListOut->mBuffers[i].mDataByteSize = (UInt32)each;
++		bufferListOut->mBuffers[i].mData = data != NULL ? data + i * each : NULL;
++	}
++	*blockBufferOut = block;
++	return noErr;
++}
++
++/* Copies frames of PCM audio into the caller's buffers, which must be laid out as the stream is (one
++   buffer, or one per channel of a non-interleaved stream) and large enough. */
++OSStatus CMSampleBufferCopyPCMDataIntoAudioBufferList(CMSampleBufferRef sbuf, int32_t frameOffset, int32_t numFrames,
++	AudioBufferList *bufferList)
++{
++	if (sbuf == NULL || bufferList == NULL)
++		return kCMSampleBufferError_RequiredParameterMissing;
++	if (sbuf->invalidated)
++		return kCMSampleBufferError_Invalidated;
++	const AudioStreamBasicDescription *asbd = audioFormat(sbuf);
++	if (asbd == NULL)
++		return kCMSampleBufferError_InvalidMediaTypeForOperation;
++	if (asbd->mFormatID != kAudioFormatLinearPCM || asbd->mBytesPerFrame == 0)
++		return kCMSampleBufferError_InvalidMediaFormat;
++	if (frameOffset < 0 || numFrames < 0 || frameOffset > sbuf->numSamples || numFrames > sbuf->numSamples - frameOffset)
++		return kCMSampleBufferError_SampleIndexOutOfRange;
++	if (sbuf->dataBuffer == NULL)
++		return kCMSampleBufferError_BufferNotReady;
++	UInt32 buffers = isNonInterleavedPCM(asbd) ? asbd->mChannelsPerFrame : 1;
++	size_t bytes = (size_t)numFrames * asbd->mBytesPerFrame;
++	if (bufferList->mNumberBuffers != buffers)
++		return kCMSampleBufferError_InvalidMediaFormat;
++	for (UInt32 i = 0; i < buffers; i++)
++		if (bufferList->mBuffers[i].mDataByteSize < bytes || (bytes > 0 && bufferList->mBuffers[i].mData == NULL))
++			return kCMSampleBufferError_ArrayTooSmall;
++	size_t channelBytes = (size_t)sbuf->numSamples * asbd->mBytesPerFrame;	// one channel's part of a non-interleaved buffer
++	for (UInt32 i = 0; i < buffers && bytes > 0; i++) {
++		OSStatus status = CMBlockBufferCopyDataBytes(sbuf->dataBuffer,
++			i * channelBytes + (size_t)frameOffset * asbd->mBytesPerFrame, bytes, bufferList->mBuffers[i].mData);
++		if (status != noErr)
++			return status;
++	}
++	return noErr;
++}
++
++/* Gives a sample buffer without media data a data buffer holding a copy of the buffers' bytes, one buffer
++   after the other. */
++OSStatus CMSampleBufferSetDataBufferFromAudioBufferList(CMSampleBufferRef sbuf, CFAllocatorRef blockBufferStructureAllocator,
++	CFAllocatorRef blockBufferBlockAllocator, uint32_t flags, const AudioBufferList *bufferList)
++{
++	if (sbuf == NULL || bufferList == NULL)
++		return kCMSampleBufferError_RequiredParameterMissing;
++	if (sbuf->invalidated)
++		return kCMSampleBufferError_Invalidated;
++	if (audioFormat(sbuf) == NULL)
++		return kCMSampleBufferError_InvalidMediaTypeForOperation;
++	if (sbuf->dataBuffer != NULL)
++		return kCMSampleBufferError_AlreadyHasDataBuffer;
++	size_t total = 0;
++	for (UInt32 i = 0; i < bufferList->mNumberBuffers; i++) {
++		if (bufferList->mBuffers[i].mDataByteSize > 0 && bufferList->mBuffers[i].mData == NULL)
++			return kCMSampleBufferError_RequiredParameterMissing;
++		total += bufferList->mBuffers[i].mDataByteSize;
++	}
++	CMBlockBufferRef block = NULL;
++	OSStatus status = total == 0 ? CMBlockBufferCreateEmpty(blockBufferStructureAllocator, 0, 0, &block)
++		: CMBlockBufferCreateWithMemoryBlock(blockBufferStructureAllocator, NULL, total, blockBufferBlockAllocator, NULL, 0,
++			total, kCMBlockBufferAssureMemoryNowFlag, &block);
++	size_t offset = 0;
++	for (UInt32 i = 0; status == noErr && i < bufferList->mNumberBuffers; i++) {
++		size_t size = bufferList->mBuffers[i].mDataByteSize;
++		if (size > 0)
++			status = CMBlockBufferReplaceDataBytes(bufferList->mBuffers[i].mData, block, offset, size);
++		offset += size;
++	}
++	if (status == noErr)
++		((struct opaqueCMSampleBuffer *)sbuf)->dataBuffer = block;
++	else if (block != NULL)
++		CFRelease(block);
++	return status;
++}
++
  #pragma mark - Clocks
  
  /* The host time clock is the only clock: it reads mach_absolute_time and reports it with a large integer
+diff --git a/src/frameworks/CoreMedia/src/CMParameterSets.c b/src/frameworks/CoreMedia/src/CMParameterSets.c
+new file mode 100644
+index 00000000..935ff0a6
+--- /dev/null
++++ b/src/frameworks/CoreMedia/src/CMParameterSets.c
+@@ -0,0 +1,499 @@
++/*
++ This file is part of Darling.
++
++ Copyright (C) 2026 Darling Developers
++
++ Darling is free software: you can redistribute it and/or modify
++ it under the terms of the GNU General Public License as published by
++ the Free Software Foundation, either version 3 of the License, or
++ (at your option) any later version.
++
++ Darling is distributed in the hope that it will be useful,
++ but WITHOUT ANY WARRANTY; without even the implied warranty of
++ MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
++ GNU General Public License for more details.
++
++ You should have received a copy of the GNU General Public License
++ along with Darling.  If not, see <http://www.gnu.org/licenses/>.
++*/
++
++/*
++ * Video format descriptions made from the parameter sets of an H.264 or HEVC stream.
++ *
++ * The parameter sets are kept the way a movie file keeps them: as a decoder configuration record (avcC or
++ * hvcC, ISO/IEC 14496-15 sections 5.3.3 and 8.3.3) under the "SampleDescriptionExtensionAtoms" extension,
++ * which is where CMVideoFormatDescriptionGetH264ParameterSetAtIndex and VideoToolbox read them from. The
++ * picture size and the fields of the record come from the sequence parameter set, read as ITU-T H.264
++ * section 7.3.2.1.1 and ITU-T H.265 sections 7.3.2.2 and 7.3.3 lay it out.
++ */
++
++#include <CoreMedia/CoreMedia.h>
++#include <stdlib.h>
++#include <string.h>
++
++#pragma mark - Reading bits of a parameter set
++
++struct bits {
++	uint8_t *bytes;	// the payload without emulation prevention bytes; owned
++	size_t size;
++	size_t position;	// in bits
++	Boolean overrun;	// a read went past the end; every later read gives 0
++};
++
++/* Copies a NAL unit's payload (after its header) without the 0x03 bytes that follow two zero bytes. */
++static Boolean bitsOpen(struct bits *bits, const uint8_t *nal, size_t size, size_t headerSize)
++{
++	memset(bits, 0, sizeof(*bits));
++	if (size <= headerSize)
++		return false;
++	bits->bytes = malloc(size - headerSize);
++	if (bits->bytes == NULL)
++		return false;
++	int zeros = 0;
++	for (size_t i = headerSize; i < size; i++) {
++		if (zeros >= 2 && nal[i] == 3) {
++			zeros = 0;
++			continue;
++		}
++		zeros = nal[i] == 0 ? zeros + 1 : 0;
++		bits->bytes[bits->size++] = nal[i];
++	}
++	return true;
++}
++
++static void bitsClose(struct bits *bits) { free(bits->bytes); }
++
++static uint32_t readBits(struct bits *bits, int count)
++{
++	uint32_t value = 0;
++	for (int i = 0; i < count; i++) {
++		size_t byte = bits->position >> 3;
++		if (byte >= bits->size) {
++			bits->overrun = true;
++			return 0;
++		}
++		value = (value << 1) | ((bits->bytes[byte] >> (7 - (bits->position & 7))) & 1);
++		bits->position++;
++	}
++	return value;
++}
++
++static void skipBits(struct bits *bits, size_t count)
++{
++	bits->position += count;
++	if (bits->position > bits->size * 8)
++		bits->overrun = true;
++}
++
++/* An unsigned Exp-Golomb code: n zero bits, a one bit, n more bits. */
++static uint32_t readUE(struct bits *bits)
++{
++	int zeros = 0;
++	while (!bits->overrun && readBits(bits, 1) == 0)
++		if (++zeros > 31) {
++			bits->overrun = true;
++			return 0;
++		}
++	return bits->overrun ? 0 : (uint32_t)((1ull << zeros) - 1 + readBits(bits, zeros));
++}
++
++static int32_t readSE(struct bits *bits)
++{
++	uint32_t code = readUE(bits);
++	return code & 1 ? (int32_t)((code + 1) / 2) : -(int32_t)(code / 2);
++}
++
++#pragma mark - Sequence parameter sets
++
++struct h264SPS {
++	uint8_t profile, compatibility, level;
++	Boolean hasChromaFields;	// the profiles whose SPS, and whose avcC, carry the chroma format and bit depths
++	uint32_t chromaFormat, bitDepthLuma, bitDepthChroma;
++	int32_t width, height;
++};
++
++static Boolean h264ProfileHasChromaFields(uint8_t profile)
++{
++	static const uint8_t profiles[] = { 100, 110, 122, 244, 44, 83, 86, 118, 128, 138, 139, 134, 135 };
++	for (size_t i = 0; i < sizeof(profiles); i++)
++		if (profiles[i] == profile)
++			return true;
++	return false;
++}
++
++static Boolean parseH264SPS(const uint8_t *nal, size_t size, struct h264SPS *sps)
++{
++	struct bits bits;
++	if (!bitsOpen(&bits, nal, size, 1))
++		return false;
++	memset(sps, 0, sizeof(*sps));
++	sps->profile = readBits(&bits, 8);
++	sps->compatibility = readBits(&bits, 8);
++	sps->level = readBits(&bits, 8);
++	readUE(&bits);	// seq_parameter_set_id
++	sps->chromaFormat = 1;
++	Boolean separatePlanes = false;
++	sps->hasChromaFields = h264ProfileHasChromaFields(sps->profile);
++	if (sps->hasChromaFields) {
++		sps->chromaFormat = readUE(&bits);
++		if (sps->chromaFormat == 3)
++			separatePlanes = readBits(&bits, 1);
++		sps->bitDepthLuma = readUE(&bits);
++		sps->bitDepthChroma = readUE(&bits);
++		readBits(&bits, 1);	// qpprime_y_zero_transform_bypass_flag
++		if (readBits(&bits, 1)) {	// seq_scaling_matrix_present_flag
++			int lists = sps->chromaFormat != 3 ? 8 : 12;
++			for (int i = 0; i < lists && !bits.overrun; i++) {
++				if (!readBits(&bits, 1))
++					continue;
++				int entries = i < 6 ? 16 : 64, last = 8, next = 8;
++				for (int j = 0; j < entries && !bits.overrun; j++) {
++					if (next != 0)
++						next = (last + readSE(&bits) + 256) % 256;
++					last = next == 0 ? last : next;
++				}
++			}
++		}
++	}
++	readUE(&bits);	// log2_max_frame_num_minus4
++	uint32_t orderType = readUE(&bits);
++	if (orderType == 0)
++		readUE(&bits);
++	else if (orderType == 1) {
++		readBits(&bits, 1);
++		readSE(&bits);
++		readSE(&bits);
++		uint32_t cycle = readUE(&bits);
++		for (uint32_t i = 0; i < cycle && !bits.overrun; i++)
++			readSE(&bits);
++	}
++	readUE(&bits);	// max_num_ref_frames
++	readBits(&bits, 1);	// gaps_in_frame_num_value_allowed_flag
++	uint32_t widthInMBs = readUE(&bits) + 1;
++	uint32_t heightInMapUnits = readUE(&bits) + 1;
++	uint32_t frameMBsOnly = readBits(&bits, 1);
++	if (!frameMBsOnly)
++		readBits(&bits, 1);	// mb_adaptive_frame_field_flag
++	readBits(&bits, 1);	// direct_8x8_inference_flag
++	uint32_t left = 0, right = 0, top = 0, bottom = 0;
++	if (readBits(&bits, 1)) {	// frame_cropping_flag
++		left = readUE(&bits);
++		right = readUE(&bits);
++		top = readUE(&bits);
++		bottom = readUE(&bits);
++	}
++	Boolean ok = !bits.overrun && sps->chromaFormat <= 3 && widthInMBs <= 0x10000 && heightInMapUnits <= 0x10000;
++	bitsClose(&bits);
++	if (!ok)
++		return false;
++	/* The cropping offsets count chroma samples, and field rows when the pictures may be fields. */
++	uint32_t arrayType = separatePlanes ? 0 : sps->chromaFormat;
++	uint32_t unitX = arrayType == 1 || arrayType == 2 ? 2 : 1;
++	uint32_t unitY = (arrayType == 1 ? 2 : 1) * (2 - frameMBsOnly);
++	int64_t width = (int64_t)widthInMBs * 16 - (int64_t)unitX * ((int64_t)left + right);
++	int64_t height = (int64_t)(2 - frameMBsOnly) * heightInMapUnits * 16 - (int64_t)unitY * ((int64_t)top + bottom);
++	if (width <= 0 || height <= 0 || width > INT32_MAX || height > INT32_MAX)
++		return false;
++	sps->width = (int32_t)width;
++	sps->height = (int32_t)height;
++	return true;
++}
++
++struct hevcSPS {
++	uint8_t profileByte;	// profile space, tier flag and profile
++	uint8_t compatibility[4];
++	uint8_t constraints[6];
++	uint8_t level;
++	uint8_t temporalLayers;
++	Boolean temporalNesting;
++	uint32_t chromaFormat, bitDepthLuma, bitDepthChroma;
++	int32_t width, height;
++};
++
++static Boolean parseHEVCSPS(const uint8_t *nal, size_t size, struct hevcSPS *sps)
++{
++	struct bits bits;
++	if (!bitsOpen(&bits, nal, size, 2))
++		return false;
++	memset(sps, 0, sizeof(*sps));
++	readBits(&bits, 4);	// sps_video_parameter_set_id
++	uint32_t maxSubLayers = readBits(&bits, 3);
++	sps->temporalLayers = maxSubLayers + 1;
++	sps->temporalNesting = readBits(&bits, 1);
++	/* profile_tier_level: the general part, then what the sub-layers add. */
++	sps->profileByte = readBits(&bits, 8);
++	for (int i = 0; i < 4; i++)
++		sps->compatibility[i] = readBits(&bits, 8);
++	for (int i = 0; i < 6; i++)
++		sps->constraints[i] = readBits(&bits, 8);
++	sps->level = readBits(&bits, 8);
++	Boolean profilePresent[8] = { false }, levelPresent[8] = { false };
++	for (uint32_t i = 0; i < maxSubLayers; i++) {
++		profilePresent[i] = readBits(&bits, 1);
++		levelPresent[i] = readBits(&bits, 1);
++	}
++	if (maxSubLayers > 0)
++		skipBits(&bits, 2 * (8 - maxSubLayers));
++	for (uint32_t i = 0; i < maxSubLayers; i++)
++		skipBits(&bits, (profilePresent[i] ? 88 : 0) + (levelPresent[i] ? 8 : 0));
++	readUE(&bits);	// sps_seq_parameter_set_id
++	sps->chromaFormat = readUE(&bits);
++	Boolean separatePlanes = sps->chromaFormat == 3 ? readBits(&bits, 1) : false;
++	uint32_t width = readUE(&bits);
++	uint32_t height = readUE(&bits);
++	uint32_t left = 0, right = 0, top = 0, bottom = 0;
++	if (readBits(&bits, 1)) {	// conformance_window_flag
++		left = readUE(&bits);
++		right = readUE(&bits);
++		top = readUE(&bits);
++		bottom = readUE(&bits);
++	}
++	sps->bitDepthLuma = readUE(&bits);
++	sps->bitDepthChroma = readUE(&bits);
++	Boolean ok = !bits.overrun && sps->chromaFormat <= 3 && sps->bitDepthLuma <= 8 && sps->bitDepthChroma <= 8;
++	bitsClose(&bits);
++	if (!ok)
++		return false;
++	uint32_t arrayType = separatePlanes ? 0 : sps->chromaFormat;
++	uint32_t unitX = arrayType == 1 || arrayType == 2 ? 2 : 1;
++	uint32_t unitY = arrayType == 1 ? 2 : 1;
++	int64_t croppedWidth = (int64_t)width - (int64_t)unitX * ((int64_t)left + right);
++	int64_t croppedHeight = (int64_t)height - (int64_t)unitY * ((int64_t)top + bottom);
++	if (croppedWidth <= 0 || croppedHeight <= 0 || croppedWidth > INT32_MAX || croppedHeight > INT32_MAX)
++		return false;
++	sps->width = (int32_t)croppedWidth;
++	sps->height = (int32_t)croppedHeight;
++	return true;
++}
++
++#pragma mark - Building the format description
++
++static void appendByte(CFMutableDataRef data, uint8_t byte) { CFDataAppendBytes(data, &byte, 1); }
++
++static void appendSet(CFMutableDataRef data, const uint8_t *set, size_t size)
++{
++	appendByte(data, (uint8_t)(size >> 8));
++	appendByte(data, (uint8_t)size);
++	CFDataAppendBytes(data, set, size);
++}
++
++/* A video format description whose extensions are the caller's plus the configuration record `atom`
++   under the four-character name `atomName`. */
++static OSStatus createWithAtom(CFAllocatorRef allocator, CMVideoCodecType codec, int32_t width, int32_t height,
++	CFDictionaryRef callerExtensions, CFStringRef atomName, CFDataRef atom, CMFormatDescriptionRef *formatDescriptionOut)
++{
++	CFMutableDictionaryRef extensions = callerExtensions != NULL
++		? CFDictionaryCreateMutableCopy(allocator, 0, callerExtensions)
++		: CFDictionaryCreateMutable(allocator, 0, &kCFTypeDictionaryKeyCallBacks, &kCFTypeDictionaryValueCallBacks);
++	CFDictionaryRef atoms = CFDictionaryCreate(allocator, (const void **)&atomName, (const void **)&atom, 1,
++		&kCFTypeDictionaryKeyCallBacks, &kCFTypeDictionaryValueCallBacks);
++	OSStatus status = kCMFormatDescriptionError_AllocationFailed;
++	if (extensions != NULL && atoms != NULL) {
++		CFDictionarySetValue(extensions, kCMFormatDescriptionExtension_SampleDescriptionExtensionAtoms, atoms);
++		status = CMVideoFormatDescriptionCreate(allocator, codec, width, height, extensions, formatDescriptionOut);
++	}
++	if (extensions != NULL)
++		CFRelease(extensions);
++	if (atoms != NULL)
++		CFRelease(atoms);
++	return status;
++}
++
++static Boolean lengthSizeIsValid(int NALUnitHeaderLength)
++{
++	return NALUnitHeaderLength == 1 || NALUnitHeaderLength == 2 || NALUnitHeaderLength == 4;
++}
++
++OSStatus CMVideoFormatDescriptionCreateFromH264ParameterSets(CFAllocatorRef allocator, size_t parameterSetCount,
++	const uint8_t *const *parameterSetPointers, const size_t *parameterSetSizes, int NALUnitHeaderLength,
++	CMFormatDescriptionRef *formatDescriptionOut)
++{
++	if (formatDescriptionOut != NULL)
++		*formatDescriptionOut = NULL;
++	/* A stream is described by at least one sequence and one picture parameter set. */
++	if (formatDescriptionOut == NULL || parameterSetPointers == NULL || parameterSetSizes == NULL
++		|| parameterSetCount < 2 || !lengthSizeIsValid(NALUnitHeaderLength))
++		return kCMFormatDescriptionError_InvalidParameter;
++	enum { kSPS = 7, kPPS = 8, kSPSExtension = 13 };
++	size_t counts[3] = { 0, 0, 0 };
++	const uint8_t *firstSPS = NULL;
++	size_t firstSPSSize = 0;
++	for (size_t i = 0; i < parameterSetCount; i++) {
++		if (parameterSetPointers[i] == NULL || parameterSetSizes[i] == 0 || parameterSetSizes[i] > 0xffff)
++			return kCMFormatDescriptionError_InvalidParameter;
++		int type = parameterSetPointers[i][0] & 0x1f;
++		if (type != kSPS && type != kPPS && type != kSPSExtension)
++			return kCMFormatDescriptionError_InvalidParameter;
++		if (type == kSPS && firstSPS == NULL) {
++			firstSPS = parameterSetPointers[i];
++			firstSPSSize = parameterSetSizes[i];
++		}
++		counts[type == kSPS ? 0 : type == kPPS ? 1 : 2]++;
++	}
++	/* The record counts sequence parameter sets in five bits and the others in eight. */
++	if (counts[0] == 0 || counts[1] == 0 || counts[0] > 31 || counts[1] > 255 || counts[2] > 255)
++		return kCMFormatDescriptionError_InvalidParameter;
++	struct h264SPS sps;
++	if (!parseH264SPS(firstSPS, firstSPSSize, &sps))
++		return kCMFormatDescriptionError_InvalidParameter;
++
++	CFMutableDataRef avcC = CFDataCreateMutable(allocator, 0);
++	if (avcC == NULL)
++		return kCMFormatDescriptionError_AllocationFailed;
++	appendByte(avcC, 1);
++	appendByte(avcC, sps.profile);
++	appendByte(avcC, sps.compatibility);
++	appendByte(avcC, sps.level);
++	appendByte(avcC, 0xfc | (NALUnitHeaderLength - 1));
++	appendByte(avcC, 0xe0 | (uint8_t)counts[0]);
++	for (size_t i = 0; i < parameterSetCount; i++)
++		if ((parameterSetPointers[i][0] & 0x1f) == kSPS)
++			appendSet(avcC, parameterSetPointers[i], parameterSetSizes[i]);
++	appendByte(avcC, (uint8_t)counts[1]);
++	for (size_t i = 0; i < parameterSetCount; i++)
++		if ((parameterSetPointers[i][0] & 0x1f) == kPPS)
++			appendSet(avcC, parameterSetPointers[i], parameterSetSizes[i]);
++	if (sps.hasChromaFields) {
++		appendByte(avcC, 0xfc | (uint8_t)sps.chromaFormat);
++		appendByte(avcC, 0xf8 | (uint8_t)(sps.bitDepthLuma & 7));
++		appendByte(avcC, 0xf8 | (uint8_t)(sps.bitDepthChroma & 7));
++		appendByte(avcC, (uint8_t)counts[2]);
++		for (size_t i = 0; i < parameterSetCount; i++)
++			if ((parameterSetPointers[i][0] & 0x1f) == kSPSExtension)
++				appendSet(avcC, parameterSetPointers[i], parameterSetSizes[i]);
++	}
++	OSStatus status = createWithAtom(allocator, kCMVideoCodecType_H264, sps.width, sps.height, NULL, CFSTR("avcC"), avcC,
++		formatDescriptionOut);
++	CFRelease(avcC);
++	return status;
++}
++
++enum { kHEVCVPS = 32, kHEVCSPS = 33, kHEVCPPS = 34, kHEVCPrefixSEI = 39, kHEVCSuffixSEI = 40 };
++
++static int hevcType(const uint8_t *nal) { return (nal[0] >> 1) & 0x3f; }
++
++OSStatus CMVideoFormatDescriptionCreateFromHEVCParameterSets(CFAllocatorRef allocator, size_t parameterSetCount,
++	const uint8_t *const *parameterSetPointers, const size_t *parameterSetSizes, int NALUnitHeaderLength,
++	CFDictionaryRef extensions, CMFormatDescriptionRef *formatDescriptionOut)
++{
++	if (formatDescriptionOut != NULL)
++		*formatDescriptionOut = NULL;
++	/* A stream is described by at least one video, one sequence and one picture parameter set. */
++	if (formatDescriptionOut == NULL || parameterSetPointers == NULL || parameterSetSizes == NULL
++		|| parameterSetCount < 3 || !lengthSizeIsValid(NALUnitHeaderLength))
++		return kCMFormatDescriptionError_InvalidParameter;
++	static const int types[] = { kHEVCVPS, kHEVCSPS, kHEVCPPS, kHEVCPrefixSEI, kHEVCSuffixSEI };
++	enum { kTypes = sizeof(types) / sizeof(types[0]) };
++	size_t counts[kTypes] = { 0 };
++	const uint8_t *firstSPS = NULL;
++	size_t firstSPSSize = 0;
++	for (size_t i = 0; i < parameterSetCount; i++) {
++		if (parameterSetPointers[i] == NULL || parameterSetSizes[i] < 2 || parameterSetSizes[i] > 0xffff)
++			return kCMFormatDescriptionError_InvalidParameter;
++		int type = hevcType(parameterSetPointers[i]), slot = 0;
++		while (slot < kTypes && types[slot] != type)
++			slot++;
++		if (slot == kTypes)
++			return kCMFormatDescriptionError_InvalidParameter;
++		if (type == kHEVCSPS && firstSPS == NULL) {
++			firstSPS = parameterSetPointers[i];
++			firstSPSSize = parameterSetSizes[i];
++		}
++		if (++counts[slot] > 0xffff)
++			return kCMFormatDescriptionError_InvalidParameter;
++	}
++	if (counts[0] == 0 || counts[1] == 0 || counts[2] == 0)
++		return kCMFormatDescriptionError_InvalidParameter;
++	struct hevcSPS sps;
++	if (!parseHEVCSPS(firstSPS, firstSPSSize, &sps))
++		return kCMFormatDescriptionError_InvalidParameter;
++
++	CFMutableDataRef hvcC = CFDataCreateMutable(allocator, 0);
++	if (hvcC == NULL)
++		return kCMFormatDescriptionError_AllocationFailed;
++	appendByte(hvcC, 1);
++	appendByte(hvcC, sps.profileByte);
++	CFDataAppendBytes(hvcC, sps.compatibility, 4);
++	CFDataAppendBytes(hvcC, sps.constraints, 6);
++	appendByte(hvcC, sps.level);
++	appendByte(hvcC, 0xf0);	// min_spatial_segmentation_idc: 0, not stated
++	appendByte(hvcC, 0x00);
++	appendByte(hvcC, 0xfc);	// parallelismType: 0, not stated
++	appendByte(hvcC, 0xfc | (uint8_t)sps.chromaFormat);
++	appendByte(hvcC, 0xf8 | (uint8_t)sps.bitDepthLuma);
++	appendByte(hvcC, 0xf8 | (uint8_t)sps.bitDepthChroma);
++	appendByte(hvcC, 0);	// avgFrameRate: 0, not stated
++	appendByte(hvcC, 0);
++	appendByte(hvcC, (uint8_t)((sps.temporalLayers & 7) << 3 | (sps.temporalNesting ? 4 : 0) | (NALUnitHeaderLength - 1)));
++	uint8_t arrays = 0;
++	for (int slot = 0; slot < kTypes; slot++)
++		arrays += counts[slot] > 0;
++	appendByte(hvcC, arrays);
++	for (int slot = 0; slot < kTypes; slot++) {
++		if (counts[slot] == 0)
++			continue;
++		/* Every set of the type is in the record (array_completeness), as the 'hvc1' sample entry requires. */
++		appendByte(hvcC, 0x80 | (uint8_t)types[slot]);
++		appendByte(hvcC, (uint8_t)(counts[slot] >> 8));
++		appendByte(hvcC, (uint8_t)counts[slot]);
++		for (size_t i = 0; i < parameterSetCount; i++)
++			if (hevcType(parameterSetPointers[i]) == types[slot])
++				appendSet(hvcC, parameterSetPointers[i], parameterSetSizes[i]);
++	}
++	OSStatus status = createWithAtom(allocator, kCMVideoCodecType_HEVC, sps.width, sps.height, extensions, CFSTR("hvcC"), hvcC,
++		formatDescriptionOut);
++	CFRelease(hvcC);
++	return status;
++}
++
++/* The parameter sets of an hvcC atom among the extensions' sample description atoms, counted through its
++   arrays in the order the record holds them. */
++OSStatus CMVideoFormatDescriptionGetHEVCParameterSetAtIndex(CMFormatDescriptionRef videoDesc, size_t parameterSetIndex,
++	const uint8_t **parameterSetPointerOut, size_t *parameterSetSizeOut, size_t *parameterSetCountOut,
++	int *NALUnitHeaderLengthOut)
++{
++	CFDictionaryRef atoms = videoDesc ? (CFDictionaryRef)CMFormatDescriptionGetExtension(videoDesc,
++		kCMFormatDescriptionExtension_SampleDescriptionExtensionAtoms) : NULL;
++	if (atoms == NULL || CFGetTypeID(atoms) != CFDictionaryGetTypeID())
++		return kCMFormatDescriptionError_InvalidParameter;
++	CFDataRef hvcC = CFDictionaryGetValue(atoms, CFSTR("hvcC"));
++	if (hvcC == NULL || CFGetTypeID(hvcC) != CFDataGetTypeID() || CFDataGetLength(hvcC) < 23)
++		return kCMFormatDescriptionError_InvalidParameter;
++	const uint8_t *p = CFDataGetBytePtr(hvcC), *end = p + CFDataGetLength(hvcC);
++	int nalLength = (p[21] & 3) + 1;
++	unsigned arrays = p[22];
++	p += 23;
++	size_t count = 0, foundSize = 0;
++	const uint8_t *found = NULL;
++	for (unsigned a = 0; a < arrays; a++) {
++		if (end - p < 3)
++			return kCMFormatDescriptionError_InvalidParameter;
++		unsigned sets = ((unsigned)p[1] << 8) | p[2];
++		p += 3;
++		for (unsigned i = 0; i < sets; i++) {
++			if (end - p < 2)
++				return kCMFormatDescriptionError_InvalidParameter;
++			size_t size = ((size_t)p[0] << 8) | p[1];
++			p += 2;
++			if ((size_t)(end - p) < size)
++				return kCMFormatDescriptionError_InvalidParameter;
++			if (count == parameterSetIndex) {
++				found = p;
++				foundSize = size;
++			}
++			count++;
++			p += size;
++		}
++	}
++	if (parameterSetCountOut != NULL)
++		*parameterSetCountOut = count;
++	if (NALUnitHeaderLengthOut != NULL)
++		*NALUnitHeaderLengthOut = nalLength;
++	if (parameterSetPointerOut == NULL && parameterSetSizeOut == NULL)
++		return noErr;
++	if (parameterSetPointerOut != NULL)
++		*parameterSetPointerOut = found;
++	if (parameterSetSizeOut != NULL)
++		*parameterSetSizeOut = foundSize;
++	return found != NULL ? noErr : kCMFormatDescriptionBridgeError_InvalidParameter;
++}
 diff --git a/src/frameworks/CoreMedia/src/CoreMedia.c b/src/frameworks/CoreMedia/src/CoreMedia.c
-index e5f09dd9..ab65e5d6 100644
+index e5f09dd9..21d28709 100644
 --- a/src/frameworks/CoreMedia/src/CoreMedia.c
 +++ b/src/frameworks/CoreMedia/src/CoreMedia.c
-@@ -544,151 +544,6 @@ void* CMBaseProtocolCopyDebugDescription(void) {
+@@ -489,16 +489,6 @@ void* CMAudioFormatDescriptionGetRichestDecodableFormat(void) {
+     return NULL;
+ }
+ 
+-void* CMAudioSampleBufferCreateReadyWithPacketDescriptions(void) {
+-    if (verbose) puts("STUB: CMAudioSampleBufferCreateReadyWithPacketDescriptions called");
+-    return NULL;
+-}
+-
+-void* CMAudioSampleBufferCreateWithPacketDescriptions(void) {
+-    if (verbose) puts("STUB: CMAudioSampleBufferCreateWithPacketDescriptions called");
+-    return NULL;
+-}
+-
+ void* CMBaseClassGetCFTypeID(void) {
+     if (verbose) puts("STUB: CMBaseClassGetCFTypeID called");
+     return NULL;
+@@ -544,151 +534,6 @@ void* CMBaseProtocolCopyDebugDescription(void) {
      return NULL;
  }
  
@@ -1823,7 +2706,7 @@ index e5f09dd9..ab65e5d6 100644
  void* CMByteStreamAppend(void) {
      if (verbose) puts("STUB: CMByteStreamAppend called");
      return NULL;
-@@ -954,31 +809,11 @@ void* CMNotificationCenterUnregisterForBarrierSupport(void) {
+@@ -954,131 +799,6 @@ void* CMNotificationCenterUnregisterForBarrierSupport(void) {
      return NULL;
  }
  
@@ -1832,11 +2715,11 @@ index e5f09dd9..ab65e5d6 100644
 -    return NULL;
 -}
 -
- void* CMSampleBufferCopyPCMDataIntoAudioBufferList(void) {
-     if (verbose) puts("STUB: CMSampleBufferCopyPCMDataIntoAudioBufferList called");
-     return NULL;
- }
- 
+-void* CMSampleBufferCopyPCMDataIntoAudioBufferList(void) {
+-    if (verbose) puts("STUB: CMSampleBufferCopyPCMDataIntoAudioBufferList called");
+-    return NULL;
+-}
+-
 -void* CMSampleBufferCopySampleBufferForRange(void) {
 -    if (verbose) puts("STUB: CMSampleBufferCopySampleBufferForRange called");
 -    return NULL;
@@ -1852,13 +2735,21 @@ index e5f09dd9..ab65e5d6 100644
 -    return NULL;
 -}
 -
- void* CMSampleBufferGetAudioBufferListWithRetainedBlockBuffer(void) {
-     if (verbose) puts("STUB: CMSampleBufferGetAudioBufferListWithRetainedBlockBuffer called");
-     return NULL;
-@@ -994,91 +829,11 @@ void* CMSampleBufferGetAudioStreamPacketDescriptionsPtr(void) {
-     return NULL;
- }
- 
+-void* CMSampleBufferGetAudioBufferListWithRetainedBlockBuffer(void) {
+-    if (verbose) puts("STUB: CMSampleBufferGetAudioBufferListWithRetainedBlockBuffer called");
+-    return NULL;
+-}
+-
+-void* CMSampleBufferGetAudioStreamPacketDescriptions(void) {
+-    if (verbose) puts("STUB: CMSampleBufferGetAudioStreamPacketDescriptions called");
+-    return NULL;
+-}
+-
+-void* CMSampleBufferGetAudioStreamPacketDescriptionsPtr(void) {
+-    if (verbose) puts("STUB: CMSampleBufferGetAudioStreamPacketDescriptionsPtr called");
+-    return NULL;
+-}
+-
 -void* CMSampleBufferGetOutputDecodeTimeStamp(void) {
 -    if (verbose) puts("STUB: CMSampleBufferGetOutputDecodeTimeStamp called");
 -    return NULL;
@@ -1909,11 +2800,11 @@ index e5f09dd9..ab65e5d6 100644
 -    return NULL;
 -}
 -
- void* CMSampleBufferSetDataBufferFromAudioBufferList(void) {
-     if (verbose) puts("STUB: CMSampleBufferSetDataBufferFromAudioBufferList called");
-     return NULL;
- }
- 
+-void* CMSampleBufferSetDataBufferFromAudioBufferList(void) {
+-    if (verbose) puts("STUB: CMSampleBufferSetDataBufferFromAudioBufferList called");
+-    return NULL;
+-}
+-
 -void* CMSampleBufferSetDataFailed(void) {
 -    if (verbose) puts("STUB: CMSampleBufferSetDataFailed called");
 -    return NULL;
@@ -1946,6 +2837,35 @@ index e5f09dd9..ab65e5d6 100644
 -
  void* CMSwapBigEndianClosedCaptionDescriptionToHost(void) {
      if (verbose) puts("STUB: CMSwapBigEndianClosedCaptionDescriptionToHost called");
+     return NULL;
+@@ -1344,16 +1064,6 @@ void* CMVideoFormatDescriptionCreateFromBigEndianImageDescriptionData(void) {
+     return NULL;
+ }
+ 
+-void* CMVideoFormatDescriptionCreateFromH264ParameterSets(void) {
+-    if (verbose) puts("STUB: CMVideoFormatDescriptionCreateFromH264ParameterSets called");
+-    return NULL;
+-}
+-
+-void* CMVideoFormatDescriptionCreateFromHEVCParameterSets(void) {
+-    if (verbose) puts("STUB: CMVideoFormatDescriptionCreateFromHEVCParameterSets called");
+-    return NULL;
+-}
+-
+ void* CMVideoFormatDescriptionGetCleanAperture(void) {
+     if (verbose) puts("STUB: CMVideoFormatDescriptionGetCleanAperture called");
+     return NULL;
+@@ -1364,11 +1074,6 @@ void* CMVideoFormatDescriptionGetExtensionKeysCommonWithImageBuffers(void) {
+     return NULL;
+ }
+ 
+-void* CMVideoFormatDescriptionGetHEVCParameterSetAtIndex(void) {
+-    if (verbose) puts("STUB: CMVideoFormatDescriptionGetHEVCParameterSetAtIndex called");
+-    return NULL;
+-}
+-
+ void* CMVideoFormatDescriptionGetPresentationDimensions(void) {
+     if (verbose) puts("STUB: CMVideoFormatDescriptionGetPresentationDimensions called");
      return NULL;
 diff --git a/tests/src/coremedia_bufferqueue.c b/tests/src/coremedia_bufferqueue.c
 new file mode 100644
@@ -2267,6 +3187,360 @@ index 00000000..85056360
 +	CFRelease(c2);
 +	CFRelease(d);
 +	CFRelease(odd);
++	if (failures == 0)
++		printf("PASS\n");
++	return failures;
++}
+diff --git a/tests/src/coremedia_parameter_sets.c b/tests/src/coremedia_parameter_sets.c
+new file mode 100644
+index 00000000..f34204e6
+--- /dev/null
++++ b/tests/src/coremedia_parameter_sets.c
+@@ -0,0 +1,217 @@
++// CFLAGS: -framework CoreMedia -framework CoreFoundation
++/*
++ This file is part of Darling.
++
++ Copyright (C) 2026 Darling Developers
++
++ Darling is free software: you can redistribute it and/or modify
++ it under the terms of the GNU General Public License as published by
++ the Free Software Foundation, either version 3 of the License, or
++ (at your option) any later version.
++
++ Darling is distributed in the hope that it will be useful,
++ but WITHOUT ANY WARRANTY; without even the implied warranty of
++ MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
++ GNU General Public License for more details.
++
++ You should have received a copy of the GNU General Public License
++ along with Darling.  If not, see <http://www.gnu.org/licenses/>.
++*/
++
++// Video format descriptions from H.264 and HEVC parameter sets.
++// The documented contract (public CMFormatDescription.h and the pages below): the description has the
++// codec type and the picture size of the sequence parameter set, the parameter sets can be read back with
++// their count and the NAL unit length size, H.264 needs at least a sequence and a picture parameter set,
++// HEVC a video parameter set as well, and the length size is 1, 2 or 4.
++// https://developer.apple.com/documentation/coremedia/cmvideoformatdescriptioncreatefromh264parametersets(allocator:parametersetcount:parametersetpointers:parametersetsizes:nalunitheaderlength:formatdescriptionout:)
++// https://developer.apple.com/documentation/coremedia/cmvideoformatdescriptioncreatefromhevcparametersets(allocator:parametersetcount:parametersetpointers:parametersetsizes:nalunitheaderlength:extensions:formatdescriptionout:)
++// The parameter sets are written here bit by bit as ITU-T H.264 7.3.2.1.1 and H.265 7.3.2.2 lay them out.
++// NOT YET RUN ON macOS. Prints PASS when everything holds; the exit code is the number of failed checks.
++
++#include <CoreMedia/CoreMedia.h>
++#include <stdio.h>
++#include <string.h>
++
++static int failures;
++
++#define CHECK(cond) do { if (!(cond)) { failures++; printf("FAIL line %d: %s\n", __LINE__, #cond); } } while (0)
++
++// Writes a NAL unit: header bytes, then bits, with emulation prevention bytes where the standard wants them.
++struct writer {
++	uint8_t raw[256];
++	size_t bits;
++	uint8_t out[300];
++	size_t size;
++};
++
++static void put(struct writer *w, uint32_t value, int count)
++{
++	for (int i = count - 1; i >= 0; i--, w->bits++)
++		if ((value >> i) & 1)
++			w->raw[w->bits >> 3] |= 0x80 >> (w->bits & 7);
++}
++
++static void putUE(struct writer *w, uint32_t value)
++{
++	int length = 0;
++	for (uint32_t v = value + 1; v > 1; v >>= 1)
++		length++;
++	put(w, 0, length);
++	put(w, value + 1, length + 1);
++}
++
++static void finish(struct writer *w, const uint8_t *header, size_t headerSize)
++{
++	put(w, 1, 1);	// rbsp_stop_one_bit, then zero bits up to the byte boundary
++	size_t bytes = (w->bits + 7) / 8;
++	int zeros = 0;
++	memcpy(w->out, header, headerSize);
++	w->size = headerSize;
++	for (size_t i = 0; i < bytes; i++) {
++		if (zeros >= 2 && w->raw[i] <= 3) {
++			w->out[w->size++] = 3;
++			zeros = 0;
++		}
++		zeros = w->raw[i] == 0 ? zeros + 1 : 0;
++		w->out[w->size++] = w->raw[i];
++	}
++}
++
++// A Baseline profile sequence parameter set for a picture of the given size in macroblocks.
++static void h264SPS(struct writer *w, uint32_t widthMBs, uint32_t heightMBs, uint32_t cropBottom)
++{
++	memset(w, 0, sizeof(*w));
++	put(w, 66, 8);	// profile_idc
++	put(w, 0xc0, 8);	// constraint flags
++	put(w, 31, 8);	// level_idc
++	putUE(w, 0);	// seq_parameter_set_id
++	putUE(w, 0);	// log2_max_frame_num_minus4
++	putUE(w, 0);	// pic_order_cnt_type
++	putUE(w, 0);	// log2_max_pic_order_cnt_lsb_minus4
++	putUE(w, 1);	// max_num_ref_frames
++	put(w, 0, 1);	// gaps_in_frame_num_value_allowed_flag
++	putUE(w, widthMBs - 1);
++	putUE(w, heightMBs - 1);
++	put(w, 1, 1);	// frame_mbs_only_flag
++	put(w, 1, 1);	// direct_8x8_inference_flag
++	put(w, cropBottom != 0, 1);
++	if (cropBottom != 0) {
++		putUE(w, 0);
++		putUE(w, 0);
++		putUE(w, 0);
++		putUE(w, cropBottom);
++	}
++	put(w, 0, 1);	// vui_parameters_present_flag
++	finish(w, (const uint8_t[]){ 0x67 }, 1);
++}
++
++// A Main profile sequence parameter set, 4:2:0, 8 bits, 1920 x 1088 cropped to 1080 rows.
++static void hevcSPS(struct writer *w)
++{
++	memset(w, 0, sizeof(*w));
++	put(w, 0, 4);	// sps_video_parameter_set_id
++	put(w, 0, 3);	// sps_max_sub_layers_minus1
++	put(w, 1, 1);	// sps_temporal_id_nesting_flag
++	put(w, 1, 8);	// profile space 0, main tier, profile 1
++	put(w, 0x60000000, 32);	// compatibility flags
++	put(w, 0x90, 8);	// progressive, frame only
++	put(w, 0, 32);
++	put(w, 0, 8);
++	put(w, 93, 8);	// level 3.1
++	putUE(w, 0);	// sps_seq_parameter_set_id
++	putUE(w, 1);	// chroma_format_idc
++	putUE(w, 1920);
++	putUE(w, 1088);
++	put(w, 1, 1);	// conformance_window_flag
++	putUE(w, 0);
++	putUE(w, 0);
++	putUE(w, 0);
++	putUE(w, 4);	// four chroma rows, eight luma rows
++	putUE(w, 0);	// bit_depth_luma_minus8
++	putUE(w, 0);	// bit_depth_chroma_minus8
++	finish(w, (const uint8_t[]){ 0x42, 0x01 }, 2);
++}
++
++int main(void)
++{
++	static const uint8_t pps[] = { 0x68, 0xce, 0x3c, 0x80 };
++	struct writer sps;
++	CMFormatDescriptionRef desc = NULL;
++
++	// H.264, 1280 x 720.
++	h264SPS(&sps, 80, 45, 0);
++	const uint8_t *sets[] = { sps.out, pps };
++	size_t sizes[] = { sps.size, sizeof(pps) };
++	CHECK(CMVideoFormatDescriptionCreateFromH264ParameterSets(NULL, 2, sets, sizes, 4, &desc) == noErr);
++	CHECK(desc != NULL);
++	if (desc != NULL) {
++		CMVideoDimensions size = CMVideoFormatDescriptionGetDimensions(desc);
++		CHECK(size.width == 1280 && size.height == 720);
++		CHECK(CMFormatDescriptionGetMediaType(desc) == kCMMediaType_Video);
++		CHECK(CMFormatDescriptionGetMediaSubType(desc) == kCMVideoCodecType_H264);
++		const uint8_t *set = NULL;
++		size_t setSize = 0, count = 0;
++		int lengthSize = 0;
++		CHECK(CMVideoFormatDescriptionGetH264ParameterSetAtIndex(desc, 0, &set, &setSize, &count, &lengthSize) == noErr);
++		CHECK(count == 2 && lengthSize == 4 && setSize == sps.size && set != NULL && memcmp(set, sps.out, setSize) == 0);
++		CHECK(CMVideoFormatDescriptionGetH264ParameterSetAtIndex(desc, 1, &set, &setSize, NULL, NULL) == noErr);
++		CHECK(setSize == sizeof(pps) && set != NULL && memcmp(set, pps, setSize) == 0);
++		CFRelease(desc);
++	}
++
++	// H.264, 1920 x 1088 cropped to 1080 rows; a length size of 2.
++	h264SPS(&sps, 120, 68, 4);
++	sizes[0] = sps.size;
++	desc = NULL;
++	CHECK(CMVideoFormatDescriptionCreateFromH264ParameterSets(NULL, 2, sets, sizes, 2, &desc) == noErr);
++	if (desc != NULL) {
++		CMVideoDimensions size = CMVideoFormatDescriptionGetDimensions(desc);
++		int lengthSize = 0;
++		CHECK(size.width == 1920 && size.height == 1080);
++		CHECK(CMVideoFormatDescriptionGetH264ParameterSetAtIndex(desc, 0, NULL, NULL, NULL, &lengthSize) == noErr && lengthSize == 2);
++		CFRelease(desc);
++	}
++
++	// What is refused: a missing picture parameter set, a length size of 3, missing arguments.
++	desc = NULL;
++	const uint8_t *twoSPS[] = { sps.out, sps.out };
++	size_t twoSPSSizes[] = { sps.size, sps.size };
++	CHECK(CMVideoFormatDescriptionCreateFromH264ParameterSets(NULL, 2, twoSPS, twoSPSSizes, 4, &desc) != noErr && desc == NULL);
++	CHECK(CMVideoFormatDescriptionCreateFromH264ParameterSets(NULL, 1, sets, sizes, 4, &desc) != noErr && desc == NULL);
++	CHECK(CMVideoFormatDescriptionCreateFromH264ParameterSets(NULL, 2, sets, sizes, 3, &desc) != noErr && desc == NULL);
++	CHECK(CMVideoFormatDescriptionCreateFromH264ParameterSets(NULL, 2, sets, sizes, 4, NULL) != noErr);
++
++	// HEVC.
++	static const uint8_t vps[] = { 0x40, 0x01, 0x0c, 0x01, 0xff, 0xff };
++	static const uint8_t hevcPPS[] = { 0x44, 0x01, 0xc1, 0x72, 0xb4, 0x62, 0x40 };
++	hevcSPS(&sps);
++	const uint8_t *hevcSets[] = { vps, sps.out, hevcPPS };
++	size_t hevcSizes[] = { sizeof(vps), sps.size, sizeof(hevcPPS) };
++	desc = NULL;
++	CHECK(CMVideoFormatDescriptionCreateFromHEVCParameterSets(NULL, 3, hevcSets, hevcSizes, 4, NULL, &desc) == noErr);
++	CHECK(desc != NULL);
++	if (desc != NULL) {
++		CMVideoDimensions size = CMVideoFormatDescriptionGetDimensions(desc);
++		CHECK(size.width == 1920 && size.height == 1080);
++		CHECK(CMFormatDescriptionGetMediaSubType(desc) == kCMVideoCodecType_HEVC);
++		size_t count = 0;
++		int lengthSize = 0;
++		for (size_t i = 0; i < 3; i++) {
++			const uint8_t *set = NULL;
++			size_t setSize = 0;
++			CHECK(CMVideoFormatDescriptionGetHEVCParameterSetAtIndex(desc, i, &set, &setSize, &count, &lengthSize) == noErr);
++			CHECK(count == 3 && lengthSize == 4);
++			CHECK(setSize == hevcSizes[i] && set != NULL && memcmp(set, hevcSets[i], setSize) == 0);
++		}
++		const uint8_t *set = NULL;
++		CHECK(CMVideoFormatDescriptionGetHEVCParameterSetAtIndex(desc, 3, &set, NULL, NULL, NULL) != noErr && set == NULL);
++		CFRelease(desc);
++	}
++	desc = NULL;
++	CHECK(CMVideoFormatDescriptionCreateFromHEVCParameterSets(NULL, 2, hevcSets + 1, hevcSizes + 1, 4, NULL, &desc) != noErr);
++	CHECK(desc == NULL);
++
++	if (failures == 0)
++		printf("PASS\n");
++	return failures;
++}
+diff --git a/tests/src/coremedia_samplebuffer_audio.c b/tests/src/coremedia_samplebuffer_audio.c
+new file mode 100644
+index 00000000..946907e6
+--- /dev/null
++++ b/tests/src/coremedia_samplebuffer_audio.c
+@@ -0,0 +1,125 @@
++// CFLAGS: -framework CoreMedia -framework CoreFoundation
++/*
++ This file is part of Darling.
++
++ Copyright (C) 2026 Darling Developers
++
++ Darling is free software: you can redistribute it and/or modify
++ it under the terms of the GNU General Public License as published by
++ the Free Software Foundation, either version 3 of the License, or
++ (at your option) any later version.
++
++ Darling is distributed in the hope that it will be useful,
++ but WITHOUT ANY WARRANTY; without even the implied warranty of
++ MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
++ GNU General Public License for more details.
++
++ You should have received a copy of the GNU General Public License
++ along with Darling.  If not, see <http://www.gnu.org/licenses/>.
++*/
++
++// CMSampleBuffer for audio: creation from a format and packet descriptions, the media data as an
++// AudioBufferList, copying PCM frames out, and making the data buffer from an AudioBufferList.
++// The documented contract (public CMSampleBuffer.h and
++// https://developer.apple.com/documentation/coremedia/cmsamplebuffer): a sample of PCM audio is a frame
++// and a sample of compressed audio a packet; the buffer list points into a block buffer the caller
++// releases, and the size it needs is reported; packet descriptions give each packet's offset and size.
++// NOT YET RUN ON macOS. Prints PASS when everything holds; the exit code is the number of failed checks.
++
++#include <CoreMedia/CoreMedia.h>
++#include <stddef.h>
++#include <stdio.h>
++#include <string.h>
++
++static int failures;
++
++#define CHECK(cond) do { if (!(cond)) { failures++; printf("FAIL line %d: %s\n", __LINE__, #cond); } } while (0)
++
++int main(void)
++{
++	// Four frames of 16-bit interleaved stereo at 44.1 kHz.
++	AudioStreamBasicDescription pcm = { .mSampleRate = 44100, .mFormatID = kAudioFormatLinearPCM,
++		.mFormatFlags = kAudioFormatFlagIsSignedInteger | kAudioFormatFlagIsPacked, .mBytesPerPacket = 4,
++		.mFramesPerPacket = 1, .mBytesPerFrame = 4, .mChannelsPerFrame = 2, .mBitsPerChannel = 16 };
++	CMAudioFormatDescriptionRef format = NULL;
++	CHECK(CMAudioFormatDescriptionCreate(NULL, &pcm, 0, NULL, 0, NULL, NULL, &format) == noErr);
++	static const int16_t frames[8] = { 1, -1, 2, -2, 3, -3, 4, -4 };
++	CMBlockBufferRef block = NULL;
++	CHECK(CMBlockBufferCreateWithMemoryBlock(NULL, NULL, 16, NULL, NULL, 0, 16, kCMBlockBufferAssureMemoryNowFlag, &block) == noErr);
++	CHECK(CMBlockBufferReplaceDataBytes(frames, block, 0, 16) == noErr);
++	CMSampleBufferRef sbuf = NULL;
++	CHECK(CMAudioSampleBufferCreateReadyWithPacketDescriptions(NULL, block, format, 4, CMTimeMake(441, 44100), NULL, &sbuf) == noErr);
++	if (sbuf == NULL)
++		return 1;
++	CHECK(CMSampleBufferGetNumSamples(sbuf) == 4);
++	CHECK(CMSampleBufferGetTotalSampleSize(sbuf) == 16);
++	CHECK(CMTimeCompare(CMSampleBufferGetDuration(sbuf), CMTimeMake(4, 44100)) == 0);
++	CHECK(CMTimeCompare(CMSampleBufferGetPresentationTimeStamp(sbuf), CMTimeMake(441, 44100)) == 0);
++	CHECK(CMSampleBufferDataIsReady(sbuf));
++
++	// The buffer list: its size first, then one buffer over the whole data.
++	size_t needed = 0;
++	CHECK(CMSampleBufferGetAudioBufferListWithRetainedBlockBuffer(sbuf, &needed, NULL, 0, NULL, NULL, 0, NULL) == noErr);
++	CHECK(needed == offsetof(AudioBufferList, mBuffers) + sizeof(AudioBuffer));
++	AudioBufferList list;
++	CMBlockBufferRef retained = NULL;
++	CHECK(CMSampleBufferGetAudioBufferListWithRetainedBlockBuffer(sbuf, NULL, &list, 4, NULL, NULL, 0, &retained)
++		== kCMSampleBufferError_ArrayTooSmall);
++	CHECK(CMSampleBufferGetAudioBufferListWithRetainedBlockBuffer(sbuf, NULL, &list, sizeof(list), NULL, NULL, 0, &retained) == noErr);
++	CHECK(retained != NULL && list.mNumberBuffers == 1 && list.mBuffers[0].mNumberChannels == 2);
++	CHECK(list.mBuffers[0].mDataByteSize == 16 && list.mBuffers[0].mData != NULL
++		&& memcmp(list.mBuffers[0].mData, frames, 16) == 0);
++	if (retained != NULL)
++		CFRelease(retained);
++
++	// Frames 1 and 2 copied out.
++	int16_t copied[4] = { 0 };
++	AudioBufferList target = { .mNumberBuffers = 1, .mBuffers[0] = { .mNumberChannels = 2, .mDataByteSize = 8, .mData = copied } };
++	CHECK(CMSampleBufferCopyPCMDataIntoAudioBufferList(sbuf, 1, 2, &target) == noErr);
++	CHECK(copied[0] == 2 && copied[1] == -2 && copied[2] == 3 && copied[3] == -3);
++	CHECK(CMSampleBufferCopyPCMDataIntoAudioBufferList(sbuf, 3, 2, &target) == kCMSampleBufferError_SampleIndexOutOfRange);
++	target.mBuffers[0].mDataByteSize = 4;
++	CHECK(CMSampleBufferCopyPCMDataIntoAudioBufferList(sbuf, 1, 2, &target) == kCMSampleBufferError_ArrayTooSmall);
++	CFRelease(sbuf);
++
++	// A sample buffer that gets its data from a buffer list, once.
++	sbuf = NULL;
++	CHECK(CMAudioSampleBufferCreateReadyWithPacketDescriptions(NULL, NULL, format, 4, kCMTimeZero, NULL, &sbuf) == noErr);
++	AudioBufferList source = { .mNumberBuffers = 1, .mBuffers[0] = { .mNumberChannels = 2, .mDataByteSize = 16, .mData = (void *)frames } };
++	CHECK(CMSampleBufferSetDataBufferFromAudioBufferList(sbuf, NULL, NULL, 0, &source) == noErr);
++	CHECK(CMSampleBufferSetDataBufferFromAudioBufferList(sbuf, NULL, NULL, 0, &source) == kCMSampleBufferError_AlreadyHasDataBuffer);
++	int16_t back[8] = { 0 };
++	CHECK(CMSampleBufferGetDataBuffer(sbuf) != NULL && CMBlockBufferGetDataLength(CMSampleBufferGetDataBuffer(sbuf)) == 16);
++	CHECK(CMBlockBufferCopyDataBytes(CMSampleBufferGetDataBuffer(sbuf), 0, 16, back) == noErr && memcmp(back, frames, 16) == 0);
++	CFRelease(sbuf);
++	CFRelease(format);
++
++	// Compressed audio: three packets of 1024 frames and 10, 20 and 30 bytes.
++	AudioStreamBasicDescription aac = { .mSampleRate = 48000, .mFormatID = kAudioFormatMPEG4AAC, .mFramesPerPacket = 1024,
++		.mChannelsPerFrame = 2 };
++	format = NULL;
++	CHECK(CMAudioFormatDescriptionCreate(NULL, &aac, 0, NULL, 0, NULL, NULL, &format) == noErr);
++	AudioStreamPacketDescription packets[3] = { { 0, 0, 10 }, { 10, 0, 20 }, { 30, 0, 30 } };
++	sbuf = NULL;
++	CHECK(CMAudioSampleBufferCreateReadyWithPacketDescriptions(NULL, NULL, format, 3, kCMTimeZero, packets, &sbuf) == noErr);
++	if (sbuf != NULL) {
++		CHECK(CMSampleBufferGetNumSamples(sbuf) == 3 && CMSampleBufferGetTotalSampleSize(sbuf) == 60);
++		CHECK(CMTimeCompare(CMSampleBufferGetDuration(sbuf), CMTimeMake(3072, 48000)) == 0);
++		const AudioStreamPacketDescription *got = NULL;
++		size_t gotSize = 0;
++		CHECK(CMSampleBufferGetAudioStreamPacketDescriptionsPtr(sbuf, &got, &gotSize) == noErr);
++		CHECK(gotSize == sizeof(packets) && got != NULL && got[1].mStartOffset == 10 && got[2].mStartOffset == 30
++			&& got[2].mDataByteSize == 30);
++		AudioStreamPacketDescription out[3];
++		needed = 0;
++		CHECK(CMSampleBufferGetAudioStreamPacketDescriptions(sbuf, sizeof(packets[0]), out, &needed)
++			== kCMSampleBufferError_ArrayTooSmall && needed == sizeof(packets));
++		CHECK(CMSampleBufferGetAudioStreamPacketDescriptions(sbuf, sizeof(out), out, NULL) == noErr && out[1].mDataByteSize == 20);
++		CFRelease(sbuf);
++	}
++	CFRelease(format);
++	CFRelease(block);
 +	if (failures == 0)
 +		printf("PASS\n");
 +	return failures;

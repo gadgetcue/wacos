@@ -16,7 +16,7 @@ Item {
 	// icon name -> drawing in assets/icons
 	readonly property var own: ({
 		"org.kde.dolphin": "files", "wacos-files": "files", "system-file-manager": "files",
-		"org.gnome.Epiphany": "web", "web-browser": "web",
+		"org.gnome.Epiphany": "web", "web-browser": "web", "wacos-web": "web",
 		"preferences-system": "settings", "utilities-terminal": "term",
 		"kwrite": "pen", "kate": "code", "gwenview": "photos", "ark": "archive",
 		"waydroid": "android", "winetricks": "win", "wine": "win",

@@ -23,6 +23,7 @@ Singleton {
 	property alias appGlass: store.appGlass
 	property alias nightLight: store.nightLight
 	property alias weatherCity: store.weatherCity
+	property alias reduceMotion: store.reduceMotion
 
 	FileView {
 		path: (Quickshell.env("XDG_CONFIG_HOME") || (Quickshell.env("HOME") + "/.config")) + "/wacos/settings.json"
@@ -48,8 +49,9 @@ Singleton {
 			property bool glassGrain: true
 			property string appGlass: "liquid" // liquid, frosted or off
 			property bool nightLight: false
+			property bool reduceMotion: false // true = no movement, changes appear at once
 			property string weatherCity: ""   // empty = the city of the time zone
-			property list<string> pinned: ["org.wacos.Files", "org.gnome.Epiphany", "org.wacos.Settings", "org.kde.konsole", "org.kde.kwrite", "org.kde.gwenview"]
+			property list<string> pinned: ["org.wacos.Files", "org.wacos.Web", "org.wacos.Settings", "org.kde.konsole", "org.kde.kwrite", "org.kde.gwenview"]
 		}
 	}
 }

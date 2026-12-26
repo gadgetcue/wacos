@@ -35,6 +35,16 @@ Not tested, or known not to work:
 - Chess draws its 3D board only partly; Mac windows can open partly off screen
 - The lock screen is a cover, not a secure lock
 
+## Web browser
+
+The Web app (`wacos-app web`, `shell/app-web.qml`) is our own Safari-style browser. It draws pages with Qt WebEngine inside the same window parts the other built-in apps use, so it has the same glass and buttons. `build/web.sh` builds a small helper (`tools/webengine`, installed as `/usr/lib/wacos/libwacosweb.so`) that starts the web engine inside Quickshell and blocks trackers.
+
+It has: Start Page (Favourites, Frequently Visited, Privacy Report, Reading List, Recently Closed, backgrounds), three tab layouts (Separate, Compact, Vertical), pinned tabs, Tab Groups, tab overview, sidebar (tabs, bookmarks, Reading List, history), Favourites bar, Reader, dark mode for websites that have none, Hide Distracting Items, tracker blocking with a Privacy Report, HTTPS first, private windows, per-website settings, downloads, find on page, share, Export as PDF, web apps in the Dock, and Settings.
+
+Checked on the build machine in a headless desktop (`tools/dev/websession.sh`), not yet inside an ISO: page loading, the three tab layouts, tab drag, pin, groups, overview, Reader, dark mode per site, hiding items, bookmarks, Reading List, history, downloads, find, permission prompt, script alert, certificate warning, private window, session restore, light and dark appearance.
+
+Not checked: inside the ISO under KWin (glass blur, Dock icon, opening links from other apps), sound and video, camera and microphone, printing, real graphics hardware. Not built: profiles, passwords and AutoFill, extensions, sync, the Apple Intelligence features, built-in translation, Picture in Picture.
+
 ## Layout
 
 - `build/` scripts that build the root filesystem and the bootable ISO
@@ -42,7 +52,8 @@ Not tested, or known not to work:
 - `shell/` the desktop shell (menu bar, Dock, Launchpad, Spotlight, Control Centre, Settings)
 - `greeter/` the login screen
 - `tools/decoration/` the window frame (native KWin plugin), `tools/windowd/` the window bridge
-- `tools/dev/` test helpers (emulator, screenshots, running the image on the build machine)
+- `tools/webengine/` the web engine helper for the Web app
+- `tools/dev/` test helpers (emulator, screenshots, running the image on the build machine; `websession.sh` runs the Web app in a headless desktop)
 - `docs/` research and design notes
 
 ## Build

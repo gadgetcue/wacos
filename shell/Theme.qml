@@ -28,8 +28,8 @@ Singleton {
 	readonly property int tileRadius: 20
 	readonly property int dockIcon: Prefs.dockIcon
 
-	// Motion: quick ease-out, nothing above 300 ms.
-	readonly property int fast: 120
-	readonly property int normal: 200
-	readonly property int slow: 280
+	// Motion: quick ease-out, nothing above 300 ms, and none at all with Reduce Motion.
+	readonly property int fast: Prefs.reduceMotion ? 0 : 120
+	readonly property int normal: Prefs.reduceMotion ? 0 : 200
+	readonly property int slow: Prefs.reduceMotion ? 0 : 280
 }

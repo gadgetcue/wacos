@@ -17,7 +17,9 @@ breeze papirus-icon-theme
 fonts-inter fonts-noto-core fonts-noto-cjk fonts-noto-color-emoji fonts-jetbrains-mono
 wl-clipboard desktop-file-utils brightnessctl playerctl grim libnotify-bin
 # Everyday apps
-dolphin konsole kwrite gwenview ark epiphany-browser
+dolphin konsole kwrite gwenview ark
+# The engine of Web, our browser (shell/app-web.qml)
+qml6-module-qtwebengine qml6-module-qtwebchannel
 # App layers
 flatpak waydroid wine wine64 winetricks cabextract gamemode
 libfuse2t64 fuse3 libjpeg8 ffmpeg libgif7 libpulse0

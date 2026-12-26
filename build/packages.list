@@ -42,11 +42,8 @@ libkf6config-bin libkscreen-bin ufw wf-recorder slurp
 qml6-module-qtquick-pdf
 libarchive-tools
 # Wine comes from WineHQ (build/wine.sh), the NVIDIA packages from build/nvidia.sh
-<<<<<<< HEAD
 
 # System Settings: language names, the screen reader, OpenVPN files, sound samples for alerts
 iso-codes orca network-manager-openvpn sound-theme-freedesktop pipewire-bin python3-dbus python3-gi
-=======
 python3-qrcode
 kdeconnect
->>>>>>> origin/claude/project-thread-sr7yc2

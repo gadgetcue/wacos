@@ -33,7 +33,7 @@ ColumnLayout {
 				clip: true
 				Image {
 					anchors { fill: parent; margins: 3 }
-					source: thumb.modelData === "" ? Qt.resolvedUrl("assets/wallpaper.jpg") : "file://" + thumb.modelData
+					source: thumb.modelData === "" ? Qt.resolvedUrl("../assets/wallpaper.jpg") : "file://" + thumb.modelData
 					fillMode: Image.PreserveAspectCrop
 					sourceSize.width: 376
 					asynchronous: true

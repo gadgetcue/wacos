@@ -142,6 +142,23 @@ Item {
 	}
 
 	// ---------- Photos ----------
+	component Slide: Image {
+		id: slide
+		anchors.fill: parent
+		fillMode: Image.PreserveAspectCrop
+		sourceSize.width: scene.width; sourceSize.height: scene.height
+		asynchronous: true; cache: false
+		opacity: 0
+		property bool isFront: false
+		// The old picture stays opaque underneath while the new one fades in over it.
+		onStatusChanged: if (status === Image.Ready && !isFront) { z = 1; other.z = 0; fadeIn.restart(); zoom.restart() }
+		property Item other
+		property Item gallery
+		property int slot: 0
+		NumberAnimation { id: fadeIn; target: slide; property: "opacity"; from: 0; to: 1; duration: scene.moving ? 1400 : 0; easing.type: Easing.OutCubic; onFinished: { slide.isFront = true; slide.other.isFront = false; slide.other.opacity = 0; slide.other.source = ""; slide.gallery.front = slide.slot } }
+		NumberAnimation { id: zoom; target: slide; property: "scale"; from: 1; to: scene.moving ? 1.08 : 1; duration: 11000 }
+	}
+
 	component Photos: Item {
 		id: show
 		property var files: []
@@ -167,22 +184,8 @@ Item {
 		}
 		Timer { interval: 9000; repeat: true; running: show.files.length > 1; onTriggered: show.step() }
 		Notice { anchors.fill: parent; visible: show.files.length === 0; text: Saver.photoFolder === "" ? "Choose a photo folder in Settings > Wallpaper > Screen Saver." : show.listed ? "That folder has no pictures." : "" }
-		component Slide: Image {
-			id: slide
-			anchors.fill: parent
-			fillMode: Image.PreserveAspectCrop
-			sourceSize.width: scene.width; sourceSize.height: scene.height
-			asynchronous: true; cache: false
-			opacity: 0
-			property bool isFront: false
-			// The old picture stays opaque underneath while the new one fades in over it.
-			onStatusChanged: if (status === Image.Ready && !isFront) { z = 1; other.z = 0; fadeIn.restart(); zoom.restart() }
-			property Item other
-			NumberAnimation { id: fadeIn; target: slide; property: "opacity"; from: 0; to: 1; duration: scene.moving ? 1400 : 0; easing.type: Easing.OutCubic; onFinished: { slide.isFront = true; slide.other.isFront = false; slide.other.opacity = 0; slide.other.source = ""; show.front = slide === p0 ? 0 : 1 } }
-			NumberAnimation { id: zoom; target: slide; property: "scale"; from: 1; to: scene.moving ? 1.08 : 1; duration: 11000 }
-		}
-		Slide { id: p0; other: p1 }
-		Slide { id: p1; other: p0 }
+		Slide { id: p0; other: p1; gallery: show; slot: 0 }
+		Slide { id: p1; other: p0; gallery: show; slot: 1 }
 	}
 
 	// ---------- My video, and the wallpaper's clip ----------

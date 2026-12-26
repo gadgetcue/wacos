@@ -71,8 +71,8 @@ Variants {
 				id: waiting
 				property Item target: null
 				readonly property bool ready: target !== null && target.ready
-				onReadyChanged: if (ready) go()
-				function go() { fade.target = target; target = null; fade.restart() }
+				onReadyChanged: if (ready) Qt.callLater(go)
+				function go() { if (target === null) return; fade.target = target; target = null; fade.restart() }
 			}
 			NumberAnimation {
 				id: fade
@@ -95,6 +95,7 @@ Variants {
 		MouseArea {
 			anchors.fill: parent
 			acceptedButtons: Qt.RightButton
+			enabled: Prefs.opt("desk-menu", true) !== false
 			onClicked: e => Shell.openMenu(e.x, [
 				{ text: "Change Wallpaper…", action: () => Shell.openSettings("wallpaper") },
 				{ text: "Next Wallpaper", action: () => { if (!Walls.scanned) Walls.scan(); Walls.next() } }

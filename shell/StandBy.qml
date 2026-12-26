@@ -1,5 +1,6 @@
 import QtQuick
 import QtQuick.Layouts
+import Quickshell
 import Quickshell.Io
 import Quickshell.Services.Mpris
 import Quickshell.Services.UPower
@@ -53,8 +54,21 @@ Item {
 	Rectangle { anchors.fill: parent; color: "#000000" }
 
 	// ---------- pieces ----------
+	component Hand: Rectangle {
+	property Item dial
+		property real turn: 0
+		property real len: 0.5
+		property real thick: 0.03
+		width: (dial ? dial.r : 0) * thick; height: (dial ? dial.r : 0) * len; radius: width / 2
+		x: (dial ? dial.width : 0) / 2 - width / 2; y: (dial ? dial.height : 0) / 2 - height + width / 2
+		transformOrigin: Item.Bottom
+		transform: Rotation { origin.x: width / 2; origin.y: height - width / 2; angle: turn }
+		antialiasing: true
+	}
+
 	component Dial: Item {
 		id: dial
+		readonly property Item dialRef: dial
 		property string shape: "round"   // round, square, wide
 		property bool numbers: true
 		readonly property real r: Math.min(width, height) / 2
@@ -90,19 +104,9 @@ Item {
 				y: dial.height / 2 - Math.cos(a) * reach - height / 2
 			}
 		}
-		component Hand: Rectangle {
-			property real turn: 0
-			property real len: 0.5
-			property real thick: 0.03
-			width: dial.r * thick; height: dial.r * len; radius: width / 2
-			x: dial.width / 2 - width / 2; y: dial.height / 2 - height + width / 2
-			transformOrigin: Item.Bottom
-			transform: Rotation { origin.x: width / 2; origin.y: height - width / 2; angle: turn }
-			antialiasing: true
-		}
-		Hand { turn: (sb.now.getHours() % 12) * 30 + sb.now.getMinutes() * 0.5; len: 0.48; thick: 0.05; color: sb.plain }
-		Hand { turn: sb.now.getMinutes() * 6 + sb.now.getSeconds() * 0.1; len: 0.74; thick: 0.036; color: sb.plain }
-		Hand { turn: dial.secs * 6; len: 0.82; thick: 0.014; color: sb.night ? "#ff3b30" : (Saver.colour === "white" ? "#ff9f0a" : sb.ink) }
+		Hand { dial: dialRef; turn: (sb.now.getHours() % 12) * 30 + sb.now.getMinutes() * 0.5; len: 0.48; thick: 0.05; color: sb.plain }
+		Hand { dial: dialRef; turn: sb.now.getMinutes() * 6 + sb.now.getSeconds() * 0.1; len: 0.74; thick: 0.036; color: sb.plain }
+		Hand { dial: dialRef; turn: dial.secs * 6; len: 0.82; thick: 0.014; color: sb.night ? "#ff3b30" : (Saver.colour === "white" ? "#ff9f0a" : sb.ink) }
 		Rectangle { anchors.centerIn: parent; width: dial.r * 0.07; height: width; radius: width / 2; color: sb.night ? "#ff3b30" : (Saver.colour === "white" ? "#ff9f0a" : sb.ink) }
 	}
 

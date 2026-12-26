@@ -1,10 +1,17 @@
 import QtQuick
 import Quickshell
 import Quickshell.Wayland
+import Quickshell.Io
 
 // The screen saver: starts after the chosen idle time and covers every display (or only the first). Any key, click,
 // wheel or pointer movement ends it; StandBy is used with the pointer, so there only Esc, other keys or a right click do.
 Scope {
+	// `qs ipc call saver start drift` starts one by hand; an empty style means the chosen one.
+	IpcHandler {
+		target: "saver"
+		function start(style: string): void { Saver.start(true, style) }
+		function stop(): void { Saver.stop() }
+	}
 	IdleMonitor {
 		enabled: Saver.enabled
 		timeout: Saver.minutes * 60

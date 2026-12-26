@@ -21,7 +21,7 @@ WIKI_STEP = 500  # a thumbnail width Wikimedia serves
 
 def preview(url, given):
     if given.startswith("https://"):
-        return given
+        return given.replace("https://thumb.wikimedia.org/", "https://upload.wikimedia.org/")
     if "images.unsplash.com" in url:
         return re.sub(r"w=\d+&h=\d+", "w=480&h=270", re.sub(r"q=\d+", "q=70", url))
     m = re.match(r"https://upload\.wikimedia\.org/wikipedia/commons/(\w/\w\w)/([^/]+)$", url)

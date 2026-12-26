@@ -342,13 +342,17 @@ Singleton {
 	function wantPreview(row) {
 		if (!previewsWanted || !row || !row.thumb || asked[row.file] || have.previews[row.file] === true) return
 		asked[row.file] = true
+		previewQueue.push(row.file + "\t" + row.thumb + "\n")
 		if (!previewer.running) previewer.running = true
-		previewer.write(row.file + "\t" + row.thumb + "\n")
+		else flushPreviews()
 	}
+	property var previewQueue: []
+	function flushPreviews() { if (!previewer.running || !previewQueue.length) return; previewer.write(previewQueue.join("")); previewQueue = [] }
 	Process {
 		id: previewer
 		command: ["wacos-wallpaper", "previews", root.dlRoot + "/previews"]
 		stdinEnabled: true
+		onStarted: root.flushPreviews()
 		stdout: SplitParser {
 			onRead: line => {
 				if (!line.startsWith("D ")) return

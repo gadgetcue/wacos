@@ -171,7 +171,7 @@ public:
     {
         const QString cls = window()->windowClass();
         // The desktop shell's own windows (Settings, the Mac installer) still use this frame's bar.
-        return cls.contains(QLatin1String("org.wacos."), Qt::CaseInsensitive) && !cls.contains(QLatin1String("org.wacos.Settings"), Qt::CaseInsensitive);
+        return cls.contains(QLatin1String("org.wacos."), Qt::CaseInsensitive);
     }
 
     QColor barColor() const

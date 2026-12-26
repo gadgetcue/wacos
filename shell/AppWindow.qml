@@ -20,7 +20,11 @@ FloatingWindow {
 	readonly property int lightsWidth: 78
 	color: "transparent"
 	visible: true
-	onClosed: Qt.quit()
+	// Apps that run alone quit on close; windows inside the desktop shell set this false and handle shut().
+	property bool quitOnClose: true
+	signal shut()
+	function closeNow() { if (quitOnClose) Qt.quit(); else shut() }
+	onClosed: closeNow()
 	BackgroundEffect.blurRegion: Region { item: frame }
 	Rectangle {
 		id: frame
@@ -58,7 +62,7 @@ FloatingWindow {
 					Ico { visible: over.hovered; anchors.centerIn: parent; name: dot.modelData[1]; size: 8; stroke: 3; color: Qt.rgba(0, 0, 0, 0.6) }
 					MouseArea {
 						anchors { fill: parent; margins: -2 }
-						onClicked: { if (dot.index === 0) Qt.quit(); else if (dot.index === 1) win.minimized = true; else win.maximized = !win.maximized }
+						onClicked: { if (dot.index === 0) win.closeNow(); else if (dot.index === 1) win.minimized = true; else win.maximized = !win.maximized }
 					}
 				}
 			}

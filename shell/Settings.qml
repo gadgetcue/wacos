@@ -11,20 +11,15 @@ import Quickshell.Services.UPower
 LazyLoader {
 	active: Shell.settingsOpen
 
-	FloatingWindow {
+	AppWindow {
 		id: win
 		title: "System Settings"
 		implicitWidth: 920
 		implicitHeight: 640
 		minimumSize: Qt.size(760, 480)
-		color: win.bg
-		visible: true
-		onClosed: Shell.settingsOpen = false
+		quitOnClose: false
+		onShut: Shell.settingsOpen = false
 
-		readonly property color bg: Theme.dark ? "#1e1f24" : "#f3f3f6"
-		readonly property color side: Theme.dark ? "#26272d" : "#e9e9ee"
-		readonly property color card: Theme.dark ? "#2b2c33" : "#ffffff"
-		readonly property color sep: Theme.dark ? Qt.rgba(1, 1, 1, 0.08) : Qt.rgba(0, 0, 0, 0.08)
 		property string page: Shell.settingsPage || "general"
 		onPageChanged: Shell.settingsPage = page
 		property string query: ""
@@ -197,16 +192,15 @@ LazyLoader {
 		}
 
 		// ---------- sidebar ----------
-		Rectangle {
+		Item {
 			id: sidebar
 			anchors { left: parent.left; top: parent.top; bottom: parent.bottom }
-			width: 236
-			color: win.side
-			Rectangle { anchors { right: parent.right; top: parent.top; bottom: parent.bottom } width: 1; color: win.sep }
+			width: 244
+			SidePanel {}
 
 			Rectangle {
 				id: search
-				x: 12; y: 12; width: parent.width - 24; height: 30; radius: 15
+				x: 20; y: 48; width: parent.width - 32; height: 30; radius: 15
 				color: Theme.fill
 				Ico { id: sIco; name: "search"; size: 14; color: Theme.text2; x: 10; anchors.verticalCenter: parent.verticalCenter }
 				TextInput {
@@ -218,7 +212,7 @@ LazyLoader {
 				}
 			}
 			Flickable {
-				anchors { top: search.bottom; topMargin: 10; left: parent.left; right: parent.right; bottom: parent.bottom }
+				anchors { top: search.bottom; topMargin: 10; left: parent.left; leftMargin: 8; right: parent.right; bottom: parent.bottom; bottomMargin: 10 }
 				contentHeight: list.implicitHeight + 12
 				clip: true
 				boundsBehavior: Flickable.StopAtBounds

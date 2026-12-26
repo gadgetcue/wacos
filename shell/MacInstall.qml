@@ -8,16 +8,16 @@ LazyLoader {
 	id: root
 	active: Shell.macSource !== ""
 
-	FloatingWindow {
+	AppWindow {
 		id: win
 		title: win.info ? win.info.volume : "Opening…"
 		implicitWidth: 560
-		implicitHeight: 360
-		minimumSize: Qt.size(560, 360)
-		maximumSize: Qt.size(560, 360)
-		color: Theme.dark ? "#1e1f24" : "#f3f3f6"
-		visible: true
-		onClosed: Shell.macSource = ""
+		implicitHeight: 390
+		minimumSize: Qt.size(560, 390)
+		maximumSize: Qt.size(560, 390)
+		head: 30
+		quitOnClose: false
+		onShut: Shell.macSource = ""
 
 		property var info: null
 		property string error: ""

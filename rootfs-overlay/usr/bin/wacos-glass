@@ -26,7 +26,7 @@ if path.exists():
 group = "Effect-wacosglass"
 if not ini.has_section(group):
     ini.add_section(group)
-ini.set(group, "BlurStrength", str(6 + level * 9 // 100))  # 6..15 from Clear to Tinted: even the clearest glass blurs what is behind it, as on macOS 27
+ini.set(group, "BlurStrength", str((2 if liquid else 6) + level * 9 // 100))  # as MacDock: Liquid Glass is only lightly frosted (about 4 px at the usual level), frosted is heavy
 ini.set(group, "Bend", str(bend))
 ini.set(group, "Liquid", "true" if liquid else "false")
 ini.set(group, "Grain", "true" if grain else "false")

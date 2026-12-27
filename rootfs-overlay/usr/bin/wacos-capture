@@ -1,0 +1,448 @@
+#!/usr/bin/env python3
+"""Screenshots and screen recording, after MacDock's (and the Mac's) capture tools.
+
+usage: wacos-capture full                     the whole screen
+       wacos-capture area | window            drag out an area, or click a window
+       wacos-capture toolbar | record         the capture toolbar (record: with "record screen" picked)
+       wacos-capture finish SRC [X Y W H]     save (part of) a picture already taken
+       wacos-capture grab OUT                 the screen into OUT, without saving it anywhere else
+       wacos-capture start [--window] [--crop X Y W H]     start recording
+       wacos-capture stop | status            stop the recording, or say whether one is running
+       wacos-capture trim IN OUT START END [--mute] [--turn 90|180|270] [--flip] [--crop W:H]
+       wacos-capture frame IN OUT SECONDS     one picture out of a video
+       wacos-capture trash FILE               move a capture to the Trash
+
+Choices (folders, timer, sound, thumbnail) are the person's settings in ~/.config/wacos/settings.json.
+"""
+import json
+import os
+import re
+import shutil
+import signal
+import subprocess
+import sys
+import threading
+import time
+from pathlib import Path
+
+SHELL = Path(os.environ.get("WACOS_SHELL_DIR", "/usr/share/wacos/shell"))
+RUNTIME = Path(os.environ.get("XDG_RUNTIME_DIR", "/tmp"))
+FROZEN = RUNTIME / "wacos-capture.png"
+PIDFILE = RUNTIME / "wacos-record.pid"
+CONFIG = Path(os.environ.get("XDG_CONFIG_HOME") or Path.home() / ".config") / "wacos" / "settings.json"
+
+
+def opts():
+    try:
+        return json.loads(CONFIG.read_text()).get("opts", {})
+    except (OSError, ValueError, AttributeError):
+        return {}
+
+
+def notify(title, text):
+    if shutil.which("notify-send"):
+        subprocess.run(["notify-send", "-a", "Screenshot", title, text])
+
+
+def fail(title, text):
+    notify(title, text)
+    print(f"wacos-capture: {title}: {text}", file=sys.stderr)
+    sys.exit(1)
+
+
+def ui(mode, **env):
+    """Start one of the capture windows (shell/app-capture.qml) on its own."""
+    e = dict(os.environ, WACOS_CAPTURE=mode, **{f"WACOS_CAPTURE_{k.upper()}": str(v) for k, v in env.items()})
+    subprocess.Popen(["qs", "-p", str(SHELL / "app-capture.qml")], env=e, start_new_session=True,
+                     stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+
+
+# ---------- taking the picture ----------
+
+def kwin(method, *args):
+    """One picture from KWin's ScreenShot2 interface: (meta, pixels as a PIL image)."""
+    import dbus
+    from PIL import Image
+    bus = dbus.SessionBus()
+    shot = dbus.Interface(bus.get_object("org.kde.KWin", "/org/kde/KWin/ScreenShot2"), "org.kde.KWin.ScreenShot2")
+    r, w = os.pipe()
+    buf = bytearray()
+
+    def read():
+        with os.fdopen(r, "rb") as f:
+            while chunk := f.read(1 << 20):
+                buf.extend(chunk)
+
+    t = threading.Thread(target=read)
+    t.start()
+    options = {"include-cursor": dbus.Boolean(opts().get("capture-pointer", False) is True),
+               "native-resolution": dbus.Boolean(True)}
+    try:
+        meta = getattr(shot, method)(*args, options, dbus.types.UnixFd(w), timeout=300)
+    finally:
+        os.close(w)
+        t.join()
+    size = (int(meta["width"]), int(meta["height"]))
+    img = Image.frombuffer("RGBA", size, bytes(buf), "raw", "BGRA", int(meta["stride"]), 1).convert("RGB")
+    return meta, img
+
+
+def screen():
+    """The active screen: (PIL image, its name or "")."""
+    try:
+        meta, img = kwin("CaptureActiveScreen")
+        return img, str(meta.get("screen", ""))
+    except Exception as e:  # not KWin (a test session), or the capture was refused
+        if not shutil.which("grim"):
+            raise
+        out = RUNTIME / "wacos-grim.png"
+        if subprocess.run(["grim", str(out)]).returncode:
+            raise e
+        from PIL import Image
+        img = Image.open(out).convert("RGB")
+        out.unlink()
+        return img, ""
+
+
+def grab(out):
+    try:
+        img, name = screen()
+    except Exception as e:
+        fail("Screenshot failed", str(e) or "The screen could not be captured.")
+    img.save(out, compress_level=1)
+    return name, img.size
+
+
+def shot_folder():
+    folder = Path(os.path.expanduser(str(opts().get("shot-folder") or "~/Pictures")))
+    folder.mkdir(parents=True, exist_ok=True)
+    return folder
+
+
+def unused(path):
+    stem, n = path.stem, 2
+    while path.exists():
+        path = path.with_name(f"{stem} ({n}){path.suffix}")
+        n += 1
+    return path
+
+
+def clipboard(path, mime="image/png"):
+    if shutil.which("wl-copy"):
+        with open(path, "rb") as f:
+            subprocess.run(["wl-copy", "--type", mime], stdin=f)
+
+
+def old_to_trash(folder):
+    """Old pictures and recordings this tool made go to the Trash, never anything else."""
+    days = int(opts().get("shot-keep", 0) or 0)
+    if days <= 0:
+        return
+    old = time.time() - days * 86400
+    for pattern in ("Screenshot ????-??-?? at ??.??.??*.png", "Screen Recording ????-??-?? at ??.??.??*.mp4"):
+        for f in folder.glob(pattern):
+            if f.stat().st_mtime < old:
+                trash(f)
+
+
+def save(img):
+    o = opts()
+    folder = shot_folder()
+    out = unused(folder / time.strftime("Screenshot %Y-%m-%d at %H.%M.%S.png"))
+    img.save(out)
+    copy = o.get("shot-copy", True) is not False
+    if copy:
+        clipboard(out)
+    if o.get("capture-thumbnail", True) is not False:
+        ui("thumb", file=out)
+    elif o.get("shot-notify", True) is not False:
+        notify("Screenshot saved", "%s is in %s%s." % (out.name, folder.name, " and on the clipboard" if copy else ""))
+    if o.get("shot-open", False) is True:
+        subprocess.Popen(["xdg-open", str(out)], start_new_session=True)
+    old_to_trash(folder)
+    print(out)
+
+
+def finish(src, rect=None):
+    from PIL import Image
+    img = Image.open(src).convert("RGB")
+    if rect:
+        x, y, w, h = rect
+        x, y = max(0, min(x, img.width - 1)), max(0, min(y, img.height - 1))
+        img = img.crop((x, y, min(img.width, x + max(1, w)), min(img.height, y + max(1, h))))
+    save(img)
+
+
+def open_ui(mode):
+    time.sleep(0.45)  # let the panel that started us close first
+    if running():
+        stop()
+        return
+    name, _ = grab(FROZEN)
+    ui(mode, frozen=FROZEN, screen=name)
+
+
+def window():
+    time.sleep(0.45)
+    try:
+        import dbus
+        _, img = kwin("CaptureInteractive", dbus.UInt32(0))  # KWin lets the person click the window
+    except Exception as e:
+        if "Cancel" in str(e):
+            return
+        fail("Screenshot failed", "A window could not be captured.")
+    save(img)
+
+
+# ---------- recording ----------
+
+def running():
+    """The recording's process id, or None."""
+    try:
+        pid = int(PIDFILE.read_text())
+        if b"wacos-capture" in Path(f"/proc/{pid}/cmdline").read_bytes():
+            return pid
+    except (OSError, ValueError):
+        pass
+    return None
+
+
+def stop():
+    pid = running()
+    if pid:
+        os.kill(pid, signal.SIGINT)
+
+
+def rec_folder():
+    folder = Path(os.path.expanduser(str(opts().get("rec-folder") or "~/Videos/Screen Recordings")))
+    folder.mkdir(parents=True, exist_ok=True)
+    return folder
+
+
+def even(n):
+    return max(2, int(n) // 2 * 2)
+
+
+def audio_sources():
+    """PulseAudio sources to record: what the speakers play, and the microphone."""
+    o, out = opts(), []
+    if o.get("capture-audio", False) is True and shutil.which("pactl"):
+        sink = subprocess.run(["pactl", "get-default-sink"], capture_output=True, text=True).stdout.strip()
+        if sink:
+            out.append(sink + ".monitor")
+    if o.get("capture-mic", False) is True:
+        out.append("")  # the default source
+    return out
+
+
+def pipeline(source, crop, size, out, sounds):
+    """The GStreamer arguments for one recording. crop is (x, y, w, h) within a picture of that size."""
+    args = ["gst-launch-1.0", "-e", "-q", "mp4mux", "name=mux", "!", "filesink", f"location={out}"]
+    args += source + ["!", "queue", "max-size-buffers=8", "!", "videoconvert"]
+    if crop and size:
+        x, y, w, h = crop
+        x, y = max(0, min(even(x), size[0] - 2)), max(0, min(even(y), size[1] - 2))
+        w, h = min(even(w), size[0] - x), min(even(h), size[1] - y)
+        args += ["!", "videocrop", f"left={x}", f"top={y}", f"right={size[0] - x - w}", f"bottom={size[1] - y - h}"]
+    quality = {0: 2500, 1: 6000, 2: 12000}.get(int(opts().get("capture-quality", 1)), 6000)
+    args += ["!", "videorate", "!", "video/x-raw,framerate=30/1", "!", "videoscale", "!",
+             "video/x-raw,width=[2,8192,2],height=[2,8192,2]", "!", "videoconvert", "!",
+             "x264enc", f"bitrate={quality}", "speed-preset=veryfast", "tune=zerolatency", "key-int-max=60", "!",
+             "video/x-h264,profile=main", "!", "h264parse", "!", "queue", "!", "mux."]
+    if sounds:
+        encode = ["audioconvert", "!", "audioresample", "!", "avenc_aac", "!", "aacparse", "!", "queue", "!", "mux."]
+        if len(sounds) == 1:
+            args += ["pulsesrc"] + ([f"device={sounds[0]}"] if sounds[0] else []) + ["!", "queue", "!"] + encode
+        else:
+            args += ["audiomixer", "name=mix", "!"] + encode
+            for s in sounds:
+                args += ["pulsesrc"] + ([f"device={s}"] if s else []) + ["!", "queue", "!", "audioconvert", "!", "mix."]
+    return args
+
+
+def portal(window_only):
+    """Ask the desktop portal for a PipeWire stream of the screen (or a window the person picks).
+    Returns (file descriptor, node id, (width, height), loop, bus, session path)."""
+    import dbus
+    from dbus.mainloop.glib import DBusGMainLoop
+    from gi.repository import GLib
+    DBusGMainLoop(set_as_default=True)
+    bus = dbus.SessionBus()
+    desk = bus.get_object("org.freedesktop.portal.Desktop", "/org/freedesktop/portal/desktop")
+    cast = dbus.Interface(desk, "org.freedesktop.portal.ScreenCast")
+    loop = GLib.MainLoop()
+    me = bus.get_unique_name()[1:].replace(".", "_")
+    count = [0]
+
+    def ask(call, *args, **extra):
+        count[0] += 1
+        token = f"wacos{os.getpid()}_{count[0]}"
+        answer = {}
+
+        def heard(code, results):
+            answer["code"], answer["results"] = int(code), results
+            loop.quit()
+
+        match = bus.add_signal_receiver(heard, "Response", "org.freedesktop.portal.Request",
+                                        path=f"/org/freedesktop/portal/desktop/request/{me}/{token}")
+        options = dbus.Dictionary(dict(extra, handle_token=token), signature="sv")
+        call(*args, options)
+        loop.run()
+        match.remove()
+        if answer.get("code") != 0:
+            sys.exit(0)  # the person cancelled
+        return answer["results"]
+
+    session = str(ask(cast.CreateSession, session_handle_token=f"wacos{os.getpid()}")["session_handle"])
+    token_file = Path.home() / ".local" / "share" / "wacos" / "screencast-token"
+    pick = {"types": dbus.UInt32(2 if window_only else 1), "multiple": False,
+            "cursor_mode": dbus.UInt32(2 if opts().get("capture-pointer", True) is not False else 1)}
+    if not window_only:  # remember which screen, so the person is asked once
+        pick["persist_mode"] = dbus.UInt32(2)
+        if token_file.exists():
+            pick["restore_token"] = token_file.read_text().strip()
+    ask(cast.SelectSources, session, **pick)
+    started = ask(cast.Start, session, "")
+    if "restore_token" in started:
+        token_file.parent.mkdir(parents=True, exist_ok=True)
+        token_file.write_text(str(started["restore_token"]))
+    node, props = started["streams"][0]
+    size = tuple(int(v) for v in props["size"]) if "size" in props else None
+    fd = cast.OpenPipeWireRemote(session, dbus.Dictionary({}, signature="sv")).take()
+    return fd, int(node), size
+
+
+def start(window_only, crop):
+    if running():
+        return
+    if not shutil.which("gst-launch-1.0"):
+        fail("Can’t record the screen", "The recording parts (GStreamer) are not installed.")
+    test = os.environ.get("WACOS_CAPTURE_SOURCE")  # tests: a GStreamer source in place of the screen
+    PIDFILE.write_text(str(os.getpid()))
+    try:
+        if test:
+            source, size, fds = test.split(), (1280, 720), ()
+        else:
+            fd, node, size = portal(window_only)
+            source, fds = ["pipewiresrc", f"fd={fd}", f"path={node}", "do-timestamp=true", "keepalive-time=100"], (fd,)
+        if crop:  # the picker works in picture pixels; the stream may be another size
+            x, y, w, h, fw, fh = crop
+            if size and fw:
+                k = size[0] / fw
+                crop = (x * k, y * k, w * k, h * k)
+            else:
+                size, crop = (fw, fh), (x, y, w, h)
+        out = unused(rec_folder() / time.strftime("Screen Recording %Y-%m-%d at %H.%M.%S.mp4"))
+        log = open(RUNTIME / "wacos-record.log", "w")
+        stopped = []
+        proc = subprocess.Popen(pipeline(source, crop, size, out, audio_sources()), pass_fds=fds,
+                                stdout=log, stderr=log, start_new_session=True)
+
+        def halt(*_):
+            if not stopped:
+                stopped.append(True)
+                proc.send_signal(signal.SIGINT)  # with -e: finish the file properly
+
+        signal.signal(signal.SIGINT, halt)
+        signal.signal(signal.SIGTERM, halt)
+        ui("stop")
+        while proc.poll() is None:
+            time.sleep(0.2)
+    finally:
+        PIDFILE.unlink(missing_ok=True)
+    if not out.exists() or out.stat().st_size < 1000:
+        out.unlink(missing_ok=True)
+        fail("Recording failed", "Nothing was recorded. Details are in %s." % (RUNTIME / "wacos-record.log"))
+    o = opts()
+    if o.get("capture-copy-video", False) is True and shutil.which("wl-copy"):
+        subprocess.run(["wl-copy", "--type", "text/uri-list", out.as_uri()])
+    if o.get("capture-thumbnail", True) is not False:
+        ui("thumb", file=out)
+    else:
+        notify("Screen recording saved", "%s is in %s." % (out.name, out.parent.name))
+    print(out)
+
+
+# ---------- editing and tidying ----------
+
+def trim(src, out, begin, end, extra):
+    filters, mute = [], False
+    it = iter(extra)
+    for a in it:
+        if a == "--mute":
+            mute = True
+        elif a == "--flip":
+            filters.append("hflip")
+        elif a == "--turn":
+            filters += {"90": ["transpose=1"], "180": ["hflip", "vflip"], "270": ["transpose=2"]}.get(next(it), [])
+        elif a == "--crop":
+            m = re.fullmatch(r"(\d+):(\d+)", next(it))
+            if m:
+                r = f"{m[1]}/{m[2]}"
+                filters.append(f"crop='min(iw,ih*{r})':'min(ih,iw/({r}))'")
+    filters.append("scale=trunc(iw/2)*2:trunc(ih/2)*2")
+    out = unused(Path(out))
+    args = ["ffmpeg", "-v", "error", "-nostdin", "-ss", f"{float(begin):.3f}", "-to", f"{float(end):.3f}", "-i", src,
+            "-vf", ",".join(filters), "-c:v", "libx264", "-preset", "veryfast", "-crf", "20", "-pix_fmt", "yuv420p"]
+    args += ["-an"] if mute else ["-c:a", "aac", "-b:a", "160k"]
+    if subprocess.run(args + ["-movflags", "+faststart", str(out)]).returncode:
+        fail("Couldn’t save the video", Path(src).name)
+    print(out)
+
+
+def frame(src, out, at, height=None):
+    args = ["ffmpeg", "-v", "error", "-nostdin", "-y", "-ss", f"{float(at):.3f}", "-i", src, "-frames:v", "1"]
+    if height:
+        args += ["-vf", f"scale=-2:{int(height)}"]
+    subprocess.run(args + [out], check=True)
+
+
+def trash(path):
+    if shutil.which("kioclient"):
+        r = subprocess.run(["kioclient", "move", str(path), "trash:/"], capture_output=True)
+    else:
+        r = subprocess.run(["gio", "trash", str(path)], capture_output=True)
+    if r.returncode:
+        print(f"wacos-capture: could not move {path} to the Trash", file=sys.stderr)
+
+
+def main(argv):
+    cmd, rest = (argv[0], argv[1:]) if argv else ("full", [])
+    if cmd == "full":
+        time.sleep(0.45)
+        try:
+            img, _ = screen()
+        except Exception as e:
+            fail("Screenshot failed", str(e) or "The screen could not be captured.")
+        save(img)
+    elif cmd in ("area", "toolbar", "record"):
+        open_ui(cmd)
+    elif cmd == "window":
+        window()
+    elif cmd == "finish" and rest:
+        finish(rest[0], [int(float(v)) for v in rest[1:5]] if len(rest) >= 5 else None)
+    elif cmd == "grab" and rest:
+        grab(rest[0])
+    elif cmd == "start":
+        crop = None
+        if "--crop" in rest:
+            i = rest.index("--crop")
+            crop = [int(float(v)) for v in rest[i + 1:i + 7]]  # x y w h and the size of the picture they are in
+        start("--window" in rest, crop)
+    elif cmd == "stop":
+        stop()
+    elif cmd == "status":
+        print("recording" if running() else "idle")
+    elif cmd == "trim" and len(rest) >= 4:
+        trim(rest[0], rest[1], rest[2], rest[3], rest[4:])
+    elif cmd == "frame" and len(rest) >= 3:
+        frame(rest[0], rest[1], rest[2], rest[3] if len(rest) > 3 else None)
+    elif cmd == "trash" and rest:
+        trash(Path(rest[0]))
+    else:
+        print(__doc__, file=sys.stderr)
+        sys.exit(2)
+
+
+if __name__ == "__main__":
+    main(sys.argv[1:])

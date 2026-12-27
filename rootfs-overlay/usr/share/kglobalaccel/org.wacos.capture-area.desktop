@@ -1,0 +1,7 @@
+[Desktop Entry]
+Type=Application
+Name=Screenshot of an Area
+Exec=wacos-capture area
+StartupNotify=false
+X-KDE-GlobalAccel-CommandShortcut=true
+X-KDE-Shortcuts=Meta+Shift+4

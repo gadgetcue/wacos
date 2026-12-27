@@ -237,8 +237,17 @@ def answer(req):
 
 # ---------------------------------------------------------------- the model on this computer
 
+def model_dir():
+    """Where this computer's models are kept: the folder chosen in Settings, else our own."""
+    try:
+        chosen = json.loads((CONF / "settings.json").read_text())["opts"].get("siri-model-dir", "").strip()
+    except (OSError, ValueError, KeyError):
+        chosen = ""
+    return Path(os.path.expanduser(chosen)) if chosen else DATA / "models"
+
+
 def model_file(name):
-    return DATA / "models" / (name + ".gguf")
+    return model_dir() / (name + ".gguf")
 
 
 def server_binary():
@@ -372,6 +381,8 @@ def main():
             print(json.dumps(device_status()))
         elif cmd == "device" and args[1:2] == ["get"] and len(args) == 3:
             get_device(args[2])
+        elif cmd == "device" and args[1:2] == ["dir"]:
+            print(model_dir())
         elif cmd == "device" and args[1:2] == ["delete"] and len(args) == 3 and args[2] in DEVICE_MODELS:
             stop_device()
             model_file(args[2]).unlink(missing_ok=True)

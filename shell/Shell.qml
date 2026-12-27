@@ -11,7 +11,11 @@ Singleton {
 
 	// "" or one of: launchpad, spotlight, cc, menu
 	property string panel: ""
-	function toggle(name) { panel = (panel === name) ? "" : name }
+	function toggle(name) {
+		// "spot-island": the Search key opens search in the Dynamic Island.
+		if (name === "spotlight" && Prefs.opt("spot-island", false) === true && Prefs.showIsland) { if (Isle.view === "search") Isle.close(); else Isle.pull(); return }
+		panel = (panel === name) ? "" : name
+	}
 	function close() { panel = "" }
 
 	property var notifications: []

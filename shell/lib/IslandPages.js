@@ -10,6 +10,10 @@ var pages = {
 			{ t: "pick", k: "island-glass", d: "frosted", label: "Glass", opts: [["liquid", "Liquid"], ["frosted", "Frosted"], ["off", "Off"]] },
 			{ t: "slider", k: "island-size", d: 100, label: "Size", min: 80, max: 150, step: 5, unit: "%" },
 			{ t: "pick", k: "island-tile-size", d: "medium", label: "Tile size", opts: [["small", "Small"], ["medium", "Medium"], ["large", "Large"]] },
+			{ t: "pick", k: "island-monitor", d: "0", label: "Island display", opts: [["0", "Main display"], ["1", "Second display"], ["2", "Third display"]] },
+			{ t: "toggle", k: "island-weather-idle", d: false, label: "Weather beside the idle Island" },
+			{ t: "toggle", k: "island-note-pill", d: true, label: "Quick note button" },
+			{ t: "toggle", k: "spot-island", d: false, label: "Search opens in the Island" },
 			{ t: "pick", k: "island-idle-shape", d: "pill", label: "When nothing is happening", opts: [["dot", "Dot"], ["pill", "Pill"], ["time", "Time"], ["hidden", "Hidden"]] }
 		] },
 		{ title: "Top of the opened Island", rows: [
@@ -24,6 +28,7 @@ var pages = {
 		] },
 		{ rows: [
 			{ t: "link", label: "Smart Stack and cards", page: "island-widgets" },
+			{ t: "link", label: "Tools, teleprompter, sports and stocks", page: "island-tools" },
 			{ t: "link", label: "Now Playing", page: "island-media" },
 			{ t: "link", label: "Alerts", page: "island-alerts" },
 			{ t: "link", label: "Pop-ups", page: "island-popups" },
@@ -187,6 +192,33 @@ var pages = {
 			{ t: "slider", k: "island-stand-every", d: 45, label: "Every (minutes)", min: 15, max: 120, step: 5 }
 		] }
 	] },
+	"island-tools": { parent: "island", name: "Tools and cards", groups: [
+		{ title: "Screen and pictures", rows: [
+			{ t: "toggle", k: "island-picker", d: true, label: "Colour picker" },
+			{ t: "toggle", k: "island-ocr", d: true, label: "Copy text from the screen" },
+			{ t: "toggle", k: "island-imgconvert", d: false, label: "Picture converter" },
+			{ t: "toggle", k: "island-imgreduce", d: false, label: "Picture shrinker" },
+			{ t: "toggle", k: "island-timezones", d: true, label: "Time zones in the calculator", detail: "Try: 14:30 ist in pst" }
+		] },
+		{ title: "Teleprompter", rows: [
+			{ t: "toggle", k: "island-prompter", d: true, label: "Teleprompter card" },
+			{ t: "button", label: "Read the script now", text: "Open", run: ["qs", "-p", "/usr/share/wacos/shell", "ipc", "call", "island", "prompter"] },
+			{ t: "slider", k: "island-prompter-size", d: 20, label: "Text size", min: 14, max: 34, step: 1 }
+		] },
+		{ title: "Sports and stocks (use the internet)", rows: [
+			{ t: "toggle", k: "island-sports", d: false, label: "Sports score pop-ups" },
+			{ t: "pick", k: "island-sports-league", d: "soccer/eng.1", label: "League", opts: [["soccer/eng.1", "Premier League"], ["soccer/esp.1", "La Liga"], ["basketball/nba", "NBA"], ["football/nfl", "NFL"], ["hockey/nhl", "NHL"], ["baseball/mlb", "MLB"]] },
+			{ t: "text", k: "island-sports-team", d: "", label: "Team" },
+			{ t: "toggle", k: "island-stocks", d: false, label: "Watchlist" },
+			{ t: "text", k: "island-stock-symbols", d: "AAPL, MSFT, NVDA", label: "Symbols", detail: "Up to four" }
+		] },
+		{ title: "Shortcuts inside the Island", rows: [
+			{ t: "text", k: "island-pins", d: "", label: "Apps tab", detail: "App names separated by commas. Empty: the Dock's apps." },
+			{ t: "text", k: "island-quick-actions", d: "", label: "Long-press actions", detail: "Screenshot, Quick note, Timer, Calculator, Dictation, Siri, Do Not Disturb. Empty: all." },
+			{ t: "toggle", k: "island-pinout", d: true, label: "Drag a card out to keep it on the desktop" },
+			{ t: "toggle", k: "island-btpair", d: true, label: "Bluetooth pairing requests" }
+		] }
+	] },
 	"siri": { groups: [
 		{ rows: [
 			{ t: "toggle", k: "island-siri", d: true, label: "Siri" },
@@ -199,6 +231,8 @@ var pages = {
 			{ t: "pick", k: "siri-model", d: "qwen", label: "Model on this computer", opts: [["qwen", "Qwen 1.5B (1.1 GB)"], ["gemma", "Gemma 1B (0.8 GB)"], ["smollm", "SmolLM2 360M (0.4 GB)"]] },
 			{ t: "button", label: "Download the model", text: "Download", run: ["qs", "-p", "/usr/share/wacos/shell", "ipc", "call", "island", "siriModel"] },
 			{ t: "text", k: "siri-model-name", d: "", label: "Model name at the service", detail: "Empty picks one by itself" },
+			{ t: "text", k: "siri-model-dir", d: "", label: "Model folder", detail: "Empty: our own folder" },
+			{ t: "button", label: "Space used by models", text: "Show", run: ["qs", "-p", "/usr/share/wacos/shell", "ipc", "call", "island", "siriSpace"] },
 			{ t: "button", label: "Delete the model on this computer", text: "Delete", run: ["qs", "-p", "/usr/share/wacos/shell", "ipc", "call", "island", "siriModelDelete"] },
 			{ t: "toggle", k: "siri-web", d: false, label: "Look things up on the web", detail: "Gemini, OpenAI and Claude" },
 			{ t: "text", k: "siri-instructions", d: "", label: "Custom instructions" },
@@ -226,7 +260,9 @@ var pages = {
 			{ t: "pick", k: "dictation-engine", d: "zipformer", label: "Engine", opts: [["zipformer", "Fast (live words)"], ["whisper", "Whisper (more accurate)"]] },
 			{ t: "pick", k: "dictation-language", d: "en", label: "Language", opts: [["en", "English"], ["hi", "Hindi"], ["es", "Spanish"], ["fr", "French"], ["de", "German"], ["it", "Italian"], ["pt", "Portuguese"], ["ja", "Japanese"], ["zh", "Chinese"]] },
 			{ t: "pick", k: "dictation-mode", d: "realtime", label: "Typing", opts: [["realtime", "As you speak"], ["accurate", "All at the end"]] },
-			{ t: "pick", k: "dictation-speed", d: "fast", label: "Whisper", opts: [["fast", "Fast"], ["careful", "Careful"]] },
+			{ t: "pick", k: "dictation-speed", d: "fast", label: "Whisper", opts: [["fast", "Fast (tiny)"], ["careful", "Careful (base)"], ["best", "Best (small, 610 MB)"]] },
+			{ t: "text", k: "dictation-hold-key", d: "", label: "Hold to talk", detail: "A key to hold while speaking, such as Ctrl+Alt+H. Empty: off." },
+			{ t: "text", k: "dictation-model-dir", d: "", label: "Your own Whisper model", detail: "A folder with a sherpa-onnx Whisper model. Empty: ours." },
 			{ t: "toggle", k: "dictation-whisper-correct", d: false, label: "Correct each phrase with Whisper", detail: "Runs on the processor" },
 			{ t: "toggle", k: "dictation-menubar", d: false, label: "Show a microphone in the menu bar" },
 			{ t: "button", label: "Speech models", text: "Download", run: ["qs", "-p", "/usr/share/wacos/shell", "ipc", "call", "island", "dictationModels"] },
@@ -246,6 +282,7 @@ var heads = {
 	dictation: "Speak and have the words typed into the app you are using. Speech stays on this computer."
 }
 var faces = {
+	"island-tools": ["viewfinder", "#30b0c7"],
 	"island-widgets": ["apps", "#2f7bf6"], "island-media": ["music", "#ff2d55"], "island-alerts": ["bell", "#ff3b30"], "island-popups": ["info", "#5856d6"],
 	"island-gestures": ["trackpad", "#8e8e93"], "island-internet": ["web", "#2f7bf6"], "island-extras": ["focus", "#34c759"], dictation: ["mic", "#ff3b30"]
 }

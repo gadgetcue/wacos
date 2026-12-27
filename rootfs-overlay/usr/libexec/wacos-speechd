@@ -52,6 +52,7 @@ CATALOG = {
     "zipformer": ("tar", REL + "asr-models/sherpa-onnx-streaming-zipformer-en-20M-2023-02-17.tar.bz2", "sherpa-onnx-streaming-zipformer-en-20M-2023-02-17", 122),
     "whisper-en": ("tar", REL + "asr-models/sherpa-onnx-whisper-tiny.en.tar.bz2", "sherpa-onnx-whisper-tiny.en", 113),
     "whisper": ("tar", REL + "asr-models/sherpa-onnx-whisper-base.tar.bz2", "sherpa-onnx-whisper-base", 198),
+    "whisper-small": ("tar", REL + "asr-models/sherpa-onnx-whisper-small.tar.bz2", "sherpa-onnx-whisper-small", 610),
     "vad": ("file", REL + "asr-models/silero_vad.onnx", "silero_vad.onnx", 1),
     "kws": ("tar", REL + "kws-models/sherpa-onnx-kws-zipformer-gigaspeech-3.3M-2024-01-01.tar.bz2", "sherpa-onnx-kws-zipformer-gigaspeech-3.3M-2024-01-01", 17),
     "tokens": ("wheels", ["sentencepiece"], "lib/sentencepiece", 2),
@@ -199,11 +200,27 @@ def streaming():
     return cache["zip"]
 
 
+def own_model():
+    """A Whisper model folder of the person's own (Settings, Dictation), in the sherpa-onnx layout."""
+    try:
+        conf = Path(os.environ.get("XDG_CONFIG_HOME") or Path.home() / ".config") / "wacos" / "settings.json"
+        folder = Path(os.path.expanduser(json.loads(conf.read_text())["opts"].get("dictation-model-dir", "")))
+        return folder if str(folder) != "." and folder.is_dir() else None
+    except (OSError, ValueError, KeyError):
+        return None
+
+
+def whisper_part(lang, careful):
+    if careful == "best":
+        return "whisper-small"
+    return "whisper-en" if lang.startswith("en") and not careful else "whisper"
+
+
 def whisper(lang, careful=False):
-    name = "whisper-en" if lang.startswith("en") and not careful else "whisper"
+    name = whisper_part(lang, careful)
     key = "wh-" + name + lang
     if key not in cache:
-        d = place(name)
+        d = own_model() or place(name)
         cache[key] = sherpa().OfflineRecognizer.from_whisper(
             encoder=pick(d, "*encoder.int8.onnx", "*encoder.onnx"), decoder=pick(d, "*decoder.int8.onnx", "*decoder.onnx"),
             tokens=pick(d, "*tokens.txt"), num_threads=2, language="" if name == "whisper-en" else lang[:2], task="transcribe")
@@ -295,7 +312,7 @@ class Listener(threading.Thread):
             emit(e="final", text=t)
 
     def run(self):
-        wname = "whisper-en" if self.lang.startswith("en") and not self.careful else "whisper"
+        wname = whisper_part(self.lang, self.careful)
         need = ["lib"] + (["zipformer"] + ([wname] if self.again else []) if self.engine == "zipformer" else ["vad", wname])
         missing = [n for n in need if not have(n)]
         if missing:

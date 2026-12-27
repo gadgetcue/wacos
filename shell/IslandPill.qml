@@ -11,6 +11,9 @@ IslandFace {
 	readonly property bool music: Isle.mac ? act === null && Isle.mediaLive : Isle.player !== null && Isle.on("island-media") && (Isle.playing || act !== null)
 	readonly property var dots: Isle.on("island-privacy") ? Isle.uses.map(u => u.kind).filter((k, i, a) => a.indexOf(k) === i) : []
 	readonly property bool hasContent: music || act !== null || dots.length > 0
+	// the weather beside an idle Island, when asked for
+	readonly property bool sky: !hasContent && Isle.on("island-weather-idle", false) && Isle.on("island-weather") && Isle.weather !== null
+	Timer { interval: 1800000; repeat: true; triggeredOnStart: true; running: Isle.on("island-weather-idle", false) && Isle.net; onTriggered: Isle.wantWeather() }
 	readonly property string lyric: Isle.on("island-lyrics-pill") && Isle.playing ? Isle.lyricLine : ""
 	readonly property string words: act !== null && !music ? (act.title || "") : lyric !== "" ? lyric : music ? (Isle.player.trackTitle || Isle.player.identity || "") : ""
 	readonly property string value: act === null ? "" : act.value ? act.value : act.until > 0 ? Isle.mmss((act.until - now.date.getTime()) / 1000) : act.clock > 0 ? Isle.mmss((now.date.getTime() - act.clock) / 1000) : ""
@@ -19,6 +22,7 @@ IslandFace {
 
 	naturalHeight: Theme.barHeight - 6
 	naturalWidth: {
+		if (sky) return skyRow.implicitWidth + 24
 		if (!hasContent) return idleShape === "time" ? timeLabel.implicitWidth + 28 : 92
 		let w = 8
 		if (music || act !== null) w += 16 + 8
@@ -33,9 +37,17 @@ IslandFace {
 	// the time, for the "Pill with time" idle shape
 	Text {
 		id: timeLabel
-		visible: !pill.hasContent && pill.idleShape === "time"
+		visible: !pill.hasContent && !pill.sky && pill.idleShape === "time"
 		anchors.centerIn: parent
 		text: pill.timeText; color: "#ffffff"; font { family: Theme.font; pixelSize: 12; weight: Font.DemiBold }
+	}
+
+	Row {
+		id: skyRow
+		visible: pill.sky
+		anchors.centerIn: parent; spacing: 6
+		Ico { anchors.verticalCenter: parent.verticalCenter; name: pill.sky ? Isle.weatherIcon(Isle.weather.code) : "cloud"; size: 14; color: "#ffffff" }
+		Text { anchors.verticalCenter: parent.verticalCenter; text: pill.sky ? Math.round(Isle.weather.temp) + "°" : ""; color: "#ffffff"; font { family: Theme.font; pixelSize: 12; weight: Font.DemiBold } }
 	}
 
 	// leading: artwork, or the activity's icon

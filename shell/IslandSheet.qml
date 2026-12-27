@@ -50,6 +50,7 @@ Item {
 					}
 					IslandButton { visible: Isle.view === "" && Isle.on("island-search"); size: 28; quiet: true; icon: "search"; onClicked: { Isle.query = ""; Isle.view = "search" } }
 					IslandButton { visible: Isle.view === "" && Isle.on("island-siri"); size: 28; quiet: true; icon: "sparkle"; onClicked: { Isle.open = false; Isle.view = "siri" } }
+					IslandButton { visible: Isle.view === "" && Isle.on("island-note-pill") && Isle.on("island-notes"); size: 28; quiet: true; icon: "note"; onClicked: Isle.tab = "note" }
 					IslandButton { visible: Isle.view === ""; size: 28; quiet: true; icon: "pen"; onClicked: Isle.view = "edit" }
 					IslandButton { visible: Isle.view === ""; size: 28; quiet: true; icon: "settings"; onClicked: { Isle.close(); Shell.openSettings("island") } }
 					IslandButton { visible: Isle.view !== ""; size: 28; label: "Done"; onClicked: Isle.view = "" }
@@ -60,6 +61,7 @@ Item {
 			Loader { width: parent.width; active: Isle.view === "search"; visible: active; sourceComponent: searchView }
 			IslandCard { visible: Isle.view === "calc"; cid: visible ? "calculator" : ""; w: sheet.inner }
 			Loader { width: parent.width; active: Isle.view === "edit"; visible: active; sourceComponent: editView }
+			Loader { width: parent.width; active: Isle.view === "prompter"; visible: active; source: active ? "IslandPrompter.qml" : "" }
 
 			// ---- Now Playing strip ----
 			Rectangle {
@@ -127,7 +129,7 @@ Item {
 				Loader {
 					id: current
 					width: parent.width
-					sourceComponent: IslandCard { cid: stackBox.cid; w: sheet.inner }
+					sourceComponent: IslandCard { cid: stackBox.cid; w: sheet.inner; pinnable: true }
 					transform: Translate { id: shift }
 					DragHandler {
 						target: null; xAxis.enabled: true; yAxis.enabled: false
@@ -227,7 +229,7 @@ Item {
 			spacing: 10
 			Repeater {
 				model: Isle.tabCards(Isle.tab)
-				IslandCard { required property string modelData; cid: modelData; w: sheet.inner }
+				IslandCard { required property string modelData; cid: modelData; w: sheet.inner; pinnable: true }
 			}
 		}
 	}
@@ -325,7 +327,11 @@ Item {
 						opacity: parent.modelData.pinned || ca.containsMouse ? 1 : 0.35; onClicked: Isle.pinClip(parent.modelData.text, !parent.modelData.pinned) }
 				}
 			}
-			IslandButton { visible: Isle.clips.length > 0; size: 24; label: "Clear history"; onClicked: Isle.clips = [] }
+			Row {
+				spacing: 6
+				IslandButton { size: 24; label: Isle.on("island-clipboard-paused", false) ? "Resume history" : "Pause history"; lit: Isle.on("island-clipboard-paused", false); onClicked: Prefs.setOpt("island-clipboard-paused", !Isle.on("island-clipboard-paused", false)) }
+				IslandButton { visible: Isle.clips.length > 0; size: 24; label: "Clear history"; onClicked: Isle.clips = [] }
+			}
 		}
 	}
 
@@ -353,11 +359,13 @@ Item {
 				}
 			}
 			IslandCard { visible: Isle.on("island-rings"); cid: "rings"; w: sheet.inner }
-			Row {
-				spacing: 8
+			Flow {
+				width: parent.width; spacing: 8
 				IslandButton { visible: Isle.on("island-water"); size: 30; label: "Drank a glass"; onClicked: { Isle.dayAdd("water", 1); Isle.lastWater = Date.now() } }
 				IslandButton { visible: Isle.on("island-stand"); size: 30; label: "Stood up"; onClicked: { Isle.dayAdd("stand", 1); Isle.lastStand = Date.now() } }
 				IslandButton { visible: Isle.on("island-dnd"); size: 30; label: "Do Not Disturb"; lit: Shell.doNotDisturb; onClicked: Shell.doNotDisturb = !Shell.doNotDisturb }
+				IslandButton { visible: Isle.on("island-dnd"); size: 30; label: "1 hour"; onClicked: Extra.dnd(60) }
+				IslandButton { visible: Isle.on("island-dnd"); size: 30; label: "Until tomorrow"; onClicked: Extra.dnd(-1) }
 			}
 		}
 	}
@@ -404,8 +412,10 @@ Item {
 		id: appsTab
 		Flow {
 			spacing: 6
+			// "island-pins": app names chosen for the Island; empty means the Dock's apps.
+			readonly property var chosen: Isle.str("island-pins", "").split(",").map(s => s.trim()).filter(s => s !== "").map(n => Shell.entryFor(n) || DesktopEntries.heuristicLookup(n)).filter(e => !!e)
 			Repeater {
-				model: Shell.dockApps.slice(0, 16)
+				model: parent.chosen.length > 0 ? parent.chosen.map(e => ({ entry: e, own: true })) : Shell.dockApps.slice(0, 16)
 				Item {
 					id: app
 					required property var modelData
@@ -413,7 +423,7 @@ Item {
 					Rectangle { anchors.fill: parent; radius: 16; color: Qt.rgba(1, 1, 1, aa.containsMouse ? 0.12 : 0) }
 					AppIcon { anchors.horizontalCenter: parent.horizontalCenter; y: 8; size: 42; icon: app.modelData.entry ? app.modelData.entry.icon : "" }
 					IslandText { anchors { horizontalCenter: parent.horizontalCenter; bottom: parent.bottom; bottomMargin: 6 } width: parent.width - 8; horizontalAlignment: Text.AlignHCenter; text: app.modelData.entry ? app.modelData.entry.name : ""; size: 11 }
-					MouseArea { id: aa; anchors.fill: parent; hoverEnabled: true; onClicked: { Shell.activateApp(app.modelData); Isle.close() } }
+					MouseArea { id: aa; anchors.fill: parent; hoverEnabled: true; onClicked: { if (app.modelData.own) Shell.start(app.modelData.entry); else Shell.activateApp(app.modelData); Isle.close() } }
 				}
 			}
 		}

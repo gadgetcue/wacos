@@ -7,10 +7,11 @@ Item {
 	id: dict
 	readonly property string engine: Isle.str("dictation-engine", "zipformer")
 	readonly property string lang: Isle.str("dictation-language", "en")
-	readonly property bool whole: Isle.str("dictation-mode", "realtime") === "accurate"     // type everything at the end
-	readonly property bool careful: Isle.str("dictation-speed", "fast") === "careful"
+	// type everything at the end (always with hold to talk: the held keys would spoil what is typed meanwhile)
+	readonly property bool whole: Isle.str("dictation-mode", "realtime") === "accurate" || Extra.holding
+	readonly property var careful: Isle.str("dictation-speed", "fast") === "careful" ? true : Isle.str("dictation-speed", "fast") === "best" ? "best" : false
 	readonly property bool again: engine === "zipformer" && Isle.on("dictation-whisper-correct", false)
-	readonly property string whisperPart: lang.startsWith("en") && !careful ? "whisper-en" : "whisper"
+	readonly property string whisperPart: careful === "best" ? "whisper-small" : lang.startsWith("en") && !careful ? "whisper-en" : "whisper"
 	readonly property var parts: ["lib"].concat(engine === "whisper" ? ["vad", whisperPart] : ["zipformer"].concat(again ? [whisperPart] : []))
 	readonly property bool downloading: parts.some(p => Speech.downloads[p] !== undefined)
 	readonly property bool needs: Speech.state === "need" || downloading

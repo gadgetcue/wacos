@@ -4,9 +4,6 @@ import QtQuick.Controls
 import Quickshell
 import Quickshell.Wayland
 import Quickshell.Services.Pipewire
-import Quickshell.Services.Mpris
-import Quickshell.Networking
-import Quickshell.Bluetooth
 
 // One full-screen layer that hosts whichever panel is open:
 // menus, Applications, Spotlight or Control Centre. Clicking outside closes it.
@@ -40,22 +37,24 @@ PanelWindow {
 	WlrLayershell.layer: WlrLayer.Overlay
 	WlrLayershell.namespace: "wacos-overlay"
 	WlrLayershell.keyboardFocus: WlrKeyboardFocus.Exclusive
-	BackgroundEffect.blurRegion: win.cur === "cc" ? ccBlur : win.cur === "launchpad" ? padBlur : panelBlur
-	Region { id: padBlur; item: pad; radius: 22 }
+	// The compositor can leave parts of the first frames on screen (the sharp desktop showing through a panel,
+	// or a faint copy of its edge). Drawing the whole layer again once the panel has settled clears them.
+	Timer {
+		id: settle
+		property int left: 0
+		interval: 400; repeat: true; running: left > 0
+		onTriggered: { nudge.flip = !nudge.flip; left -= 1 }
+	}
+	onCurChanged: settle.left = cur === "" ? 0 : 3
+	BackgroundEffect.blurRegion: win.cur === "cc" ? cc.blur : win.cur === "launchpad" ? padBlur : panelBlur
+	Region { id: padBlur; item: pad; radius: 26 }
 	Region {
 		id: panelBlur
 		item: win.cur === "spotlight" ? spot : win.cur === "menu" ? menu : win.cur === "notes" ? notes : null
 		radius: win.cur === "menu" ? 12 : win.cur === "notes" ? 22 : 28
 	}
-	Region {
-		id: ccBlur
-		regions: [
-			Region { item: tWifi; radius: 29 }, Region { item: tBt; radius: 29 }, Region { item: tFiles; radius: 29 }, Region { item: tNight; radius: 29 }, Region { item: tShot; radius: 29 }, Region { item: tFocus; radius: 29 }, Region { item: tDisp; radius: 29 }, Region { item: tDark; radius: 29 }, Region { item: tTimer; radius: 29 }, Region { item: tLock; radius: 29 },
-			Region { item: tPlay; radius: 30 },
-			Region { item: bright; radius: 29 }, Region { item: sound; radius: 29 }, Region { item: tEdit; radius: 15 }
-		]
-	}
 
+	Rectangle { id: nudge; property bool flip: false; anchors.fill: parent; color: flip ? "#01000000" : "#00000000" }
 	MouseArea { anchors.fill: parent; acceptedButtons: Qt.AllButtons; onClicked: Shell.close() }
 	Shortcut { sequence: "Escape"; onActivated: Shell.close() }
 
@@ -140,16 +139,20 @@ PanelWindow {
 	}
 
 	// ---------------- Applications ----------------
+	// MacDock's soft panel shadow: 30 px out, 8 px down, darkest alpha 52.
+	GlassShadow { tile: pad; rings: 10; spread: 3; drop: 0.8; strength: 6 }
 	Glass {
 		id: pad
 		visible: win.cur === "launchpad"
-		anchors { horizontalCenter: parent.horizontalCenter; verticalCenter: parent.verticalCenter; verticalCenterOffset: -10 }
-		width: Math.min(760, win.width - 120)
-		height: Math.min(520, win.height - 220)
-		radius: 22
-		// As in MacDock: slides up a little while it fades in, and drops out quicker.
+		anchors { horizontalCenter: parent.horizontalCenter; verticalCenter: parent.verticalCenter; verticalCenterOffset: pad.rise }
+		// MacDock's Applications panel: 916 x 627, centred. It rises 18 px as it opens and drops 8 px as it closes.
+		readonly property real rise: !Theme.menuAnim ? 0 : Shell.panel === "launchpad" ? 18 * (1 - win.t) * (1 - win.t) : 8 * (1 - win.t)
+		width: Math.min(916, win.width - 40)
+		height: Math.min(627, win.height - 40 - 2 * Theme.barHeight)
+		radius: 26
+		// MacDock's panel tint: 148 of 255 when frosted; Liquid Glass scales it along the Clear to Tinted slider.
+		color: Theme.dark ? Qt.rgba(30 / 255, 28 / 255, 34 / 255, Theme.contrast ? 0.94 : Math.min(0.92, 148 / 255 * (Prefs.glassLiquid ? 0.2 + 0.019 * Prefs.glassLevel : 1))) : Theme.glass
 		opacity: win.t
-		transform: Translate { y: Theme.menuAnim ? 26 * (1 - win.t) : 0 }
 		MouseArea { anchors.fill: parent }
 		onVisibleChanged: if (visible) { padSearch.text = ""; pad.category = "All" }
 
@@ -171,23 +174,34 @@ PanelWindow {
 			if (!want) return true
 			return (e.categories || []).some(c => want.includes(c))
 		})
+		// "All" without a search stands in one block per category, in the order of the chips.
+		readonly property var sections: {
+			if (category !== "All" || padSearch.text) return shown.length ? [shown] : []
+			const names = Object.keys(categories).slice(1)
+			const blocks = names.map(() => []).concat([[]])
+			for (const e of shown) {
+				const i = names.findIndex(n => (e.categories || []).some(c => categories[n].includes(c)))
+				blocks[i < 0 ? names.length : i].push(e)
+			}
+			return blocks.filter(b => b.length)
+		}
 
 		ColumnLayout {
-			anchors { fill: parent; leftMargin: 16; rightMargin: 10; topMargin: 12; bottomMargin: 12 }
+			anchors { fill: parent; leftMargin: 20; rightMargin: 14; topMargin: 8; bottomMargin: 10 }
 			spacing: 10
 			// One panel, as in MacDock: the header is a type-to-search field named "Applications".
 			RowLayout {
-				Layout.fillWidth: true; Layout.rightMargin: 6
-				spacing: 10
-				Ico { name: "apps"; size: 20; color: Theme.text }
+				Layout.fillWidth: true; Layout.rightMargin: 6; Layout.preferredHeight: 44
+				spacing: 16
+				Ico { Layout.leftMargin: 4; name: "apps"; size: 26; color: Theme.text; opacity: 0.75 }
 				TextInput {
 					id: padSearch
 					Layout.fillWidth: true
 					focus: Shell.panel == "launchpad"
-					color: Theme.text; font { family: Theme.font; pixelSize: 20; weight: Font.Medium }
+					color: Theme.text; font { family: Theme.font; pixelSize: 27 }
 					clip: true
 					Keys.onReturnPressed: if (pad.shown.length > 0) Shell.launch(pad.shown[0])
-					Text { visible: !parent.text; text: "Applications"; color: Theme.text; opacity: 0.8; font: parent.font }
+					Text { visible: !parent.text; text: "Applications"; color: Theme.text; opacity: 0.53; font: parent.font }
 				}
 				Item {
 					Layout.preferredWidth: 30; Layout.preferredHeight: 26
@@ -205,45 +219,70 @@ PanelWindow {
 						id: pill
 						required property string modelData
 						readonly property bool on: pad.category === modelData
-						width: pt.implicitWidth + 18; height: 24; radius: 7
-						color: on ? Theme.fillStrong : (pma.containsMouse ? Theme.fillStrong : Theme.fill)
-						border { width: on ? 1 : 0; color: Qt.rgba(1, 1, 1, 0.25) }
-						Text { id: pt; anchors.centerIn: parent; text: pill.modelData === "All" ? "All Apps" : pill.modelData; color: Theme.text; font { family: Theme.font; pixelSize: 12; weight: Font.Medium } }
+						width: pt.implicitWidth + 30; height: 32; radius: 16
+						color: on ? Qt.rgba(1, 1, 1, 0.94) : (pma.containsMouse ? Theme.fillStrong : Theme.fill)
+						Text { id: pt; anchors.centerIn: parent; text: pill.modelData === "All" ? "All" : pill.modelData; color: pill.on ? "#1c1c1e" : Theme.text; font { family: Theme.font; pixelSize: 14; weight: Font.Medium } }
 						MouseArea { id: pma; anchors.fill: parent; hoverEnabled: true; onClicked: pad.category = pill.modelData }
 					}
 				}
 			}
-			GridView {
+			Flickable {
 				id: grid
 				Layout.fillWidth: true; Layout.fillHeight: true
 				clip: true
-				cellWidth: Math.floor((width - 8) / (pad.iconSize > 70 ? 6 : pad.iconSize < 60 ? 8 : 7)); cellHeight: pad.iconSize + 36
+				readonly property int columns: pad.iconSize > 70 ? 6 : pad.iconSize < 60 ? 8 : 7
+				readonly property int cellWidth: Math.floor((width - 8) / columns)
+				readonly property int cellHeight: pad.iconSize + 47
+				contentWidth: width; contentHeight: sectionsColumn.height
 				ScrollBar.vertical: ScrollBar { policy: ScrollBar.AsNeeded; width: 6 }
-				model: pad.shown
 				boundsBehavior: Flickable.StopAtBounds
-				delegate: Item {
-					id: cell
-					required property var modelData
-					required property int index
-					width: grid.cellWidth; height: grid.cellHeight
-					Rectangle { anchors { fill: parent; margins: 4 } radius: 12; color: cma.containsMouse && !pad.hoverLift ? Theme.fill : "transparent" }
-					Rectangle { visible: cell.index >= Math.round(grid.width / grid.cellWidth); width: parent.width; height: 1; color: Theme.dark ? Qt.rgba(1, 1, 1, 0.07) : Qt.rgba(0, 0, 0, 0.07) }
-					Column {
-						anchors.centerIn: parent
-						spacing: 6
-						AppIcon {
-							anchors.horizontalCenter: parent.horizontalCenter; size: pad.iconSize - 16; icon: cell.modelData.icon
-							// Hover lift, as in MacDock; pressed dips.
-							scale: cma.pressed ? 0.92 : (cma.containsMouse && pad.hoverLift ? 1.12 : 1)
-							Behavior on scale { NumberAnimation { duration: cma.pressed ? 90 : 220; easing.type: Easing.OutCubic } }
-						}
-						Text {
-							width: cell.width - 16; horizontalAlignment: Text.AlignHCenter
-							text: cell.modelData.name; elide: Text.ElideRight
-							color: Theme.text; font { family: Theme.font; pixelSize: 12; weight: Font.Medium }
+				Connections { target: pad; function onShownChanged() { grid.contentY = 0 } }
+				Column {
+					id: sectionsColumn
+					width: grid.width
+					Repeater {
+						model: pad.sections
+						Column {
+							id: section
+							required property var modelData
+							required property int index
+							width: grid.width
+							Item {
+								visible: section.index > 0
+								width: parent.width; height: 18
+								Rectangle { anchors.verticalCenter: parent.verticalCenter; width: parent.width - 8; height: 1; color: Theme.dark ? Qt.rgba(1, 1, 1, 0.19) : Qt.rgba(0, 0, 0, 0.12) }
+							}
+							Flow {
+								width: parent.width
+								Repeater {
+									model: section.modelData
+									delegate: Item {
+										id: cell
+										required property var modelData
+										width: grid.cellWidth; height: grid.cellHeight
+										Rectangle { anchors { fill: parent; margins: 4 } radius: 12; color: cma.containsMouse && !pad.hoverLift ? Theme.fill : "transparent" }
+										Column {
+											anchors.centerIn: parent
+											spacing: 6
+											AppIcon {
+												anchors.horizontalCenter: parent.horizontalCenter; size: pad.iconSize + 2; icon: cell.modelData.icon
+												// Hover lift, as in MacDock; pressed dips.
+												scale: cma.pressed ? 0.92 : (cma.containsMouse && pad.hoverLift ? 1.12 : 1)
+												Behavior on scale { NumberAnimation { duration: cma.pressed ? 90 : 220; easing.type: Easing.OutCubic } }
+											}
+											Text {
+												width: cell.width - 16; horizontalAlignment: Text.AlignHCenter
+												text: cell.modelData.name; elide: Text.ElideRight
+												color: Theme.text; font { family: Theme.font; pixelSize: 14 }
+											}
+										}
+										MouseArea { id: cma; anchors.fill: parent; hoverEnabled: true; onClicked: Shell.launch(cell.modelData) }
+									}
+
+								}
+							}
 						}
 					}
-					MouseArea { id: cma; anchors.fill: parent; hoverEnabled: true; onClicked: Shell.launch(cell.modelData) }
 				}
 			}
 			Text {
@@ -349,223 +388,12 @@ PanelWindow {
 	}
 
 	// ---------------- Control Centre ----------------
-	// Separate glass capsules, as in MacDock: toggles on the left, Now Playing and
-	// round buttons on the right, thin sliders below.
-	Item {
+	// In its own file (ControlCentre.qml). Placed by x and y so that its blur regions know where it is.
+	ControlCentre {
 		id: cc
 		visible: win.cur === "cc"
-		anchors { right: parent.right; rightMargin: 12; top: parent.top; topMargin: Theme.barHeight + 8 + win.slide }
+		x: win.width - width - 12
+		y: Theme.barHeight + 8 + win.slide
 		opacity: win.t; scale: win.zoom; transformOrigin: Item.TopRight
-		width: 310
-		height: ccCol.implicitHeight
-		readonly property var sink: Pipewire.defaultAudioSink
-		readonly property var bt: Bluetooth.defaultAdapter
-		readonly property bool hasWifi: Networking.devices.values.some(d => d.type === DeviceType.Wifi)
-		readonly property var player: Mpris.players.values.length > 0 ? Mpris.players.values[0] : null
-		readonly property int unit: 58      // height of one capsule
-		readonly property int gap: 10
-
-		// Clear Liquid Glass, as in MacDock: the blurred, bent backdrop shows through a light tint.
-		component Capsule: Glass {
-			color: Theme.dark ? Qt.rgba(0.08, 0.09, 0.11, 0.26) : Qt.rgba(1, 1, 1, 0.34)
-			radius: height / 2
-			MouseArea { anchors.fill: parent }
-		}
-		// A capsule with a round badge and two lines of text.
-		component Toggle: Capsule {
-			id: tg
-			property string icon
-			property string title
-			property string sub: ""
-			property bool on
-			property color tint: "#0a84ff"
-			property bool more: false
-			signal toggled()
-			implicitHeight: cc.unit
-			scale: tma.pressed ? 0.97 : 1
-			Behavior on scale { NumberAnimation { duration: tma.pressed ? 90 : 260; easing.type: Easing.OutCubic } }
-			// The badge's icon plays a short pulse when the toggle is clicked (550 ms in MacDock).
-			SequentialAnimation {
-				id: pulse
-				NumberAnimation { target: badgeIco; property: "scale"; to: 1.28; duration: Theme.motion ? 180 : 0; easing.type: Easing.OutCubic }
-				NumberAnimation { target: badgeIco; property: "scale"; to: 1; duration: Theme.motion ? 370 : 0; easing.type: Easing.OutCubic }
-			}
-			onToggled: if (Prefs.opt("cc-icon-anim", true) !== false) pulse.restart()
-			Rectangle {
-				id: badge
-				x: 11; anchors.verticalCenter: parent.verticalCenter
-				width: 36; height: 36; radius: 18
-				color: tg.on ? tg.tint : Qt.rgba(1, 1, 1, 0.24)
-				Ico { id: badgeIco; anchors.centerIn: parent; name: tg.icon; size: 18; color: "#ffffff"; stroke: 1.9 }
-				Behavior on color { ColorAnimation { duration: Theme.normal } }
-			}
-			Column {
-				anchors { left: badge.right; leftMargin: 9; right: parent.right; rightMargin: tg.more ? 22 : 10; verticalCenter: parent.verticalCenter }
-				spacing: 1
-				Text { width: parent.width; elide: Text.ElideRight; text: tg.title; color: "#ffffff"; font { family: Theme.font; pixelSize: 13; weight: Font.DemiBold } }
-				Text { visible: tg.sub.length > 0; text: tg.sub; color: "#ffffff"; opacity: 0.62; font { family: Theme.font; pixelSize: 11 }
-					elide: Text.ElideRight; width: parent.width }
-			}
-			Ico { visible: tg.more; anchors { right: parent.right; rightMargin: 9; verticalCenter: parent.verticalCenter } name: "chevron"; size: 12; color: "#ffffff"; opacity: 0.7 }
-			MouseArea { id: tma; anchors.fill: parent; onClicked: tg.toggled() }
-		}
-		// A capsule with a title and a thin line slider.
-		component Slide: Capsule {
-			id: sl
-			property string title
-			property string icon
-			property string iconEnd
-			property real value
-			signal moved(real v)
-			implicitHeight: cc.unit
-			Text { x: 16; y: 8; text: sl.title; color: "#ffffff"; font { family: Theme.font; pixelSize: 13; weight: Font.DemiBold } }
-			Ico { x: 14; y: 33; name: sl.icon; size: 12; color: "#ffffff" }
-			Ico { anchors { right: parent.right; rightMargin: 14 } y: 30; name: sl.iconEnd; size: 17; color: "#ffffff" }
-			Item {
-				id: track
-				x: 34; y: 29; width: parent.width - 74; height: 20
-				Rectangle { anchors.verticalCenter: parent.verticalCenter; width: parent.width; height: 3; radius: 1.5; color: Qt.rgba(1, 1, 1, 0.28) }
-				Rectangle { anchors.verticalCenter: parent.verticalCenter; width: parent.width * sl.value; height: 3; radius: 1.5; color: "#ffffff" }
-				MouseArea {
-					anchors { fill: parent; margins: -6 }
-					function set(e) { sl.moved(Math.max(0, Math.min(1, (e.x - 6) / track.width))) }
-					onPressed: e => set(e)
-					onPositionChanged: e => set(e)
-				}
-			}
-		}
-
-		Column {
-			id: ccCol
-			width: parent.width
-			spacing: cc.gap
-			Row {
-				spacing: cc.gap
-				// Left column, as in MacDock: Now Playing on top.
-				Column {
-					id: leftCol
-					width: (cc.width - cc.gap) / 2
-					spacing: cc.gap
-					Capsule {
-						id: tPlay
-						width: parent.width; height: cc.unit * 2 + cc.gap
-						radius: 30
-						Rectangle {
-							id: art
-							x: 14; y: 14; width: 34; height: 34; radius: 8
-							color: Qt.rgba(1, 1, 1, 0.24)
-							clip: true
-							Image { anchors.fill: parent; source: cc.player && cc.player.trackArtUrl ? cc.player.trackArtUrl : ""; fillMode: Image.PreserveAspectCrop; asynchronous: true }
-						}
-						Column {
-							anchors { left: art.right; leftMargin: 9; right: parent.right; rightMargin: 12; verticalCenter: art.verticalCenter }
-							Text { width: parent.width; elide: Text.ElideRight; text: cc.player && cc.player.trackTitle ? cc.player.trackTitle : "Not Playing"; color: "#ffffff"; font { family: Theme.font; pixelSize: 13; weight: Font.DemiBold } }
-							Text { width: parent.width; elide: Text.ElideRight; visible: text.length > 0; text: cc.player && cc.player.trackArtist ? cc.player.trackArtist : ""; color: "#ffffff"; opacity: 0.62; font { family: Theme.font; pixelSize: 11 } }
-						}
-						Row {
-							anchors { horizontalCenter: parent.horizontalCenter; bottom: parent.bottom; bottomMargin: 16 }
-							spacing: 20
-							Repeater {
-								model: [["rew", () => { if (cc.player) cc.player.previous() }],
-									[cc.player && cc.player.isPlaying ? "pausefill" : "playfill", () => { if (cc.player) cc.player.togglePlaying() }],
-									["ffwd", () => { if (cc.player) cc.player.next() }]]
-								Item {
-									id: pb
-									required property var modelData
-									width: 24; height: 24
-									Ico { anchors.centerIn: parent; name: pb.modelData[0]; size: 22; color: "#ffffff"; stroke: 0.1; filled: true }
-									MouseArea { anchors.fill: parent; onClicked: pb.modelData[1]() }
-								}
-							}
-						}
-					}
-					Toggle {
-						id: tFiles; width: parent.width
-						icon: "airdrop"; title: "Files"
-						onToggled: { Shell.close(); Shell.run(["wacos-app", "files"]) }
-					}
-					Toggle {
-						id: tNight; width: parent.width
-						icon: "sun"; title: "Night Light"; tint: "#ff9f0a"
-						on: Prefs.nightLight; sub: Prefs.nightLight ? "On" : "Off"
-						onToggled: Prefs.nightLight = !Prefs.nightLight
-					}
-					Toggle {
-						id: tShot; width: parent.width
-						icon: "image"; title: "Screenshot"; sub: "Capture screen"
-						onToggled: { Shell.close(); Shell.run(["wacos-screenshot"]) }
-					}
-					Toggle {
-						id: tDark; width: parent.width
-						icon: "moon"; title: "Dark Mode"
-						on: Theme.dark; sub: Theme.dark ? "On" : "Off"
-						onToggled: Prefs.dark = !Prefs.dark
-					}
-				}
-				// Right column: connections first.
-				Column {
-					width: (cc.width - cc.gap) / 2
-					spacing: cc.gap
-					Toggle {
-						id: tWifi; width: parent.width; more: true
-						icon: cc.hasWifi ? "wifi" : "ethernet"; title: cc.hasWifi ? "Wi-Fi" : "Network"
-						on: cc.hasWifi ? Networking.wifiEnabled : Networking.devices.values.some(d => d.connected)
-						sub: cc.hasWifi ? (Networking.wifiEnabled ? "On" : "Off") : (on ? "Connected" : "Not connected")
-						onToggled: { if (cc.hasWifi) Networking.wifiEnabled = !Networking.wifiEnabled; else Shell.openSettings("network") }
-					}
-					Toggle {
-						id: tBt; width: parent.width; more: true
-						icon: "bt"; title: "Bluetooth"
-						on: cc.bt ? cc.bt.enabled : false
-						sub: cc.bt ? (cc.bt.enabled ? "On" : "Off") : "No adapter"
-						onToggled: { if (cc.bt) cc.bt.enabled = !cc.bt.enabled; else Shell.openSettings("bluetooth") }
-					}
-					Toggle {
-						id: tFocus; width: parent.width
-						icon: "moon"; title: "Focus"
-						on: Shell.doNotDisturb; sub: Shell.doNotDisturb ? "On" : "Off"; tint: "#5e5ce6"
-						onToggled: Shell.doNotDisturb = !Shell.doNotDisturb
-					}
-					Toggle {
-						id: tDisp; width: parent.width
-						icon: "display"; title: "Displays"
-						onToggled: Shell.openSettings("displays")
-					}
-					Toggle {
-						id: tTimer; width: parent.width
-						icon: "clock"; title: "Timer"; tint: "#ff9f0a"
-						on: Shell.timerRunning
-						sub: Shell.timerRunning ? Shell.timerText : "Start"
-						onToggled: Shell.timerToggle()
-					}
-					Toggle {
-						id: tLock; width: parent.width
-						icon: "lock"; title: "Lock Screen"
-						onToggled: { Shell.close(); Shell.locked = true }
-					}
-				}
-			}
-			Slide {
-				id: bright
-				width: parent.width
-				title: "Display"; icon: "sun"; iconEnd: "sun"
-				value: 1
-				onMoved: v => { bright.value = v; Shell.run(["brightnessctl", "-q", "set", Math.max(2, Math.round(v * 100)) + "%"]) }
-			}
-			Slide {
-				id: sound
-				width: parent.width
-				title: "Sound"; icon: "mute"; iconEnd: "vol"
-				value: cc.sink && cc.sink.audio ? Math.min(1, cc.sink.audio.volume) : 0
-				onMoved: v => { if (cc.sink && cc.sink.audio) { cc.sink.audio.muted = false; cc.sink.audio.volume = v } }
-			}
-			Capsule {
-				id: tEdit
-				anchors.horizontalCenter: parent.horizontalCenter
-				width: editText.implicitWidth + 32; height: 30
-				Text { id: editText; anchors.centerIn: parent; text: "Edit Controls"; color: "#ffffff"; font { family: Theme.font; pixelSize: 13 } }
-				MouseArea { anchors.fill: parent; onClicked: Shell.openSettings("general") }
-			}
-		}
 	}
 }

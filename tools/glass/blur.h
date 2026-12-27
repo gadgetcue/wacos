@@ -118,6 +118,7 @@ private:
         int scaleLocation;
         int grainLocation;
         int texSizeLocation;
+        int adaptLocation;
     } m_lensPass;
 
     struct
@@ -157,6 +158,7 @@ private:
     int m_noiseStrength;
     double m_bend = 0.6; // 0 = flat frosted glass, 1 = full edge bending
     bool m_grain = true;
+    float m_adapt = 0.0f;
 
     struct OffsetStruct
     {

@@ -21,6 +21,7 @@ uniform float bend;       // 0 = flat frosted glass, 1 = full edge bending
 uniform float scale;      // device pixels per logical pixel
 uniform float grain;      // 0 or 1
 uniform vec2 texSize;     // size of the backdrop picture in device pixels
+uniform float adapt;      // +1 dark appearance, -1 light appearance, 0 off
 
 in vec2 uv;
 in vec2 vertex;
@@ -87,6 +88,17 @@ void main(void)
     if (grain > 0.5) {
         float g = fract(sin(dot(floor(vertex), vec2(12.9898, 78.233))) * 43758.5453) - 0.5;
         colour.rgb += g * 0.05;
+    }
+
+    // The glass adapts to what is behind it, so text on it stays readable: under the dark appearance a bright
+    // backdrop (a white web page) is dimmed, under the light appearance a dark backdrop is lifted.
+    if (adapt != 0.0) {
+        float luma = dot(colour.rgb, vec3(0.2126, 0.7152, 0.0722));
+        if (adapt > 0.0) {
+            colour.rgb *= mix(1.0, 0.38, smoothstep(0.30, 0.95, luma) * adapt);
+        } else {
+            colour.rgb = mix(colour.rgb, vec3(1.0), smoothstep(0.70, 0.05, luma) * 0.6 * -adapt);
+        }
     }
 
     fragColor = clamp(colour, 0.0, 1.0) * colorMatrix * opacity;

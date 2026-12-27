@@ -1,8 +1,9 @@
 import QtQuick
 import QtQuick.Shapes
 import "lib/Icons.js" as Icons
+import "lib/Round.js" as Round
 
-// Outline icon from the built-in set.
+// Outline icon from the built-in set, its corners rounded as SF Symbols are.
 Item {
 	id: root
 	property string name
@@ -16,6 +17,11 @@ Item {
 	Shape {
 		anchors.fill: parent
 		preferredRendererType: Shape.CurveRenderer
+		// Drawn at twice the size and scaled down, so the edges stay smooth where the graphics driver
+		// gives the shape no antialiasing of its own (virtual machines).
+		layer.enabled: true
+		layer.smooth: true
+		layer.textureSize: Qt.size(Math.ceil(width * Screen.devicePixelRatio) * 2, Math.ceil(height * Screen.devicePixelRatio) * 2)
 		ShapePath {
 			strokeColor: root.color
 			strokeWidth: root.stroke
@@ -23,7 +29,7 @@ Item {
 			capStyle: ShapePath.RoundCap
 			joinStyle: ShapePath.RoundJoin
 			scale: Qt.size(root.size / 24, root.size / 24)
-			PathSvg { path: Icons.paths[root.name] || "" }
+			PathSvg { path: Round.path(Icons.paths[root.name]) }
 		}
 	}
 }

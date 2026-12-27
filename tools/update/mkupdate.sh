@@ -18,6 +18,7 @@ mkdir -p "$W/files/usr/share/wacos"; rsync -a --delete "$HERE/shell/" "$W/files/
 # compiled parts: window frame, glass effect, and any QML helper modules under qml/WacOS
 for f in usr/lib/x86_64-linux-gnu/qt6/plugins/org.kde.kdecoration3/org.wacos.decoration.so \
          usr/lib/x86_64-linux-gnu/qt6/plugins/kwin/effects/plugins/wacosglass.so \
+         usr/lib/x86_64-linux-gnu/qt6/plugins/kwin/effects/plugins/wacosgenie.so \
          usr/lib/x86_64-linux-gnu/qt6/qml/WacOS usr/lib/wacos; do
 	[ -e "$ROOT/$f" ] && { mkdir -p "$W/files/$(dirname "$f")"; cp -a "$ROOT/$f" "$W/files/$(dirname "$f")/"; }
 done

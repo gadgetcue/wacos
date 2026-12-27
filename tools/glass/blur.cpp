@@ -103,6 +103,7 @@ BlurEffect::BlurEffect()
         m_lensPass.clipRadiusLocation = m_lensPass.shader->uniformLocation("clipRadius");
         m_lensPass.useClipLocation = m_lensPass.shader->uniformLocation("useClip");
         m_lensPass.opacityLocation = m_lensPass.shader->uniformLocation("opacity");
+        m_lensPass.adaptLocation = m_lensPass.shader->uniformLocation("adapt");
         m_lensPass.bendLocation = m_lensPass.shader->uniformLocation("bend");
         m_lensPass.scaleLocation = m_lensPass.shader->uniformLocation("scale");
         m_lensPass.grainLocation = m_lensPass.shader->uniformLocation("grain");
@@ -239,6 +240,7 @@ void BlurEffect::reconfigure(ReconfigureFlags flags)
     m_colorMatrix = colorTransformMatrix(group.readEntry("Saturation", 160) / 100.0, 1.0);
     m_bend = group.readEntry("Liquid", true) ? std::clamp(group.readEntry("Bend", 60), 0, 100) / 100.0 : 0.0;
     m_grain = group.readEntry("Grain", true);
+    m_adapt = std::clamp(group.readEntry("Adapt", 0), -1, 1);
     for (auto &[window, data] : m_windows) {
         data.blurItem->setPixelsToExpandRepaintsBelowOpaqueRegions(m_expandSize);
     }
@@ -862,9 +864,13 @@ void BlurEffect::blur(const RenderTarget &renderTarget, const RenderViewport &vi
         m_lensPass.shader->setUniform(m_lensPass.offsetLocation, float(m_offset));
         m_lensPass.shader->setUniform(m_lensPass.opacityLocation, float(modulation));
         // App windows get flat frosted glass: bending the picture at a window edge reads as a bright outline.
-        m_lensPass.shader->setUniform(m_lensPass.bendLocation, w->decoration() || w->isNormalWindow() || w->isDialog() ? 0.0f : float(m_bend));
+        // The shell's panels, Dock and menu bar are layer surfaces, which KWin also calls "normal" windows;
+        // unlike app windows they can be neither moved nor minimised, and those are the ones that bend.
+        const bool appWindow = w->decoration() || w->isDialog() || (w->isNormalWindow() && (w->isMovable() || w->window()->isMinimizable()));
+        m_lensPass.shader->setUniform(m_lensPass.bendLocation, appWindow ? 0.0f : float(m_bend));
         m_lensPass.shader->setUniform(m_lensPass.scaleLocation, float(sc));
         m_lensPass.shader->setUniform(m_lensPass.grainLocation, m_grain ? 1.0f : 0.0f);
+        m_lensPass.shader->setUniform(m_lensPass.adaptLocation, m_adapt);
         m_lensPass.shader->setUniform(m_lensPass.texSizeLocation, QVector2D(scaledBackgroundRect.width(), scaledBackgroundRect.height()));
 
         read->colorAttachment()->bind();

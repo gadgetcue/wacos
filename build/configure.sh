@@ -14,6 +14,7 @@ chmod 440 "$ROOT/etc/sudoers.d/90-wacos-live"
 install -Dm755 "$HERE/tools/windowd/target/release/wacos-windowd" "$ROOT/usr/libexec/wacos-windowd"
 bash "$HERE/build/decoration.sh"
 bash "$HERE/build/glass.sh"
+bash "$HERE/build/genie.sh"
 
 echo wacos > "$ROOT/etc/hostname"
 printf '127.0.0.1 localhost\n127.0.1.1 wacos\n' > "$ROOT/etc/hosts"
@@ -72,6 +73,11 @@ rename_app org.gnome.Epiphany "Web"
 rename_app winetricks "Windows App Tools"
 rename_app Waydroid "Android"
 rename_app calamares "Install WacOS" hide
+# WacOS pointer in GTK programs as well
+for f in "$ROOT"/etc/gtk-3.0/settings.ini; do
+	[ -f "$f" ] && ! grep -q '^gtk-cursor-theme-name' "$f" && sed -i '/^\[Settings\]/a gtk-cursor-theme-name = WacOS' "$f"
+done
+in_chroot /usr/lib/x86_64-linux-gnu/glib-2.0/glib-compile-schemas /usr/share/glib-2.0/schemas >/dev/null 2>&1 || true
 # Services nobody needs on a desktop image.
 in_chroot systemctl mask apt-daily.timer apt-daily-upgrade.timer motd-news.timer e2scrub_all.timer >/dev/null 2>&1 || true
 in_chroot systemctl disable waydroid-container.service >/dev/null 2>&1 || true

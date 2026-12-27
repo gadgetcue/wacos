@@ -65,6 +65,12 @@ ShellRoot {
 		function newTab(p) { tabs = tabs.concat([{ path: p, back: [], fwd: [] }]); tab = tabs.length - 1; sel = [] }
 		function closeTab(i) { if (tabs.length === 1) { Qt.quit(); return } const l = tabs.slice(); l.splice(i, 1); tab = Math.min(tab > i ? tab - 1 : tab, l.length - 1); tabs = l; sel = [] }
 		function isApp(p) { return /\.app$/.test(p) }
+		// Settings > General > Finder.
+		readonly property bool showExt: Prefs.opt("finder-ext", true) !== false
+		readonly property bool showInfo: Prefs.opt("finder-info", false) === true
+		function shown(n, isDir) { const i = n.lastIndexOf("."); return showExt || isDir || i <= 0 ? n : n.slice(0, i) }
+		property bool askEmpty: false
+		function emptyTrash() { if (Prefs.opt("finder-trash-warn", true) !== false) askEmpty = true; else op(["emptytrash"]) }
 		function isArchive(p) { return /\.(zip|tar|tgz|tar\.gz|tar\.bz2|tar\.xz|tar\.zst|7z|rar)$/i.test(p) }
 		// As in MacDock's Finder: opening an archive unpacks it into a folder beside it.
 		function open(p, isDir) {
@@ -158,7 +164,7 @@ ShellRoot {
 				[hidden ? "Hide Hidden Files" : "Show Hidden Files", () => { hidden = !hidden; remember("hidden", hidden) }],
 				["Open in Terminal", () => Quickshell.execDetached(["konsole", "--workdir", path])],
 				["Get Info", () => { info = path }],
-				path === trash ? ["Empty Trash", () => op(["emptytrash"])] : null
+				path === trash ? ["Empty Trash…", () => emptyTrash()] : null
 			].filter((it, i, l) => it !== null || (i > 0 && l[i - 1] !== null && l.slice(i).some(x => x !== null))) }
 		}
 		readonly property var names: { const l = []; for (let i = 0; i < model.count; i++) l.push(model.get(i, "fileName")); return l }
@@ -305,22 +311,25 @@ ShellRoot {
 					width: parent.width
 					spacing: 2
 					Repeater {
-						model: [
-							{ head: "Favourites" },
-							{ n: "Recents", p: win.virt + "/Recents", i: "clock", v: ["recents"] },
-							{ n: "Home", p: win.home, i: "home" }, { n: "Applications", p: win.home + "/Applications", i: "apps" },
-							{ n: "Desktop", p: win.home + "/Desktop", i: "display" }, { n: "Documents", p: win.home + "/Documents", i: "doc" },
-							{ n: "Downloads", p: win.home + "/Downloads", i: "down" }, { n: "Pictures", p: win.home + "/Pictures", i: "image" },
-							{ n: "Music", p: win.home + "/Music", i: "music" }, { n: "Videos", p: win.home + "/Videos", i: "play" }
-						].concat(win.pinned.length > 0 ? [{ head: "Pinned Folders" }] : [])
-						 .concat(win.pinned.map(p => ({ n: win.name(p), p: p, i: "folder", pin: true })))
-						 .concat(win.smart.length > 0 ? [{ head: "Smart Folders" }] : [])
-						 .concat(win.smart.map(f => ({ n: f.n, p: win.virt + "/" + f.n, i: "search", v: ["find", f.root, f.q], smart: true })))
-						 .concat([{ head: "Locations" }])
-						 .concat(win.drives.map(d => ({ n: d.p === "/" ? "Computer" : win.name(d.p), p: d.p, i: "disk", total: d.total, free: d.free })))
-						 .concat([{ n: "Trash", p: win.trash, i: "trash" }])
-						 .concat(Object.keys(win.tags).length > 0 ? [{ head: "Tags" }] : [])
-						 .concat(Object.keys(win.tagColors).filter(t => Object.values(win.tags).indexOf(t) >= 0).map(t => ({ n: t, p: win.virt + "/" + t, dot: win.tagColors[t], v: ["links"].concat(Object.keys(win.tags).filter(p => win.tags[p] === t)) })))
+						model: {
+							const on = k => Prefs.opt("finder-side-" + k, true) !== false
+							let m = []
+							if (on("favourites")) m.push({ head: "Favourites" })
+							if (on("recents")) m.push({ n: "Recents", p: win.virt + "/Recents", i: "clock", v: ["recents"] })
+							if (on("favourites")) {
+								m = m.concat([
+									{ n: "Home", p: win.home, i: "home" }, { n: "Applications", p: win.home + "/Applications", i: "apps" },
+									{ n: "Desktop", p: win.home + "/Desktop", i: "display" }, { n: "Documents", p: win.home + "/Documents", i: "doc" },
+									{ n: "Downloads", p: win.home + "/Downloads", i: "down" }, { n: "Pictures", p: win.home + "/Pictures", i: "image" },
+									{ n: "Music", p: win.home + "/Music", i: "music" }, { n: "Videos", p: win.home + "/Videos", i: "play" }])
+								if (win.pinned.length > 0) m = m.concat([{ head: "Pinned Folders" }], win.pinned.map(p => ({ n: win.name(p), p: p, i: "folder", pin: true })))
+							}
+							if (on("smart") && win.smart.length > 0) m = m.concat([{ head: "Smart Folders" }], win.smart.map(f => ({ n: f.n, p: win.virt + "/" + f.n, i: "search", v: ["find", f.root, f.q], smart: true })))
+							m = m.concat([{ head: "Locations" }], win.drives.map(d => ({ n: d.p === "/" ? "Computer" : win.name(d.p), p: d.p, i: "disk", total: d.total, free: d.free })))
+							if (on("trash")) m.push({ n: "Trash", p: win.trash, i: "trash" })
+							if (on("tags") && Object.keys(win.tags).length > 0) m = m.concat([{ head: "Tags" }], Object.keys(win.tagColors).filter(t => Object.values(win.tags).indexOf(t) >= 0).map(t => ({ n: t, p: win.virt + "/" + t, dot: win.tagColors[t], v: ["links"].concat(Object.keys(win.tags).filter(p => win.tags[p] === t)) })))
+							return m
+						}
 						Item {
 							id: row
 							required property var modelData
@@ -345,7 +354,7 @@ ShellRoot {
 									if (e.button === Qt.MiddleButton || (e.modifiers & Qt.ControlModifier)) { win.newTab(row.modelData.p); return }
 									if (e.button === Qt.RightButton) {
 										const at = mapToItem(overlay, e.x, e.y)
-										win.menu = { x: at.x, y: at.y, items: [["Open in New Tab", () => win.newTab(row.modelData.p)]].concat(row.modelData.pin ? [["Remove from Sidebar", () => win.unpin(row.modelData.p)]] : []).concat(row.modelData.p === win.trash ? [["Empty Trash", () => win.op(["emptytrash"])]] : []).concat(row.modelData.smart ? [["Remove Smart Folder", () => win.remember("smart", win.smart.filter(x => x.n !== row.modelData.n))]] : []) }
+										win.menu = { x: at.x, y: at.y, items: [["Open in New Tab", () => win.newTab(row.modelData.p)]].concat(row.modelData.pin ? [["Remove from Sidebar", () => win.unpin(row.modelData.p)]] : []).concat(row.modelData.p === win.trash ? [["Empty Trash…", () => win.emptyTrash()]] : []).concat(row.modelData.smart ? [["Remove Smart Folder", () => win.remember("smart", win.smart.filter(x => x.n !== row.modelData.n))]] : []) }
 										return
 									}
 									if (row.modelData.v) win.showView(row.modelData.n, row.modelData.v); else win.go(row.modelData.p)
@@ -518,10 +527,21 @@ ShellRoot {
 						anchors.horizontalCenter: parent.horizontalCenter; y: 78
 						width: Math.min(cell.width - 6, label.implicitWidth + 12); height: 18; radius: 5
 						color: cell.on ? Theme.accent : "transparent"
-						Text { id: label; anchors.centerIn: parent; width: Math.min(cell.width - 16, implicitWidth); elide: Text.ElideMiddle; text: cell.fileName; color: cell.on ? "#ffffff" : Theme.text; font { family: Theme.font; pixelSize: 12 } }
+						Text { id: label; anchors.centerIn: parent; width: Math.min(cell.width - 16, implicitWidth); elide: Text.ElideMiddle; text: win.shown(cell.fileName, cell.fileIsDir); color: cell.on ? "#ffffff" : Theme.text; font { family: Theme.font; pixelSize: 12 } }
 					}
 					Rectangle { visible: win.tagColor(cell.filePath) !== ""; x: cell.width / 2 + 26; y: 6; width: 10; height: 10; radius: 5; color: win.tagColor(cell.filePath) || "transparent"; border { width: 1; color: Qt.rgba(0, 0, 0, 0.25) } }
 					Hit { p: cell.filePath; dir: cell.fileIsDir }
+					Loader {
+						active: win.showInfo && cell.fileIsDir && !win.isApp(cell.fileName) && win.renaming !== cell.filePath
+						anchors.horizontalCenter: parent.horizontalCenter; y: 96
+						sourceComponent: Text {
+							color: Theme.text2; font { family: Theme.font; pixelSize: 10 }
+							Process {
+								running: true; command: ["find", cell.filePath, "-mindepth", "1", "-maxdepth", "1", "!", "-name", ".*", "-printf", "."]
+								stdout: StdioCollector { onStreamFinished: parent.parent.text = text.length === 1 ? "1 item" : text.length + " items" }
+							}
+						}
+					}
 					Loader { active: win.renaming === cell.filePath; anchors.horizontalCenter: parent.horizontalCenter; y: 76; sourceComponent: NameEdit { width: cell.width - 6; file: cell.fileName } }
 				}
 			}
@@ -559,7 +579,7 @@ ShellRoot {
 					color: on ? Theme.accent : index % 2 ? Theme.fill : "transparent"
 					opacity: win.clip.cut && win.clip.paths.indexOf(filePath) >= 0 ? 0.45 : 1
 					Art { x: 10; anchors.verticalCenter: parent.verticalCenter; s: 20; file: line.fileName; full: line.filePath; dir: line.fileIsDir }
-					Text { visible: win.renaming !== line.filePath; x: 38; width: rows.width - 390; elide: Text.ElideMiddle; anchors.verticalCenter: parent.verticalCenter; text: line.fileName; color: line.on ? "#ffffff" : Theme.text; font { family: Theme.font; pixelSize: 13 } }
+					Text { visible: win.renaming !== line.filePath; x: 38; width: rows.width - 390; elide: Text.ElideMiddle; anchors.verticalCenter: parent.verticalCenter; text: win.shown(line.fileName, line.fileIsDir); color: line.on ? "#ffffff" : Theme.text; font { family: Theme.font; pixelSize: 13 } }
 					Text { x: rows.width - 338; anchors.verticalCenter: parent.verticalCenter; text: Qt.formatDateTime(line.fileModified, "d MMM yyyy, h:mm AP"); color: line.on ? "#ffffff" : Theme.text2; font { family: Theme.font; pixelSize: 12 } }
 					Text { x: rows.width - 198; anchors.verticalCenter: parent.verticalCenter; text: line.fileIsDir ? "--" : win.size(line.fileSize); color: line.on ? "#ffffff" : Theme.text2; font { family: Theme.font; pixelSize: 12 } }
 					Text { x: rows.width - 118; width: 104; elide: Text.ElideRight; anchors.verticalCenter: parent.verticalCenter; text: win.kind(line.fileName, line.fileIsDir); color: line.on ? "#ffffff" : Theme.text2; font { family: Theme.font; pixelSize: 12 } }
@@ -603,7 +623,7 @@ ShellRoot {
 								width: ListView.view.width; height: 26; radius: 6
 								color: on ? (col.last ? Theme.accent : Theme.fillStrong) : "transparent"
 								Art { x: 6; anchors.verticalCenter: parent.verticalCenter; s: 18; file: ci.fileName; full: ci.filePath; dir: ci.fileIsDir }
-								Text { x: 30; width: parent.width - 52; elide: Text.ElideMiddle; anchors.verticalCenter: parent.verticalCenter; text: ci.fileName; color: ci.on && col.last ? "#ffffff" : Theme.text; font { family: Theme.font; pixelSize: 13 } }
+								Text { x: 30; width: parent.width - 52; elide: Text.ElideMiddle; anchors.verticalCenter: parent.verticalCenter; text: win.shown(ci.fileName, ci.fileIsDir); color: ci.on && col.last ? "#ffffff" : Theme.text; font { family: Theme.font; pixelSize: 13 } }
 								Ico { visible: ci.fileIsDir && !win.isApp(ci.fileName); anchors { right: parent.right; rightMargin: 6; verticalCenter: parent.verticalCenter } name: "fwd"; size: 11; color: ci.on && col.last ? "#ffffff" : Theme.text2 }
 								MouseArea {
 									anchors.fill: parent
@@ -705,7 +725,18 @@ ShellRoot {
 
 		// ---------- things that float over the window: menu, Quick Look, Get Info ----------
 		// Quick Look is its own floating panel; the arrow keys there move this window's selection too.
-		onLookChanged: { if (look !== "") { if (!panel.visible || panel.file !== look) panel.show(paths.length ? paths : [look], Math.max(0, paths.indexOf(look))) } else if (panel.visible) panel.hide() }
+		// The panel grows out of the file: the compositor is told where the file was last clicked (wacos-origin),
+		// then the panel is shown a moment later so that the spot has arrived.
+		property point spot: Qt.point(width / 2, height / 2)
+		PointHandler { parent: win.contentItem; acceptedButtons: Qt.LeftButton; onActiveChanged: if (active) win.spot = point.position }
+		Timer { id: showLook; interval: 70; onTriggered: if (win.look !== "") panel.show(win.paths.length ? win.paths : [win.look], Math.max(0, win.paths.indexOf(win.look))) }
+		onLookChanged: {
+			if (look !== "") {
+				if (panel.visible) { if (panel.file !== look) panel.show(paths.length ? paths : [look], Math.max(0, paths.indexOf(look))) }
+				else if (Theme.motion) { Quickshell.execDetached(["wacos-origin", "active", "org.wacos.files", Math.round(spot.x - 36), Math.round(spot.y - 36), 72, 72]); showLook.restart() }
+				else showLook.restart()
+			} else if (panel.visible) panel.hide()
+		}
 		QuickLook {
 			id: panel
 			onMoved: p => { win.sel = [p]; win.anchor = p; win.look = p }
@@ -804,6 +835,37 @@ ShellRoot {
 							}
 							Text { visible: !!mi.modelData && !mi.tagRow; x: 10; anchors.verticalCenter: parent.verticalCenter; text: mi.modelData ? mi.modelData[0] : ""; color: mm.containsMouse ? "#ffffff" : Theme.text; font { family: Theme.font; pixelSize: 13 } }
 							MouseArea { id: mm; enabled: !!mi.modelData && !mi.tagRow; anchors.fill: parent; hoverEnabled: true; onClicked: { const run = mi.modelData[1]; win.menu = null; run() } }
+						}
+					}
+				}
+			}
+		}
+		// "Warn before emptying the Trash".
+		Rectangle {
+			visible: win.askEmpty; anchors.fill: parent; color: "#55000000"; z: 100
+			MouseArea { anchors.fill: parent; onClicked: win.askEmpty = false }
+			Rectangle {
+				anchors.centerIn: parent; width: 280; height: askCol.implicitHeight + 36; radius: 20
+				color: Theme.dark ? "#2c2c2e" : "#f5f5f7"; border { width: 1; color: Theme.line }
+				MouseArea { anchors.fill: parent }
+				Column {
+					id: askCol; anchors.centerIn: parent; width: parent.width - 36; spacing: 12
+					Text { width: parent.width; horizontalAlignment: Text.AlignHCenter; wrapMode: Text.Wrap; text: "Are you sure you want to permanently erase the items in the Trash?"; color: Theme.text; font { family: Theme.font; pixelSize: 13; weight: Font.DemiBold } }
+					Text { width: parent.width; horizontalAlignment: Text.AlignHCenter; text: "You can’t undo this action."; color: Theme.text2; font { family: Theme.font; pixelSize: 12 } }
+					Row {
+						anchors.horizontalCenter: parent.horizontalCenter; spacing: 8
+						Repeater {
+							model: ["Cancel", "Empty Trash"]
+							Rectangle {
+								id: ab
+								required property string modelData
+								required property int index
+								width: 118; height: 30; radius: 15
+								color: index === 1 ? "#ff453a" : Theme.fillStrong
+								scale: am.pressed ? 0.96 : 1
+								Text { anchors.centerIn: parent; text: ab.modelData; color: ab.index === 1 ? "#ffffff" : Theme.text; font { family: Theme.font; pixelSize: 13 } }
+								MouseArea { id: am; anchors.fill: parent; onClicked: { win.askEmpty = false; if (ab.index === 1) win.op(["emptytrash"]) } }
+							}
 						}
 					}
 				}

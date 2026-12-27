@@ -1,0 +1,6 @@
+#!/bin/sh
+# Tell the compositor where the next window grows out of (see /usr/share/kwin-wayland/effects/wacoszoom).
+# usage: wacos-origin active|screen <class part or ""> <x> <y> <w> <h>
+[ $# -eq 6 ] || { echo "usage: wacos-origin active|screen <class> <x> <y> <w> <h>" >&2; exit 2; }
+kwriteconfig6 --file kwinrc --group Effect-wacoszoom --key Origin "$1|$2|$3,$4,$5,$6|$(date +%s%3N)"
+exec qdbus6 org.kde.KWin /Effects org.kde.kwin.Effects.reconfigureEffect wacoszoom >/dev/null

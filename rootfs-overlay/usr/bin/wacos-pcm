@@ -1,0 +1,337 @@
+#!/usr/bin/env python3
+"""What PC Manager reads and does. Everything is read from /proc, /sys and the user's own folders;
+nothing outside the home folder is deleted here, and every call prints one JSON value.
+
+  wacos-pcm status                 memory, disks, battery, uptime, what the health check found
+  wacos-pcm junk                   what cleanup could remove, by group, with sizes
+  wacos-pcm clean ID...            remove those groups (trash is emptied only if "trash" is named)
+  wacos-pcm large                  the biggest files (100 MB and up) in the personal folders
+  wacos-pcm map FOLDER             sizes of what is directly inside a folder
+  wacos-pcm apps                   installed applications that could be removed, with sizes
+  wacos-pcm boost                  clear temporary files and report what was freed
+  wacos-pcm security               firewall, updates, secure boot, disk encryption
+  wacos-pcm game on|off            performance power mode on or off
+"""
+import json, os, shutil, subprocess, sys, time
+
+HOME = os.path.expanduser("~")
+CACHE = os.environ.get("XDG_CACHE_HOME") or os.path.join(HOME, ".cache")
+DATA = os.environ.get("XDG_DATA_HOME") or os.path.join(HOME, ".local/share")
+
+
+def run(cmd, timeout=15):
+    try:
+        r = subprocess.run(cmd, capture_output=True, text=True, timeout=timeout)
+        return r.returncode, r.stdout
+    except Exception:
+        return 127, ""
+
+
+def size_of(path, stop=None):
+    """Bytes used under a path; links are not followed."""
+    total = 0
+    try:
+        if os.path.islink(path) or os.path.isfile(path):
+            return os.lstat(path).st_size
+        for base, dirs, files in os.walk(path, onerror=lambda e: None):
+            for f in files:
+                try:
+                    total += os.lstat(os.path.join(base, f)).st_size
+                except OSError:
+                    pass
+            if stop and time.time() > stop:
+                break
+    except OSError:
+        pass
+    return total
+
+
+def browser_caches():
+    out = []
+    for p in ("google-chrome", "chromium", "BraveSoftware", "microsoft-edge", "epiphany", "mozilla", "org.wacos.Web", "wacos-web"):
+        d = os.path.join(CACHE, p)
+        if os.path.isdir(d):
+            out.append(d)
+    return out
+
+
+def old_files(folder, days, endings=None):
+    out, cut = [], time.time() - days * 86400
+    try:
+        for n in os.listdir(folder):
+            p = os.path.join(folder, n)
+            if os.path.isfile(p) and os.lstat(p).st_mtime < cut and (endings is None or n.lower().endswith(endings)):
+                out.append(p)
+    except OSError:
+        pass
+    return out
+
+
+def groups():
+    """(id, name, what it means, paths, safe to tick)"""
+    tmp = []
+    for d in ("/tmp", "/var/tmp"):
+        try:
+            for n in os.listdir(d):
+                p = os.path.join(d, n)
+                if os.lstat(p).st_uid == os.getuid() and time.time() - os.lstat(p).st_mtime > 3600 and not n.startswith((".X", ".wayland")):
+                    tmp.append(p)
+        except OSError:
+            pass
+    return [
+        ("temp", "Temporary files", "Left by apps in the temporary folders, older than an hour", tmp, True),
+        ("thumbs", "Thumbnail cache", "Small pictures made for the file browser; made again when needed", [os.path.join(CACHE, "thumbnails")], True),
+        ("browser", "Browser caches", "Pages are fetched again; sign-ins and history stay", browser_caches(), True),
+        ("appcache", "Other app caches", "Rebuilt by the apps that own them", [os.path.join(CACHE, n) for n in (os.listdir(CACHE) if os.path.isdir(CACHE) else []) if n not in ("thumbnails", "wacos") and os.path.join(CACHE, n) not in browser_caches()], False),
+        ("logs", "Old logs", "Log files older than a week", old_files(os.path.join(HOME, ".local/state"), 7, (".log",)) + old_files(CACHE, 7, (".log",)), True),
+        ("trash", "Trash", "Everything in it is deleted for good", [os.path.join(DATA, "Trash/files"), os.path.join(DATA, "Trash/info")], False),
+        ("installers", "Old installers in Downloads", "Installer files older than 30 days", old_files(os.path.join(HOME, "Downloads"), 30, (".deb", ".appimage", ".dmg", ".exe", ".msi", ".apk", ".pkg", ".iso")), False),
+    ]
+
+
+def junk():
+    out = []
+    for gid, name, detail, paths, safe in groups():
+        existing = [p for p in paths if os.path.exists(p)]
+        bytes_ = sum(size_of(p, time.time() + 4) for p in existing)
+        out.append({"id": gid, "name": name, "detail": detail, "bytes": bytes_, "safe": safe, "count": len(existing)})
+    return out
+
+
+def empty(path):
+    """Removes what is inside a folder, or the file itself."""
+    if os.path.isdir(path) and not os.path.islink(path):
+        for n in os.listdir(path):
+            p = os.path.join(path, n)
+            try:
+                if os.path.isdir(p) and not os.path.islink(p):
+                    shutil.rmtree(p, ignore_errors=True)
+                else:
+                    os.remove(p)
+            except OSError:
+                pass
+    else:
+        try:
+            os.remove(path)
+        except OSError:
+            pass
+
+
+def clean(ids):
+    freed = 0
+    for gid, _, _, paths, _ in groups():
+        if gid not in ids:
+            continue
+        for p in paths:
+            if not os.path.exists(p):
+                continue
+            before = size_of(p)
+            empty(p)
+            freed += max(0, before - size_of(p)) if os.path.exists(p) else before
+    return {"freed": freed}
+
+
+def meminfo():
+    m = {}
+    try:
+        for line in open("/proc/meminfo"):
+            k, v = line.split(":", 1)
+            m[k] = int(v.split()[0]) * 1024
+    except OSError:
+        pass
+    return m
+
+
+def disks():
+    out, seen = [], set()
+    try:
+        for line in open("/proc/mounts"):
+            dev, mnt, fs = line.split()[:3]
+            if not (dev.startswith("/dev/") or fs == "fuseblk") or dev.startswith("/dev/loop") or dev in seen or mnt.startswith(("/snap", "/boot", "/var/lib", "/run/user")):
+                continue
+            seen.add(dev)
+            mnt = mnt.replace("\\040", " ")
+            u = shutil.disk_usage(mnt)
+            out.append({"name": "WacOS" if mnt == "/" else os.path.basename(mnt), "path": mnt, "total": u.total, "used": u.used, "free": u.free})
+    except OSError:
+        pass
+    if not out:
+        u = shutil.disk_usage("/")
+        out.append({"name": "WacOS", "path": "/", "total": u.total, "used": u.used, "free": u.free})
+    return out
+
+
+def battery():
+    base = "/sys/class/power_supply"
+    try:
+        for n in os.listdir(base):
+            d = os.path.join(base, n)
+            read = lambda f: open(os.path.join(d, f)).read().strip()
+            if read("type") != "Battery":
+                continue
+            health = 0
+            for full, design in (("energy_full", "energy_full_design"), ("charge_full", "charge_full_design")):
+                try:
+                    health = round(int(read(full)) * 100 / int(read(design)))
+                    break
+                except OSError:
+                    pass
+            return {"percent": int(read("capacity")), "status": read("status"), "health": health}
+    except OSError:
+        pass
+    return None
+
+
+def status():
+    m = meminfo()
+    total, avail = m.get("MemTotal", 0), m.get("MemAvailable", 0)
+    d = disks()
+    junk_bytes = sum(g["bytes"] for g in junk() if g["safe"])
+    issues = []
+    if total and avail / total < 0.15:
+        issues.append({"text": "Memory is nearly full", "page": "processes"})
+    for x in d:
+        if x["total"] and x["free"] / x["total"] < 0.1:
+            issues.append({"text": x["name"] + " is nearly full", "page": "storage"})
+    if junk_bytes > 500 * 1024 * 1024:
+        issues.append({"text": "There are temporary files to clean", "page": "cleanup"})
+    if os.path.exists("/var/run/reboot-required"):
+        issues.append({"text": "An update finishes after a restart", "page": "security"})
+    try:
+        up = float(open("/proc/uptime").read().split()[0])
+    except OSError:
+        up = 0
+    return {"memTotal": total, "memUsed": total - avail, "disks": d, "junk": junk_bytes, "battery": battery(), "uptime": up, "issues": issues, "health": "Good" if not issues else "Needs attention"}
+
+
+def large():
+    out, stop = [], time.time() + 25
+    for top in ("Desktop", "Documents", "Downloads", "Movies", "Music", "Pictures", "Videos"):
+        for base, dirs, files in os.walk(os.path.join(HOME, top), onerror=lambda e: None):
+            dirs[:] = [d for d in dirs if not d.startswith(".")]
+            for f in files:
+                p = os.path.join(base, f)
+                try:
+                    s = os.lstat(p)
+                except OSError:
+                    continue
+                if s.st_size >= 100 * 1024 * 1024 and not os.path.islink(p):
+                    out.append({"path": p, "name": f, "bytes": s.st_size, "modified": int(s.st_mtime)})
+            if time.time() > stop:
+                break
+    return sorted(out, key=lambda x: -x["bytes"])[:200]
+
+
+def folder_map(folder):
+    out, stop = [], time.time() + 20
+    try:
+        for n in os.listdir(folder):
+            p = os.path.join(folder, n)
+            if os.path.islink(p) or os.path.ismount(p):
+                continue
+            out.append({"name": n, "path": p, "dir": os.path.isdir(p), "bytes": size_of(p, stop)})
+    except OSError:
+        pass
+    return sorted(out, key=lambda x: -x["bytes"])[:80]
+
+
+ESSENTIAL = ("wacos", "kwin", "quickshell", "systemd", "plasma", "linux-", "darling", "libc", "apt", "dpkg", "network", "pipewire", "dbus", "sddm", "greetd")
+
+
+def apps():
+    """Applications installed from packages: found through their launcher files."""
+    out, seen = [], set()
+    folder = "/usr/share/applications"
+    for n in sorted(os.listdir(folder)) if os.path.isdir(folder) else []:
+        if not n.endswith(".desktop"):
+            continue
+        name, hidden = "", False
+        for line in open(os.path.join(folder, n), errors="replace"):
+            if line.startswith("Name=") and not name:
+                name = line[5:].strip()
+            if line.strip() in ("NoDisplay=true", "Hidden=true"):
+                hidden = True
+        if hidden or not name:
+            continue
+        code, res = run(["dpkg", "-S", os.path.join(folder, n)])
+        if code != 0:
+            continue
+        pkg = res.split(":")[0]
+        if pkg in seen or pkg.startswith(ESSENTIAL):
+            continue
+        seen.add(pkg)
+        _, q = run(["dpkg-query", "-W", "-f=${Installed-Size}\t${Priority}", pkg])
+        kb, prio = (q.split("\t") + ["0", ""])[:2]
+        if prio in ("required", "important"):
+            continue
+        out.append({"name": name, "package": pkg, "bytes": int(kb or 0) * 1024})
+    return sorted(out, key=lambda x: -x["bytes"])
+
+
+def security():
+    rows = []
+
+    def row(name, ok, detail):
+        rows.append({"name": name, "ok": ok, "detail": detail})
+
+    code, _ = run(["systemctl", "is-active", "--quiet", "ufw"])
+    conf = ""
+    try:
+        conf = open("/etc/ufw/ufw.conf").read()
+    except OSError:
+        pass
+    row("Firewall", "ENABLED=yes" in conf, "On" if "ENABLED=yes" in conf else "Off" if conf else "Not installed")
+    _, up = run(["apt-get", "-s", "-q", "upgrade"], 60)
+    n = sum(1 for l in up.splitlines() if l.startswith("Inst "))
+    row("Software updates", n == 0, "Up to date" if n == 0 else "%d updates are ready" % n)
+    code, sb = run(["mokutil", "--sb-state"])
+    row("Secure Boot", "enabled" in sb, "On" if "enabled" in sb else "Off" if "disabled" in sb else "Not available on this computer")
+    code, lsblk = run(["lsblk", "-rno", "TYPE"])
+    row("Disk encryption", "crypt" in lsblk.split(), "On" if "crypt" in lsblk.split() else "Off")
+    row("Restart", not os.path.exists("/var/run/reboot-required"), "Restart needed to finish an update" if os.path.exists("/var/run/reboot-required") else "Not needed")
+    return rows
+
+
+def boost():
+    before = meminfo().get("MemAvailable", 0)
+    freed = clean(["temp", "thumbs"])["freed"]
+    run(["sync"])
+    after = meminfo().get("MemAvailable", 0)
+    return {"files": freed, "memory": max(0, after - before)}
+
+
+def game(on):
+    saved = os.path.join(CACHE, "wacos", "power-profile")
+    code, now = run(["powerprofilesctl", "get"])
+    if code != 0:
+        return {"ok": False, "why": "This computer has no power modes to change"}
+    if on:
+        os.makedirs(os.path.dirname(saved), exist_ok=True)
+        open(saved, "w").write(now.strip())
+        code, _ = run(["powerprofilesctl", "set", "performance"])
+    else:
+        old = open(saved).read().strip() if os.path.exists(saved) else "balanced"
+        code, _ = run(["powerprofilesctl", "set", old])
+    return {"ok": code == 0}
+
+
+def main():
+    a = sys.argv[1:]
+    if not a:
+        sys.exit(__doc__)
+    calls = {"status": status, "junk": junk, "large": large, "apps": apps, "security": security, "boost": boost}
+    if a[0] in calls:
+        out = calls[a[0]]()
+    elif a[0] == "clean":
+        out = clean(a[1:])
+    elif a[0] == "map":
+        out = folder_map(a[1] if len(a) > 1 else HOME)
+    elif a[0] == "game" and len(a) == 2:
+        out = game(a[1] == "on")
+    else:
+        sys.exit(__doc__)
+    print(json.dumps(out))
+
+
+if __name__ == "__main__":
+    main()

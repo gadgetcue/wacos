@@ -1,0 +1,285 @@
+#!/usr/bin/env python3
+"""Helper for the Photos app.
+
+  wacos-photos index FOLDER...            list pictures and videos as JSON (kept in a cache between runs)
+  wacos-photos render SRC OUT MAX EDIT    apply an edit (JSON) to SRC and write OUT, no side longer than MAX (0 = full)
+  wacos-photos auto SRC                   print suggested slider values for a picture as JSON
+  wacos-photos import DEST FILE...        copy files into DEST without replacing anything
+"""
+import hashlib, json, math, os, shutil, subprocess, sys, time
+
+PICS = {".jpg", ".jpeg", ".jpe", ".jfif", ".png", ".webp", ".gif", ".bmp", ".tif", ".tiff", ".avif", ".heic", ".heif", ".ico", ".tga", ".jp2"}
+RAWS = {".dng", ".cr2", ".cr3", ".nef", ".nrw", ".arw", ".orf", ".pef", ".raf", ".raw", ".rw2", ".srw"}
+VIDS = {".mp4", ".m4v", ".mov", ".mkv", ".webm", ".avi", ".wmv", ".flv", ".mpg", ".mpeg", ".3gp", ".mts", ".m2ts"}
+CACHE = os.path.join(os.environ.get("XDG_CACHE_HOME") or os.path.expanduser("~/.cache"), "wacos")
+
+
+def kind_of(path, w, h, frames):
+    name = os.path.basename(path).lower()
+    ext = os.path.splitext(name)[1]
+    if ext in VIDS:
+        return "recording" if ("screen recording" in name or "screencast" in name or name.startswith("recording")) else "video"
+    if ext in RAWS:
+        return "raw"
+    if frames > 1:
+        return "animated"
+    if "screenshot" in name or name.startswith("screen shot"):
+        return "screenshot"
+    if w and h and w >= 2 * h and w >= 1600:
+        return "panorama"
+    return "photo"
+
+
+def taken(img, fallback):
+    try:
+        exif = img.getexif()
+        for src in (exif.get_ifd(0x8769), exif):
+            for tag in (36867, 36868, 306):
+                v = src.get(tag)
+                if v:
+                    return time.mktime(time.strptime(str(v)[:19], "%Y:%m:%d %H:%M:%S"))
+    except Exception:
+        pass
+    return fallback
+
+
+def video_thumb(path, stamp):
+    """A still from a video, made once and kept."""
+    out = os.path.join(CACHE, "photo-thumbnails", hashlib.sha1((path + str(stamp)).encode()).hexdigest() + ".jpg")
+    if os.path.exists(out):
+        return out
+    os.makedirs(os.path.dirname(out), exist_ok=True)
+    try:
+        subprocess.run(["ffmpeg", "-v", "quiet", "-y", "-ss", "0.5", "-i", path, "-frames:v", "1", "-vf", "scale=640:-2", out], timeout=20)
+    except Exception:
+        pass
+    return out if os.path.exists(out) else ""
+
+
+def video_info(path):
+    try:
+        r = subprocess.run(["ffprobe", "-v", "quiet", "-select_streams", "v:0", "-show_entries", "stream=width,height:format=duration", "-of", "json", path], capture_output=True, text=True, timeout=10)
+        d = json.loads(r.stdout)
+        s = d.get("streams", [{}])[0]
+        return int(s.get("width", 0)), int(s.get("height", 0)), float(d.get("format", {}).get("duration", 0) or 0)
+    except Exception:
+        return 0, 0, 0.0
+
+
+def index(folders):
+    from PIL import Image
+    cache_file = os.path.join(CACHE, "photos-index.json")
+    try:
+        old = json.load(open(cache_file))
+    except Exception:
+        old = {}
+    new, out, seen = {}, [], set()
+    for root in folders:
+        for base, dirs, names in os.walk(root):
+            dirs[:] = [d for d in dirs if not d.startswith(".")]
+            for n in names:
+                ext = os.path.splitext(n)[1].lower()
+                if n.startswith(".") or ext not in PICS | RAWS | VIDS:
+                    continue
+                p = os.path.join(base, n)
+                if p in seen:
+                    continue
+                seen.add(p)
+                try:
+                    st = os.stat(p)
+                except OSError:
+                    continue
+                key = "%s|%d|%d" % (p, st.st_mtime, st.st_size)
+                e = old.get(key)
+                if e is None:
+                    w = h = 0
+                    frames, when, dur, thumb = 1, st.st_mtime, 0.0, ""
+                    if ext in VIDS:
+                        w, h, dur = video_info(p)
+                        thumb = video_thumb(p, int(st.st_mtime))
+                    else:
+                        try:
+                            with Image.open(p) as im:
+                                w, h = im.size
+                                frames = getattr(im, "n_frames", 1)
+                                when = taken(im, st.st_mtime)
+                                if im.getexif().get(274) in (5, 6, 7, 8):
+                                    w, h = h, w
+                        except Exception:
+                            if ext not in RAWS:
+                                continue
+                    e = {"p": p, "t": int(when), "s": st.st_size, "w": w, "h": h, "k": kind_of(p, w, h, frames)}
+                    if dur:
+                        e["d"] = round(dur, 1)
+                    if thumb:
+                        e["th"] = thumb
+                new[key] = e
+                out.append(e)
+    os.makedirs(CACHE, exist_ok=True)
+    try:
+        json.dump(new, open(cache_file, "w"))
+    except Exception:
+        pass
+    json.dump(out, sys.stdout)
+
+
+def curve(img, fn):
+    return img.point([max(0, min(255, int(fn(i / 255.0) * 255 + 0.5))) for i in range(256)] * len(img.getbands()))
+
+
+def apply(img, e):
+    """The edit, in the order the app shows it: turn, flip, straighten, crop, light, colour, detail, filter."""
+    from PIL import Image, ImageEnhance, ImageFilter, ImageOps, ImageChops
+    img = ImageOps.exif_transpose(img).convert("RGB")
+    rot = int(e.get("rot", 0)) % 360
+    if rot:
+        img = img.rotate(-rot, expand=True)
+    if e.get("flipH"):
+        img = ImageOps.mirror(img)
+    if e.get("flipV"):
+        img = ImageOps.flip(img)
+    ang = float(e.get("straighten", 0))
+    if abs(ang) > 0.05:
+        w, h = img.size
+        a = math.radians(abs(ang))
+        k = math.cos(a) + max(w / h, h / w) * math.sin(a)   # zoom so no empty corner shows
+        img = img.rotate(-ang, resample=Image.BICUBIC)
+        cw, ch = w / k, h / k
+        img = img.crop((int((w - cw) / 2), int((h - ch) / 2), int((w + cw) / 2), int((h + ch) / 2))).resize((w, h), Image.LANCZOS)
+    c = e.get("crop")
+    if c and (c["w"] < 0.999 or c["h"] < 0.999):
+        w, h = img.size
+        img = img.crop((int(c["x"] * w), int(c["y"] * h), max(int(c["x"] * w) + 1, int((c["x"] + c["w"]) * w)), max(int(c["y"] * h) + 1, int((c["y"] + c["h"]) * h))))
+
+    g = lambda k: float(e.get(k, 0)) / 100.0
+    ex, br, hi, sh, co, bp = g("exposure"), g("brightness"), g("highlights"), g("shadows"), g("contrast"), g("blackpoint")
+    if any(abs(v) > 0.004 for v in (ex, br, hi, sh, co, bp)):
+        def tone(x):
+            x = x * (2 ** (ex * 1.2))
+            x = x + br * 0.25 * (1 - abs(2 * min(1, x) - 1) * 0.5)
+            x = x + hi * 0.35 * max(0.0, x - 0.5) ** 1.5 * 2
+            x = x + sh * 0.35 * max(0.0, 0.5 - x) ** 1.5 * 2
+            x = (x - 0.5) * (1 + co * 0.8) + 0.5
+            if bp > 0:
+                x = (x - bp * 0.2) / (1 - bp * 0.2)
+            else:
+                x = x * (1 + bp * 0.15) - bp * 0.15
+            return x
+        img = curve(img, tone)
+    sat, warm, tint = g("saturation"), g("warmth"), g("tint")
+    if abs(sat) > 0.004:
+        img = ImageEnhance.Color(img).enhance(1 + sat)
+    if abs(warm) > 0.004 or abs(tint) > 0.004:
+        r, gg, b = img.split()
+        r = r.point(lambda v: v * (1 + warm * 0.18 + tint * 0.06))
+        gg = gg.point(lambda v: v * (1 - tint * 0.12))
+        b = b.point(lambda v: v * (1 - warm * 0.18 + tint * 0.06))
+        img = Image.merge("RGB", (r, gg, b))
+    sharp = g("sharpness")
+    if sharp > 0.004:
+        img = img.filter(ImageFilter.UnsharpMask(radius=2, percent=int(sharp * 220), threshold=2))
+    elif sharp < -0.004:
+        img = img.filter(ImageFilter.GaussianBlur(-sharp * 3))
+    f = e.get("filter", "")
+    if f == "vivid":
+        img = ImageEnhance.Contrast(ImageEnhance.Color(img).enhance(1.35)).enhance(1.12)
+    elif f == "warm":
+        r, gg, b = img.split()
+        img = Image.merge("RGB", (r.point(lambda v: v * 1.1), gg, b.point(lambda v: v * 0.86)))
+    elif f == "cool":
+        r, gg, b = img.split()
+        img = Image.merge("RGB", (r.point(lambda v: v * 0.88), gg, b.point(lambda v: v * 1.1)))
+    elif f == "mono":
+        img = ImageOps.grayscale(img).convert("RGB")
+    elif f == "silver":
+        img = curve(ImageOps.grayscale(img), lambda x: 0.08 + x * 0.9).convert("RGB")
+        img = ImageEnhance.Brightness(img).enhance(1.06)
+    elif f == "noir":
+        img = curve(ImageOps.grayscale(img), lambda x: (x - 0.5) * 1.55 + 0.46).convert("RGB")
+    vig = g("vignette")
+    if vig > 0.004:
+        w, h = img.size
+        mw, mh = max(2, w // 8), max(2, h // 8)
+        mask = Image.new("L", (mw, mh))
+        px = mask.load()
+        for y in range(mh):
+            for x in range(mw):
+                d = math.hypot((x + 0.5) / mw - 0.5, (y + 0.5) / mh - 0.5) / 0.7071
+                px[x, y] = int(255 * (1 - vig * 0.85 * max(0.0, d - 0.35) ** 1.6 / 0.65 ** 1.6))
+        mask = mask.resize((w, h), Image.BICUBIC)
+        img = ImageChops.multiply(img, Image.merge("RGB", (mask, mask, mask)))
+    return img
+
+
+def render(src, out, limit, edit):
+    from PIL import Image
+    img = Image.open(src)
+    limit = int(limit)
+    if limit > 0:
+        img.draft("RGB", (limit * 2, limit * 2))
+        from PIL import ImageOps
+        img = ImageOps.exif_transpose(img)
+        img.thumbnail((limit, limit), Image.BILINEAR)
+    img = apply(img, edit)
+    ext = os.path.splitext(out)[1].lower()
+    tmp = out + ".part" + ext
+    if ext in (".jpg", ".jpeg"):
+        img.save(tmp, quality=92 if limit == 0 else 85)
+    else:
+        img.save(tmp)
+    os.replace(tmp, out)
+
+
+def auto(src):
+    """Stretch the tones to the full range and lift a dull picture a little."""
+    from PIL import Image, ImageStat
+    img = Image.open(src).convert("RGB")
+    img.thumbnail((400, 400))
+    hist = img.convert("L").histogram()
+    total = sum(hist)
+    lo = next(i for i in range(256) if sum(hist[:i + 1]) > total * 0.01)
+    hi = next(i for i in range(255, -1, -1) if sum(hist[i:]) > total * 0.01)
+    mean = ImageStat.Stat(img.convert("L")).mean[0] / 255
+    hsv = ImageStat.Stat(img.convert("HSV")).mean[1] / 255
+    print(json.dumps({
+        "exposure": round(max(-40, min(40, (0.5 - mean) * 70))),
+        "contrast": round(max(0, min(40, (60 - (hi - lo) / 255 * 60)))) + 6,
+        "blackpoint": round(min(40, lo / 255 * 120)),
+        "saturation": round(max(0, min(30, (0.45 - hsv) * 60))) + 4,
+    }))
+
+
+def bring(dest, files):
+    os.makedirs(dest, exist_ok=True)
+    done = 0
+    for f in files:
+        if not os.path.isfile(f):
+            continue
+        name, ext = os.path.splitext(os.path.basename(f))
+        target, n = os.path.join(dest, name + ext), 2
+        while os.path.exists(target):
+            target = os.path.join(dest, "%s %d%s" % (name, n, ext))
+            n += 1
+        shutil.copy2(f, target)
+        done += 1
+    print(done)
+
+
+def main():
+    a = sys.argv[1:]
+    if not a:
+        sys.exit(__doc__)
+    if a[0] == "index":
+        index(a[1:])
+    elif a[0] == "render" and len(a) == 5:
+        render(a[1], a[2], a[3], json.loads(a[4]))
+    elif a[0] == "auto" and len(a) == 2:
+        auto(a[1])
+    elif a[0] == "import" and len(a) >= 3:
+        bring(a[1], a[2:])
+    else:
+        sys.exit(__doc__)
+
+
+if __name__ == "__main__":
+    main()

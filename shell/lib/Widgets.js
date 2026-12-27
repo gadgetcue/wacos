@@ -106,6 +106,18 @@ function condition(code) {
 }
 function skyKind(code) { return code <= 1 ? "clear" : code === 2 ? "partly" : code <= 48 ? (code >= 45 ? "fog" : "cloud") : code <= 67 || (code >= 80 && code <= 82) ? "rain" : code <= 86 ? "snow" : "storm" }
 
+// The weather widget's background, top and bottom colour (MacDock's WeatherArt.cs). "edge": within 40 minutes of
+// sunrise or sunset.
+function skyColors(code, day, edge) {
+	if (code <= 2 && edge) return ["#35467f", "#c9744f"]
+	if (code >= 95) return ["#22233a", "#4b4a68"]
+	if ((code >= 71 && code <= 77) || code === 85 || code === 86) return day ? ["#59718f", "#8da2ba"] : ["#262f45", "#4a566e"]
+	if (code >= 51) return day ? ["#35485e", "#607589"] : ["#161e2e", "#35445a"]
+	if (code >= 45) return day ? ["#56646f", "#85939c"] : ["#20262e", "#444e58"]
+	if (code === 3) return day ? ["#4c6179", "#7f93a7"] : ["#1b2232", "#3a455a"]
+	return day ? ["#2569c4", "#62a6e4"] : ["#080d26", "#2a3a68"]
+}
+
 // Tips for WacOS.
 var tips = [
 	"Right-click the desktop and choose Edit Widgets to add, move or remove widgets.",

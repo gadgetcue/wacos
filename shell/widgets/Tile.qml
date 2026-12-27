@@ -72,6 +72,8 @@ Item {
 			color: tile.card.type === "islandcard" ? "#000000" : Qt.alpha(WidgetStore.tile, WidgetStore.tile.a * (WidgetStore.focusClear && Shell.activeWindow !== null ? 0.35 : 1))
 			Behavior on color { ColorAnimation { duration: 220 } }
 
+			SkyFill { anchors.fill: parent; visible: !!now && page.type === "weather"; opacity: 200 / 255 }
+
 			// The widget itself. A stack pages iOS style: the old card leaves upward or downward, the next follows.
 			Item {
 				id: page

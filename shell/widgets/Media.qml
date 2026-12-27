@@ -27,23 +27,23 @@ Family {
 		id: cv
 		property color tint: W.pink
 		property string glyph: "music"
-		radius: Math.min(14, width * 0.16)
-		gradient: Gradient { GradientStop { position: 0; color: Qt.lighter(cv.tint, 1.25) } GradientStop { position: 1; color: Qt.darker(cv.tint, 1.5) } }
-		Ico { visible: pic.status !== Image.Ready; anchors.centerIn: parent; name: cv.glyph; size: parent.width * 0.42; color: "#ffffff" }
+		radius: 12
+		color: Qt.rgba(1, 1, 1, 0.11)
+		Ico { visible: pic.status !== Image.Ready; anchors.centerIn: parent; name: cv.glyph; size: parent.width * 0.42; color: WidgetStore.dim }
 		ClippingRectangle { anchors.fill: parent; radius: parent.radius; color: "transparent"; visible: pic.status === Image.Ready
 			Image { id: pic; anchors.fill: parent; source: fam.art; fillMode: Image.PreserveAspectCrop; asynchronous: true; sourceSize: Qt.size(512, 512) } }
-		Rectangle { anchors.fill: parent; radius: parent.radius; color: "transparent"; border.width: 1; border.color: Qt.rgba(1, 1, 1, 0.12) }
-	}
+			}
 	// A round control with an icon.
 	component Knob: Item {
 		id: kn
 		property string icon: ""
 		property bool big: false
+		property bool plain: false        // no circle behind it
 		property bool on: true
 		signal clicked()
 		width: big ? 40 : 32; height: width
 		opacity: on ? 1 : 0.35
-		Rectangle { anchors.fill: parent; radius: width / 2; color: kn.big ? Qt.rgba(1, 1, 1, 0.16) : "transparent"
+		Rectangle { anchors.fill: parent; radius: width / 2; color: kn.big && !kn.plain ? Qt.rgba(1, 1, 1, 0.16) : "transparent"
 			scale: !WidgetStore.pressMotion ? 1 : ka.pressed ? 0.88 : ka.containsMouse ? 1.06 : 1
 			Behavior on scale { enabled: WidgetStore.pressMotion; SpringAnimation { spring: 5; damping: 0.42; epsilon: 0.002 } }
 			Rectangle { anchors.fill: parent; radius: width / 2; color: "#ffffff"; opacity: ka.containsMouse ? 0.1 : 0 }
@@ -64,16 +64,16 @@ Family {
 		property string glyph: "music"
 		property bool talk: false
 		property bool bar: false
-		readonly property real art: fam.sz === 2 ? 150 : fam.sz === 1 ? 104 : 54
-		Cover { x: fam.sz === 2 ? (pl.width - pl.art) / 2 : 16; y: fam.sz === 2 ? 20 : fam.sz === 1 ? 30 : 16; width: pl.art; height: pl.art; tint: pl.tint; glyph: pl.glyph }
-		T { x: fam.sz === 1 ? 136 : 16; y: fam.sz === 2 ? 180 : fam.sz === 1 ? 26 : 76; width: pl.width - x - 16; height: 18; px: fam.sz === 2 ? 15 : 13; bold: true; align: fam.sz === 2 ? 1 : 0; text: fam.title }
-		T { x: fam.sz === 1 ? 136 : 16; y: fam.sz === 2 ? 200 : fam.sz === 1 ? 45 : 93; width: pl.width - x - 16; height: 16; px: 12; align: fam.sz === 2 ? 1 : 0; color: WidgetStore.dim; text: fam.artist }
-		Progress { visible: fam.sz === 2 || (fam.sz === 1 && pl.bar); x: fam.sz === 1 ? 136 : 24; y: fam.sz === 2 ? 230 : 70; width: pl.width - x - (fam.sz === 1 ? 16 : 24) }
+		readonly property real art: fam.sz === 2 ? 190 : fam.sz === 1 ? 132 : 68
+		Cover { x: fam.sz === 2 ? (pl.width - pl.art) / 2 : fam.sz === 1 ? 16 : 14; y: fam.sz === 2 ? 16 : fam.sz === 1 ? 16 : 14; width: pl.art; height: pl.art; tint: pl.tint; glyph: pl.glyph }
+		T { x: fam.sz === 1 ? 162 : 14; y: fam.sz === 2 ? 214 : fam.sz === 1 ? 24 : 88; width: pl.width - x - 16; height: 18; px: fam.sz === 2 ? 15 : 13; bold: true; align: fam.sz === 2 ? 1 : 0; text: fam.title }
+		T { x: fam.sz === 1 ? 162 : 14; y: fam.sz === 2 ? 234 : fam.sz === 1 ? 45 : 106; width: pl.width - x - 16; height: 16; px: 12; align: fam.sz === 2 ? 1 : 0; color: WidgetStore.dim; text: fam.artist }
+		Progress { visible: fam.sz === 2 || (fam.sz === 1 && pl.bar); x: fam.sz === 1 ? 162 : 24; y: fam.sz === 2 ? 258 : 70; width: pl.width - x - (fam.sz === 1 ? 16 : 24) }
 		Row {
-			x: fam.sz === 1 ? 136 + (pl.width - 152 - width) / 2 : (pl.width - width) / 2; y: fam.sz === 2 ? 272 : fam.sz === 1 ? (pl.bar ? 100 : 86) : 114
+			x: fam.sz === 1 ? 162 + (pl.width - 178 - width) / 2 : (pl.width - width) / 2; y: fam.sz === 2 ? 290 : fam.sz === 1 ? (pl.bar ? 104 : 94) : 122
 			spacing: fam.sz === 0 ? 6 : 14
 			Knob { icon: pl.talk ? "rew" : "prev"; on: !!fam.p; onClicked: pl.talk ? fam.skip(-15) : fam.prev() }
-			Knob { icon: fam.playing ? "pausefill" : "playfill"; big: true; on: !!fam.p; onClicked: fam.toggle() }
+			Knob { icon: fam.playing ? "pausefill" : "playfill"; big: true; plain: true; on: !!fam.p; onClicked: fam.toggle() }
 			Knob { icon: pl.talk ? "ffwd" : "next"; on: !!fam.p; onClicked: pl.talk ? fam.skip(30) : fam.next() }
 		}
 	}

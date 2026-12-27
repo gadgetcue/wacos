@@ -25,11 +25,11 @@ Family {
 			model: fam.have && fam.w.hourly ? hr.count : 0
 			Item {
 				required property int index
-				readonly property int k: fam.hour0 + index
+				readonly property int slot: fam.hour0 + index   // not "k": Sky has its own
 				width: hr.cw; height: 66
-				T { width: parent.width; height: 14; px: 10.5; bold: true; align: 1; color: WidgetStore.dim; text: fam.hourWord(k) }
-				Sky { x: (parent.width - width) / 2; y: 19; k: 0.82; code: fam.w.hourly.weather_code[k] || 0; day: fam.w.hourly.is_day ? fam.w.hourly.is_day[k] === 1 : true }
-				T { y: 46; width: parent.width; height: 18; px: 13; bold: true; align: 1; text: fam.temp(fam.w.hourly.temperature_2m[k]) }
+				T { width: parent.width; height: 14; px: 10.5; bold: true; align: 1; color: WidgetStore.dim; text: fam.hourWord(parent.slot) }
+				Sky { x: (parent.width - width) / 2; y: 19; k: 0.82; code: fam.w.hourly.weather_code[parent.slot] || 0; day: fam.w.hourly.is_day ? fam.w.hourly.is_day[parent.slot] === 1 : true }
+				T { y: 46; width: parent.width; height: 18; px: 13; bold: true; align: 1; text: fam.temp(fam.w.hourly.temperature_2m[parent.slot]) }
 			}
 		}
 	}
@@ -61,7 +61,13 @@ Family {
 		Item {
 			id: d
 			visible: true
-			Empty { visible: !fam.have; y: (d.height - 54) / 2; text: WidgetData.weatherStatus }
+			// nothing fetched yet: MacDock's cloud, the name and why
+			Item {
+				visible: !fam.have; anchors.fill: parent
+				Sky { x: (d.width - width) / 2; y: d.height / 2 - 40; k: 1.6; code: 2; day: true }
+				T { y: d.height / 2 + 4; width: d.width; height: 20; px: 15; bold: true; align: 1; text: "Weather" }
+				T { x: 8; y: d.height / 2 + 26; width: d.width - 16; height: 18; px: 11.5; align: 1; color: WidgetStore.dim; text: WidgetData.weatherStatus }
+			}
 			Item {
 				visible: fam.have
 				anchors.fill: parent

@@ -16,10 +16,10 @@ Family {
 		property date month: new Date(fam.now.getFullYear(), fam.now.getMonth(), 1)
 		property string selected: ""
 		property bool pickable: false
-		property real px: 11
+		property real px: Math.min(14, rh * 0.68, cw * 0.5)
 		signal picked(string key)
 		readonly property real cw: width / 7
-		readonly property real rh: height / 7
+		readonly property real rh: height / (Math.ceil((lead + count) / 7) + 1)
 		readonly property int lead: new Date(month.getFullYear(), month.getMonth(), 1).getDay()
 		readonly property int count: new Date(month.getFullYear(), month.getMonth() + 1, 0).getDate()
 		Repeater {
@@ -36,7 +36,7 @@ Family {
 				x: ((mg.lead + index) % 7) * mg.cw; y: (1 + Math.floor((mg.lead + index) / 7)) * mg.rh; width: mg.cw; height: mg.rh
 				Rectangle { anchors.centerIn: parent; width: Math.min(parent.width, parent.height) - 2; height: width; radius: width / 2
 					color: cell.today ? W.red : cell.key === mg.selected ? Qt.rgba(1, 1, 1, 0.2) : dayArea.containsMouse ? Qt.rgba(1, 1, 1, 0.08) : "transparent" }
-				T { anchors.fill: parent; align: 1; px: mg.px; bold: cell.today; text: cell.index + 1; color: (mg.lead + cell.index) % 7 === 0 && !cell.today ? WidgetStore.dim : WidgetStore.ink }
+				T { anchors.fill: parent; align: 1; px: mg.px; bold: cell.today; text: cell.index + 1; color: (mg.lead + cell.index) % 7 % 6 === 0 && !cell.today ? WidgetStore.dim : WidgetStore.ink }
 				Rectangle { visible: !cell.today && WidgetData.eventsOn(cell.key).length > 0; width: 3; height: 3; radius: 1.5; color: W.red; anchors.horizontalCenter: parent.horizontalCenter; y: parent.height - 3 }
 				MouseArea { id: dayArea; anchors.fill: parent; enabled: mg.pickable; visible: mg.pickable; hoverEnabled: true; onClicked: mg.picked(cell.key) }
 			}
@@ -78,27 +78,13 @@ Family {
 		id: cal
 		Item {
 			id: d
-			readonly property var todays: WidgetData.coming.slice(0, fam.sz === 2 ? 4 : 2)
-			// the date, top left
-			T { visible: fam.sz !== 2; x: 16; y: 14; width: 132; height: 16; px: 12; bold: true; color: W.red; text: W.days[fam.now.getDay()].toUpperCase() }
-			T { visible: fam.sz !== 2; x: 14; y: 28; width: 132; height: 50; px: 42; text: fam.now.getDate() }
-			Column {
-				visible: fam.sz !== 2
-				x: 16; y: 84; width: 132; spacing: 2
-				Repeater { model: d.todays; EventRow { required property var modelData; width: 132; ev: modelData; px: 11.5 } }
-				Para { visible: d.todays.length === 0; width: 132; height: 34; px: 11.5; color: WidgetStore.dim; text: "No events in the next two weeks" }
-			}
-			MonthGrid { visible: fam.sz === 1; x: 172; y: 12; width: 158; height: 140 }
-			// large: the month, then what is coming
-			T { visible: fam.sz === 2; x: 18; y: 14; width: 200; height: 20; px: 14; bold: true; color: W.red; text: W.months[fam.now.getMonth()].toUpperCase() }
-			MonthGrid { visible: fam.sz === 2; x: 14; y: 38; width: d.width - 28; height: 168; px: 12.5 }
-			Rectangle { visible: fam.sz === 2; x: 16; y: 214; width: d.width - 32; height: 1; color: WidgetStore.hair }
-			Column {
-				visible: fam.sz === 2
-				x: 18; y: 222; width: d.width - 36; spacing: 0
-				Repeater { model: d.todays.slice(0, 4); EventRow { required property var modelData; width: d.width - 36; height: 29; ev: modelData } }
-				Para { visible: d.todays.length === 0; width: d.width - 36; height: 40; px: 12.5; color: WidgetStore.dim; text: "No events in the next two weeks" }
-			}
+			// MacDock's month widget: small is the month, medium the date beside it, large the month with its year.
+			T { visible: fam.sz === 1; x: 18; y: 26; width: 130; height: 18; px: 13; bold: true; color: W.red; text: W.days[fam.now.getDay()].toUpperCase() }
+			T { visible: fam.sz === 1; x: 14; y: 46; width: 130; height: 70; px: 58; text: fam.now.getDate() }
+			T { visible: fam.sz === 1; x: 18; y: 120; width: 130; height: 18; px: 13; color: WidgetStore.dim; text: W.months[fam.now.getMonth()] + " " + fam.now.getFullYear() }
+			MonthGrid { visible: fam.sz === 1; x: 164; y: 14; width: 166; height: 136 }
+			T { visible: fam.sz !== 1; x: fam.sz === 0 ? 14 : 22; y: fam.sz === 0 ? 10 : 18; width: d.width - 28; height: fam.sz === 0 ? 18 : 26; px: fam.sz === 0 ? 12 : 18; bold: true; color: W.red; text: (W.months[fam.now.getMonth()] + (fam.sz === 0 ? "" : " " + fam.now.getFullYear())).toUpperCase() }
+			MonthGrid { visible: fam.sz !== 1; x: fam.sz === 0 ? 12 : 20; y: fam.sz === 0 ? 32 : 60; width: d.width - 2 * x; height: d.height - y - x + 4 }
 		}
 	}
 	Component {

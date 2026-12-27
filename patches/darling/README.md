@@ -29,3 +29,16 @@ Apply on top of the commit named in `/opt/darling/VERSION` before running `build
 Two files the tree expects from a server we cannot reach are supplied by hand: the Swift runtime
 libraries (copied from the nightly package into `src/external/swift`) and
 `src/external/icu/darling/data/icudt78l.dat.xz` (made with `xz` from the nightly's `icudt78l.dat`).
+
+## 0003: SwiftUI and overlay names a Mac video editor binds
+
+For Darling 8efce0aa (submodules OpenSwiftUI and swift). Adds the names that the free editor Editroom
+binds and that were still missing when SwiftUI is built from OpenSwiftUI (Swift 6.3 toolchain): Window and
+Settings scenes, openSettings, app storage for text, hover, a simple Menu, canvas text, a few async
+AVFoundation keys, two CoreMedia getters and item-provider loading. The first window now takes the
+`defaultSize` the app asks for.
+
+Several are stand-ins, and each says so in the source: scrollTo does not scroll, custom menu-bar menus
+are not added, Menu opens its items in place, lazy stacks are not lazy, and a few styling modifiers do
+nothing. It builds, and a name comparison shows nothing Editroom requires is missing. It has not been run.
+

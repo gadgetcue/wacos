@@ -1,0 +1,418 @@
+diff --git a/src/external/OpenSwiftUI/Sources/OpenSwiftUI/App/App/AppKit/AppKitAppDelegate.swift b/src/external/OpenSwiftUI/Sources/OpenSwiftUI/App/App/AppKit/AppKitAppDelegate.swift
+index 6859f5e..7d8e599 100644
+--- a/src/external/OpenSwiftUI/Sources/OpenSwiftUI/App/App/AppKit/AppKitAppDelegate.swift
++++ b/src/external/OpenSwiftUI/Sources/OpenSwiftUI/App/App/AppKit/AppKitAppDelegate.swift
+@@ -59,8 +59,14 @@ class AppDelegate: NSResponder, NSApplicationDelegate {
+         defer { Update.end() }
+         // FIXME
+         let items = AppGraph.shared?.rootSceneList?.items ?? []
+-        let view = items[0].value.view
+-        let hostingVC = NSHostingController(rootView: view.frame(width: 500, height: 300).rootEnvironment())
++        // The settings scene has a window of its own, opened on request.
++        let first = items.first { item in
++            if case .settings = item.value { return false }
++            return true
++        } ?? items[0]
++        let view = first.value.view
++        let size = DefaultWindowSize.requested ?? CGSize(width: 900, height: 600)
++        let hostingVC = NSHostingController(rootView: view.frame(width: size.width, height: size.height).rootEnvironment())
+         /* OpenSwiftUI Addition Begin */
+         if let rendererConfiguration = graph.rendererConfiguration {
+             hostingVC._rendererConfiguration = rendererConfiguration
+diff --git a/src/external/OpenSwiftUI/Sources/OpenSwiftUI/Darling/MacSceneAndControls.swift b/src/external/OpenSwiftUI/Sources/OpenSwiftUI/Darling/MacSceneAndControls.swift
+new file mode 100644
+index 0000000..3b529fb
+--- /dev/null
++++ b/src/external/OpenSwiftUI/Sources/OpenSwiftUI/Darling/MacSceneAndControls.swift
+@@ -0,0 +1,319 @@
++// Darling: SwiftUI API that Mac applications bind and this OpenSwiftUI revision lacks. Written from
++// the public declarations. Where a declaration is only a stand-in, the comment on it says so.
++
++#if os(macOS)
++import AppKit
++public import OpenSwiftUICore
++public import Foundation
++
++// MARK: - App storage for text
++
++@available(OpenSwiftUI_v2_0, *)
++extension AppStorage {
++    public init(wrappedValue: String, _ key: String, store: UserDefaults? = nil) where Value == String {
++        location = UserDefaultLocation(key: key, explicitStore: store) { defaults, key in
++            defaults.string(forKey: key) ?? wrappedValue
++        } encode: { $0 }
++    }
++
++    public init(wrappedValue: Value, _ key: String, store: UserDefaults? = nil) where Value: RawRepresentable, Value.RawValue == String {
++        location = UserDefaultLocation(key: key, explicitStore: store) { defaults, key in
++            defaults.string(forKey: key).flatMap(Value.init(rawValue:)) ?? wrappedValue
++        } encode: { $0.rawValue }
++    }
++}
++
++// MARK: - Scenes
++
++/// A single window. The identifier does not yet let `openWindow` find it.
++@available(OpenSwiftUI_v4_0, *)
++public struct Window<Content: View>: Scene {
++    var title: Text
++    var id: String
++    var content: Content
++
++    nonisolated public init(_ titleKey: LocalizedStringKey, id: String, @ViewBuilder content: () -> Content) {
++        self.title = Text(titleKey)
++        self.id = id
++        self.content = content()
++    }
++
++    public var body: some Scene {
++        WindowSceneList(
++            configuration: WindowSceneConfiguration(
++                attributes: WindowGroupConfigurationAttributes(),
++                mainContent: AnyView(content),
++                title: title
++            ),
++            id: id,
++            contentType: Content.self
++        )
++    }
++}
++
++struct SettingsConfigurationAttributes: WindowSceneConfigurationAttributes {
++    func sceneListValue(_ configuration: WindowSceneConfiguration<Self>) -> SceneList.Item.Value {
++        .settings(configuration.mainContent)
++    }
++}
++
++/// The settings window, opened by `openSettings`.
++@available(OpenSwiftUI_v2_0, *)
++public struct Settings<Content: View>: Scene {
++    var content: Content
++
++    nonisolated public init(@ViewBuilder content: () -> Content) {
++        self.content = content()
++    }
++
++    public var body: some Scene {
++        WindowSceneList(
++            configuration: WindowSceneConfiguration(
++                attributes: SettingsConfigurationAttributes(),
++                mainContent: AnyView(content),
++                title: nil
++            ),
++            id: "com_apple_SwiftUI_Settings_window",
++            contentType: Content.self
++        )
++    }
++}
++
++/// The size asked for by `defaultSize`, read when the first window is made. One size for the
++/// whole application: a stand-in until scenes carry their own.
++enum DefaultWindowSize {
++    nonisolated(unsafe) static var requested: CGSize?
++}
++
++public protocol WindowToolbarStyle {}
++
++/// Stand-in: the window keeps the ordinary title bar.
++public struct UnifiedWindowToolbarStyle: WindowToolbarStyle {
++    public init(showsTitle: Bool) {}
++}
++
++extension Scene {
++    nonisolated public func defaultSize(width: CGFloat, height: CGFloat) -> some Scene {
++        DefaultWindowSize.requested = CGSize(width: width, height: height)
++        return self
++    }
++
++    /// Stand-in: the style is not applied.
++    nonisolated public func windowToolbarStyle<S: WindowToolbarStyle>(_ style: S) -> some Scene {
++        self
++    }
++}
++
++// MARK: - Opening the settings window
++
++@MainActor
++private var settingsWindow: NSWindowController?
++
++public struct OpenSettingsAction {
++    public func callAsFunction() {
++        MainActor.assumeIsolated {
++            if settingsWindow == nil {
++                let items = AppGraph.shared?.rootSceneList?.items ?? []
++                for item in items {
++                    guard case let .settings(view) = item.value else { continue }
++                    let host = NSHostingController(rootView: view.frame(width: 500, height: 400).rootEnvironment())
++                    settingsWindow = WindowController(host)
++                    break
++                }
++            }
++            settingsWindow?.showWindow(nil)
++        }
++    }
++}
++
++extension EnvironmentValues {
++    public var openSettings: OpenSettingsAction { OpenSettingsAction() }
++}
++
++// MARK: - Menu commands
++
++/// Stand-in: the items are not added to the menu bar.
++public struct CommandMenu<Content: View>: Commands {
++    var name: Text
++    var content: Content
++
++    nonisolated public init(_ nameKey: LocalizedStringKey, @ViewBuilder content: () -> Content) {
++        self.name = Text(nameKey)
++        self.content = content()
++    }
++
++    public var body: some Commands {
++        EmptyCommands()
++    }
++}
++
++// MARK: - Lazy stack
++
++/// Laid out like `VStack`: every row is built at once, and pinned headers do not stick.
++public struct LazyVStack<Content: View>: View {
++    var alignment: HorizontalAlignment
++    var spacing: CGFloat?
++    var content: Content
++
++    nonisolated public init(
++        alignment: HorizontalAlignment = .center,
++        spacing: CGFloat? = nil,
++        pinnedViews: PinnedScrollableViews = .init(),
++        @ViewBuilder content: () -> Content
++    ) {
++        self.alignment = alignment
++        self.spacing = spacing
++        self.content = content()
++    }
++
++    public var body: some View {
++        VStack(alignment: alignment, spacing: spacing) { content }
++    }
++}
++
++// MARK: - Scrolling
++
++/// Stand-in: `scrollTo` does not move the scroll view yet.
++public struct ScrollViewProxy {
++    public func scrollTo<ID: Hashable>(_ id: ID, anchor: UnitPoint? = nil) {}
++}
++
++@frozen
++public struct ScrollViewReader<Content: View>: View {
++    public var content: (ScrollViewProxy) -> Content
++
++    @inlinable
++    public init(@ViewBuilder content: @escaping (ScrollViewProxy) -> Content) {
++        self.content = content
++    }
++
++    public var body: some View {
++        content(_darlingScrollViewProxy())
++    }
++}
++
++@usableFromInline
++func _darlingScrollViewProxy() -> ScrollViewProxy { ScrollViewProxy() }
++
++public struct ScrollIndicatorVisibility: Equatable {
++    var shown: Bool
++    public static var visible: ScrollIndicatorVisibility { .init(shown: true) }
++    public static var hidden: ScrollIndicatorVisibility { .init(shown: false) }
++}
++
++extension View {
++    /// Stand-in: the indicators stay as they are.
++    nonisolated public func scrollIndicators(_ visibility: ScrollIndicatorVisibility, axes: Axis.Set = [.vertical, .horizontal]) -> some View {
++        self
++    }
++
++    /// Stand-in: presentations keep their own background.
++    nonisolated public func presentationBackground<S: ShapeStyle>(_ style: S) -> some View {
++        self
++    }
++
++    nonisolated public func onHover(perform action: @escaping (Bool) -> Void) -> some View {
++        onContinuousHover(coordinateSpace: CoordinateSpace.local) { phase in
++            if case .ended = phase {
++                action(false)
++            } else {
++                action(true)
++            }
++        }
++    }
++}
++
++// MARK: - Menus
++
++private struct MenuIndicatorVisibilityKey: EnvironmentKey {
++    static var defaultValue: Visibility { .automatic }
++}
++
++extension EnvironmentValues {
++    public var menuIndicatorVisibility: Visibility {
++        get { self[MenuIndicatorVisibilityKey.self] }
++        set { self[MenuIndicatorVisibilityKey.self] = newValue }
++    }
++}
++
++public protocol MenuStyle {}
++
++public struct ButtonMenuStyle: MenuStyle {
++    public init() {}
++}
++
++/// Stand-in for a pop-down menu: pressing the label shows the items below it, pressing it
++/// again hides them.
++public struct Menu<Label: View, Content: View>: View {
++    var label: Label
++    var content: Content
++    @State private var open = false
++
++    nonisolated public init(@ViewBuilder content: () -> Content, @ViewBuilder label: () -> Label) {
++        self.label = label()
++        self.content = content()
++    }
++
++    public var body: some View {
++        VStack(alignment: .leading, spacing: 4) {
++            Button(action: { open.toggle() }) { label }
++            if open {
++                VStack(alignment: .leading, spacing: 4) { content }
++            }
++        }
++    }
++}
++
++extension Menu {
++    nonisolated public init(_ titleKey: LocalizedStringKey, @ViewBuilder content: () -> Content) where Label == Text {
++        self.init(content: content, label: { Text(titleKey) })
++    }
++}
++
++extension View {
++    nonisolated public func menuStyle<S: MenuStyle>(_ style: S) -> some View {
++        self
++    }
++
++    nonisolated public func menuIndicator(_ visibility: Visibility) -> some View {
++        environment(\.menuIndicatorVisibility, visibility)
++    }
++}
++
++// MARK: - Text fields
++
++extension TextField where Label == Text {
++    /// Stand-in: the field stays one line along either axis.
++    nonisolated public init(_ titleKey: LocalizedStringKey, text: Binding<String>, axis: Axis) {
++        self.init(text: text, label: { Text(titleKey) })
++    }
++}
++
++// MARK: - Canvas text
++
++extension GraphicsContext.Shading {
++    public static var foreground: GraphicsContext.Shading { .color(.primary) }
++}
++
++extension GraphicsContext {
++    /// Draws the text in the foreground colour with the system font; the font and colour set on
++    /// the `Text` are not applied yet.
++    public func draw(_ text: Text, at point: CGPoint, anchor: UnitPoint = .center) {
++        let environment = storage.environment
++        let string = text.resolveString(in: environment) as NSString
++        let color = Color.primary.provider.resolve(in: environment).cgColor
++        let attributes: [NSAttributedString.Key: Any] = [
++            .font: NSFont.systemFont(ofSize: NSFont.systemFontSize()),
++            .foregroundColor: NSColor(cgColor: color) ?? NSColor.textColor,
++        ]
++        let size = string.size(withAttributes: attributes)
++        let origin = CGPoint(x: point.x - size.width * anchor.x, y: point.y - size.height * anchor.y)
++        withCGContext { context in
++            NSGraphicsContext.saveGraphicsState()
++            NSGraphicsContext.setCurrent(NSGraphicsContext(cgContext: context, flipped: true))
++            string.draw(at: origin, withAttributes: attributes)
++            NSGraphicsContext.restoreGraphicsState()
++        }
++    }
++}
++#endif
+diff --git a/src/external/swift/overlays/AVFoundation/AVAsyncProperty.swift b/src/external/swift/overlays/AVFoundation/AVAsyncProperty.swift
+index 256e167..ceab272 100644
+--- a/src/external/swift/overlays/AVFoundation/AVAsyncProperty.swift
++++ b/src/external/swift/overlays/AVFoundation/AVAsyncProperty.swift
+@@ -172,3 +172,17 @@ extension AVAssetImageGenerator {
+         return (image: image, actualTime: actualTime)
+     }
+ }
++// More of the typed keys of AVAsyncProperty.swift, for properties applications load.
++
++extension AVPartialAsyncProperty where Root: AVAssetTrack {
++    public static var isDecodable: AVAsyncProperty<Root, Bool> { .init(key: "decodable") }
++    public static var metadata: AVAsyncProperty<Root, [AVMetadataItem]> { .init(key: "metadata") }
++}
++
++extension AVPartialAsyncProperty where Root: AVAsset {
++    public static var creationDate: AVAsyncProperty<Root, AVMetadataItem?> { .init(key: "creationDate") }
++}
++
++extension AVPartialAsyncProperty where Root: AVMetadataItem {
++    public static var dateValue: AVAsyncProperty<Root, Date?> { .init(key: "dateValue") }
++}
+diff --git a/src/external/swift/overlays/CoreMedia/CMObjects.swift b/src/external/swift/overlays/CoreMedia/CMObjects.swift
+index b3580fa..19875ae 100644
+--- a/src/external/swift/overlays/CoreMedia/CMObjects.swift
++++ b/src/external/swift/overlays/CoreMedia/CMObjects.swift
+@@ -30,6 +30,10 @@ extension CMTimeRange : Hashable {
+ }
+ 
+ extension CMTimebase {
++  public var sourceClock: CMClock? {
++    return CMTimebaseCopySourceClock(self)
++  }
++
+   public var rate: Double {
+     return CMTimebaseGetRate(self)
+   }
+@@ -90,6 +94,10 @@ extension CMSampleBuffer {
+ }
+ 
+ extension CMFormatDescription {
++  public var audioStreamBasicDescription: AudioStreamBasicDescription? {
++    return CMAudioFormatDescriptionGetStreamBasicDescription(self)?.pointee
++  }
++
+   public struct MediaSubType : RawRepresentable, Equatable, Hashable {
+     public let rawValue: UInt32
+     public init(rawValue: UInt32) { self.rawValue = rawValue }
+diff --git a/src/external/swift/overlays/Foundation/Foundation.swift b/src/external/swift/overlays/Foundation/Foundation.swift
+index 3d8c145..3ba6622 100644
+--- a/src/external/swift/overlays/Foundation/Foundation.swift
++++ b/src/external/swift/overlays/Foundation/Foundation.swift
+@@ -145,3 +145,19 @@ extension String {
+     }
+   }
+ }
++
++// Darling: loading a value type that bridges to a class an item provider can read.
++extension NSItemProvider {
++  public func loadObject<T: _ObjectiveCBridgeable>(
++    ofClass: T.Type,
++    completionHandler: @escaping (T?, Error?) -> Void
++  ) -> Progress where T._ObjectiveCType: NSItemProviderReading {
++    return loadObject(ofClass: T._ObjectiveCType.self as NSItemProviderReading.Type) { object, error in
++      var value: T?
++      if let object = object as? T._ObjectiveCType {
++        T._conditionallyBridgeFromObjectiveC(object, result: &value)
++      }
++      completionHandler(value, error)
++    }
++  }
++}

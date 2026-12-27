@@ -526,7 +526,7 @@ var files = {
 // What the hand-made parts hold, so that search finds it.
 var extra = {
 	wifi: ["Wi-Fi", "Networks", "Password of a network"], bluetooth: ["Bluetooth", "Devices", "Pair a device"], network: ["IP address", "Computer name"],
-	battery: ["Battery level", "Power source", "Energy mode", "Last charged", "Screen on usage", "Last 10 days"], appearance: ["Light or dark appearance", "Accent colour", "Settings style", "Liquid Glass", "Clear or tinted glass", "Edge bending", "Glass in app windows", "Glass rim"],
+	battery: ["Battery level", "Power source", "Energy mode"], appearance: ["Light or dark appearance", "Accent colour", "Settings style", "Liquid Glass", "Clear or tinted glass", "Edge bending", "Glass in app windows", "Glass rim"],
 	dock: ["Dock size", "Magnification", "Show widgets on the desktop"], displays: ["Brightness", "Resolution", "Main display", "Mirror displays", "Arrange displays", "HDR", "Colour profile"], wallpaper: ["Wallpaper"],
 	notifications: ["Clear all notifications"], sound: ["Output volume", "Mute", "Output device", "Microphone"], focus: ["Do Not Disturb"],
 	mac: ["Install a Mac app"], windows: ["Install a Windows app"], android: ["Install an Android app"], about: ["Processor", "Memory", "Graphics"],

@@ -5,6 +5,9 @@
 // 2. Apps that place their own windows (Mac apps count from the bottom left of the screen) could open partly
 //    off screen or under the menu bar. A new window is moved, and shrunk if need be, to sit inside the free area.
 function settle(w) {
+	// The desktop's own surfaces (menu bar, Dock, island, wallpaper) count as "normal" windows here, but nobody can
+	// move or minimise them. Moving one pushed the menu bar down and the Dock up (the update 6 layout fault).
+	if (w && !w.moveable && !w.minimizable) return;
 	if (!w || !w.normalWindow || w.fullScreen || w.specialWindow || w.popupWindow || w.transient && !w.resizeable && w.noBorder && w.width < 40) return;
 	try { if (w.noBorder && !w.fullScreen) w.noBorder = false; } catch (e) {}
 	const area = workspace.clientArea(KWin.MaximizeArea, w);

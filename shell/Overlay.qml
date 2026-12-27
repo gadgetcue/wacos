@@ -151,17 +151,19 @@ PanelWindow {
 	}
 
 	// ---------------- Applications ----------------
-	GlassShadow { tile: pad; strength: 6 }
+	// MacDock's soft panel shadow: 30 px out, 8 px down, darkest alpha 52.
+	GlassShadow { tile: pad; rings: 10; spread: 3; drop: 0.8; strength: 6 }
 	Glass {
 		id: pad
 		visible: win.cur === "launchpad"
-		anchors { horizontalCenter: parent.horizontalCenter; verticalCenter: parent.verticalCenter; verticalCenterOffset: -10 }
-		width: Math.min(760, win.width - 120)
-		height: Math.min(520, win.height - 220)
+		anchors { horizontalCenter: parent.horizontalCenter; verticalCenter: parent.verticalCenter; verticalCenterOffset: pad.rise }
+		// MacDock's Applications panel: 916 x 627, centred. It rises 18 px as it opens and drops 8 px as it closes.
+		readonly property real rise: !Theme.menuAnim ? 0 : Shell.panel === "launchpad" ? 18 * (1 - win.t) * (1 - win.t) : 8 * (1 - win.t)
+		width: Math.min(916, win.width - 40)
+		height: Math.min(627, win.height - 40 - 2 * Theme.barHeight)
 		radius: 26
-		// MacDock's Launchpad glass: a thin smoked tint, so the blurred desktop shows through.
-		color: Theme.dark ? Qt.rgba(36 / 255, 38 / 255, 48 / 255, Theme.tileAlpha) : Theme.glass
-		// As in MacDock: slides up a little while it fades in, and drops out quicker.
+		// MacDock's panel tint (148 of 255): it sits over any window, so it is darker than the other glass.
+		color: Theme.dark ? Qt.rgba(30 / 255, 28 / 255, 34 / 255, Theme.contrast ? 0.94 : 148 / 255) : Theme.glass
 		opacity: win.t
 		MouseArea { anchors.fill: parent }
 		onVisibleChanged: if (visible) { padSearch.text = ""; pad.category = "All" }
@@ -184,23 +186,34 @@ PanelWindow {
 			if (!want) return true
 			return (e.categories || []).some(c => want.includes(c))
 		})
+		// "All" without a search stands in one block per category, in the order of the chips.
+		readonly property var sections: {
+			if (category !== "All" || padSearch.text) return shown.length ? [shown] : []
+			const names = Object.keys(categories).slice(1)
+			const blocks = names.map(() => []).concat([[]])
+			for (const e of shown) {
+				const i = names.findIndex(n => (e.categories || []).some(c => categories[n].includes(c)))
+				blocks[i < 0 ? names.length : i].push(e)
+			}
+			return blocks.filter(b => b.length)
+		}
 
 		ColumnLayout {
-			anchors { fill: parent; leftMargin: 16; rightMargin: 10; topMargin: 12; bottomMargin: 12 }
+			anchors { fill: parent; leftMargin: 20; rightMargin: 14; topMargin: 8; bottomMargin: 10 }
 			spacing: 10
 			// One panel, as in MacDock: the header is a type-to-search field named "Applications".
 			RowLayout {
-				Layout.fillWidth: true; Layout.rightMargin: 6
-				spacing: 10
-				Ico { name: "apps"; size: 20; color: Theme.text }
+				Layout.fillWidth: true; Layout.rightMargin: 6; Layout.preferredHeight: 44
+				spacing: 16
+				Ico { Layout.leftMargin: 4; name: "apps"; size: 26; color: Theme.text; opacity: 0.75 }
 				TextInput {
 					id: padSearch
 					Layout.fillWidth: true
 					focus: Shell.panel == "launchpad"
-					color: Theme.text; font { family: Theme.font; pixelSize: 20; weight: Font.Medium }
+					color: Theme.text; font { family: Theme.font; pixelSize: 27 }
 					clip: true
 					Keys.onReturnPressed: if (pad.shown.length > 0) Shell.launch(pad.shown[0])
-					Text { visible: !parent.text; text: "Applications"; color: Theme.text; opacity: 0.8; font: parent.font }
+					Text { visible: !parent.text; text: "Applications"; color: Theme.text; opacity: 0.53; font: parent.font }
 				}
 				Item {
 					Layout.preferredWidth: 30; Layout.preferredHeight: 26
@@ -218,44 +231,70 @@ PanelWindow {
 						id: pill
 						required property string modelData
 						readonly property bool on: pad.category === modelData
-						width: pt.implicitWidth + 26; height: 26; radius: 13
+						width: pt.implicitWidth + 30; height: 32; radius: 16
 						color: on ? Qt.rgba(1, 1, 1, 0.94) : (pma.containsMouse ? Theme.fillStrong : Theme.fill)
-						Text { id: pt; anchors.centerIn: parent; text: pill.modelData === "All" ? "All" : pill.modelData; color: pill.on ? "#1c1c1e" : Theme.text; font { family: Theme.font; pixelSize: 12; weight: Font.Medium } }
+						Text { id: pt; anchors.centerIn: parent; text: pill.modelData === "All" ? "All" : pill.modelData; color: pill.on ? "#1c1c1e" : Theme.text; font { family: Theme.font; pixelSize: 14; weight: Font.Medium } }
 						MouseArea { id: pma; anchors.fill: parent; hoverEnabled: true; onClicked: pad.category = pill.modelData }
 					}
 				}
 			}
-			GridView {
+			Flickable {
 				id: grid
 				Layout.fillWidth: true; Layout.fillHeight: true
 				clip: true
-				cellWidth: Math.floor((width - 8) / (pad.iconSize > 70 ? 6 : pad.iconSize < 60 ? 8 : 7)); cellHeight: pad.iconSize + 36
+				readonly property int columns: pad.iconSize > 70 ? 6 : pad.iconSize < 60 ? 8 : 7
+				readonly property int cellWidth: Math.floor((width - 8) / columns)
+				readonly property int cellHeight: pad.iconSize + 47
+				contentWidth: width; contentHeight: sectionsColumn.height
 				ScrollBar.vertical: ScrollBar { policy: ScrollBar.AsNeeded; width: 6 }
-				model: pad.shown
 				boundsBehavior: Flickable.StopAtBounds
-				delegate: Item {
-					id: cell
-					required property var modelData
-					required property int index
-					width: grid.cellWidth; height: grid.cellHeight
-					Rectangle { anchors { fill: parent; margins: 4 } radius: 12; color: cma.containsMouse && !pad.hoverLift ? Theme.fill : "transparent" }
-					Rectangle { visible: cell.index >= Math.round(grid.width / grid.cellWidth); width: parent.width; height: 1; color: Theme.dark ? Qt.rgba(1, 1, 1, 0.07) : Qt.rgba(0, 0, 0, 0.07) }
-					Column {
-						anchors.centerIn: parent
-						spacing: 6
-						AppIcon {
-							anchors.horizontalCenter: parent.horizontalCenter; size: pad.iconSize - 16; icon: cell.modelData.icon
-							// Hover lift, as in MacDock; pressed dips.
-							scale: cma.pressed ? 0.92 : (cma.containsMouse && pad.hoverLift ? 1.12 : 1)
-							Behavior on scale { NumberAnimation { duration: cma.pressed ? 90 : 220; easing.type: Easing.OutCubic } }
-						}
-						Text {
-							width: cell.width - 16; horizontalAlignment: Text.AlignHCenter
-							text: cell.modelData.name; elide: Text.ElideRight
-							color: Theme.text; font { family: Theme.font; pixelSize: 12; weight: Font.Medium }
+				Connections { target: pad; function onShownChanged() { grid.contentY = 0 } }
+				Column {
+					id: sectionsColumn
+					width: grid.width
+					Repeater {
+						model: pad.sections
+						Column {
+							id: section
+							required property var modelData
+							required property int index
+							width: grid.width
+							Item {
+								visible: section.index > 0
+								width: parent.width; height: 18
+								Rectangle { anchors.verticalCenter: parent.verticalCenter; width: parent.width - 8; height: 1; color: Theme.dark ? Qt.rgba(1, 1, 1, 0.19) : Qt.rgba(0, 0, 0, 0.12) }
+							}
+							Flow {
+								width: parent.width
+								Repeater {
+									model: section.modelData
+									delegate: Item {
+										id: cell
+										required property var modelData
+										width: grid.cellWidth; height: grid.cellHeight
+										Rectangle { anchors { fill: parent; margins: 4 } radius: 12; color: cma.containsMouse && !pad.hoverLift ? Theme.fill : "transparent" }
+										Column {
+											anchors.centerIn: parent
+											spacing: 6
+											AppIcon {
+												anchors.horizontalCenter: parent.horizontalCenter; size: pad.iconSize + 2; icon: cell.modelData.icon
+												// Hover lift, as in MacDock; pressed dips.
+												scale: cma.pressed ? 0.92 : (cma.containsMouse && pad.hoverLift ? 1.12 : 1)
+												Behavior on scale { NumberAnimation { duration: cma.pressed ? 90 : 220; easing.type: Easing.OutCubic } }
+											}
+											Text {
+												width: cell.width - 16; horizontalAlignment: Text.AlignHCenter
+												text: cell.modelData.name; elide: Text.ElideRight
+												color: Theme.text; font { family: Theme.font; pixelSize: 14 }
+											}
+										}
+										MouseArea { id: cma; anchors.fill: parent; hoverEnabled: true; onClicked: Shell.launch(cell.modelData) }
+									}
+
+								}
+							}
 						}
 					}
-					MouseArea { id: cma; anchors.fill: parent; hoverEnabled: true; onClicked: Shell.launch(cell.modelData) }
 				}
 			}
 			Text {

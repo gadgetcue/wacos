@@ -864,7 +864,10 @@ void BlurEffect::blur(const RenderTarget &renderTarget, const RenderViewport &vi
         m_lensPass.shader->setUniform(m_lensPass.offsetLocation, float(m_offset));
         m_lensPass.shader->setUniform(m_lensPass.opacityLocation, float(modulation));
         // App windows get flat frosted glass: bending the picture at a window edge reads as a bright outline.
-        m_lensPass.shader->setUniform(m_lensPass.bendLocation, w->decoration() || w->isNormalWindow() || w->isDialog() ? 0.0f : float(m_bend));
+        // The shell's panels, Dock and menu bar are layer surfaces, which KWin also calls "normal" windows;
+        // unlike app windows they can be neither moved nor minimised, and those are the ones that bend.
+        const bool appWindow = w->decoration() || w->isDialog() || (w->isNormalWindow() && (w->isMovable() || w->window()->isMinimizable()));
+        m_lensPass.shader->setUniform(m_lensPass.bendLocation, appWindow ? 0.0f : float(m_bend));
         m_lensPass.shader->setUniform(m_lensPass.scaleLocation, float(sc));
         m_lensPass.shader->setUniform(m_lensPass.grainLocation, m_grain ? 1.0f : 0.0f);
         m_lensPass.shader->setUniform(m_lensPass.adaptLocation, m_adapt);

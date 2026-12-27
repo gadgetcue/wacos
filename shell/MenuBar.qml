@@ -1,6 +1,7 @@
 import QtQuick
 import QtQuick.Layouts
 import Quickshell
+import Quickshell.Io
 import Quickshell.Wayland
 import Quickshell.Services.UPower
 import Quickshell.Bluetooth
@@ -75,6 +76,25 @@ Variants {
 		function overview() { Shell.missionControl() }
 		// A key combination sent to the app in front, for the Edit and View menus (Linux key codes).
 		function press(codes) { return () => Shell.run(["wacos-key"].concat(codes)) }
+		// A VPN shows as a network link of its own.
+		property bool vpn: false
+		Process {
+			id: links
+			command: ["sh", "-c", "ls /sys/class/net | grep -qE '^(tun|wg|tailscale|ppp|proton|nordlynx)' && echo 1 || echo 0"]
+			stdout: StdioCollector { onStreamFinished: bar.vpn = text.trim() === "1" }
+		}
+		Timer { interval: 5000; repeat: true; triggeredOnStart: true; running: bar.on("bar-network"); onTriggered: links.running = true }
+		// MacDock's battery options: the percentage beside the icon, and how charging looks.
+		function batteryChoices() {
+			const look = Prefs.opt("battery-icon", 0), pct = bar.on("bar-battery-pct")
+			return [
+				{ text: "Show Percentage", check: pct, action: () => Prefs.setOpt("bar-battery-pct", !pct) },
+				{ separator: true },
+				{ head: "Battery Icon" }
+			].concat(["Current", "Bolt Cut-out", "Green with White Bolt", "Bolt Beside", "Percentage Inside"].map((name, i) =>
+				({ text: name, check: look === i, action: () => Prefs.setOpt("battery-icon", i) })),
+				[{ separator: true }])
+		}
 		function hiddenItems() { return ["cpu", "tray", "weather", "worldclock", "calendar", "bt", "sound", "network", "battery", "search", "cc", "bell"].filter(k => Prefs.opt("bar-" + k, true) === false) }
 		function systemMenu() {
 			const autohide = Prefs.opt("dock-autohide", false) === true
@@ -181,14 +201,15 @@ Variants {
 			property alias label: txt.text
 			property bool bold: false
 			property string icon: ""
+			property bool glyph: false   // the button holds a symbol of its own
 			signal clicked()
-			implicitWidth: (icon ? 18 : txt.implicitWidth) + 18
+			implicitWidth: (icon || glyph ? 18 : txt.implicitWidth) + 18
 			implicitHeight: 22
 			radius: 6
 			color: ma.containsMouse ? Qt.rgba(1, 1, 1, 0.16) : "transparent"
 			Text {
 				id: txt
-				visible: !btn.icon
+				visible: !btn.icon && !btn.glyph
 				anchors.centerIn: parent
 				color: Theme.barText
 				font { family: Theme.font; pixelSize: 13; weight: btn.bold ? Font.DemiBold : Font.Normal }
@@ -231,11 +252,11 @@ Variants {
 					// A right click offers to take the item away, unless the bar is locked.
 					MouseArea {
 						anchors.fill: parent; acceptedButtons: Qt.RightButton; visible: slot.modelData !== "tray"
-						onClicked: Shell.openMenu(slot.mapToItem(null, 0, 0).x, [
+						onClicked: Shell.openMenu(slot.mapToItem(null, 0, 0).x, (slot.modelData === "battery" ? bar.batteryChoices() : []).concat([
 							{ text: "Remove from Menu Bar", off: Prefs.opt("bar-lock", false) === true, action: () => bar.remove(slot.modelData) },
 							{ separator: true },
 							{ text: "Menu Bar Settings…", action: () => Shell.openSettings("menubar") }
-						])
+						]))
 					}
 				}
 			}
@@ -254,29 +275,76 @@ Variants {
 				color: Theme.barText; rightPadding: 8; font { family: Theme.font; pixelSize: 12; features: ({ tnum: 1 }) }
 			}
 		}
-		Component { id: cBt; BarButton { readonly property bool wanted: Bluetooth.defaultAdapter !== null && bar.on("bar-bt"); icon: "bt"; opacity: Bluetooth.defaultAdapter && Bluetooth.defaultAdapter.enabled ? 1 : 0.45; onClicked: bar.drop("bt", this) } }
-		Component { id: cSound; BarButton { readonly property bool wanted: bar.on("bar-sound"); icon: (Pipewire.defaultAudioSink && Pipewire.defaultAudioSink.audio && Pipewire.defaultAudioSink.audio.muted) ? "mute" : "vol"; onClicked: bar.drop("sound", this)
-			// The wheel over the speaker changes the volume, as on the Mac.
-			WheelHandler { onWheel: e => { const a = Pipewire.defaultAudioSink && Pipewire.defaultAudioSink.audio; if (a) a.volume = Math.max(0, Math.min(1, a.volume + (e.angleDelta.y > 0 ? 0.05 : -0.05))) } }
-		} }
 		Component {
-			id: cNetwork
+			id: cBt
 			BarButton {
-				readonly property bool wanted: bar.on("bar-network")
-				// Wi-Fi fan when there is a Wi-Fi adapter, cable icon on wired-only computers.
-				readonly property bool hasWifi: Networking.devices.values.some(d => d.type === DeviceType.Wifi)
-				icon: hasWifi ? "wifi" : "ethernet"
-				opacity: hasWifi && !Networking.wifiEnabled ? 0.45 : 1
-				onClicked: bar.drop("wifi", this)
+				readonly property var bt: Bluetooth.defaultAdapter
+				readonly property bool wanted: bt !== null && bar.on("bar-bt")
+				glyph: true
+				StatusGlyph { anchors.centerIn: parent; kind: "bt"; off: !parent.bt || !parent.bt.enabled; linked: !!parent.bt && parent.bt.devices.values.some(d => d.connected) }
+				onClicked: bar.drop("bt", this)
 			}
 		}
 		Component {
-			id: cBattery
+			id: cSound
+			BarButton {
+				readonly property bool wanted: bar.on("bar-sound")
+				readonly property var audio: Pipewire.defaultAudioSink ? Pipewire.defaultAudioSink.audio : null
+				glyph: true
+				StatusGlyph { anchors.centerIn: parent; kind: "sound"; value: parent.audio ? parent.audio.volume : 0; off: !!parent.audio && parent.audio.muted }
+				onClicked: bar.drop("sound", this)
+				// The wheel over the speaker changes the volume, as on the Mac.
+				WheelHandler { onWheel: e => { const a = Pipewire.defaultAudioSink && Pipewire.defaultAudioSink.audio; if (a) a.volume = Math.max(0, Math.min(1, a.volume + (e.angleDelta.y > 0 ? 0.05 : -0.05))) } }
+			}
+		}
+		Component {
+			id: cNetwork
 			Row {
-				readonly property bool wanted: !!UPower.displayDevice && UPower.displayDevice.isLaptopBattery && bar.on("bar-battery")
+				id: net
+				readonly property bool wanted: bar.on("bar-network")
+				// Wi-Fi fan when there is a Wi-Fi adapter, cable icon on wired-only computers.
+				readonly property var wifi: Networking.devices.values.find(d => d.type === DeviceType.Wifi) || null
+				readonly property var current: wifi ? wifi.networks.values.find(n => n.connected) || null : null
+				// A blue capsule beside the network symbol while a VPN is up.
+				Rectangle {
+					visible: bar.vpn; anchors.verticalCenter: parent.verticalCenter
+					width: 25; height: 13; radius: 4; color: "#0a84ff"
+					Text { anchors.centerIn: parent; text: "VPN"; color: "#ffffff"; font { family: Theme.font; pixelSize: 8; weight: Font.Bold } }
+				}
+				BarButton {
+					glyph: true; icon: net.wifi ? "" : "ethernet"
+					StatusGlyph { visible: !!net.wifi; anchors.centerIn: parent; kind: "wifi"; off: !Networking.wifiEnabled || !net.current; value: net.current ? net.current.signalStrength : 0 }
+					onClicked: bar.drop("wifi", net)
+				}
+			}
+		}
+		// The percentage stands to the left of the battery, as on macOS.
+		Component {
+			id: cBattery
+			Rectangle {
 				id: batt
-				BarButton { icon: "batt"; onClicked: bar.drop("battery", batt) }
-				BarButton { visible: bar.on("bar-battery-pct"); label: visible && UPower.displayDevice ? Math.round(UPower.displayDevice.percentage * 100) + "%" : ""; onClicked: bar.drop("battery", batt) }
+				readonly property bool wanted: Battery.here && bar.on("bar-battery")
+				readonly property int look: Prefs.opt("battery-icon", 0)
+				readonly property bool numbered: bar.on("bar-battery-pct") && look !== 4
+				implicitWidth: battRow.implicitWidth + 14; implicitHeight: 22; radius: 6
+				color: bma.containsMouse ? Qt.rgba(1, 1, 1, 0.16) : "transparent"
+				Row {
+					id: battRow
+					anchors.centerIn: parent; spacing: 5
+					Text {
+						visible: batt.numbered; anchors.verticalCenter: parent.verticalCenter
+						text: Battery.here ? Math.round(Battery.dev.percentage * 100) + "%" : ""
+						color: Theme.barText; font { family: Theme.font; pixelSize: 12; features: ({ tnum: 1 }) }
+					}
+					BatteryGlyph {
+						anchors.verticalCenter: parent.verticalCenter
+						level: Battery.here ? Battery.dev.percentage : 1
+						charging: Battery.charging; onAc: !UPower.onBattery
+						saver: PowerProfiles.profile === PowerProfile.PowerSaver
+						rapid: Battery.charging && Battery.rapid; look: batt.look
+					}
+				}
+				MouseArea { id: bma; anchors.fill: parent; hoverEnabled: true; onClicked: bar.drop("battery", batt) }
 			}
 		}
 		Component {

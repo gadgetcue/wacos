@@ -1,0 +1,3 @@
+# Lets the menu bar's battery menu switch Conservation Mode and Rapid Charge without a password.
+SUBSYSTEM=="power_supply", ACTION=="add|change", TEST=="charge_types", RUN+="/bin/sh -c 'chgrp plugdev /sys%p/charge_types && chmod g+w /sys%p/charge_types'"
+SUBSYSTEM=="platform", DRIVER=="ideapad_acpi", ACTION=="add|bind|change", TEST=="conservation_mode", RUN+="/bin/sh -c 'chgrp plugdev /sys%p/conservation_mode && chmod g+w /sys%p/conservation_mode'"

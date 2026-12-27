@@ -1,4 +1,5 @@
 import QtQuick
+import QtQuick.Shapes
 import Quickshell
 import Quickshell.Io
 import Quickshell.Wayland
@@ -80,6 +81,7 @@ PanelWindow {
 		property string icon: ""
 		property bool on: false
 		property bool check: false
+		property string draw: ""      // an outline of its own, for symbols the shared set lacks
 		signal picked()
 		width: parent.width; height: icon !== "" ? 34 : 26; radius: 8
 		color: ma.containsMouse ? Theme.fill : "transparent"
@@ -88,7 +90,13 @@ PanelWindow {
 			visible: rw.icon !== ""
 			x: 6; anchors.verticalCenter: parent.verticalCenter; width: 26; height: 26; radius: 13
 			color: rw.on ? Theme.accent : Theme.fillStrong
-			Ico { anchors.centerIn: parent; name: rw.icon; size: 14; color: rw.on ? "#ffffff" : Theme.text }
+			Ico { visible: rw.draw === ""; anchors.centerIn: parent; name: rw.icon; size: 14; color: rw.on ? "#ffffff" : Theme.text }
+			Shape {
+				visible: rw.draw !== ""
+				anchors.centerIn: parent; width: 24; height: 24; scale: 14 / 24
+				preferredRendererType: Shape.CurveRenderer
+				ShapePath { strokeColor: rw.on ? "#ffffff" : Theme.text; strokeWidth: 2; capStyle: ShapePath.RoundCap; joinStyle: ShapePath.RoundJoin; fillColor: "transparent"; PathSvg { path: rw.draw } }
+			}
 		}
 		Text {
 			x: rw.icon !== "" ? 40 : 24; anchors.verticalCenter: parent.verticalCenter
@@ -318,16 +326,45 @@ PanelWindow {
 				label: UPower.onBattery ? "Time remaining" : "Time to full"
 				value: bp.span(secs)
 			}
+			// Laptops with charging modes get MacDock's three tiles; the rest get the Low Power Mode switch.
+			readonly property bool modes: (Battery.canConserve || Battery.canRapid) && Prefs.opt("bar-lenovo", true) === true
+			Component.onCompleted: { Battery.refresh(); Battery.refreshPhones() }
 			Sep {}
+			Row_ {
+				visible: bp.modes && Battery.canConserve
+				text: "Conservation Mode"; icon: "leaf"; on: Battery.conserving; detail: on ? "On" : "Off"
+				onPicked: Battery.setMode(Battery.conserving ? "Standard" : "Long_Life")
+			}
+			Row_ {
+				visible: bp.modes && Battery.canRapid
+				text: "Rapid Charge"; icon: "bolt"; draw: "M13.5 2L6 13.5h4.6L9.5 22 18 10h-4.8z"; on: Battery.rapid; detail: on ? "On" : "Off"
+				onPicked: Battery.setMode(Battery.rapid ? "Standard" : "Fast")
+			}
+			Row_ {
+				visible: bp.modes
+				text: "Battery Saver"; icon: "leaf"; draw: "M3 8.5h15v7H3zM20.5 10.5v3M7.5 12h6M10.5 9v6"
+				on: PowerProfiles.profile === PowerProfile.PowerSaver; detail: on ? "On" : "Off"
+				onPicked: PowerProfiles.profile = on ? PowerProfile.Balanced : PowerProfile.PowerSaver
+			}
 			Title {
+				visible: !bp.modes
 				text: "Low Power Mode"; switchable: true
 				on: PowerProfiles.profile === PowerProfile.PowerSaver
 				onFlipped: v => PowerProfiles.profile = v ? PowerProfile.PowerSaver : PowerProfile.Balanced
 			}
-			Sep { visible: bp.others.length > 0 }
+			Row_ {
+				visible: bp.here
+				text: "Extreme Saver"; icon: "batt"; on: Battery.extreme; detail: on ? "On" : "Off"
+				onPicked: Battery.setExtreme(!Battery.extreme)
+			}
+			Sep { visible: bp.others.length + Battery.phones.length > 0 }
 			Repeater {
 				model: bp.others
 				Info { required property var modelData; label: modelData.name; value: Math.round(modelData.battery * 100) + "%" }
+			}
+			Repeater {
+				model: Battery.phones
+				Info { required property var modelData; label: modelData.name; value: modelData.battery + "%" }
 			}
 			Sep {}
 			Row_ { text: "Battery Settings…"; onPicked: sp.openSettings("battery") }

@@ -37,12 +37,32 @@ Variants {
 		mask: Region { item: hit; Region { item: edge } }
 		MouseArea { id: edge; anchors { left: parent.left; right: parent.right; bottom: parent.bottom } height: 3; hoverEnabled: true; acceptedButtons: Qt.NoButton }
 
-		// Magnification is a direct function of the pointer, so it keeps up with every frame; only entering and
-		// leaving are eased, through "amount". The last pointer place is kept while the icons settle back.
-		property real pointerX: 0
+		// Magnification, as MacDock does it (MacDock.cs): each icon's size is aimed from its distance to the
+		// pointer measured where the icon rests, never where it is now, and follows that aim on a nearly
+		// critically damped spring. Aiming from the current place would feed the sizes back into themselves,
+		// which is what makes a Dock jiggle. The pointer is smoothed over 14 ms so whole-pixel steps don't show.
+		property real pointerX: 0         // in window coordinates, which do not move when the shelf grows
+		property real smoothX: 0
 		property bool hovering: false
-		property real amount: hovering && dragKey === "" ? 1 : 0
-		Behavior on amount { NumberAnimation { duration: Theme.motion ? (win.hovering ? 170 : 240) : 0; easing.type: Easing.OutCubic } }
+		readonly property bool magnifying: hovering && dragKey === "" && maxScale > 1
+		onMagnifyingChanged: { if (magnifying) smoothX = pointerX; motion.start() }
+		function tiles() {
+			const out = []
+			for (let i = 0; i < row.children.length; i++) { const c = row.children[i]; if (c.restW !== undefined) out.push(c) }
+			return out
+		}
+		FrameAnimation {
+			id: motion
+			onTriggered: {
+				const dt = Math.min(0.05, frameTime)
+				if (!win.magnifying || !Theme.motion || Math.abs(win.smoothX - win.pointerX) > win.icon * 4) win.smoothX = win.pointerX
+				else win.smoothX += (win.pointerX - win.smoothX) * (1 - Math.exp(-dt / 0.014))
+				if (Math.abs(win.smoothX - win.pointerX) < 0.05) win.smoothX = win.pointerX
+				let busy = win.smoothX !== win.pointerX
+				for (const t of win.tiles()) if (t.step !== undefined && t.step(dt)) busy = true
+				if (!busy) stop()
+			}
+		}
 
 		// Dragging a pinned icon: sideways to reorder, up and away to remove.
 		property string dragKey: ""
@@ -79,14 +99,15 @@ Variants {
 			id: hit
 			z: 1
 			anchors.horizontalCenter: parent.horizontalCenter
+			anchors.alignWhenCentered: false
 			anchors.bottom: parent.bottom
 			anchors.bottomMargin: -win.drop
 			width: shelf.width + 40
 			height: win.hovering || win.dragKey !== "" ? parent.height : win.icon + win.pad * 2 + win.lift + 3
 			HoverHandler {
 				id: hover
-				onPointChanged: win.pointerX = hit.mapToItem(row, point.position.x, 0).x
-				onHoveredChanged: win.hovering = hovered
+				onPointChanged: if (hovered) { win.pointerX = point.scenePosition.x; motion.start() }
+				onHoveredChanged: { if (hovered) win.pointerX = point.scenePosition.x; win.hovering = hovered }
 			}
 			MouseArea {
 				anchors.fill: parent; z: -1
@@ -98,6 +119,7 @@ Variants {
 		Glass {
 			id: shelf
 			anchors.horizontalCenter: parent.horizontalCenter
+			anchors.alignWhenCentered: false
 			anchors.bottom: parent.bottom
 			anchors.bottomMargin: win.lift - win.drop
 			height: win.icon + win.pad * 2
@@ -110,6 +132,7 @@ Variants {
 			id: row
 			parent: hit
 			anchors.horizontalCenter: parent.horizontalCenter
+			anchors.alignWhenCentered: false
 			anchors.bottom: parent.bottom
 			anchors.bottomMargin: win.lift + win.pad
 			spacing: 0
@@ -151,6 +174,7 @@ Variants {
 		Component.onCompleted: genieTimer.restart()
 
 		component Divider: Item {
+			readonly property real restW: visible ? 9 + win.gap : 0
 			width: 9 + win.gap; height: win.icon
 			anchors.bottom: parent ? parent.bottom : undefined
 			Rectangle { anchors.centerIn: parent; width: 1; height: win.icon - 8; color: Theme.line }
@@ -166,14 +190,42 @@ Variants {
 			readonly property bool running: !!app && app.windows.length > 0
 			readonly property bool isPinned: !!app && !!app.entry && Prefs.pinned.indexOf(app.entry.id) >= 0
 			readonly property bool dragged: !!app && win.dragKey !== "" && app.key === win.dragKey
-			readonly property real centre: x + width / 2
-			// Cosine falloff over about two and a half icons on each side.
-			readonly property real scaleNow: {
-				if (win.amount <= 0 || win.maxScale <= 1) return 1
-				const d = Math.abs(win.pointerX - centre)
-				const reach = win.icon * 2.6
-				if (d >= reach) return 1
-				return 1 + (win.maxScale - 1) * win.amount * (0.5 + 0.5 * Math.cos(Math.PI * d / reach))
+			// Where this icon's centre is when nothing is magnified, in window coordinates.
+			readonly property real restW: visible ? win.icon + win.gap : 0
+			readonly property real restCentre: {
+				let total = 0, before = 0
+				for (let i = 0; i < row.children.length; i++) {
+					const c = row.children[i]
+					if (c.restW === undefined) continue
+					if (c === it) before = total
+					total += c.restW
+				}
+				return (win.width - total) / 2 + before + restW / 2
+			}
+			// Cosine-squared falloff, reaching a little over two icons to each side.
+			readonly property real goal: {
+				if (!win.magnifying) return 1
+				const t = Math.abs(win.smoothX - restCentre) / (win.icon * 2.2)
+				if (t >= 1) return 1
+				const c = Math.cos(t * Math.PI / 2)
+				return 1 + (win.maxScale - 1) * c * c
+			}
+			property real scaleNow: 1
+			property real scaleV: 0
+			onGoalChanged: motion.start()
+			// One frame of the spring (angular speed 26, damping 0.9). True while it is still moving.
+			function step(dt) {
+				if (!Theme.motion) { scaleNow = goal; scaleV = 0; return false }
+				let x = scaleNow, v = scaleV
+				for (let left = dt; left > 0; left -= 1 / 240) {
+					const h = Math.min(left, 1 / 240)
+					v += (26 * 26 * (goal - x) - 2 * 0.9 * 26 * v) * h
+					x += v * h
+				}
+				const done = Math.abs(goal - x) < 0.001 && Math.abs(v) < 0.01
+				scaleNow = done ? goal : x
+				scaleV = done ? 0 : v
+				return !done
 			}
 			width: win.icon * scaleNow + win.gap
 			height: win.icon * scaleNow
@@ -339,10 +391,11 @@ Variants {
 				property real downX: 0
 				property real downY: 0
 				preventStealing: true
-				onPressed: e => { const p = mapToItem(row, e.x, e.y); downX = p.x; downY = p.y }
+				// (Window coordinates: the row itself moves while the magnified icons shrink back.)
+				onPressed: e => { const p = mapToItem(null, e.x, e.y); downX = p.x; downY = p.y }
 				onPositionChanged: e => {
 					if (!(pressedButtons & Qt.LeftButton) || !it.isPinned) return
-					const p = mapToItem(row, e.x, e.y)
+					const p = mapToItem(null, e.x, e.y)
 					if (win.dragKey === "" && Math.abs(p.x - downX) + Math.abs(p.y - downY) > 8) { win.dragFrom = Prefs.pinned.indexOf(it.app.entry.id); win.dragKey = it.app.key }
 					if (it.dragged) { win.dragDx = p.x - downX; win.dragDy = p.y - downY }
 				}

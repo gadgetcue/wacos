@@ -1,0 +1,7 @@
+[Desktop Entry]
+Type=Application
+Name=Screenshot and Recording Toolbar
+Exec=wacos-capture toolbar
+StartupNotify=false
+X-KDE-GlobalAccel-CommandShortcut=true
+X-KDE-Shortcuts=Meta+Shift+5

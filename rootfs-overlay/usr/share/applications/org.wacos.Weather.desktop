@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=Weather
+Comment=Forecasts for your cities
+Exec=wacos-app weather
+Icon=wacos-weather
+Categories=Utility;
+StartupWMClass=org.wacos.Weather

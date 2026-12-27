@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=File Share
+Comment=Send files to and from a phone on the same network
+Exec=wacos-app fileshare
+Icon=wacos-fileshare
+StartupWMClass=org.wacos.FileShare
+Categories=Network;Utility;

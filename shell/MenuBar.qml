@@ -7,6 +7,7 @@ import Quickshell.Bluetooth
 import Quickshell.Services.Pipewire
 import Quickshell.Networking
 import Quickshell.Services.SystemTray
+import "lib/Icons.js" as Icons
 
 // The bar across the top: system menu, the front app's name and menus, status on the right.
 Variants {
@@ -26,7 +27,7 @@ Variants {
 		readonly property int spread: Number(Prefs.opt("bar-spread", 0))
 		// Order of the items on the right; an item this version adds later goes to the front.
 		readonly property var items: {
-			const all = ["readouts", "tray", "bt", "sound", "network", "battery", "dictation", "search", "cc", "bell"], kept = (Prefs.opt("bar-order", []) || []).filter(i => all.indexOf(i) >= 0)
+			const all = ["readouts", "tray", "weather", "worldclock", "calendar", "bt", "sound", "network", "battery", "dictation", "search", "cc", "bell"], kept = (Prefs.opt("bar-order", []) || []).filter(i => all.indexOf(i) >= 0)
 			return all.filter(i => kept.indexOf(i) < 0).concat(kept)
 		}
 		function remove(id) {
@@ -42,6 +43,8 @@ Variants {
 			const time = Prefs.opt("clock-24h", false) === true ? "HH:mm" + secs : "h:mm" + secs + " AP"
 			return Qt.formatDateTime(clock.date, (p.length ? p.join(" ") + "   " : "") + time)
 		}
+		// The Island sits in the middle of the bar, so on a narrow screen the right side closes up to stay clear of it.
+		readonly property bool crowded: Prefs.showIsland && width < 1440
 		readonly property string readouts: {
 			const p = []
 			if (on("bar-cpu")) p.push("CPU " + Shell.cpu + "%")
@@ -53,8 +56,13 @@ Variants {
 				if (m !== "up") p.push("↓ " + Shell.speed(Shell.netDown))
 				if (m !== "down") p.push("↑ " + Shell.speed(Shell.netUp))
 			}
-			return p.join("   ")
+			if (!crowded) return p.join("   ")
+			// two lines, as the small system monitors in the Mac menu bar do
+			return [0, 1].map(r => p.filter((v, i) => i % 2 === r).join("  ")).filter(l => l).join("\n")
 		}
+		StatusPanel { id: status; screen: bar.modelData }
+		// Opens a status menu under the thing that was clicked.
+		function drop(name, item) { status.toggle(name, item.mapToItem(null, item.width / 2, 0).x) }
 		color: "transparent"
 		WlrLayershell.layer: WlrLayer.Top
 		WlrLayershell.namespace: "wacos-menubar"
@@ -62,45 +70,107 @@ Variants {
 
 		Rectangle { id: tint; anchors.fill: parent; color: Qt.rgba(0.05, 0.06, 0.09, 0.22); HoverHandler { id: over } }
 
-		readonly property var systemMenu: [
-			{ text: "About This Computer", action: () => Shell.openSettings("about") },
-			{ separator: true },
-			{ text: "System Settings…", action: () => Shell.openSettings("") },
-			{ text: "App Store…", action: () => Shell.run(["wacos-store"]) },
-			{ separator: true },
-			{ text: "Force Quit…", action: () => Shell.run(["wacos-forcequit"]) },
-			{ separator: true },
-			{ text: "Sleep", action: () => Shell.run(["systemctl", "suspend"]) },
-			{ text: "Restart…", action: () => Shell.run(["systemctl", "reboot"]) },
-			{ text: "Shut Down…", action: () => Shell.run(["systemctl", "poweroff"]) },
-			{ separator: true },
-			{ text: "Lock Screen", action: () => { Shell.locked = true } },
-			{ text: "Log Out…", action: () => Shell.run(["qdbus6", "org.kde.KWin", "/Session", "org.kde.KWin.Session.quit"]) }
-		]
+		// Menus are built when they open, so ticks and names are current.
+		function confirm(title, text, button, cmd) { return () => status.confirm(title, text, button, () => Shell.run(cmd)) }
+		function overview() { Shell.missionControl() }
+		// A key combination sent to the app in front, for the Edit and View menus (Linux key codes).
+		function press(codes) { return () => Shell.run(["wacos-key"].concat(codes)) }
+		function hiddenItems() { return ["cpu", "tray", "weather", "worldclock", "calendar", "bt", "sound", "network", "battery", "search", "cc", "bell"].filter(k => Prefs.opt("bar-" + k, true) === false) }
+		function systemMenu() {
+			const autohide = Prefs.opt("dock-autohide", false) === true
+			const m = [
+				{ text: "About This Computer", action: () => Shell.run(["wacos-app", "about"]) },
+				{ separator: true },
+				{ text: "System Settings…", action: () => Shell.openSettings("") },
+				{ text: "App Store…", action: () => Shell.run(["wacos-store"]) },
+				{ separator: true },
+				{ text: "All Apps", action: () => Shell.toggle("launchpad") },
+				{ text: "Edit Widgets…", action: () => Shell.run(["qs", "-p", Quickshell.shellDir, "ipc", "call", "widgets", "gallery"]) },
+				{ text: "Check for Updates…", action: () => Shell.openSettings("update") },
+				{ text: "Auto-hide Dock", check: autohide, action: () => Prefs.setOpt("dock-autohide", !autohide) }
+			]
+			const gone = hiddenItems()
+			if (gone.length) m.push({ text: "Restore All Menu Bar Icons", action: () => { for (const k of gone) Prefs.setOpt("bar-" + k, true) } })
+			return m.concat([
+				{ separator: true },
+				{ text: "Force Quit…", action: () => Shell.run(["wacos-forcequit"]) },
+				{ text: "Activity Monitor", action: () => Shell.run(["wacos-app", "activity"]) },
+				{ separator: true },
+				{ text: "Sleep", action: () => Shell.run(["systemctl", "suspend"]) },
+				{ text: "Restart…", action: confirm("Restart this computer now?", "Apps you have open will be closed.", "Restart", ["systemctl", "reboot"]) },
+				{ text: "Shut Down…", action: confirm("Shut down this computer now?", "Apps you have open will be closed.", "Shut Down", ["systemctl", "poweroff"]) },
+				{ separator: true },
+				{ text: "Lock Screen", key: "Super L", action: () => { Shell.locked = true } },
+				{ text: "Log Out " + Shell.userName + "…", action: confirm("Log out now?", "Apps you have open will be closed.", "Log Out", ["qdbus6", "org.kde.KWin", "/Session", "org.kde.KWin.Session.quit"]) }
+			])
+		}
 		function appMenu(title) {
 			const w = Shell.activeWindow
 			const name = Shell.activeAppName
+			const none = !w
+			const others = Shell.windows.filter(o => w && o.app !== w.app && !o.minimized)
+			const edit = (text, key, codes) => ({ text: text, key: key, off: none, action: press(codes) })
 			if (title === "app") return [
-				{ text: "Hide " + name, action: () => { if (w) Shell.wm("minimize " + w.id) } },
+				{ text: "Hide " + name, off: none, action: () => Shell.wm("minimize " + w.id) },
+				{ text: "Hide Others", off: others.length === 0, action: () => { for (const o of others) Shell.wm("minimize " + o.id) } },
+				{ text: "Show All", off: Shell.minimisedWindows.length === 0, action: () => { for (const o of Shell.minimisedWindows) Shell.wm("activate " + o.id); if (w) Shell.wm("activate " + w.id) } },
 				{ separator: true },
-				{ text: "Quit " + name, action: () => { if (w) Shell.wm("close " + w.id) } }
-			]
-			if (title === "Window") return [
-				{ text: "Minimise", action: () => { if (w) Shell.wm("minimize " + w.id) } },
-				{ text: "Zoom", action: () => { if (w) Shell.wm("maximize " + w.id) } },
-				{ separator: true },
-				{ text: "Mission Control", action: () => Shell.run(["qdbus6", "org.kde.kglobalaccel", "/component/kwin", "org.kde.kglobalaccel.Component.invokeShortcut", "Overview"]) },
-				{ text: "Show Desktop", action: () => Shell.wm("showdesktop on") }
+				{ text: "Quit " + name, off: none, action: () => { for (const o of Shell.windows) if (o.app === w.app) Shell.wm("close " + o.id) } }
 			]
 			if (title === "File") return [
-				{ text: "New Window", action: () => { Shell.start(Shell.activeEntry) } },
+				{ text: "New Window", off: !Shell.activeEntry, action: () => Shell.start(Shell.activeEntry) },
+				edit("New Tab", "Ctrl T", ["29:1", "20:1", "20:0", "29:0"]),
+				edit("Open…", "Ctrl O", ["29:1", "24:1", "24:0", "29:0"]),
 				{ separator: true },
-				{ text: "Close Window", action: () => { if (w) Shell.wm("close " + w.id) } }
+				{ text: "Close Window", key: "Ctrl W", off: none, action: () => Shell.wm("close " + w.id) },
+				edit("Save", "Ctrl S", ["29:1", "31:1", "31:0", "29:0"]),
+				{ separator: true },
+				edit("Print…", "Ctrl P", ["29:1", "25:1", "25:0", "29:0"])
 			]
+			if (title === "Edit") return [
+				edit("Undo", "Ctrl Z", ["29:1", "44:1", "44:0", "29:0"]),
+				edit("Redo", "Ctrl Y", ["29:1", "21:1", "21:0", "29:0"]),
+				{ separator: true },
+				edit("Cut", "Ctrl X", ["29:1", "45:1", "45:0", "29:0"]),
+				edit("Copy", "Ctrl C", ["29:1", "46:1", "46:0", "29:0"]),
+				edit("Paste", "Ctrl V", ["29:1", "47:1", "47:0", "29:0"]),
+				edit("Select All", "Ctrl A", ["29:1", "30:1", "30:0", "29:0"]),
+				{ separator: true },
+				edit("Find…", "Ctrl F", ["29:1", "33:1", "33:0", "29:0"])
+			]
+			if (title === "View") return [
+				edit("Enter Full Screen", "F11", ["87:1", "87:0"]),
+				{ separator: true },
+				edit("Zoom In", "Ctrl +", ["29:1", "13:1", "13:0", "29:0"]),
+				edit("Zoom Out", "Ctrl −", ["29:1", "12:1", "12:0", "29:0"]),
+				edit("Actual Size", "Ctrl 0", ["29:1", "11:1", "11:0", "29:0"]),
+				{ separator: true },
+				edit("Reload", "F5", ["63:1", "63:0"])
+			]
+			if (title === "Window") {
+				const m = [
+					{ text: "Minimise", off: none, action: () => Shell.wm("minimize " + w.id) },
+					{ text: "Zoom", off: none, action: () => Shell.wm("maximize " + w.id) },
+					{ text: "Close Window", off: none, action: () => Shell.wm("close " + w.id) },
+					{ separator: true },
+					{ text: "Mission Control", action: () => overview() },
+					{ text: "Show Desktop", action: () => Shell.wm("showdesktop on") },
+					{ separator: true }
+				]
+				for (const o of Shell.windows.slice(0, 12)) {
+					const id = o.id, t = o.title || Shell.prettify(o.app || "Window")
+					m.push({ text: t.length > 46 ? t.slice(0, 45) + "…" : t, check: !!w && w.id === id, action: () => Shell.wm("activate " + id) })
+				}
+				if (Shell.windows.length === 0) m.push({ text: "No open windows", off: true })
+				return m
+			}
 			// Help
 			return [
-				{ text: "About This Computer", action: () => Shell.openSettings("about") },
-				{ text: "Mac, Windows and Android Apps", action: () => Shell.openSettings("mac") }
+				{ text: "Search", key: "Super Space", action: () => Shell.toggle("spotlight") },
+				{ text: "Mac, Windows and Android Apps", action: () => Shell.openSettings("mac") },
+				{ separator: true },
+				{ text: "System Settings…", action: () => Shell.openSettings("") },
+				{ text: "About This Computer", action: () => Shell.run(["wacos-app", "about"]) }
 			]
 		}
 
@@ -110,7 +180,7 @@ Variants {
 			property bool bold: false
 			property string icon: ""
 			signal clicked()
-			implicitWidth: (icon ? 18 : txt.implicitWidth) + 18
+			implicitWidth: (icon ? 18 : txt.implicitWidth) + (bar.crowded ? 12 : 18)
 			implicitHeight: 22
 			radius: 6
 			color: ma.containsMouse ? Qt.rgba(1, 1, 1, 0.16) : "transparent"
@@ -129,10 +199,10 @@ Variants {
 			opacity: bar.shownH > 12 ? 1 : 0
 			anchors { left: parent.left; leftMargin: 8; verticalCenter: parent.verticalCenter }
 			spacing: 0
-			BarButton { id: logo; icon: "logo"; onClicked: Shell.openMenu(logo.mapToItem(null, 0, 0).x, bar.systemMenu) }
+			BarButton { id: logo; icon: "logo"; onClicked: Shell.openMenu(logo.mapToItem(null, 0, 0).x, bar.systemMenu()) }
 			BarButton { id: appBtn; label: Shell.activeAppName; bold: true; onClicked: Shell.openMenu(appBtn.mapToItem(null, 0, 0).x, bar.appMenu("app")) }
 			Repeater {
-				model: bar.on("bar-menus") ? ["File", "Window", "Help"] : []   // only menus whose items do something
+				model: bar.on("bar-menus") ? ["File", "Edit", "View", "Window", "Help"] : []
 				BarButton {
 					id: mb
 					required property string modelData
@@ -152,7 +222,7 @@ Variants {
 				Loader {
 					id: slot
 					required property string modelData
-					sourceComponent: ({ readouts: cReadouts, tray: cTray, bt: cBt, sound: cSound, network: cNetwork, battery: cBattery, dictation: cDictation, search: cSearch, cc: cControls, bell: cBell })[modelData] || null
+					sourceComponent: ({ readouts: cReadouts, tray: cTray, weather: cWeather, worldclock: cWorldclock, calendar: cCalendar, bt: cBt, sound: cSound, network: cNetwork, battery: cBattery, dictation: cDictation, search: cSearch, cc: cControls, bell: cBell })[modelData] || null
 					visible: item !== null && item.wanted
 					Layout.preferredWidth: visible ? item.implicitWidth : 0
 					Layout.leftMargin: visible ? bar.spread : 0
@@ -178,11 +248,16 @@ Variants {
 			Text {
 				readonly property bool wanted: text.length > 0
 				text: bar.readouts
-				color: Theme.barText; rightPadding: 8; font { family: Theme.font; pixelSize: 12; features: ({ tnum: 1 }) }
+				color: Theme.barText; rightPadding: bar.crowded ? 2 : 8
+				lineHeight: bar.crowded ? 0.92 : 1; horizontalAlignment: Text.AlignRight
+				font { family: Theme.font; pixelSize: bar.crowded ? 9 : 12; features: ({ tnum: 1 }) }
 			}
 		}
-		Component { id: cBt; BarButton { readonly property bool wanted: Bluetooth.defaultAdapter !== null && bar.on("bar-bt"); icon: "bt"; opacity: Bluetooth.defaultAdapter && Bluetooth.defaultAdapter.enabled ? 1 : 0.45; onClicked: Shell.toggle("cc") } }
-		Component { id: cSound; BarButton { readonly property bool wanted: bar.on("bar-sound"); icon: (Pipewire.defaultAudioSink && Pipewire.defaultAudioSink.audio && Pipewire.defaultAudioSink.audio.muted) ? "mute" : "vol"; onClicked: Shell.toggle("cc") } }
+		Component { id: cBt; BarButton { readonly property bool wanted: Bluetooth.defaultAdapter !== null && bar.on("bar-bt"); icon: "bt"; opacity: Bluetooth.defaultAdapter && Bluetooth.defaultAdapter.enabled ? 1 : 0.45; onClicked: bar.drop("bt", this) } }
+		Component { id: cSound; BarButton { readonly property bool wanted: bar.on("bar-sound"); icon: (Pipewire.defaultAudioSink && Pipewire.defaultAudioSink.audio && Pipewire.defaultAudioSink.audio.muted) ? "mute" : "vol"; onClicked: bar.drop("sound", this)
+			// The wheel over the speaker changes the volume, as on the Mac.
+			WheelHandler { onWheel: e => { const a = Pipewire.defaultAudioSink && Pipewire.defaultAudioSink.audio; if (a) a.volume = Math.max(0, Math.min(1, a.volume + (e.angleDelta.y > 0 ? 0.05 : -0.05))) } }
+		} }
 		Component {
 			id: cNetwork
 			BarButton {
@@ -191,18 +266,33 @@ Variants {
 				readonly property bool hasWifi: Networking.devices.values.some(d => d.type === DeviceType.Wifi)
 				icon: hasWifi ? "wifi" : "ethernet"
 				opacity: hasWifi && !Networking.wifiEnabled ? 0.45 : 1
-				onClicked: Shell.toggle("cc")
+				onClicked: bar.drop("wifi", this)
 			}
 		}
 		Component {
 			id: cBattery
 			Row {
 				readonly property bool wanted: !!UPower.displayDevice && UPower.displayDevice.isLaptopBattery && bar.on("bar-battery")
-				BarButton { icon: "batt"; onClicked: Shell.openSettings("battery") }
-				BarButton { visible: bar.on("bar-battery-pct"); label: visible && UPower.displayDevice ? Math.round(UPower.displayDevice.percentage * 100) + "%" : ""; onClicked: Shell.openSettings("battery") }
+				id: batt
+				BarButton { icon: "batt"; onClicked: bar.drop("battery", batt) }
+				BarButton { visible: bar.on("bar-battery-pct"); label: visible && UPower.displayDevice ? Math.round(UPower.displayDevice.percentage * 100) + "%" : ""; onClicked: bar.drop("battery", batt) }
 			}
 		}
 		Component { id: cDictation; BarButton { readonly property bool wanted: Prefs.opt("dictation-menubar", false) === true && Prefs.showIsland; icon: "mic"; onClicked: Isle.view = Isle.view === "dictation" ? "" : "dictation" } }
+		Component {
+			id: cWeather
+			BarButton {
+				readonly property bool wanted: bar.on("bar-weather")
+				readonly property string temp: WeatherFeed.now ? Math.round(WeatherFeed.now.current.temperature_2m) + "°" : ""
+				label: temp
+				icon: temp === "" ? (Icons.paths["cloud"] ? "cloud" : "sun") : ""
+				onClicked: bar.drop("weather", this)
+				onWantedChanged: if (wanted) WeatherFeed.wanted = true
+				Component.onCompleted: if (wanted) WeatherFeed.wanted = true
+			}
+		}
+		Component { id: cWorldclock; BarButton { readonly property bool wanted: bar.on("bar-worldclock"); icon: "clock"; onClicked: bar.drop("worldclock", this) } }
+		Component { id: cCalendar; BarButton { readonly property bool wanted: bar.on("bar-calendar"); icon: "cal"; onClicked: bar.drop("calendar", this) } }
 		Component { id: cSearch; BarButton { readonly property bool wanted: bar.on("bar-search"); icon: "search"; onClicked: Shell.toggle("spotlight") } }
 		Component { id: cControls; BarButton { readonly property bool wanted: bar.on("bar-cc"); icon: "cc"; onClicked: Shell.toggle("cc") } }
 		Component { id: cBell; BarButton { readonly property bool wanted: bar.on("bar-bell"); icon: "bell"; opacity: Shell.doNotDisturb ? 0.45 : 1; onClicked: Shell.showNotes() } }

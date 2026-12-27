@@ -1,0 +1,12 @@
+#!/bin/sh
+# Press a key combination in the app that has the keyboard, for the menu bar's Edit and View menus.
+# usage: wacos-key CODE:1 … CODE:0     (Linux key codes, pressed and released, as `ydotool key` takes them)
+command -v ydotool >/dev/null 2>&1 || { echo "wacos-key: ydotool is not installed" >&2; exit 1; }
+export YDOTOOL_SOCKET="${XDG_RUNTIME_DIR:-/tmp}/wacos-ydotool.sock"
+if [ ! -S "$YDOTOOL_SOCKET" ]; then
+	ydotoold --socket-path="$YDOTOOL_SOCKET" >/dev/null 2>&1 &
+	for i in 1 2 3 4 5 6 7 8 9 10; do [ -S "$YDOTOOL_SOCKET" ] && break; sleep 0.1; done
+	sleep 0.3
+fi
+sleep 0.15 # the menu has to close and give the keyboard back first
+exec ydotool key "$@"

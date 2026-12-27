@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=Voice Memos
+Comment=Record and edit sound
+Exec=wacos-app voicememos
+Icon=wacos-voicememos
+StartupWMClass=org.wacos.VoiceMemos
+Categories=AudioVideo;Audio;Recorder;

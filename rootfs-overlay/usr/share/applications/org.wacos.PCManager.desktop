@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=PC Manager
+Comment=Clean up and look after your computer
+Exec=wacos-app pcmanager
+Icon=wacos-pcmanager
+StartupWMClass=org.wacos.PCManager
+Categories=System;Utility;

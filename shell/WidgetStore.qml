@@ -19,7 +19,8 @@ Singleton {
 	readonly property int radius: 26
 	readonly property int panelRadius: 32
 	// Dark glass over the blurred wallpaper; the Clear - Tinted level in Settings scales it.
-	readonly property color tile: Qt.rgba(0.07, 0.075, 0.09, 0.34 + 0.0046 * Prefs.glassLevel)
+	// MacDock's tile is Control Center's tint (DeskStyle.cs): 30,30,34 at 96/255, scaled by the glass level.
+	readonly property color tile: Qt.rgba(30 / 255, 30 / 255, 34 / 255, Theme.tileAlpha)
 	readonly property color panel: Qt.rgba(0.07, 0.075, 0.09, 0.84 + 0.001 * Prefs.glassLevel)
 
 	// ---- choices (Settings > Widgets writes the same keys) ----

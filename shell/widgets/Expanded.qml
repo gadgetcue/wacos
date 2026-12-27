@@ -61,6 +61,7 @@ PanelWindow {
 			anchors.fill: parent
 			radius: panel.radius
 			color: win.card.type === "islandcard" || WidgetStore.islandLook ? Qt.rgba(0, 0, 0, 0.92) : WidgetStore.panel
+			SkyFill { anchors.fill: parent; visible: !!now && win.card.type === "weather" }
 			MouseArea { anchors.fill: parent; acceptedButtons: Qt.AllButtons }
 			// The tile's own picture leaves as the large view arrives.
 			Face {

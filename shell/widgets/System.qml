@@ -122,23 +122,25 @@ Family {
 		id: system
 		Item {
 			id: d
-			readonly property real r: fam.sz === 2 ? 104 : fam.sz === 1 ? 86 : 62
-			Head { visible: fam.sz !== 1; text: "System" }
-			Ring { x: fam.sz === 0 ? 14 : fam.sz === 1 ? 20 : 40; y: fam.sz === 1 ? (d.height - d.r) / 2 - 8 : 44; width: d.r; height: d.r; value: Shell.cpu / 100; tint: fam.load(Shell.cpu); label: Math.round(Shell.cpu) + "%" }
-			Ring { x: fam.sz === 0 ? d.width - 14 - d.r : fam.sz === 1 ? 124 : d.width - 40 - d.r; y: fam.sz === 1 ? (d.height - d.r) / 2 - 8 : 44; width: d.r; height: d.r; value: Shell.mem / 100; tint: W.blue; label: Math.round(Shell.mem) + "%" }
-			T { x: fam.sz === 0 ? 14 : fam.sz === 1 ? 20 : 40; y: (fam.sz === 1 ? (d.height - d.r) / 2 - 8 : 44) + d.r + 5; width: d.r; height: 15; px: 11; align: 1; color: WidgetStore.dim; text: "CPU" }
-			T { x: fam.sz === 0 ? d.width - 14 - d.r : fam.sz === 1 ? 124 : d.width - 40 - d.r; y: (fam.sz === 1 ? (d.height - d.r) / 2 - 8 : 44) + d.r + 5; width: d.r; height: 15; px: 11; align: 1; color: WidgetStore.dim; text: "Memory" }
-			T { visible: fam.sz === 0; x: 14; y: d.height - 30; width: d.width - 28; height: 16; px: 11; align: 1; color: WidgetStore.dim; text: "↓ " + W.speed(WidgetData.down) + "  ↑ " + W.speed(WidgetData.up) }
-			// medium: figures on the right
-			Column {
-				visible: fam.sz === 1; x: 228; y: 16; width: 104; spacing: 1
-				Stat { width: 104; name: "Download"; value: W.speed(WidgetData.down); px: 13; tint: W.green }
-				Stat { width: 104; name: "Upload"; value: W.speed(WidgetData.up); px: 13; tint: W.orange }
-				Stat { width: 104; name: "Disk used"; value: WidgetData.disk + "%"; px: 13 }
+			readonly property real r: fam.sz === 0 ? 56 : 80
+			Head { visible: false }
+			Repeater {
+				model: fam.sz === 0 ? 2 : 3
+				Item {
+					required property int index
+					readonly property real v: index === 0 ? Shell.cpu : index === 1 ? Shell.mem : WidgetData.disk
+					x: (fam.sz === 0 ? [45, 119][index] : [64, 172, 280][index]) - d.r / 2
+					y: fam.sz === 0 ? 52 - d.r / 2 : 66 - d.r / 2
+					width: d.r
+					Ring { width: d.r; height: d.r; value: parent.v / 100; tint: [W.blue, W.purple, W.green][parent.index]; label: Math.round(parent.v) + "%" }
+					T { x: -8; y: d.r + 6; width: d.r + 16; height: 15; px: 11; bold: true; align: 1; color: WidgetStore.dim; text: ["CPU", "Memory", "Disk"][parent.index] }
+				}
 			}
+			T { visible: fam.sz === 0; x: 14; y: 118; width: d.width - 28; height: 34; px: 12; align: 1; wrapMode: Text.Wrap; text: "↓ " + W.speed(WidgetData.down) + "\n↑ " + W.speed(WidgetData.up) }
+			T { visible: fam.sz === 1; x: 14; y: 136; width: d.width - 28; height: 17; px: 11.5; align: 1; text: "↓ " + W.speed(WidgetData.down) + "     ↑ " + W.speed(WidgetData.up) }
 			// large: network graph and figures
-			Graph { visible: fam.sz === 2; x: 18; y: 186; width: d.width - 36; height: 62; values: WidgetData.histDown; tint: W.green }
-			Graph { visible: fam.sz === 2; x: 18; y: 186; width: d.width - 36; height: 62; values: WidgetData.histUp; tint: W.orange; cap: Math.max.apply(null, WidgetData.histDown.concat([1])) }
+			Graph { visible: fam.sz === 2; x: 18; y: 144; width: d.width - 36; height: 104; values: WidgetData.histDown; tint: W.green }
+			Graph { visible: fam.sz === 2; x: 18; y: 144; width: d.width - 36; height: 104; values: WidgetData.histUp; tint: W.orange; cap: Math.max.apply(null, WidgetData.histDown.concat([1])) }
 			Row {
 				visible: fam.sz === 2; x: 18; y: 262; spacing: 8
 				Stat { width: 96; name: "Download"; value: W.speed(WidgetData.down); px: 14; tint: W.green }

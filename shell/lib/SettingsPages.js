@@ -152,10 +152,37 @@ var pages = {
 			{ t: "pick", k: "open-effect", d: "scale", label: "Open and close windows using", opts: [["scale", "Scale"], ["glide", "Glide"], ["fade", "Fade"], ["off", "No effect"]] },
 			{ t: "pick", k: "default-browser", sys: true, dyn: true, label: "Default web browser" }
 		] },
+		{ title: "Widgets", rows: [
+			{ t: "link", label: "Desktop widgets", page: "widgets" }
+		] },
 		{ title: "Mission Control", rows: [
 			{ t: "slider", k: "desktops", sys: true, min: 1, max: 8, step: 1, label: "Desktops", detail: "How many desktops Mission Control shows." },
 			{ t: "link", label: "Hot Corners", page: "corners" },
 			{ t: "link", label: "Launchpad", page: "launchpad" }
+		] }
+	] },
+	widgets: { parent: "dock", name: "Widgets", groups: [
+		{ rows: [
+			{ t: "toggle", k: "desktop-widgets-hidden", d: false, label: "Hide widgets on the desktop", detail: "Add and arrange them with Edit Widgets on the desktop's right-click menu." },
+			{ t: "toggle", k: "desktop-widget-expand", d: true, label: "Open a larger view on click" },
+			{ t: "toggle", k: "widget-press-motion", d: true, label: "Hover and press animation" },
+			{ t: "toggle", k: "desktop-widget-stacks", d: true, label: "Stack widgets", detail: "Drop one widget onto another of the same size." },
+			{ t: "toggle", k: "desktop-widget-smartstack", d: true, label: "Smart Stack", detail: "A stack shows what you usually open at this time of day. Counted only on this computer." },
+			{ t: "toggle", k: "desktop-widget-island-look", d: false, label: "Black background on larger views" },
+			{ t: "toggle", k: "widget-focus-clear", d: false, label: "Clear widgets during Focus" },
+			{ t: "toggle", k: "screen-time", d: true, label: "Count screen time", detail: "For the Screen Time and Activity widgets. Kept on this computer." },
+			{ t: "pick", k: "battery-widget-fx", d: "pulse", label: "Charging animation", opts: [["pulse", "Pulse"], ["refill", "Refill"], ["shimmer", "Shimmer"], ["ripples", "Ripples"], ["orbit", "Orbit"], ["glow", "Glow"], ["particles", "Particles"], ["sparks", "Sparks"], ["fill", "Fill"], ["off", "None"]] }
+		] },
+		{ title: "Internet", rows: [
+			{ t: "toggle", k: "net-weather", d: true, label: "Weather" },
+			{ t: "toggle", k: "net-news", d: false, label: "News", detail: "Google News." },
+			{ t: "toggle", k: "net-stocks", d: false, label: "Stocks", detail: "Yahoo Finance." },
+			{ t: "toggle", k: "net-gold", d: false, label: "Gold rate", detail: "Yahoo Finance, approximate." },
+			{ t: "toggle", k: "net-cricket", d: false, label: "Cricket scores", detail: "ESPN." },
+			{ t: "toggle", k: "net-funds", d: false, label: "Mutual fund prices", detail: "AMFI." },
+			{ t: "pick", k: "weather-temp", d: "c", label: "Temperature", opts: [["c", "Celsius"], ["f", "Fahrenheit"]] },
+			{ t: "pick", k: "news-region", d: "IN", label: "News region", opts: [["IN", "India"], ["US", "United States"], ["GB", "United Kingdom"], ["AU", "Australia"], ["CA", "Canada"], ["SG", "Singapore"]] },
+			{ t: "pick", k: "gold-currency", d: "INR", label: "Gold rate in", opts: [["INR", "Rupees"], ["USD", "US dollars"], ["GBP", "Pounds"], ["EUR", "Euros"], ["AED", "Dirhams"]] }
 		] }
 	] },
 	corners: { parent: "dock", name: "Hot Corners", groups: [

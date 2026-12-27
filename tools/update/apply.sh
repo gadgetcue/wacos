@@ -32,6 +32,11 @@ hide() {  # <launcher id>
 [ -f /usr/share/wacos/shell/app-web.qml ] && hide org.gnome.Epiphany
 [ -f /usr/share/wacos/shell/app-photos.qml ] && hide org.kde.gwenview
 [ -f /usr/share/wacos/shell/app-textedit.qml ] && hide org.kde.kwrite
+# WacOS pointer in GTK programs as well
+for f in /etc/gtk-3.0/settings.ini; do
+	[ -f "$f" ] && ! grep -q '^gtk-cursor-theme-name' "$f" && sed -i '/^\[Settings\]/a gtk-cursor-theme-name = WacOS' "$f"
+done
+/usr/lib/x86_64-linux-gnu/glib-2.0/glib-compile-schemas /usr/share/glib-2.0/schemas >/dev/null 2>&1 || true
 udevadm control --reload >/dev/null 2>&1 && udevadm trigger >/dev/null 2>&1 || true
 # boot screen: make the WacOS theme the default and put it in the start-up image (installed systems only)
 if [ -f /usr/share/plymouth/themes/wacos/wacos.plymouth ]; then

@@ -50,7 +50,7 @@ def rot(pts, a, cx=16, cy=16):
     return [(cx + (x - cx) * c - (y - cy) * s, cy + (x - cx) * s + (y - cy) * c) for x, y in pts]
 
 
-ARROW = [(5, 3), (5, 21.2), (9.3, 17.3), (12.3, 24.2), (15.2, 22.9), (12.2, 16.2), (18.2, 16.2)]
+ARROW = [(5, 2.6), (5, 22), (9.5, 17.9), (12.2, 24.4), (15.9, 22.8), (13.2, 16.6), (19.2, 16.4)]
 
 
 def arrow(p): p.poly(ARROW)
@@ -81,6 +81,20 @@ def ibeam(p):
     p.line([(16, 7), (16, 25)], 1.5)
     p.line([(13, 6), (15, 7), (17, 7), (19, 6)], 1.5)
     p.line([(13, 26), (15, 25), (17, 25), (19, 26)], 1.5)
+
+
+def seams(palm):
+    """The dark lines of a hand: between the fingers, and on the pointing hand also down the palm."""
+    def draw(im, px):
+        k = px * SS / BOX
+        d = ImageDraw.Draw(im)
+        w = max(1, round(0.75 * k))
+        lines = [(x, 17.8, x, 21.8) for x in (15.2, 18.4, 21.6)] if palm else [(x, 13.6, x, 18.2) for x in (15, 18.4, 21.8)]
+        for x0, y0, x1, y1 in lines:
+            d.line((x0 * k, y0 * k, x1 * k, y1 * k), fill=(20, 20, 22, 255), width=w)
+            for y in (y0, y1):
+                d.ellipse((x0 * k - w / 2, y * k - w / 2, x0 * k + w / 2, y * k + w / 2), fill=(20, 20, 22, 255))
+    return draw
 
 
 def cross(p):
@@ -114,16 +128,33 @@ def badge(base, px, kind):
 
 
 def spinner(base, px, frame, cx=16, cy=16, r=7.5):
-    """A ring of twelve strokes whose brightest one walks round: our own busy sign (not Apple's wheel)."""
+    """The busy sign: a turning disc of curved colour blades with a glassy top light (our own drawing)."""
     k = px * SS / BOX
-    d = ImageDraw.Draw(base)
-    for i in range(12):
-        a = math.radians(i * 30 - 90)
-        tone = 60 + int(180 * ((i - frame) % 12) / 11)
-        x0, y0 = cx + math.cos(a) * r * .5, cy + math.sin(a) * r * .5
-        x1, y1 = cx + math.cos(a) * r, cy + math.sin(a) * r
-        d.line((x0 * k, y0 * k, x1 * k, y1 * k), fill=(255, 255, 255, 255), width=max(2, round(2.6 * k)))
-        d.line((x0 * k, y0 * k, x1 * k, y1 * k), fill=(tone // 4, tone // 4, tone // 4 + 8, 255), width=max(1, round(1.5 * k)))
+    side = int(round(2 * r * k)) + 2
+    disc = Image.new("RGBA", (side, side), (0, 0, 0, 0))
+    put = disc.load()
+    stops = [(255, 69, 58), (255, 159, 10), (255, 214, 10), (48, 209, 88), (10, 132, 255), (191, 90, 242)]
+    mid, rad = side / 2, r * k
+    for y in range(side):
+        for x in range(side):
+            dx, dy = x + 0.5 - mid, y + 0.5 - mid
+            d = math.hypot(dx, dy) / rad
+            if d > 1:
+                continue
+            t = ((math.atan2(dy, dx) / (2 * math.pi) + d * 0.17 - frame / 36) * len(stops)) % len(stops)
+            i = int(t)
+            f = min(1.0, max(0.0, (t - i - 0.7) / 0.3))
+            c = [stops[i][n] * (1 - f) + stops[(i + 1) % len(stops)][n] * f for n in range(3)]
+            light = max(0.0, 1 - math.hypot(dx / rad, dy / rad + 0.45)) * 0.45 + max(0.0, 0.25 - d) * 1.6
+            put[x, y] = tuple(int(v + (255 - v) * min(1.0, light)) for v in c) + (255,)
+    at = (int(round(cx * k - mid)), int(round(cy * k - mid)))
+    ImageDraw.Draw(base).ellipse((cx * k - rad - 0.7 * k, cy * k - rad - 0.7 * k, cx * k + rad + 0.7 * k, cy * k + rad + 0.7 * k), fill=(255, 255, 255, 235))
+    base.alpha_composite(disc, at)
+
+
+def soften(mask, radius):
+    """Round every corner of a mask, inside and out."""
+    return mask.filter(ImageFilter.GaussianBlur(radius)).point(lambda v: max(0, min(255, (v - 128) * 6 + 128)))
 
 
 def render(px, draw, light=False, extra=None, edge=1.15):
@@ -131,10 +162,10 @@ def render(px, draw, light=False, extra=None, edge=1.15):
     pen = Pen(px)
     if draw:
         draw(pen)
-    mask = pen.im
     k = px * SS / BOX
+    mask = soften(pen.im, 0.45 * k) if draw else pen.im
     grow = max(3, int(round(edge * k)) * 2 + 1)
-    outer = mask.filter(ImageFilter.MaxFilter(grow))
+    outer = soften(mask.filter(ImageFilter.MaxFilter(grow)), 0.55 * k)
     out = Image.new("RGBA", mask.size, (0, 0, 0, 0))
     shadow = Image.new("L", mask.size, 0)
     shadow.paste(outer, (0, int(1.1 * k)))
@@ -173,8 +204,8 @@ SET = {
     "default": (arrow, (5, 3), False, None, ["left_ptr", "arrow", "top_left_arrow"]),
     "text": (ibeam, (16, 16), False, None, ["xterm", "ibeam"]),
     "vertical-text": (lambda p: (p.line([(7, 16), (25, 16)], 1.5), p.line([(6, 13), (7, 15), (7, 17), (6, 19)], 1.5), p.line([(26, 13), (25, 15), (25, 17), (26, 19)], 1.5)), (16, 16), False, None, []),
-    "pointer": (lambda p: hand(p, (4.5, 11.5, 12.5, 13.8)), (13.3, 5), True, None, ["hand1", "hand2", "pointing_hand", "hand"]),
-    "grab": (lambda p: hand(p, (9.5, 8.2, 9, 11)), (17, 14), True, None, ["openhand", "hand3"]),
+    "pointer": (lambda p: hand(p, (4.5, 11.5, 12.5, 13.8)), (13.3, 5), True, seams(True), ["hand1", "hand2", "pointing_hand", "hand"]),
+    "grab": (lambda p: hand(p, (9.5, 8.2, 9, 11)), (17, 14), True, seams(False), ["openhand", "hand3"]),
     "grabbing": (lambda p: hand(p, (12.8, 12, 12.4, 13.4)), (17, 15), True, None, ["closedhand", "dnd-move", "dnd-none"]),
     "crosshair": (cross, (16, 16), False, None, ["cross", "tcross", "cell", "plus"]),
     "ew-resize": (lambda p: two_way(p, 0), (16, 16), False, None, ["h_double_arrow", "sb_h_double_arrow", "e-resize", "w-resize", "left_side", "right_side", "size_hor"]),
@@ -193,8 +224,8 @@ SET = {
     "zoom-out": (lambda p: (p.ring(14, 14, 7.5, 2), p.line([(19.5, 19.5), (25, 25)], 2.6), p.line([(10.8, 14), (17.2, 14)], 1.6)), (14, 14), False, None, []),
 }
 MOVING = {
-    "wait": (None, (16, 16), lambda f: (lambda im, px: spinner(im, px, f)), ["watch"]),
-    "progress": (arrow, (5, 3), lambda f: (lambda im, px: spinner(im, px, f, 23, 23, 5.2)), ["left_ptr_watch", "half-busy"]),
+    "wait": (None, (16, 16), lambda f: (lambda im, px: spinner(im, px, f * 3)), ["watch"]),
+    "progress": (arrow, (5, 3), lambda f: (lambda im, px: spinner(im, px, f * 3, 23, 23, 5.2)), ["left_ptr_watch", "half-busy"]),
 }
 
 

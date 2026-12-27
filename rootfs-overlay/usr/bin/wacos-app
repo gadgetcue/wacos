@@ -5,6 +5,24 @@
 dir="${WACOS_SHELL_DIR:-/usr/share/wacos/shell}"
 file="$dir/app-$1.qml"
 [ -f "$file" ] || { echo "wacos-app: no app called '$1'" >&2; exit 1; }
+# Web, the browser:  wacos-app web [address] | --private [address] | --app address | --window [address]
+# One copy runs; a later launch hands its address to it. The web engine must be set up before
+# the shell runtime starts, which is what the preloaded helper does (tools/webengine).
+if [ "$1" = web ]; then
+	call=open; kind=; url="$2"
+	case "$2" in
+		--app) call=webapp; kind=app; url="$3" ;;
+		--private) call=secret; kind=private; url="$3" ;;
+		--window) call=window; url="$3" ;;
+		"") call=window ;;
+	esac
+	if pgrep -u "$(id -u)" -f "qs -p $file" >/dev/null; then exec qs -p "$file" ipc call web "$call" "$url"; fi
+	export WACOS_WEB_URL="$url" WACOS_WEB_KIND="$kind"
+	# Pages of one site share a process, which keeps memory down with many tabs open.
+	export QTWEBENGINE_CHROMIUM_FLAGS="--process-per-site ${QTWEBENGINE_CHROMIUM_FLAGS:-}"
+	export LD_PRELOAD="/usr/lib/wacos/libwacosweb.so${LD_PRELOAD:+:$LD_PRELOAD}"
+	exec qs -p "$file"
+fi
 case "$1" in
 	files)
 		[ -n "$2" ] && { p="${2#file://}"; [ -d "$p" ] || p="$(dirname "$p")"; export WACOS_OPEN="$(cd "$p" 2>/dev/null && pwd)"; } ;;

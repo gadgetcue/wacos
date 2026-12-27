@@ -1,0 +1,90 @@
+#!/usr/bin/env python3
+"""Fetch and unpack a browser extension for the Web app.
+
+  wacos-webext <source> <folder>
+
+<source> is one of: the 32-letter id of an extension in the Chrome Web Store, the address of
+its store page, a .crx or .zip file (a path or an https address), or a folder that holds an
+unpacked extension. The extension is unpacked into <folder>/<name> and that path is printed.
+Nothing is run here; the Web app's engine loads the folder afterwards.
+"""
+import io, json, os, re, shutil, struct, sys, urllib.request, zipfile
+
+def fail(msg):
+    print(msg, file=sys.stderr)
+    sys.exit(1)
+
+def fetch(url):
+    req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0 (X11; Linux x86_64) Chrome/140.0.0.0"})
+    with urllib.request.urlopen(req, timeout=60) as r:
+        return r.read()
+
+def zip_part(data):
+    """A .crx is a zip file behind a short header; give back the zip."""
+    if data[:4] == b"Cr24":
+        version = struct.unpack("<I", data[4:8])[0]
+        if version == 3:
+            return data[12 + struct.unpack("<I", data[8:12])[0]:]
+        if version == 2:
+            key, sig = struct.unpack("<II", data[8:16])
+            return data[16 + key + sig:]
+        fail("This .crx file is of a kind Web does not know.")
+    return data
+
+def unpack(data, out):
+    try:
+        z = zipfile.ZipFile(io.BytesIO(zip_part(data)))
+    except zipfile.BadZipFile:
+        fail("The file is not an extension.")
+    if "manifest.json" not in z.namelist():
+        fail("The file has no manifest.json, so it is not an extension.")
+    root = os.path.realpath(out)
+    for n in z.namelist():   # nothing may land outside the folder
+        if not os.path.realpath(os.path.join(root, n)).startswith(root + os.sep) and os.path.realpath(os.path.join(root, n)) != root:
+            fail("The file tries to write outside its own folder.")
+    shutil.rmtree(out, ignore_errors=True)
+    os.makedirs(out)
+    z.extractall(out)
+
+def main():
+    if len(sys.argv) != 3:
+        fail(__doc__)
+    src, base = sys.argv[1].strip(), sys.argv[2]
+    m = re.search(r"(?:^|/)([a-p]{32})(?:[/?#]|$)", src)
+    if os.path.isdir(src):
+        if not os.path.isfile(os.path.join(src, "manifest.json")):
+            fail("That folder has no manifest.json, so it is not an extension.")
+        name = re.sub(r"[^A-Za-z0-9._-]+", "-", os.path.basename(os.path.normpath(src))) or "extension"
+        out = os.path.join(base, name)
+        if os.path.realpath(src) != os.path.realpath(out):
+            shutil.rmtree(out, ignore_errors=True)
+            shutil.copytree(src, out)
+    elif os.path.isfile(src):
+        out = os.path.join(base, re.sub(r"[^A-Za-z0-9._-]+", "-", os.path.splitext(os.path.basename(src))[0]) or "extension")
+        unpack(open(src, "rb").read(), out)
+    elif m and (src == m.group(1) or "chromewebstore.google.com" in src or "chrome.google.com" in src):
+        ident = m.group(1)
+        url = ("https://clients2.google.com/service/update2/crx?response=redirect&prodversion=140.0.0.0"
+               "&acceptformat=crx2,crx3&x=id%3D" + ident + "%26installsource%3Dondemand%26uc")
+        try:
+            data = fetch(url)
+        except Exception as e:
+            fail("The extension could not be downloaded from the Chrome Web Store: %s" % e)
+        out = os.path.join(base, ident)
+        unpack(data, out)
+    elif re.match(r"https://", src):
+        try:
+            data = fetch(src)
+        except Exception as e:
+            fail("The file could not be downloaded: %s" % e)
+        out = os.path.join(base, re.sub(r"[^A-Za-z0-9._-]+", "-", os.path.splitext(src.rstrip("/").rsplit("/", 1)[-1])[0]) or "extension")
+        unpack(data, out)
+    else:
+        fail("Give the extension's Chrome Web Store address or id, a .crx or .zip file, or a folder.")
+    try:
+        json.load(open(os.path.join(out, "manifest.json"), encoding="utf-8-sig"))
+    except Exception:
+        fail("The extension's manifest.json cannot be read.")
+    print(out)
+
+main()

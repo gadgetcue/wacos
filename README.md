@@ -52,6 +52,23 @@ Not tested, or known not to work:
 - Chess draws its 3D board only partly; Mac windows can open partly off screen
 - The lock screen is a cover, not a secure lock
 
+## Web browser
+
+The Web app (`wacos-app web`, `shell/app-web.qml`) is our own Safari-style browser. It draws pages with Qt WebEngine inside the same window parts the other built-in apps use, so it has the same glass and buttons. `build/web.sh` builds a small helper (`tools/webengine`, installed as `/usr/lib/wacos/libwacosweb.so`) that starts the web engine inside Quickshell and blocks trackers.
+
+It has: Start Page (Favourites, Frequently Visited, Privacy Report, Reading List, Recently Closed, backgrounds), three tab layouts (Separate, Compact, Vertical), pinned tabs, Tab Groups, tab overview, sidebar (tabs, bookmarks, Reading List, history), Favourites bar, Reader, dark mode for websites that have none, Hide Distracting Items, tracker blocking with a Privacy Report, HTTPS first, private windows, per-website settings, downloads, find on page, share, Export as PDF, web apps in the Dock, profiles, passwords and AutoFill, extensions, sync, page translation, Picture in Picture, and Settings.
+
+Where these differ from Safari:
+
+- **Passwords** are kept in the system keyring (`libsecret`, unlocked by your sign-in password), never in a file of Web's. There is no extra fingerprint or password prompt before one is shown. In the live session, which signs in by itself, the system asks you to create a keyring password the first time.
+- **Extensions** are Chrome extensions (Manifest V3), not Safari's. They come from a Chrome Web Store address, a `.crx` or `.zip` file, or a folder. The engine supports only part of Chrome's extension interfaces, so some will not work fully.
+- **Sync** is not iCloud. Bookmarks, the Reading List, Tab Groups and open tabs are kept in one file in a folder another service carries between your computers (Syncthing, Nextcloud, Dropbox) or on a WebDAV server. Passwords and history stay on the computer. The newest copy of each list wins.
+- **Translation** is not done on the computer. The page's text is sent to Google Translate, or to a LibreTranslate server you name in Settings.
+
+Checked on the build machine in a headless desktop (`tools/dev/websession.sh`): page loading, the three tab layouts, tab drag, pin, groups, overview, Reader, dark mode per site, hiding items, bookmarks, Reading List, history, downloads, find, permission prompt, script alert, certificate warning, private window (writes nothing to disk), session restore, cookies kept across a restart, light and dark appearance, saving, filling, showing and removing a password, contact AutoFill and strong password, a second profile, one extension (from a folder and a zip file; switched off, on and removed), deleting a profile, folder sync with a second computer played by editing the file, the WebDAV helper against a test server, translation from French, and Picture in Picture.
+
+Not checked: inside the ISO or a virtual machine under KWin (glass blur, Dock icon, the keyring unlocking at sign-in, the Picture in Picture window), sound, camera and microphone, printing, real graphics hardware, and an extension downloaded from the Chrome Web Store (that host is closed to the build machine). Not built: the Apple Intelligence features.
+
 ## Layout
 
 - `build/` scripts that build the root filesystem and the bootable ISO
@@ -62,6 +79,8 @@ Not tested, or known not to work:
 - `tools/notesdoc/` the Notes app's rich text helper (QML module WacOS.Notes; build with `build/notesdoc.sh` before `mkiso.sh` or an update package, needs qt6-declarative-dev in the tools folder)
 - `tools/dev/headless/` quick test of one built-in app without the emulator
 - `tools/dev/` test helpers (emulator, screenshots, running the image on the build machine)
+- `tools/webengine/` the web engine helper for the Web app (`rootfs-overlay/usr/bin/wacos-{keyring,webext,websync}` are its other helpers)
+- `tools/dev/` test helpers (emulator, screenshots, running the image on the build machine; `websession.sh` runs the Web app in a headless desktop)
 - `docs/` research and design notes
 
 ## Build

@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=Stickies
+Comment=Sticky notes
+Exec=wacos-app stickies
+Icon=wacos-stickies
+StartupWMClass=org.wacos.Stickies
+Categories=Utility;

@@ -192,6 +192,64 @@ ICONS["music"] = icon(two("#ff6a8d", "#f0284f"),
     rect(420, 250, 60, 420, 20, WHITE) + rect(690, 200, 60, 400, 20, WHITE) + poly([(440, 270), (730, 210), (730, 300), (440, 360)], WHITE, 1, 30)
     + '<ellipse cx="384" cy="676" rx="100" ry="78" fill="#fff"/><ellipse cx="654" cy="606" rx="100" ry="78" fill="#fff"/>')
 
+# Weather: a sun behind a cloud.
+ICONS["weather"] = icon(two("#2f7fe0", "#7cc7ff"),
+    circle(640, 370, 170, "#ffd60a") + circle(390, 600, 150, WHITE) + circle(560, 540, 190, WHITE, 0.97) + circle(690, 630, 130, WHITE, 0.97) + rect(390, 610, 310, 140, 70, WHITE))
+
+# TextEdit: a ruled sheet with a pencil across it.
+ICONS["textedit"] = icon(two("#f4f5f8", "#d8dbe4"),
+    rect(222, 170, 500, 690, 60, WHITE) + "".join(rect(290, 280 + i * 100, 360 if i % 3 else 300, 34, 17, "#b9bdc9") for i in range(5))
+    + line([(610, 720), (800, 330)], "#ff9f0a", 84) + poly([(575, 760), (600, 680), (655, 710)], "#2b2d33", 1, 16))
+
+# Preview: a picture with a loupe over it.
+ICONS["preview"] = icon(two("#8fd3ff", "#2a6fd6"),
+    rect(180, 230, 560, 480, 60, WHITE) + circle(330, 370, 56, "#ffb340") + poly([(230, 650), (400, 470), (500, 560), (580, 500), (690, 650)], "#34a853")
+    + circle(640, 610, 160, "#cfeaff", 0.75) + '<circle cx="640" cy="610" r="170" fill="none" stroke="#3a3d46" stroke-width="44"/>' + line([(765, 735), (860, 830)], "#3a3d46", 70))
+
+# Voice Memos: a red sound wave on black.
+ICONS["voicememos"] = icon(two("#2c2d33", "#0c0c0f"),
+    "".join(rect(176 + i * 76, 512 - h / 2, 44, h, 22, "#ff453a" if 2 < i < 7 else WHITE) for i, h in enumerate([80, 180, 130, 330, 480, 300, 420, 160, 230])))
+
+# Terminal: a prompt.
+ICONS["terminal"] = icon(two("#44474f", "#0f1013"),
+    line([(270, 330), (450, 470), (270, 610)], WHITE, 70) + rect(490, 640, 270, 62, 31, "#32d74b"))
+
+# PC Manager: a gauge.
+ICONS["pcmanager"] = icon(two("#4bd2a0", "#0d7a63"),
+    circle(512, 540, 330, WHITE, 0.95) + line([(318, 660), (284, 540), (318, 420), (398, 340), (512, 308)], "#32d74b", 56)
+    + line([(512, 308), (626, 340), (706, 420)], "#ffd60a", 56) + line([(706, 420), (740, 540), (706, 660)], "#ff453a", 56)
+    + line([(512, 560), (640, 430)], "#1c1c1f", 44) + circle(512, 560, 56, "#1c1c1f"))
+
+# Sheets: a table with a coloured header.
+ICONS["sheets"] = icon(two("#5fd97a", "#14853b"),
+    rect(196, 212, 632, 600, 66, WHITE) + rect(196, 212, 632, 150, 66, "#0f6b2e") + rect(196, 300, 632, 62, 0, "#0f6b2e")
+    + "".join(rect(196, y, 632, 14, 0, "#bfe3c8") for y in (500, 640)) + "".join(rect(x, 362, 14, 450, 0, "#bfe3c8") for x in (400, 620)))
+
+# Stickies: two notes, one turned up at the corner.
+ICONS["stickies"] = icon(two("#f4f5f8", "#d8dbe4"),
+    rect(330, 170, 500, 500, 44, "#7cd4ff") + rect(190, 310, 540, 540, 44, "#ffd83d") + poly([(600, 850), (730, 720), (730, 830)], "#e6b800", 1, 20)
+    + "".join(rect(262, 420 + i * 100, 390 - i * 70, 36, 18, "#8a6d00", 0.55) for i in range(3)))
+
+# Emoji: a smiling face.
+ICONS["emoji"] = icon(two("#ffe066", "#ffb300"),
+    circle(512, 512, 330, "#ffd21f") + circle(400, 440, 48, "#5a3b00") + circle(624, 440, 48, "#5a3b00")
+    + line([(352, 610), (420, 690), (512, 718), (604, 690), (672, 610)], "#5a3b00", 56))
+
+# Teleprompter: lines of a script under a camera.
+ICONS["teleprompter"] = icon(two("#3a3c45", "#101114"),
+    rect(392, 156, 240, 76, 38, "#000000") + circle(512, 194, 18, "#32d74b")
+    + "".join(rect(212 + i * 30, 330 + i * 130, 600 - i * 60, 66, 33, WHITE, 1 - i * 0.24) for i in range(4)))
+
+# File Share: one arrow up, one down.
+ICONS["fileshare"] = icon(two("#5ec8ff", "#1767d8"),
+    line([(370, 740), (370, 300)], WHITE, 76) + line([(250, 420), (370, 290), (490, 420)], WHITE, 76)
+    + line([(654, 284), (654, 724)], WHITE, 76, 0.75) + line([(534, 604), (654, 734), (774, 604)], WHITE, 76, 0.75))
+
+# Phone: a handset with a notification.
+ICONS["phone"] = icon(two("#6ee58a", "#1a9e45"),
+    rect(322, 160, 380, 704, 90, WHITE) + rect(352, 210, 320, 604, 56, "#123b22") + rect(442, 232, 140, 40, 20, "#000000")
+    + rect(380, 330, 264, 120, 40, WHITE, 0.95) + circle(428, 390, 24, "#ff453a") + rect(470, 372, 140, 34, 17, "#9aa0ab"))
+
 # Any other app: a neutral tile under the app's own picture.
 ICONS["plain"] = icon(two("#ffffff", "#dde0e8"), "")
 

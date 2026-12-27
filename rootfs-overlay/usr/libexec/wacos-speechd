@@ -315,10 +315,12 @@ class Listener(threading.Thread):
             mic = Mic()
             emit(e="state", s="listening")
             last = ""
+            got = False
             while not self.stop_now.is_set():
                 chunk = mic.read()
                 if chunk is None:
                     break
+                got = True
                 rms = math.sqrt(sum(s * s for s in chunk) / max(1, len(chunk)))
                 emit(e="level", v=round(min(1.0, rms * 9), 3))
                 if self.engine == "zipformer":
@@ -350,7 +352,10 @@ class Listener(threading.Thread):
                         self.offline(rec, cut.front.samples)
                         cut.pop()
                         emit(e="partial", text="")
-            if not self.cancelled:
+            # A recorder that ends without a single sample has no microphone to read: say so, do not just close.
+            if not got and not self.stop_now.is_set():
+                emit(e="state", s="error", msg="No microphone found")
+            elif not self.cancelled:
                 if self.engine == "zipformer":
                     stream.accept_waveform(RATE, np.zeros(int(RATE * 0.6), dtype=np.float32))
                     stream.input_finished()

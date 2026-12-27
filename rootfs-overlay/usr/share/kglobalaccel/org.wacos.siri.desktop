@@ -2,7 +2,6 @@
 Type=Application
 Name=Siri
 Exec=qs -p /usr/share/wacos/shell ipc call island siri
-NoDisplay=true
 StartupNotify=false
 X-KDE-GlobalAccel-CommandShortcut=true
 X-KDE-Shortcuts=Meta+S

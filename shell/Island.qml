@@ -18,16 +18,17 @@ Scope {
 		if (quick) return "quick"
 		if (Isle.toast !== null) return "toast"
 		if (Isle.pop !== null) return "pop"
+		if (Isle.live !== "") return "live"
 		if (peek) return "peek"
 		return "idle"
 	}
 	property bool quick: false                // the long-press quick actions
 	property bool peek: false                 // pointer resting on the music pill
-	onFaceChanged: { if (face !== "idle" && face !== "peek") peek = false; if (face !== "quick" && face !== "idle") quick = false }
+	onFaceChanged: { if (face !== "idle" && face !== "peek") peek = false; if (face === "open" || face === "siri") Isle.live = ""; if (face !== "quick" && face !== "idle") quick = false }
 
 	// Clicks beside the open Island close it.
 	PanelWindow {
-		visible: root.shown && (Isle.open || Isle.view === "siri" || root.quick)
+		visible: root.shown && (Isle.open || Isle.view === "siri" || root.quick || Isle.live !== "")
 		anchors { top: true; bottom: true; left: true; right: true }
 		exclusionMode: ExclusionMode.Ignore
 		color: "transparent"
@@ -51,7 +52,12 @@ Scope {
 		readonly property real need: Math.max(hs.target, hs.value) * root.k + 60
 		implicitWidth: Math.ceil(540 * root.k)
 		implicitHeight: need <= 170 ? 170 : need <= 430 ? 430 : Math.ceil(Math.max(880, need))
-		mask: Region { item: shape }
+		mask: Region { item: shape; Region { item: bubble.visible ? bubble : null } }
+		// tell the menu bar what the Island covers
+		readonly property real half: !root.shown || shape.opacity === 0 ? 0 : shape.width * press.value * root.k / 2
+		Binding { target: Isle; property: "reachLeft"; value: win.half }
+		Binding { target: Isle; property: "reachRight"; value: win.half + (bubble.visible ? (bubble.width + 6) * root.k : 0) }
+		Binding { target: Isle; property: "screenName"; value: win.screen ? win.screen.name : "" }
 		BackgroundEffect.blurRegion: Region { item: win.glassOn ? shape : null; radius: shape.radius }
 		readonly property bool glassOn: Isle.glass !== "off" && shape.openness > 0.02
 
@@ -68,6 +74,7 @@ Scope {
 			case "toast": return Qt.size(380, toast.naturalHeight)
 			case "pop": return Qt.size(pop.naturalWidth, 56)
 			case "peek": return Qt.size(380, 136)
+			case "live": return Qt.size(380, live.item ? live.item.implicitHeight : 112)
 			default:
 				if (busy) return Qt.size(pill.naturalWidth, idleH)
 				return idleShape === "dot" ? Qt.size(idleH, idleH) : idleShape === "time" ? Qt.size(pill.naturalWidth, idleH) : Qt.size(92, idleH)
@@ -97,6 +104,18 @@ Scope {
 					color: Qt.rgba(0, 0, 0, 0.05 * shape.openness)
 					visible: shape.openness > 0.02 && Theme.motion
 				}
+			}
+
+			// A second Live Activity, in its own bubble beside the Island.
+			Rectangle {
+				id: bubble
+				readonly property var act: Isle.activities.find(a => a.id === Isle.beside) || null
+				visible: root.face === "idle" && Isle.beside !== "" && shape.opacity > 0
+				x: shape.x + shape.width + 6; y: shape.y
+				width: shape.height; height: shape.height; radius: height / 2; color: "#000000"; clip: true
+				Image { anchors { fill: parent; margins: 4 } visible: Isle.beside === "media"; source: visible && Isle.player ? Isle.player.trackArtUrl : ""; fillMode: Image.PreserveAspectCrop; asynchronous: true; sourceSize: Qt.size(64, 64) }
+				Ico { anchors.centerIn: parent; visible: bubble.act !== null || (Isle.player !== null && String(Isle.player.trackArtUrl) === ""); name: bubble.act ? (bubble.act.icon || "info") : "music"; size: 14; color: bubble.act ? (bubble.act.tint || "#ffffff") : "#ffffff" }
+				TapHandler { onTapped: Isle.live = Isle.beside }
 			}
 
 			Rectangle {
@@ -139,8 +158,17 @@ Scope {
 				TapHandler {
 					enabled: root.face === "idle" || root.face === "pop" || root.face === "peek"
 					onPressedChanged: if (pressed && Isle.on("island-tap-pulse")) { press.value = 0.96; press.kick(0.6) }
-					onTapped: { root.peek = false; Isle.toggle() }
+					onTapped: { root.peek = false; Isle.tap() }
 					onLongPressed: if (Isle.on("island-quickbar")) root.quick = true
+				}
+				// Pull the Island downwards, with the pointer or a finger, to open it (macOS: Search and Siri).
+				DragHandler {
+					enabled: Isle.mac && Isle.on("island-gestures") && (root.face === "idle" || root.face === "pop" || root.face === "peek" || root.face === "live")
+					target: null
+					xAxis.enabled: false
+					property bool done: false
+					onActiveChanged: if (!active) done = false
+					onActiveTranslationChanged: if (active && !done && activeTranslation.y > 22) { done = true; root.peek = false; Isle.pull() }
 				}
 				// Two fingers on the touchpad, or the wheel: down opens, up closes. Content inside takes sideways moves.
 				WheelHandler {
@@ -156,7 +184,7 @@ Scope {
 						if (natural === "off") dy = -dy
 						travel += dy
 						// content follows the fingers: fingers down (dy > 0 with natural scrolling) pulls the Island open
-						if (!Isle.open && travel > 24) { travel = 0; root.peek = false; Isle.toggle() }
+						if (!Isle.open && travel > 24) { travel = 0; root.peek = false; if (Isle.mac) Isle.pull(); else Isle.toggle() }
 						else if (Isle.open && travel < -40 && (!sheet.item || sheet.item.atTop)) { travel = 0; Isle.close() }
 					}
 				}
@@ -190,6 +218,17 @@ Scope {
 					transformOrigin: Item.Top
 					Behavior on opacity { NumberAnimation { duration: root.face === "peek" ? 200 : 140; easing.type: Easing.OutQuad } }
 					sourceComponent: IslandMedia { compact: true }
+				}
+				Loader {
+					id: live
+					active: Isle.live !== "" || opacity > 0
+					anchors.horizontalCenter: parent.horizontalCenter
+					opacity: root.face === "live" ? 1 : 0
+					visible: opacity > 0
+					scale: item ? Math.min(1, shape.width / item.implicitWidth, shape.height / item.implicitHeight) : 1
+					transformOrigin: Item.Top
+					Behavior on opacity { NumberAnimation { duration: root.face === "live" ? 200 : 140; easing.type: Easing.OutQuad } }
+					source: "IslandLive.qml"
 				}
 				// Long press: quick actions.
 				Row {
@@ -244,6 +283,6 @@ Scope {
 				}
 			}
 		}
-		Shortcut { sequences: ["Escape"]; enabled: Isle.open || Isle.view !== ""; onActivated: Isle.close() }
+		Shortcut { sequences: ["Escape"]; enabled: Isle.open || Isle.view !== "" || Isle.live !== ""; onActivated: Isle.close() }
 	}
 }

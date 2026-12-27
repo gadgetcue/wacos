@@ -125,12 +125,21 @@ PanelWindow {
 							text: "✓"; color: mi.lit ? Theme.accentText : Theme.text; font { family: Theme.font; pixelSize: 12; weight: Font.DemiBold }
 						}
 						Text {
-							anchors { verticalCenter: parent.verticalCenter; left: parent.left; leftMargin: 24; right: parent.right; rightMargin: 10 }
+							anchors { verticalCenter: parent.verticalCenter; left: parent.left; leftMargin: 24; right: hint.left; rightMargin: 8 }
 							text: mi.modelData.text || ""
 							elide: Text.ElideMiddle
 							color: mi.lit ? Theme.accentText : Theme.text
 							opacity: mi.modelData.off ? 0.4 : 1
 							font { family: Theme.font; pixelSize: 13 }
+						}
+						// the keys that do the same, as at the right of a Mac menu
+						Text {
+							id: hint
+							anchors { verticalCenter: parent.verticalCenter; right: parent.right; rightMargin: 10 }
+							text: mi.modelData.key || ""
+							color: mi.lit ? Theme.accentText : Theme.text2
+							opacity: mi.modelData.off ? 0.4 : 1
+							font { family: Theme.font; pixelSize: 12 }
 						}
 						MouseArea {
 							id: mma; anchors.fill: parent; hoverEnabled: true

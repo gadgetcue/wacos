@@ -316,6 +316,7 @@ Variants {
 					m.push({ text: "Hide", action: () => { for (const id of ws) Shell.wm("minimize " + id) } })
 					m.push({ separator: true })
 					m.push({ text: "Quit", action: () => { for (const id of ws) Shell.wm("close " + id) } })
+					m.push({ text: "Force Quit…", action: () => Shell.run(["wacos-forcequit"]) })
 				}
 				return m
 			}

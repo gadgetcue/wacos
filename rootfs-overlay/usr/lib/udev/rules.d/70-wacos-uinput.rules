@@ -1,0 +1,2 @@
+# Dictation types through a virtual keyboard: let the person at the screen open it.
+KERNEL=="uinput", SUBSYSTEM=="misc", TAG+="uaccess", OPTIONS+="static_node=uinput"

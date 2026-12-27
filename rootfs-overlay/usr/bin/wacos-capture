@@ -11,6 +11,7 @@ usage: wacos-capture full                     the whole screen
        wacos-capture trim IN OUT START END [--mute] [--turn 90|180|270] [--flip] [--crop W:H]
        wacos-capture frame IN OUT SECONDS     one picture out of a video
        wacos-capture trash FILE               move a capture to the Trash
+       wacos-capture thumbs DIR ID...         small pictures of windows, for Dock previews and Stage Manager
 
 Choices (folders, timer, sound, thumbnail) are the person's settings in ~/.config/wacos/settings.json.
 """
@@ -111,6 +112,22 @@ def grab(out):
         fail("Screenshot failed", str(e) or "The screen could not be captured.")
     img.save(out, compress_level=1)
     return name, img.size
+
+
+def thumbs(folder, ids):
+    """One small picture per window, DIR/<id without braces>.png. A window that cannot be read is skipped."""
+    out = Path(folder)
+    out.mkdir(parents=True, exist_ok=True)
+    for ident in ids:
+        try:
+            _, img = kwin("CaptureWindow", ident)
+        except Exception as e:
+            print(f"wacos-capture: thumbs {ident}: {e}", file=sys.stderr)
+            continue
+        img.thumbnail((520, 340))
+        name = ident.strip("{}") + ".png"
+        img.save(out / ("." + name), "PNG", compress_level=1)
+        os.replace(out / ("." + name), out / name)
 
 
 def shot_folder():
@@ -437,6 +454,8 @@ def main(argv):
         trim(rest[0], rest[1], rest[2], rest[3], rest[4:])
     elif cmd == "frame" and len(rest) >= 3:
         frame(rest[0], rest[1], rest[2], rest[3] if len(rest) > 3 else None)
+    elif cmd == "thumbs" and len(rest) >= 2:
+        thumbs(rest[0], rest[1:])
     elif cmd == "trash" and rest:
         trash(Path(rest[0]))
     else:

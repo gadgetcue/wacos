@@ -24,6 +24,55 @@ Item {
 	width: 2 * half + gap                               // four units: 292
 	height: tEdit.y + tEdit.height
 
+	// ---- which controls, in which order and size (Edit Controls, after MacDock's CcLayout) ----
+	// On a grid of four columns; each control takes the first free place that holds it, in list order.
+	readonly property var catalogue: ({
+		play: { name: "Now Playing", icon: "play", sizes: ["2x2"] },
+		wifi: { name: "Wi-Fi", icon: "wifi", sizes: ["2x1", "1x1"] },
+		bt: { name: "Bluetooth", icon: "bt", sizes: ["2x1", "1x1"] },
+		files: { name: "Files", icon: "airdrop", sizes: ["2x1", "1x1"] },
+		focus: { name: "Focus", icon: "moon", sizes: ["2x1", "1x1"] },
+		night: { name: "Night Light", icon: "sun", sizes: ["2x1", "1x1"] },
+		disp: { name: "Displays", icon: "display", sizes: ["2x1", "1x1"] },
+		shot: { name: "Screenshot", icon: "image", sizes: ["2x1", "1x1"] },
+		timer: { name: "Timer", icon: "clock", sizes: ["2x1", "1x1"] },
+		dark: { name: "Dark Mode", icon: "moon", sizes: ["2x1", "1x1"] },
+		lock: { name: "Lock Screen", icon: "lock", sizes: ["2x1", "1x1"] },
+		stage: { name: "Stage Manager", icon: "grid", sizes: ["2x1", "1x1"] },
+		calc: { name: "Calculator", icon: "plus", sizes: ["1x1", "2x1"] },
+		settings: { name: "Settings", icon: "gear", sizes: ["1x1", "2x1"] },
+		bright: { name: "Display Brightness", icon: "sun", sizes: ["4x1"] },
+		sound: { name: "Sound", icon: "vol", sizes: ["4x1"] }
+	})
+	readonly property var standard: ["play", "wifi", "bt", "files", "focus", "night", "disp", "shot", "timer", "dark", "lock", "bright", "sound"]
+	property bool editing: false
+	onVisibleChanged: if (!visible) editing = false
+	readonly property var layout: {
+		const saved = Prefs.opt("cc-layout", null)
+		if (!saved) return standard.map(id => ({ id: id, size: catalogue[id].sizes[0] }))
+		return saved.filter(i => catalogue[i.id]).map(i => ({ id: i.id, size: catalogue[i.id].sizes.indexOf(i.size) >= 0 ? i.size : catalogue[i.id].sizes[0] }))
+	}
+	function save(list) { Prefs.setOpt("cc-layout", list) }
+	readonly property var places: {
+		const out = {}, used = {}
+		let rows = 0
+		for (const item of layout) {
+			const w = Number(item.size[0]), h = Number(item.size[2])
+			let found = null
+			for (let r = 0; !found; r++) for (let c = 0; c + w <= 4 && !found; c++) {
+				let free = true
+				for (let y = r; y < r + h; y++) for (let x = c; x < c + w; x++) if (used[x + "," + y]) free = false
+				if (free) found = [c, r]
+			}
+			for (let y = found[1]; y < found[1] + h; y++) for (let x = found[0]; x < found[0] + w; x++) used[x + "," + y] = true
+			rows = Math.max(rows, found[1] + h)
+			out[item.id] = { x: found[0] * step, y: found[1] * step, w: w * unit + (w - 1) * gap, h: h * unit + (h - 1) * gap }
+		}
+		out.rows = rows
+		return out
+	}
+	function place(id) { return places[id] || { x: 0, y: 0, w: half, h: unit } }
+
 	readonly property var sink: Pipewire.defaultAudioSink
 	readonly property var bt: Bluetooth.defaultAdapter
 	readonly property bool hasWifi: Networking.devices.values.some(d => d.type === DeviceType.Wifi)
@@ -31,12 +80,12 @@ Item {
 
 	// What the compositor should blur: one rounded shape for each tile.
 	readonly property Region blur: Region {
-		regions: [rPlay, rFiles, rNight, rShot, rDark, rWifi, rBt, rFocus, rDisp, rTimer, rLock, rBright, rSound, rEdit]
+		regions: [rPlay, rFiles, rNight, rShot, rDark, rWifi, rBt, rFocus, rDisp, rTimer, rLock, rStage, rCalc, rSettings, rBright, rSound, rEdit, rAdd]
 	}
 	component Spot: Region {
 		property Item tile
 		x: Math.round(cc.x + tile.x); y: Math.round(cc.y + tile.y)
-		width: tile.width; height: tile.height
+		width: tile.visible ? tile.width : 0; height: tile.visible ? tile.height : 0
 		radius: tile.radius
 	}
 	Spot { id: rPlay; tile: tPlay }
@@ -53,6 +102,13 @@ Item {
 	Spot { id: rBright; tile: bright }
 	Spot { id: rSound; tile: sound }
 	Spot { id: rEdit; tile: tEdit }
+	Spot { id: rStage; tile: tStage }
+	Spot { id: rCalc; tile: tCalc }
+	Spot { id: rSettings; tile: tSettings }
+	Spot { id: rAdd; tile: tAdd }
+
+	// While editing, a click in a gap must not close the panel.
+	MouseArea { visible: cc.editing; anchors { fill: parent; margins: -8 } }
 
 	component Capsule: Glass {
 		color: cc.tint
@@ -74,7 +130,7 @@ Item {
 		// A two word name with no status sits on two rows.
 		readonly property int space: title.indexOf(" ")
 		readonly property bool split: sub.length === 0 && space > 0
-		width: cc.half
+		readonly property bool small: width < cc.half
 		height: cc.unit
 		scale: press.pressed || textPress.pressed ? 0.97 : 1
 		Behavior on scale { NumberAnimation { duration: press.pressed || textPress.pressed ? 90 : 260; easing.type: Easing.OutCubic } }
@@ -87,13 +143,14 @@ Item {
 		onToggled: if (Prefs.opt("cc-icon-anim", true) !== false) pulse.restart()
 		Rectangle {
 			id: badge
-			x: 12; anchors.verticalCenter: parent.verticalCenter
+			x: tg.small ? (tg.width - width) / 2 : 12; anchors.verticalCenter: parent.verticalCenter
 			width: 40; height: 40; radius: 20
 			color: tg.on ? Qt.rgba(1, 1, 1, 245 / 255) : Qt.rgba(1, 1, 1, 40 / 255)
 			Behavior on color { ColorAnimation { duration: Theme.normal } }
 			Ico { id: badgeIco; anchors.centerIn: parent; name: tg.icon; size: 19; color: tg.on ? tg.accent : "#ffffff"; stroke: 1.9 }
 		}
 		Column {
+			visible: !tg.small
 			x: 58; anchors.verticalCenter: parent.verticalCenter
 			width: tg.width - 66
 			spacing: 1
@@ -111,8 +168,8 @@ Item {
 				fontSizeMode: Text.HorizontalFit; minimumPixelSize: 10
 			}
 		}
-		MouseArea { id: textPress; anchors { fill: parent; leftMargin: 56 } onClicked: tg.more ? tg.more() : tg.toggled() }
-		MouseArea { id: press; width: 56; height: parent.height; onClicked: tg.toggled() }
+		MouseArea { id: textPress; visible: !tg.small; anchors { fill: parent; leftMargin: 56 } onClicked: tg.more ? tg.more() : tg.toggled() }
+		MouseArea { id: press; width: tg.small ? parent.width : 56; height: parent.height; onClicked: tg.toggled() }
 	}
 
 	// A card with a title and a slider.
@@ -171,11 +228,15 @@ Item {
 	GlassShadow { tile: bright }
 	GlassShadow { tile: sound }
 	GlassShadow { tile: tEdit }
+	GlassShadow { tile: tStage }
+	GlassShadow { tile: tCalc }
+	GlassShadow { tile: tSettings }
+	GlassShadow { tile: tAdd }
 
 	// Now Playing: two units square, at the top of the left column.
 	Capsule {
 		id: tPlay
-		width: cc.half; height: cc.half
+		x: cc.place("play").x; y: cc.place("play").y; width: cc.place("play").w; visible: !!cc.places["play"]; height: cc.half
 		radius: 26
 		Rectangle {
 			x: 18; y: 16; width: 44; height: 44; radius: 10
@@ -210,7 +271,7 @@ Item {
 
 	Toggle {
 		id: tWifi
-		x: cc.half + cc.gap
+		x: cc.place("wifi").x; y: cc.place("wifi").y; width: cc.place("wifi").w; visible: !!cc.places["wifi"]
 		icon: cc.hasWifi ? "wifi" : "ethernet"; title: cc.hasWifi ? "Wi-Fi" : "Network"
 		on: cc.hasWifi ? Networking.wifiEnabled : Networking.devices.values.some(d => d.connected)
 		sub: cc.hasWifi ? (Networking.wifiEnabled ? "On" : "Off") : (on ? "Connected" : "Not connected")
@@ -219,7 +280,7 @@ Item {
 	}
 	Toggle {
 		id: tBt
-		x: cc.half + cc.gap; y: cc.step
+		x: cc.place("bt").x; y: cc.place("bt").y; width: cc.place("bt").w; visible: !!cc.places["bt"]
 		icon: "bt"; title: "Bluetooth"
 		on: cc.bt ? cc.bt.enabled : false
 		sub: cc.bt ? (cc.bt.enabled ? "On" : "Off") : "No adapter"
@@ -228,39 +289,39 @@ Item {
 	}
 	Toggle {
 		id: tFiles
-		y: 2 * cc.step
+		x: cc.place("files").x; y: cc.place("files").y; width: cc.place("files").w; visible: !!cc.places["files"]
 		icon: "airdrop"; title: "Files"
 		onToggled: { Shell.close(); Shell.run(["wacos-app", "files"]) }
 	}
 	Toggle {
 		id: tFocus
-		x: cc.half + cc.gap; y: 2 * cc.step
+		x: cc.place("focus").x; y: cc.place("focus").y; width: cc.place("focus").w; visible: !!cc.places["focus"]
 		icon: "moon"; title: "Focus"; accent: "#5e5ce6"
 		on: Shell.doNotDisturb; sub: Shell.doNotDisturb ? "On" : "Off"
 		onToggled: Shell.doNotDisturb = !Shell.doNotDisturb
 	}
 	Toggle {
 		id: tNight
-		y: 3 * cc.step
+		x: cc.place("night").x; y: cc.place("night").y; width: cc.place("night").w; visible: !!cc.places["night"]
 		icon: "sun"; title: "Night Light"; accent: "#ff9500"
 		on: Prefs.nightLight; sub: Prefs.nightLight ? "On" : "Off"
 		onToggled: Prefs.nightLight = !Prefs.nightLight
 	}
 	Toggle {
 		id: tDisp
-		x: cc.half + cc.gap; y: 3 * cc.step
+		x: cc.place("disp").x; y: cc.place("disp").y; width: cc.place("disp").w; visible: !!cc.places["disp"]
 		icon: "display"; title: "Displays"
 		onToggled: Shell.openSettings("displays")
 	}
 	Toggle {
 		id: tShot
-		y: 4 * cc.step
+		x: cc.place("shot").x; y: cc.place("shot").y; width: cc.place("shot").w; visible: !!cc.places["shot"]
 		icon: "image"; title: "Screenshot"; sub: "Capture screen"
 		onToggled: { Shell.close(); Shell.run(["wacos-screenshot"]) }
 	}
 	Toggle {
 		id: tTimer
-		x: cc.half + cc.gap; y: 4 * cc.step
+		x: cc.place("timer").x; y: cc.place("timer").y; width: cc.place("timer").w; visible: !!cc.places["timer"]
 		icon: "clock"; title: "Timer"; accent: "#ff9500"
 		on: Shell.timerRunning
 		sub: Shell.timerRunning ? Shell.timerText : "Start"
@@ -268,37 +329,135 @@ Item {
 	}
 	Toggle {
 		id: tDark
-		y: 5 * cc.step
+		x: cc.place("dark").x; y: cc.place("dark").y; width: cc.place("dark").w; visible: !!cc.places["dark"]
 		icon: "moon"; title: "Dark Mode"; accent: "#1c1c1e"
 		on: Theme.dark; sub: Theme.dark ? "On" : "Off"
 		onToggled: Prefs.dark = !Prefs.dark
 	}
 	Toggle {
 		id: tLock
-		x: cc.half + cc.gap; y: 5 * cc.step
+		x: cc.place("lock").x; y: cc.place("lock").y; width: cc.place("lock").w; visible: !!cc.places["lock"]
 		icon: "lock"; title: "Lock Screen"
 		onToggled: { Shell.close(); Shell.locked = true }
 	}
 	Slide {
 		id: bright
-		y: 6 * cc.step
+		x: cc.place("bright").x; y: cc.place("bright").y; width: cc.place("bright").w; visible: !!cc.places["bright"]
 		title: "Display"; icon: "sun"; iconEnd: "sun"
 		value: 1
 		onMoved: v => { bright.value = v; Shell.run(["brightnessctl", "-q", "set", Math.max(2, Math.round(v * 100)) + "%"]) }
 	}
 	Slide {
 		id: sound
-		y: 7 * cc.step
+		x: cc.place("sound").x; y: cc.place("sound").y; width: cc.place("sound").w; visible: !!cc.places["sound"]
 		title: "Sound"; icon: "mute"; iconEnd: "vol"
 		value: cc.sink && cc.sink.audio ? Math.min(1, cc.sink.audio.volume) : 0
 		more: () => Shell.openSettings("sound")
 		onMoved: v => { if (cc.sink && cc.sink.audio) { cc.sink.audio.muted = false; cc.sink.audio.volume = v } }
 	}
+	Toggle {
+		id: tStage
+		x: cc.place("stage").x; y: cc.place("stage").y; width: cc.place("stage").w; visible: !!cc.places["stage"]
+		icon: "grid"; title: "Stage Manager"
+		on: Stage.on; sub: Stage.on ? "On" : "Off"
+		onToggled: { Shell.close(); Stage.toggle() }
+	}
+	Toggle {
+		id: tCalc
+		x: cc.place("calc").x; y: cc.place("calc").y; width: cc.place("calc").w; visible: !!cc.places["calc"]
+		icon: "plus"; title: "Calculator"
+		onToggled: { Shell.close(); Shell.run(["wacos-app", "calculator"]) }
+	}
+	Toggle {
+		id: tSettings
+		x: cc.place("settings").x; y: cc.place("settings").y; width: cc.place("settings").w; visible: !!cc.places["settings"]
+		icon: "gear"; title: "Settings"
+		onToggled: Shell.openSettings("general")
+	}
+
+	// ---- editing: every control can be dragged to another place, made smaller, or removed ----
+	Repeater {
+		model: cc.editing ? cc.layout : []
+		Item {
+			id: ed
+			required property var modelData
+			required property int index
+			readonly property var at: cc.place(modelData.id)
+			x: at.x; y: at.y; width: at.w; height: at.h
+			z: 10
+			Rectangle { anchors.fill: parent; radius: Math.min(26, height / 2); color: "transparent"; border.width: 1.5; border.color: Qt.rgba(1, 1, 1, drag.pressed ? 0.9 : 0.35) }
+			MouseArea {
+				id: drag
+				anchors.fill: parent
+				preventStealing: true
+				// Dropped onto another control: it takes that one's place in the list.
+				onReleased: e => {
+					const p = mapToItem(cc, e.x, e.y)
+					const to = cc.layout.findIndex(i => { const q = cc.place(i.id); return p.x >= q.x && p.x < q.x + q.w && p.y >= q.y && p.y < q.y + q.h })
+					if (to < 0 || to === ed.index) return
+					const list = cc.layout.slice(), one = list.splice(ed.index, 1)[0]
+					list.splice(to, 0, one)
+					cc.save(list)
+				}
+			}
+			Rectangle {
+				x: -5; y: -5; width: 20; height: 20; radius: 10; color: "#d0d0d4"
+				Rectangle { anchors.centerIn: parent; width: 9; height: 2; radius: 1; color: "#1c1c1e" }
+				MouseArea { anchors { fill: parent; margins: -3 } onClicked: cc.save(cc.layout.filter(i => i.id !== ed.modelData.id)) }
+			}
+			// the corner handle steps through the sizes this control has
+			Rectangle {
+				visible: cc.catalogue[ed.modelData.id].sizes.length > 1
+				x: parent.width - 15; y: parent.height - 15; width: 20; height: 20; radius: 10; color: "#d0d0d4"
+				Text { anchors.centerIn: parent; text: "⤡"; color: "#1c1c1e"; font { pixelSize: 12; weight: Font.Bold } }
+				MouseArea {
+					anchors { fill: parent; margins: -3 }
+					onClicked: {
+						const sizes = cc.catalogue[ed.modelData.id].sizes, next = sizes[(sizes.indexOf(ed.modelData.size) + 1) % sizes.length]
+						cc.save(cc.layout.map(i => i.id === ed.modelData.id ? { id: i.id, size: next } : i))
+					}
+				}
+			}
+		}
+	}
+
+	// The controls that are not on the panel.
+	Capsule {
+		id: tAdd
+		readonly property var missing: Object.keys(cc.catalogue).filter(id => !cc.places[id])
+		visible: cc.editing
+		x: -width - cc.gap
+		width: cc.width; height: addFlow.implicitHeight + 72
+		radius: 22
+		Rectangle {
+			x: 10; y: parent.height - 30; width: reset.implicitWidth + 20; height: 22; radius: 11
+			color: rm.containsMouse ? Qt.rgba(1, 1, 1, 70 / 255) : Qt.rgba(1, 1, 1, 40 / 255)
+			Text { id: reset; anchors.centerIn: parent; text: "Reset to Default"; color: "#ffffff"; font { family: Theme.font; pixelSize: 11 } }
+			MouseArea { id: rm; anchors.fill: parent; hoverEnabled: true; onClicked: cc.save(null) }
+		}
+		Text { x: 14; y: 9; text: tAdd.missing.length ? "Add a Control" : "Every control is on the panel"; color: "#ffffff"; font { family: Theme.font; pixelSize: 12; weight: Font.Bold } }
+		Flow {
+			id: addFlow
+			x: 10; y: 30; width: parent.width - 20; spacing: 6
+			Repeater {
+				model: tAdd.missing
+				Rectangle {
+					id: chip
+					required property var modelData
+					width: ct.implicitWidth + 20; height: 24; radius: 12
+					color: cm.containsMouse ? Qt.rgba(1, 1, 1, 70 / 255) : Qt.rgba(1, 1, 1, 40 / 255)
+					Text { id: ct; anchors.centerIn: parent; text: "+ " + cc.catalogue[chip.modelData].name; color: "#ffffff"; font { family: Theme.font; pixelSize: 11 } }
+					MouseArea { id: cm; anchors.fill: parent; hoverEnabled: true; onClicked: cc.save(cc.layout.concat([{ id: chip.modelData, size: cc.catalogue[chip.modelData].sizes[0] }])) }
+				}
+			}
+		}
+	}
+
 	Capsule {
 		id: tEdit
-		x: (cc.width - width) / 2; y: 8 * cc.step
+		x: (cc.width - width) / 2; y: cc.places.rows * cc.step
 		width: 124; height: 28
-		Text { anchors.centerIn: parent; text: "Edit Controls"; color: "#ffffff"; font { family: Theme.font; pixelSize: 12 } }
-		MouseArea { anchors.fill: parent; onClicked: Shell.openSettings("general") }
+		Text { anchors.centerIn: parent; text: cc.editing ? "Done" : "Edit Controls"; color: "#ffffff"; font { family: Theme.font; pixelSize: 12 } }
+		MouseArea { anchors.fill: parent; onClicked: cc.editing = !cc.editing }
 	}
 }

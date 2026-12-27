@@ -254,7 +254,11 @@ var pages = {
 			{ t: "toggle", k: "dock-downloads", d: true, label: "Show Downloads in Dock" },
 			{ t: "toggle", k: "dock-minimised", d: true, label: "Show minimised windows in Dock" },
 			{ t: "toggle", k: "dock-dots", d: true, label: "Show indicators for open apps" },
-			{ t: "toggle", k: "dock-bounce", d: true, label: "Animate opening apps" }
+			{ t: "toggle", k: "dock-bounce", d: true, label: "Animate opening apps" },
+			{ t: "toggle", k: "dock-previews", d: true, label: "Show window previews", detail: "Rest the pointer on an open app's icon to see its windows." },
+			{ t: "toggle", k: "dock-lock-all", d: false, label: "Lock icon positions" },
+			{ t: "pick", k: "stack-style", d: "fan", label: "Show folders in the Dock as", opts: [["fan", "Fan"], ["grid", "Grid"], ["list", "List"]] },
+			{ t: "toggle", k: "stage-manager", d: false, label: "Stage Manager", detail: "Keeps the app you are using in the middle and the others as pictures at the left." }
 		] },
 		{ title: "Windows", rows: [
 			{ t: "toggle", k: "tile-edges", sys: true, label: "Drag windows to screen edges to tile" },
@@ -494,6 +498,14 @@ var pages = {
 			{ t: "toggle", k: "pad-accel", sys: true, label: "Pointer acceleration" },
 			{ t: "toggle", k: "pad-drag", sys: true, label: "Tap and drag", detail: "Tap, then touch again and move to drag." },
 			{ t: "toggle", k: "pad-drag-lock", sys: true, label: "Keep dragging when the finger is lifted", detail: "Tap once more to let go." }
+		] },
+		{ title: "Gestures", rows: [
+			{ t: "toggle", k: "ges-mission", d: true, label: "Mission Control", detail: "Swipe up with three fingers." },
+			{ t: "toggle", k: "ges-expose", d: true, label: "App Exposé", detail: "Swipe down with three fingers." },
+			{ t: "toggle", k: "ges-next-app", d: true, label: "Swipe between apps", detail: "Swipe left or right with three fingers." },
+			{ t: "toggle", k: "ges-launchpad", d: true, label: "Applications", detail: "Pinch with four fingers." },
+			{ t: "toggle", k: "ges-desktop", d: true, label: "Show Desktop", detail: "Spread four fingers apart." },
+			{ t: "toggle", k: "ges-stage", d: true, label: "Stage Manager", detail: "Swipe up with five fingers." }
 		] },
 		{ title: "Scroll & Zoom", rows: [
 			{ t: "toggle", k: "pad-natural", sys: true, label: "Natural scrolling" },

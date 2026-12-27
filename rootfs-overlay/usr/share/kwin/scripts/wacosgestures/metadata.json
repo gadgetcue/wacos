@@ -1,0 +1,13 @@
+{
+	"KPackageStructure": "KWin/Script",
+	"X-Plasma-API": "declarativescript",
+	"X-Plasma-MainScript": "ui/main.qml",
+	"KPlugin": {
+		"Id": "wacosgestures",
+		"Name": "WacOS trackpad gestures",
+		"Description": "Mac trackpad gestures for the WacOS desktop",
+		"Version": "1.0",
+		"License": "GPL-3.0-or-later",
+		"EnabledByDefault": true
+	}
+}

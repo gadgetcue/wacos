@@ -8,6 +8,7 @@ ShellRoot {
 	Wallpaper {}
 	MenuBar {}
 	Dock {}
+	StageStrip {}
 	Widgets {}
 	Island {}
 	Notifications {}

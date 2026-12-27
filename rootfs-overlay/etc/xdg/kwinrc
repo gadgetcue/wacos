@@ -2,6 +2,7 @@
 blurEnabled=false
 wacosglassEnabled=true
 wacosrulesEnabled=true
+wacosgesturesEnabled=true
 wacoszoomEnabled=true
 contrastEnabled=true
 magiclampEnabled=false

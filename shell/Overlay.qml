@@ -50,22 +50,26 @@ PanelWindow {
 	}
 	onCurChanged: settle.left = cur === "" ? 0 : 3
 	BackgroundEffect.blurRegion: win.cur === "cc" ? cc.blur : win.cur === "launchpad" ? padBlur : panelBlur
+
 	Region { id: padBlur; item: pad; radius: 26 }
 	Region {
 		id: panelBlur
-		item: win.cur === "spotlight" ? spot : win.cur === "menu" ? menu : win.cur === "notes" ? notes : null
-		radius: win.cur === "menu" ? 12 : win.cur === "notes" ? 22 : 28
+		item: win.cur === "spotlight" ? spot : win.cur === "menu" ? menu : win.cur === "notes" ? notes : win.cur === "stack" ? fanStack.gridPanel : null
+		radius: win.cur === "menu" ? 12 : win.cur === "notes" || win.cur === "stack" ? 22 : 28
 	}
 
 	Rectangle { id: nudge; property bool flip: false; anchors.fill: parent; color: flip ? "#01000000" : "#00000000" }
 	MouseArea { anchors.fill: parent; acceptedButtons: Qt.AllButtons; onClicked: Shell.close() }
-	Shortcut { sequence: "Escape"; onActivated: Shell.close() }
+	Shortcut { sequence: "Escape"; onActivated: if (!(win.cur === "launchpad" && pad.back())) Shell.close() }
+
+	// A folder in the Dock, above the click-to-close area.
+	DockStack { id: fanStack; visible: win.cur === "stack"; anchors.fill: parent; t: win.t; z: 1 }
 
 	PwObjectTracker { objects: [Pipewire.defaultAudioSink] }
 
 	function matches(e, q) {
 		q = q.toLowerCase()
-		return e.name.toLowerCase().includes(q) || (e.genericName || "").toLowerCase().includes(q) || (e.keywords || []).some(k => k.toLowerCase().includes(q))
+		return Shell.appName(e).toLowerCase().includes(q) || e.name.toLowerCase().includes(q) || (e.genericName || "").toLowerCase().includes(q) || (e.keywords || []).some(k => k.toLowerCase().includes(q))
 	}
 
 	// ---------------- menu ----------------
@@ -153,157 +157,7 @@ PanelWindow {
 	// ---------------- Applications ----------------
 	// MacDock's soft panel shadow: 30 px out, 8 px down, darkest alpha 52.
 	GlassShadow { tile: pad; rings: 10; spread: 3; drop: 0.8; strength: 6 }
-	Glass {
-		id: pad
-		visible: win.cur === "launchpad"
-		anchors { horizontalCenter: parent.horizontalCenter; verticalCenter: parent.verticalCenter; verticalCenterOffset: pad.rise }
-		// MacDock's Applications panel: 916 x 627, centred. It rises 18 px as it opens and drops 8 px as it closes.
-		readonly property real rise: !Theme.menuAnim ? 0 : Shell.panel === "launchpad" ? 18 * (1 - win.t) * (1 - win.t) : 8 * (1 - win.t)
-		width: Math.min(916, win.width - 40)
-		height: Math.min(627, win.height - 40 - 2 * Theme.barHeight)
-		radius: 26
-		// MacDock's panel tint: 148 of 255 when frosted; Liquid Glass scales it along the Clear to Tinted slider.
-		color: Theme.dark ? Qt.rgba(30 / 255, 28 / 255, 34 / 255, Theme.contrast ? 0.94 : Math.min(0.92, 148 / 255 * (Prefs.glassLiquid ? 0.2 + 0.019 * Prefs.glassLevel : 1))) : Theme.glass
-		opacity: win.t
-		MouseArea { anchors.fill: parent }
-		onVisibleChanged: if (visible) { padSearch.text = ""; pad.category = "All" }
-
-		property string category: "All"
-		readonly property int iconSize: Prefs.opt("lp-size", 64)
-		readonly property bool hoverLift: Theme.motion && Prefs.opt("lp-hover", true) !== false
-		readonly property var categories: ({
-			"All": null,
-			"Productivity": ["Office", "TextEditor", "Calendar", "Finance"],
-			"Internet": ["Network", "WebBrowser", "Email", "Chat"],
-			"Creativity": ["Graphics", "AudioVideo", "Audio", "Video", "Photography"],
-			"Games": ["Game"],
-			"Developer": ["Development", "IDE"],
-			"Utilities": ["Utility", "System", "Settings", "FileManager", "TerminalEmulator", "Archiving"]
-		})
-		readonly property var shown: Shell.apps.filter(e => {
-			if (padSearch.text && !win.matches(e, padSearch.text)) return false
-			const want = categories[category]
-			if (!want) return true
-			return (e.categories || []).some(c => want.includes(c))
-		})
-		// "All" without a search stands in one block per category, in the order of the chips.
-		readonly property var sections: {
-			if (category !== "All" || padSearch.text) return shown.length ? [shown] : []
-			const names = Object.keys(categories).slice(1)
-			const blocks = names.map(() => []).concat([[]])
-			for (const e of shown) {
-				const i = names.findIndex(n => (e.categories || []).some(c => categories[n].includes(c)))
-				blocks[i < 0 ? names.length : i].push(e)
-			}
-			return blocks.filter(b => b.length)
-		}
-
-		ColumnLayout {
-			anchors { fill: parent; leftMargin: 20; rightMargin: 14; topMargin: 8; bottomMargin: 10 }
-			spacing: 10
-			// One panel, as in MacDock: the header is a type-to-search field named "Applications".
-			RowLayout {
-				Layout.fillWidth: true; Layout.rightMargin: 6; Layout.preferredHeight: 44
-				spacing: 16
-				Ico { Layout.leftMargin: 4; name: "apps"; size: 26; color: Theme.text; opacity: 0.75 }
-				TextInput {
-					id: padSearch
-					Layout.fillWidth: true
-					focus: Shell.panel == "launchpad"
-					color: Theme.text; font { family: Theme.font; pixelSize: 27 }
-					clip: true
-					Keys.onReturnPressed: if (pad.shown.length > 0) Shell.launch(pad.shown[0])
-					Text { visible: !parent.text; text: "Applications"; color: Theme.text; opacity: 0.53; font: parent.font }
-				}
-				Item {
-					Layout.preferredWidth: 30; Layout.preferredHeight: 26
-					Rectangle { anchors.fill: parent; radius: 8; color: moreMa.containsMouse ? Theme.fill : "transparent" }
-					Row { anchors.centerIn: parent; spacing: 3; Repeater { model: 3; Rectangle { width: 3.5; height: 3.5; radius: 2; color: Theme.text } } }
-					MouseArea { id: moreMa; anchors.fill: parent; hoverEnabled: true; onClicked: Shell.openSettings("dock") }
-				}
-			}
-			Rectangle { Layout.fillWidth: true; Layout.rightMargin: 6; Layout.preferredHeight: 1; color: Qt.rgba(1, 1, 1, Theme.dark ? 0.10 : 0); border.width: 0; Rectangle { anchors.fill: parent; visible: !Theme.dark; color: Qt.rgba(0, 0, 0, 0.10) } }
-			Row {
-				spacing: 6
-				Repeater {
-					model: Object.keys(pad.categories)
-					Rectangle {
-						id: pill
-						required property string modelData
-						readonly property bool on: pad.category === modelData
-						width: pt.implicitWidth + 30; height: 32; radius: 16
-						color: on ? Qt.rgba(1, 1, 1, 0.94) : (pma.containsMouse ? Theme.fillStrong : Theme.fill)
-						Text { id: pt; anchors.centerIn: parent; text: pill.modelData === "All" ? "All" : pill.modelData; color: pill.on ? "#1c1c1e" : Theme.text; font { family: Theme.font; pixelSize: 14; weight: Font.Medium } }
-						MouseArea { id: pma; anchors.fill: parent; hoverEnabled: true; onClicked: pad.category = pill.modelData }
-					}
-				}
-			}
-			Flickable {
-				id: grid
-				Layout.fillWidth: true; Layout.fillHeight: true
-				clip: true
-				readonly property int columns: pad.iconSize > 70 ? 6 : pad.iconSize < 60 ? 8 : 7
-				readonly property int cellWidth: Math.floor((width - 8) / columns)
-				readonly property int cellHeight: pad.iconSize + 47
-				contentWidth: width; contentHeight: sectionsColumn.height
-				ScrollBar.vertical: ScrollBar { policy: ScrollBar.AsNeeded; width: 6 }
-				boundsBehavior: Flickable.StopAtBounds
-				Connections { target: pad; function onShownChanged() { grid.contentY = 0 } }
-				Column {
-					id: sectionsColumn
-					width: grid.width
-					Repeater {
-						model: pad.sections
-						Column {
-							id: section
-							required property var modelData
-							required property int index
-							width: grid.width
-							Item {
-								visible: section.index > 0
-								width: parent.width; height: 18
-								Rectangle { anchors.verticalCenter: parent.verticalCenter; width: parent.width - 8; height: 1; color: Theme.dark ? Qt.rgba(1, 1, 1, 0.19) : Qt.rgba(0, 0, 0, 0.12) }
-							}
-							Flow {
-								width: parent.width
-								Repeater {
-									model: section.modelData
-									delegate: Item {
-										id: cell
-										required property var modelData
-										width: grid.cellWidth; height: grid.cellHeight
-										Rectangle { anchors { fill: parent; margins: 4 } radius: 12; color: cma.containsMouse && !pad.hoverLift ? Theme.fill : "transparent" }
-										Column {
-											anchors.centerIn: parent
-											spacing: 6
-											AppIcon {
-												anchors.horizontalCenter: parent.horizontalCenter; size: pad.iconSize + 2; icon: cell.modelData.icon
-												// Hover lift, as in MacDock; pressed dips.
-												scale: cma.pressed ? 0.92 : (cma.containsMouse && pad.hoverLift ? 1.12 : 1)
-												Behavior on scale { NumberAnimation { duration: cma.pressed ? 90 : 220; easing.type: Easing.OutCubic } }
-											}
-											Text {
-												width: cell.width - 16; horizontalAlignment: Text.AlignHCenter
-												text: cell.modelData.name; elide: Text.ElideRight
-												color: Theme.text; font { family: Theme.font; pixelSize: 14 }
-											}
-										}
-										MouseArea { id: cma; anchors.fill: parent; hoverEnabled: true; onClicked: Shell.launch(cell.modelData) }
-									}
-
-								}
-							}
-						}
-					}
-				}
-			}
-			Text {
-				visible: pad.shown.length === 0
-				Layout.alignment: Qt.AlignHCenter
-				text: "No apps found"; color: Theme.text2; font { family: Theme.font; pixelSize: 14 }
-			}
-		}
-	}
+	Launchpad { id: pad; t: win.t; cur: win.cur; screenW: win.width; screenH: win.height }
 
 	// ---------------- Spotlight ----------------
 	Glass {
@@ -325,7 +179,7 @@ PanelWindow {
 			if (!q) return out
 			const sum = wants("spot-calc") ? Sums.answer(q) : ""
 			if (sum) out.push({ name: q + " = " + sum, kind: "Copy", icon: "accessories-calculator", run: () => { Shell.close(); Shell.run(["wl-copy", sum]) } })
-			if (wants("spot-apps")) for (const e of Shell.apps.filter(e => win.matches(e, q)).slice(0, 6)) out.push({ name: e.name, kind: "Application", icon: e.icon, run: () => Shell.launch(e) })
+			if (wants("spot-apps")) for (const e of Shell.apps.filter(e => win.matches(e, q) && !Shell.listHas("lp-hidden", e.id)).slice(0, 6)) out.push({ name: Shell.appName(e), kind: "Application", icon: e.icon, run: () => Shell.launch(e) })
 			if (wants("spot-settings") && q.length > 2) for (const h of Pages.search(q).slice(0, 3)) out.push({ name: h.named ? h.name : h.rows[0].label, kind: h.named ? "Settings" : h.name, icon: "org.wacos.Settings", run: () => Shell.openSettings(h.page) })
 			if (wants("spot-files")) for (const f of files) out.push({ name: f.split("/").pop(), kind: f.replace(Quickshell.env("HOME"), "~").replace(/\/[^/]*$/, ""), icon: "text-x-generic", run: () => { Shell.close(); Shell.run(["wacos-open", f]) } })
 			if (wants("spot-web")) out.push({ name: "Search the web for “" + q + "”", kind: "Web", icon: "web-browser", run: () => { Shell.close(); Shell.run(["xdg-open", "https://duckduckgo.com/?q=" + encodeURIComponent(q)]) } })

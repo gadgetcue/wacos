@@ -378,6 +378,9 @@ def login_remove(ident):
 
 
 def uninstall(ident):
+    if ident.startswith("wine"):  # Windows programs have their own remover
+        subprocess.Popen(["wacos-windows", "run", "C:\\windows\\system32\\uninstaller.exe"], start_new_session=True)
+        return
     path = app_file(ident)
     d = desktop_file(path)
     if ident.startswith("org.wacos."):
@@ -387,8 +390,16 @@ def uninstall(ident):
         return
     if "/usr/local/" in str(path):  # our renamed copy: the package owns the original
         path = Path("/usr/share/applications") / path.name
+    bundle = d.get("X-WacOS-Bundle", "")
+    if bundle:  # a Mac app: as on a Mac, the app goes to the Trash
+        app = Path(bundle)
+        if app.parent != HOME / "Applications" or app.suffix != ".app":
+            raise Problem("This Mac app comes with the system.")
+        run("wacos-fileop", "trash", str(app), check=True)
+        run("wacos-mac", "sync")
+        return
     if str(path).startswith(str(HOME)):
-        raise Problem("Remove this app where it was installed: Mac apps in Applications, Windows apps in Windows Apps.")
+        raise Problem("This app was not installed from a package. Delete it where you put it.")
     owner = run("dpkg", "-S", str(path)).split(":")[0]
     if not owner:
         raise Problem("This app did not come from a package.")

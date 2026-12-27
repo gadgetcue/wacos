@@ -44,6 +44,26 @@ Singleton {
 	}
 	function pin(id, on) { const l = []; for (const i of Prefs.pinned) if (i !== id) l.push(i); if (on) l.push(id); Prefs.pinned = l }
 
+	// ---- choices kept as lists of names --------------------------------
+	function listHas(key, value) { const l = Prefs.opt(key, []); return !!l && l.indexOf(value) >= 0 }
+	function listSet(key, value, on) {
+		const l = (Prefs.opt(key, []) || []).filter(v => v !== value)
+		if (on) l.push(value)
+		Prefs.setOpt(key, l)
+	}
+	// The name the person gave an app in Applications, or its own.
+	function appName(e) { if (!e) return ""; const n = Prefs.opt("lp-names", null); return n && n[e.id] ? n[e.id] : e.name }
+	function openWith(entry, files) {
+		if (!entry || !files.length) return
+		if (launching.indexOf(entry.id) < 0) launching = launching.concat([entry.id])
+		launchTimeout.restart()
+		run(Array.from(entry.command).concat(files))
+	}
+	// A folder in the Dock, opened as a fan, grid or list above its icon.
+	property string stackPath: ""
+	property real stackX: 0
+	function openStack(path, x) { if (panel === "stack" && stackPath === path) { close(); return } stackPath = path; stackX = x; panel = "stack" }
+
 	// ---- windows -------------------------------------------------------
 	property var windows: []
 	property var order: []
@@ -161,7 +181,26 @@ Singleton {
 	function launched(id) { if (launching.indexOf(id) >= 0) launching = launching.filter(i => i !== id) }
 	Timer { id: launchTimeout; interval: 12000; onTriggered: root.launching = [] }
 	function launch(entry) { close(); start(entry) }
-	function missionControl() { run(["qdbus6", "org.kde.kglobalaccel", "/component/kwin", "org.kde.kglobalaccel.Component.invokeShortcut", "Overview"]) }
+	function kwin(shortcut) { run(["qdbus6", "org.kde.kglobalaccel", "/component/kwin", "org.kde.kglobalaccel.Component.invokeShortcut", shortcut]) }
+	function missionControl() { kwin("Overview") }
+	// Trackpad gestures (the wacosgestures compositor script); each has a switch in Settings > Trackpad.
+	function gesture(name) {
+		if (locked || Prefs.opt("ges-" + name.replace("previous-app", "next-app"), true) === false) return
+		if (name === "mission") missionControl()
+		else if (name === "expose") kwin("ExposeClass")
+		else if (name === "launchpad") toggle("launchpad")
+		else if (name === "desktop") cornerAction("desktop")
+		else if (name === "stage") Stage.toggle()
+		else stepApp(name === "next-app" ? 1 : -1)
+	}
+	// The next or previous app in the Dock's order that has a window.
+	function stepApp(by) {
+		const open = dockApps.filter(a => a.windows.length > 0)
+		if (open.length < 2) return
+		const at = open.findIndex(a => a.windows.some(w => w.active))
+		const next = open[(at + by + open.length) % open.length]
+		wm("activate " + next.windows[next.windows.length - 1].id)
+	}
 
 	// ---- system figures ------------------------------------------------
 	property int cpu: 0
@@ -249,6 +288,7 @@ Singleton {
 		function dark(on: bool): void { Prefs.dark = on }
 		function settings(page: string): void { root.openSettings(page) }
 		function lock(): void { root.locked = true }
+		function gesture(name: string): void { root.gesture(name) }
 		function macinstall(path: string): void { root.macSource = ""; root.macSource = path }
 		function state(): string { return JSON.stringify({ panel: root.panel, windows: root.windows.length, banners: root.banners.length, notifications: root.notifications.length, apps: root.apps.length, locked: root.locked, dark: Theme.dark }) }
 		function widgets(on: bool): void { Prefs.showWidgets = on }

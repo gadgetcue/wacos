@@ -18,10 +18,22 @@ Variants {
 		readonly property int lift: 5                              // shelf above the screen edge
 		readonly property real maxScale: Prefs.magnify ? Number(Prefs.opt("dock-mag", 1.6)) : 1.0
 		visible: Prefs.opt("dock-show", true) !== false
-		readonly property bool autoHide: Prefs.opt("dock-autohide", false) === true
+		// Hidden always, or only while one of the chosen apps is in front ("Hide Dock While Using …").
+		readonly property bool hideForApp: !!Shell.activeEntry && Shell.listHas("dock-hide-apps", Shell.activeEntry.id)
+		readonly property bool autoHide: Prefs.opt("dock-autohide", false) === true || hideForApp
+		readonly property bool lockAll: Prefs.opt("dock-lock-all", false) === true
+		// The app whose windows are shown in the preview card above its icon.
+		property var peekItem: null
+		property var peekNext: null
+		Timer { id: peekOpen; interval: win.peekItem ? 150 : 450; onTriggered: win.peekItem = win.peekNext }
+		Timer { id: peekClose; interval: 300; onTriggered: if (!peek.hovered) { win.peekItem = null; win.peekNext = null } }
+		function peekAt(item, over) {
+			if (over) { peekClose.stop(); peekNext = item; if (peekItem !== item) peekOpen.restart() }
+			else { peekOpen.stop(); peekClose.restart() }
+		}
 		// With auto-hide the Dock slides below the screen edge and comes back when the pointer reaches the edge.
 		property bool revealed: false
-		readonly property bool busy: dragKey !== "" || Shell.panel === "menu"
+		readonly property bool busy: dragKey !== "" || Shell.panel === "menu" || Shell.panel === "stack" || peekItem !== null
 		readonly property bool wanted: hovering || edge.containsMouse || busy
 		onWantedChanged: { if (wanted) { leave.stop(); revealed = true } else leave.restart() }
 		Timer { id: leave; interval: 450; onTriggered: win.revealed = false }
@@ -78,9 +90,13 @@ Variants {
 			for (const i of Prefs.pinned) l.push(i)
 			const from = l.indexOf(dragKey)
 			if (from >= 0) {
+				// Locked icons keep their places; the others fill in around them.
+				const held = l.map((id, i) => [id, i]).filter(p => p[0] !== dragKey && Shell.listHas("dock-locked", p[0]))
 				l.splice(from, 1)
 				if (!dragOut) l.splice(dragTo, 0, dragKey)
-				Prefs.pinned = l
+				const free = l.filter(id => !held.some(p => p[0] === id))
+				for (const p of held) free.splice(Math.min(p[1], free.length), 0, p[0])
+				Prefs.pinned = free
 			}
 			dragKey = ""; dragDx = 0; dragDy = 0; dragFrom = -1
 		}
@@ -89,6 +105,7 @@ Variants {
 			Shell.openMenu(x, [
 				{ text: autoHide ? "Turn Hiding Off" : "Turn Hiding On", action: () => Prefs.setOpt("dock-autohide", !autoHide) },
 				{ text: Prefs.magnify ? "Turn Magnification Off" : "Turn Magnification On", action: () => Prefs.magnify = !Prefs.magnify },
+				{ text: lockAll ? "Unlock Icon Positions" : "Lock Icon Positions", action: () => Prefs.setOpt("dock-lock-all", !lockAll) },
 				{ separator: true },
 				{ text: "Dock Settings…", action: () => Shell.run(["wacos-settings", "dock"]) }
 			], true)
@@ -142,11 +159,16 @@ Variants {
 				model: Shell.dockApps
 				DockItem { required property var modelData; required property int index; app: modelData; slot: index }
 			}
-			Divider { visible: tail.visible || down.visible || mins.count > 0 }
+			Divider { visible: tail.visible || down.visible || mins.count > 0 || folders.count > 0 }
 			DockItem { id: down; special: "downloads"; label: "Downloads"; visible: Prefs.opt("dock-downloads", true) !== false }
 			Repeater {
+				id: folders
+				model: Prefs.opt("dock-stacks", []) || []
+				DockItem { required property var modelData; special: "folder"; path: modelData; label: String(modelData).split("/").pop() || "/" }
+			}
+			Repeater {
 				id: mins
-				model: Prefs.opt("dock-minimised", true) !== false ? Shell.minimisedWindows : []
+				model: Prefs.opt("dock-minimised", true) !== false ? Shell.minimisedWindows.filter(w => Stage.held.indexOf(w.id) < 0) : []
 				DockItem { required property var modelData; special: "window"; win_: modelData; label: modelData.title || "Window" }
 			}
 			DockItem { id: tail; special: "trash"; label: "Trash"; visible: Prefs.opt("dock-trash", true) !== false }
@@ -162,6 +184,8 @@ Variants {
 			const p = row.mapToItem(null, row.width, 0), top = win.screen.height - win.height + p.y
 			const edge = tail.visible ? p.x - win.icon - win.gap : p.x
 			out.push(part("next", Qt.rect(edge - (win.icon + win.gap) / 2, top, win.icon, win.icon)))
+			// With Stage Manager on, windows leave the stage for their cards at the left instead.
+			for (const t of Stage.targets) out.push(part(t.id, t))
 			return out.join(";")
 		}
 		Timer {
@@ -170,8 +194,19 @@ Variants {
 		}
 		Connections { target: row; function onWidthChanged() { genieTimer.restart() } function onXChanged() { genieTimer.restart() } }
 		Connections { target: mins; function onCountChanged() { genieTimer.restart() } }
+		Connections { target: Stage; function onTargetsChanged() { genieTimer.restart() } }
 		Connections { target: win; function onIconChanged() { genieTimer.restart() } function onHeightChanged() { genieTimer.restart() } }
 		Component.onCompleted: genieTimer.restart()
+
+		DockPeek {
+			id: peek
+			screen: win.modelData
+			item: win.peekItem
+			anchorX: win.peekItem ? win.peekItem.restCentre : 0
+			dockHeight: win.icon * win.maxScale + win.pad + win.lift + 40
+			onHoveredChanged: if (!hovered) peekClose.restart(); else peekClose.stop()
+			onDone: { win.peekItem = null; win.peekNext = null }
+		}
 
 		component Divider: Item {
 			readonly property real restW: visible ? 9 + win.gap : 0
@@ -185,13 +220,19 @@ Variants {
 			property var app: null
 			property var win_: null          // a minimised window
 			property string special: ""
+			property string path: ""         // a folder kept in the Dock
 			property int slot: -1
-			property string label: app ? (app.entry ? app.entry.name : Shell.prettify(app.appId || "App")) : ""
+			readonly property string folderPath: special === "downloads" ? Quickshell.env("HOME") + "/Downloads" : path
+			readonly property string appId: app && app.entry ? app.entry.id : ""
+			readonly property bool locked: isPinned && (win.lockAll || Shell.listHas("dock-locked", appId))
+			// A separator the person added after this icon.
+			readonly property int sepW: isPinned && Shell.listHas("dock-seps", appId) ? 9 + win.gap : 0
+			property string label: app ? (app.entry ? Shell.appName(app.entry) : Shell.prettify(app.appId || "App")) : ""
 			readonly property bool running: !!app && app.windows.length > 0
 			readonly property bool isPinned: !!app && !!app.entry && Prefs.pinned.indexOf(app.entry.id) >= 0
 			readonly property bool dragged: !!app && win.dragKey !== "" && app.key === win.dragKey
 			// Where this icon's centre is when nothing is magnified, in window coordinates.
-			readonly property real restW: visible ? win.icon + win.gap : 0
+			readonly property real restW: visible ? win.icon + win.gap + sepW : 0
 			readonly property real restCentre: {
 				let total = 0, before = 0
 				for (let i = 0; i < row.children.length; i++) {
@@ -200,7 +241,7 @@ Variants {
 					if (c === it) before = total
 					total += c.restW
 				}
-				return (win.width - total) / 2 + before + restW / 2
+				return (win.width - total) / 2 + before + (restW - sepW) / 2
 			}
 			// Cosine-squared falloff, reaching a little over two icons to each side.
 			readonly property real goal: {
@@ -227,7 +268,7 @@ Variants {
 				scaleV = done ? 0 : v
 				return !done
 			}
-			width: win.icon * scaleNow + win.gap
+			width: win.icon * scaleNow + win.gap + sepW
 			height: win.icon * scaleNow
 			anchors.bottom: parent ? parent.bottom : undefined
 
@@ -279,18 +320,18 @@ Variants {
 			Item {
 				id: face
 				width: parent.height; height: parent.height
-				x: (parent.width - width) / 2 + it.shiftNow + (it.dragged ? win.dragDx : 0)
+				x: (parent.width - it.sepW - width) / 2 + it.shiftNow + (it.dragged ? win.dragDx : 0)
 				y: -it.hop + (it.dragged ? Math.min(0, win.dragDy) : 0)
 				z: it.dragged ? 10 : 0
 				opacity: it.dragged && win.dragOut ? 0.55 : 1
-				scale: ma.pressed && !it.dragged ? 0.88 : 1
+				scale: ma.pressed && !it.dragged ? 0.88 : dropArea.containsDrag && dropArea.ok ? 1.12 : 1
 				Behavior on scale { NumberAnimation { duration: ma.pressed ? 90 : 260; easing.type: Easing.OutCubic } }
 				Behavior on opacity { NumberAnimation { duration: Theme.fast; easing.type: Easing.OutCubic } }
 				AppIcon {
 					anchors.fill: parent
 					size: parent.width
 					renderSize: Math.round(win.icon * Math.max(1, win.maxScale))   // prepared once at the largest size
-					icon: it.special === "launchpad" ? "wacos-apps" : it.special === "trash" ? "wacos-trash" : it.special === "downloads" ? "wacos-down"
+					icon: it.special === "launchpad" ? "wacos-apps" : it.special === "trash" ? "wacos-trash" : it.special === "downloads" ? "wacos-down" : it.special === "folder" ? "folder"
 						: it.win_ ? ((Shell.entryFor(it.win_.app) || {}).icon || it.win_.icon || "")
 						: it.app ? (it.app.entry ? it.app.entry.icon : (it.app.icon || "")) : ""
 				}
@@ -298,7 +339,7 @@ Variants {
 
 			Rectangle {
 				visible: it.running && Prefs.opt("dock-dots", true) !== false
-				anchors.horizontalCenter: parent.horizontalCenter
+				x: face.x + (face.width - width) / 2
 				anchors.top: parent.bottom
 				anchors.topMargin: 2
 				width: 4; height: 4; radius: 2
@@ -309,11 +350,11 @@ Variants {
 			// Name label above the icon, with a small pointer, as on the Mac.
 			Item {
 				id: tipBox
-				readonly property bool show: win.hovering && ma.containsMouse && it.label.length > 0 && win.dragKey === "" && Shell.panel !== "menu"
+				readonly property bool show: win.hovering && ma.containsMouse && it.label.length > 0 && win.dragKey === "" && Shell.panel !== "menu" && Shell.panel !== "stack" && win.peekItem !== it
 				visible: opacity > 0.01
 				opacity: show ? 1 : 0
 				Behavior on opacity { NumberAnimation { duration: tipBox.show ? 0 : Theme.fast; easing.type: Easing.OutCubic } }
-				anchors.horizontalCenter: parent.horizontalCenter
+				x: face.x + (face.width - width) / 2
 				anchors.bottom: parent.top
 				anchors.bottomMargin: 12 + it.hop
 				width: Math.min(260, tip.implicitWidth + 24); height: 28
@@ -330,6 +371,28 @@ Variants {
 				}
 				Text { id: tip; anchors.centerIn: parent; width: parent.width - 20; horizontalAlignment: Text.AlignHCenter; elide: Text.ElideRight; text: it.label; color: Theme.text; font { family: Theme.font; pixelSize: 13 } }
 			}
+			Rectangle {
+				visible: it.sepW > 0
+				x: parent.width - it.sepW / 2 - 1; anchors.bottom: parent.bottom; anchors.bottomMargin: 4
+				width: 1; height: win.icon - 8; color: Theme.line
+			}
+
+			// Files dropped on an icon: an app opens them, a folder takes them, the Trash throws them away.
+			DropArea {
+				id: dropArea
+				anchors.fill: parent
+				keys: ["text/uri-list"]
+				readonly property bool ok: (!!it.app && !!it.app.entry) || it.folderPath !== "" || it.special === "trash"
+				onDropped: e => {
+					if (!e.hasUrls) return
+					const files = e.urls.map(u => String(u).startsWith("file://") ? decodeURIComponent(String(u).slice(7)) : String(u))
+					if (it.special === "trash") Shell.run(["wacos-fileop", "trash"].concat(files))
+					else if (it.folderPath !== "") Shell.run(["wacos-fileop", e.proposedAction === Qt.CopyAction ? "copy" : "move", it.folderPath].concat(files))
+					else if (it.app && it.app.entry) Shell.openWith(it.app.entry, files)
+					e.accept()
+				}
+			}
+
 			// "Remove" shown while an icon is held far above the Dock.
 			Rectangle {
 				visible: it.dragged && win.dragOut
@@ -344,7 +407,14 @@ Variants {
 					{ text: "Open", action: () => it.open() },
 					{ separator: true },
 					{ text: "Empty Trash", action: () => Shell.run(["wacos-fileop", "emptytrash"]) }]
-				if (special === "downloads") return [{ text: "Open “Downloads”", action: () => it.open() }]
+				if (special === "downloads" || special === "folder") {
+					const style = Prefs.opt("stack-style", "fan")
+					const out = [{ head: "View content as" }]
+					for (const v of [["fan", "Fan"], ["grid", "Grid"], ["list", "List"]]) out.push({ text: v[1], check: style === v[0], action: () => Prefs.setOpt("stack-style", v[0]) })
+					out.push({ separator: true }, { text: "Open “" + it.label + "”", action: () => Shell.run(["wacos-app", "files", it.folderPath]) })
+					if (special === "folder") out.push({ text: "Remove from Dock", off: win.lockAll, action: () => Shell.listSet("dock-stacks", it.path, false) })
+					return out
+				}
 				if (special === "launchpad") return [{ text: "Open Applications", action: () => it.open() }]
 				if (special === "window") return [
 					{ text: "Show Window", action: () => it.open() },
@@ -358,7 +428,14 @@ Variants {
 					const id = app.entry.id, e = app.entry
 					const atLogin = (Prefs.opt("login-items", []) || []).indexOf(id) >= 0
 					m.push({ head: "Options" })
-					m.push({ text: "Keep in Dock", check: it.isPinned, action: () => Shell.pin(id, !it.isPinned) })
+					m.push({ text: "Keep in Dock", check: it.isPinned, off: it.locked, action: () => Shell.pin(id, !it.isPinned) })
+					if (it.isPinned) {
+						const lock = Shell.listHas("dock-locked", id), sep = Shell.listHas("dock-seps", id)
+						m.push({ text: "Lock Position", check: it.locked, off: win.lockAll, action: () => Shell.listSet("dock-locked", id, !lock) })
+						m.push({ text: sep ? "Remove Separator" : "Add Separator After", action: () => Shell.listSet("dock-seps", id, !sep) })
+					}
+					const hides = Shell.listHas("dock-hide-apps", id)
+					m.push({ text: "Hide Dock While Using This App", check: hides, action: () => Shell.listSet("dock-hide-apps", id, !hides) })
 					m.push({ text: "Open at Login", check: atLogin, action: () => Shell.setOpenAtLogin(e, !atLogin) })
 					m.push({ separator: true })
 					m.push({ text: running ? "New Window" : "Open", action: () => Shell.start(e) })
@@ -377,7 +454,7 @@ Variants {
 			function open() {
 				if (special === "launchpad") { Shell.toggle("launchpad"); return }
 				if (special === "trash") { Shell.run(["wacos-app", "files", Quickshell.env("HOME") + "/.local/share/Trash/files"]); return }
-				if (special === "downloads") { Shell.run(["wacos-app", "files", Quickshell.env("HOME") + "/Downloads"]); return }
+				if (folderPath !== "") { Shell.openStack(folderPath, it.mapToItem(null, (it.width - it.sepW) / 2, 0).x); return }
 				if (special === "window") { Shell.wm("activate " + win_.id); return }
 				if (!running) Shell.start(app.entry, it.spot())
 				else Shell.activateApp(app)
@@ -388,6 +465,7 @@ Variants {
 				anchors.fill: parent
 				hoverEnabled: true
 				acceptedButtons: Qt.LeftButton | Qt.MiddleButton | Qt.RightButton
+				onContainsMouseChanged: if (it.running && Prefs.opt("dock-previews", true) !== false) win.peekAt(it, containsMouse); else if (containsMouse) win.peekAt(null, true)
 				property real downX: 0
 				property real downY: 0
 				preventStealing: true
@@ -396,6 +474,7 @@ Variants {
 				onPositionChanged: e => {
 					if (!(pressedButtons & Qt.LeftButton) || !it.isPinned) return
 					const p = mapToItem(null, e.x, e.y)
+					if (it.locked) return
 					if (win.dragKey === "" && Math.abs(p.x - downX) + Math.abs(p.y - downY) > 8) { win.dragFrom = Prefs.pinned.indexOf(it.app.entry.id); win.dragKey = it.app.key }
 					if (it.dragged) { win.dragDx = p.x - downX; win.dragDy = p.y - downY }
 				}
@@ -404,6 +483,7 @@ Variants {
 				property bool moved: false
 				onClicked: e => {
 					if (moved) { moved = false; return }
+					win.peekItem = null; win.peekNext = null; peekOpen.stop()
 					if (e.button === Qt.RightButton) { Shell.openMenu(it.mapToItem(null, it.width / 2, 0).x, it.menuItems(), true); return }
 					if (e.button === Qt.MiddleButton && it.app && it.app.entry) { Shell.start(it.app.entry); return }
 					it.open()

@@ -1,0 +1,6 @@
+[Desktop Entry]
+Type=Application
+Name=Trackpad gesture: launchpad
+Exec=wacos-shellctl gesture launchpad
+StartupNotify=false
+X-KDE-GlobalAccel-CommandShortcut=true

@@ -23,14 +23,15 @@ Item {
 		"preferences-system": "settings", "utilities-terminal": "term",
 		"kwrite": "pen", "kate": "code", "gwenview": "photos", "ark": "archive",
 		"waydroid": "android", "winetricks": "win", "wine": "win",
-		"system-software-install": "down", "calamares": "down",
+		"system-software-install": "store", "calamares": "down",
 		"wacos-app-textedit": "pen", "wacos-app-chess": "games", "wacos-app-windows": "win",
 		"wacos-apps": "apps", "wacos-down": "down", "wacos-settings": "settings", "wacos-trash": "trash", "user-trash": "trash",
 		"wacos-notes": "notes", "wacos-calc": "calc", "wacos-cal": "cal", "wacos-remind": "remind",
 		"wacos-activity": "activity", "wacos-clock": "clock", "wacos-music": "music"
 	})
-	readonly property string mine: own[icon] || ""
 	readonly property bool tileShaped: icon.startsWith("wacos-mac-") || icon.startsWith("/")
+	// Every other "wacos-name" has its drawing under the same name.
+	readonly property string mine: own[icon] || (!tileShaped && icon.startsWith("wacos-") ? icon.slice(6) : "")
 	readonly property real inset: size * 0.06
 
 	// Soft shadow under the tile.

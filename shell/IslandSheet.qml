@@ -197,6 +197,9 @@ Item {
 					readonly property bool sel: Isle.tab === modelData
 					readonly property bool labelled: sel || Isle.on("island-tab-labels", false)
 					height: 28
+					// A tab cut off by the edge of the bar fades out instead of showing half an icon.
+					readonly property real inside: Math.max(0, Math.min(1, Math.min(x + width - tl.contentX, tl.contentX + tl.width - x) / Math.max(1, width)))
+					opacity: inside * inside * inside
 					width: labelled ? 34 + tt.implicitWidth + 8 : 34
 					Behavior on width { enabled: Theme.motion; NumberAnimation { duration: Theme.normal; easing.type: Easing.OutCubic } }
 					clip: true
@@ -208,6 +211,11 @@ Item {
 					}
 					MouseArea { anchors.fill: parent; onClicked: Isle.tab = td.modelData }
 				}
+			}
+			// The wheel moves along the tabs that do not fit (it would otherwise close the Island).
+			MouseArea {
+				anchors.fill: parent; acceptedButtons: Qt.NoButton
+				onWheel: e => tl.contentX = Math.max(tl.originX, Math.min(tl.originX + Math.max(0, tl.contentWidth - tl.width), tl.contentX - (e.angleDelta.y + e.angleDelta.x) / 2))
 			}
 		}
 	}

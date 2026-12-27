@@ -22,7 +22,7 @@ Item {
 		: "Listening"
 	property string said: ""                  // phrases already heard (kept to type at the end in Accurate mode)
 	property bool closing: false
-	readonly property real naturalWidth: Math.max(170, Math.min(430, 50 + label.implicitWidth + 14 + (needs && !downloading ? 96 : 34)))
+	readonly property real naturalWidth: Math.max(170, Math.min(430, 50 + Math.ceil(words.advanceWidth) + 14 + (needs && !downloading ? 96 : 34)))
 	readonly property real naturalHeight: 44
 	width: naturalWidth; height: naturalHeight
 
@@ -54,6 +54,9 @@ Item {
 		function onHaveChanged() { if (dict.needs && !dict.downloading && dict.parts.every(p => Speech.have[p]) && Isle.view === "dictation") dict.start() }
 	}
 
+	// The width of the whole line: an elided Text reports only what it still shows.
+	TextMetrics { id: words; font: label.font; text: dict.shown }
+
 	// the bubble
 	Item {
 		id: bubble
@@ -73,7 +76,8 @@ Item {
 		id: label
 		anchors { left: bubble.right; leftMargin: 10; right: tail.left; rightMargin: 8; verticalCenter: parent.verticalCenter }
 		text: dict.shown
-		elide: Text.ElideLeft
+		// what is being heard keeps its newest words in sight; a message keeps its beginning
+		elide: Speech.state === "listening" ? Text.ElideLeft : Text.ElideRight
 		horizontalAlignment: implicitWidth > width ? Text.AlignRight : Text.AlignLeft
 		dim: Speech.state !== "listening" || (Speech.partial === "" && dict.said === "")
 	}

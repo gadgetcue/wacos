@@ -2,7 +2,6 @@
 Type=Application
 Name=Dictation
 Exec=qs -p /usr/share/wacos/shell ipc call island dictate
-NoDisplay=true
 StartupNotify=false
 X-KDE-GlobalAccel-CommandShortcut=true
 X-KDE-Shortcuts=Ctrl+Alt+D

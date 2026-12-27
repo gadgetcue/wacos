@@ -315,6 +315,8 @@ var pages = {
 			{ t: "pick", k: "bar-spread", d: false, label: "Item spacing", opts: [[false, "Close together"], [true, "Spread out"]] },
 			{ t: "toggle", k: "bar-lock", d: false, label: "Lock the menu bar's items", detail: "Items can then not be removed with a right click." },
 			{ t: "toggle", k: "bar-battery-pct", d: true, label: "Show battery percentage" },
+			{ t: "pick", k: "battery-icon", d: 0, label: "Battery icon", opts: [[0, "Current"], [1, "Bolt cut-out"], [2, "Green with white bolt"], [3, "Bolt beside"], [4, "Percentage inside"]] },
+			{ t: "toggle", k: "bar-lenovo", d: true, label: "Charging modes in the battery menu", detail: "Conservation Mode and Rapid Charge, on laptops that have them." },
 			{ t: "link", label: "Order & Icons of Other Apps", page: "barorder" }
 		] },
 		{ title: "Clock", rows: [
@@ -524,7 +526,7 @@ var files = {
 // What the hand-made parts hold, so that search finds it.
 var extra = {
 	wifi: ["Wi-Fi", "Networks", "Password of a network"], bluetooth: ["Bluetooth", "Devices", "Pair a device"], network: ["IP address", "Computer name"],
-	battery: ["Battery level", "Power source", "Energy mode"], appearance: ["Light or dark appearance", "Accent colour", "Settings style", "Liquid Glass", "Clear or tinted glass", "Edge bending", "Glass in app windows", "Glass rim"],
+	battery: ["Battery level", "Power source", "Energy mode", "Last charged", "Screen on usage", "Last 10 days"], appearance: ["Light or dark appearance", "Accent colour", "Settings style", "Liquid Glass", "Clear or tinted glass", "Edge bending", "Glass in app windows", "Glass rim"],
 	dock: ["Dock size", "Magnification", "Show widgets on the desktop"], displays: ["Brightness", "Resolution", "Main display", "Mirror displays", "Arrange displays", "HDR", "Colour profile"], wallpaper: ["Wallpaper"],
 	notifications: ["Clear all notifications"], sound: ["Output volume", "Mute", "Output device", "Microphone"], focus: ["Do Not Disturb"],
 	mac: ["Install a Mac app"], windows: ["Install a Windows app"], android: ["Install an Android app"], about: ["Processor", "Memory", "Graphics"],

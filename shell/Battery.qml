@@ -52,6 +52,28 @@ Singleton {
 	Component.onCompleted: refresh()
 	Timer { interval: 20000; repeat: true; running: root.charging && root.canRapid; onTriggered: root.refresh() }
 
+	// ---------- History ----------
+	// The level every five minutes for ten days, one "time percent charging" line each, for the Battery page.
+	readonly property string logPath: (Quickshell.env("XDG_DATA_HOME") || Quickshell.env("HOME") + "/.local/share") + "/wacos/battery-log.txt"
+	property var samples: null
+	function record() {
+		if (!here || samples === null) return
+		const now = Math.floor(Date.now() / 1000)
+		samples = samples.filter(l => Number(l.split(" ")[0]) > now - 10 * 86400)
+		samples.push(now + " " + Math.round(dev.percentage * 100) + " " + (charging || (!UPower.onBattery && dev.percentage < 0.995) ? 1 : 0))
+		log.setText(samples.join("\n") + "\n")
+	}
+	Process { running: true; command: ["mkdir", "-p", root.logPath.replace(/\/[^/]*$/, "")] }
+	FileView {
+		id: log
+		path: root.logPath
+		printErrors: false
+		onLoaded: if (root.samples === null) root.samples = text().split("\n").filter(l => l !== "")
+		onLoadFailed: if (root.samples === null) root.samples = []
+	}
+	Timer { interval: 4000; running: true; onTriggered: root.record() }
+	Timer { interval: 300000; repeat: true; running: true; onTriggered: root.record() }
+
 	// ---------- Extreme Saver ----------
 	// Low Power Mode, the dimmest screen and flat glass. Turning it off puts back only what it changed.
 	readonly property bool extreme: Prefs.opt("extreme-saver", false) === true

@@ -1,0 +1,7 @@
+[Desktop Entry]
+Type=Application
+Name=About This Computer
+Exec=wacos-app about
+Icon=wacos-settings
+NoDisplay=true
+StartupWMClass=org.wacos.About

@@ -46,5 +46,7 @@ libarchive-tools
 
 # System Settings: language names, the screen reader, OpenVPN files, sound samples for alerts
 iso-codes orca network-manager-openvpn sound-theme-freedesktop pipewire-bin python3-dbus python3-gi
+# The menu bar's Edit and View menus press keys for the app in front
+ydotool
 python3-qrcode
 kdeconnect

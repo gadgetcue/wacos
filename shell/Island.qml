@@ -76,7 +76,7 @@ Scope {
 			case "siri": return Qt.size(siri.item ? siri.item.naturalWidth : 80, siri.item ? siri.item.naturalHeight : 80)
 			case "dictation": return Qt.size(dictation.item ? dictation.item.naturalWidth : 200, 44)
 			case "quick": return Qt.size(quickRow.implicitWidth + 28, 56)
-			case "toast": return Qt.size(380, toast.naturalHeight)
+			case "toast": return Qt.size(toast.naturalWidth, toast.naturalHeight)
 			case "pop": return Qt.size(pop.naturalWidth, 56)
 			case "peek": return Qt.size(380, 136)
 			case "live": return Qt.size(380, live.item ? live.item.implicitHeight : 112)
@@ -129,7 +129,7 @@ Scope {
 				// Closed it sits inside the menu bar; opened it hangs a little below the screen edge.
 				y: 3 + Math.min(1, openness * 2) * 1
 				width: Math.max(8, ws.value); height: Math.max(8, hs.value)
-				radius: root.face === "siri" && siri.item && (siri.item.mode === "listening" || siri.item.mode === "thinking") ? height / 2 : Math.min(height / 2, 34)
+				radius: root.face === "siri" && siri.item && (siri.item.mode === "listening" || siri.item.mode === "thinking") ? height / 2 : Math.min(height / 2, root.face === "toast" ? 44 : 34)
 				scale: press.value
 				transformOrigin: Item.Top
 				// 0 closed .. 1 fully open: drives the glass and the shadow.

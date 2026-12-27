@@ -13,10 +13,18 @@ Item {
 	readonly property var hues: ["#0a84ff", "#30d158", "#ff9f0a", "#ff375f", "#bf5af2", "#40c8e0", "#ffd60a"]
 	width: size; height: size
 
+	readonly property string appIcon: note ? String(note.appIcon || (Shell.entryFor(note.desktopEntry) || {}).icon || "") : ""
+	// An icon that cannot be found would draw as a broken picture: the symbol tile stands in for it.
+	readonly property bool hasIcon: appIcon !== "" && (face.mine !== "" || face.tileShaped || Quickshell.iconPath(appIcon, true) !== "")
 	AppIcon {
-		visible: av.photo === "" && av.letters === ""
+		id: face
+		visible: av.photo === "" && av.letters === "" && av.hasIcon
 		anchors.fill: parent; size: av.size
-		icon: av.note ? (av.note.appIcon || (Shell.entryFor(av.note.desktopEntry) || {}).icon || "preferences-desktop-notification") : ""
+		icon: av.appIcon
+	}
+	IslandSymbol {
+		visible: av.photo === "" && av.letters === "" && !av.hasIcon
+		note: av.note; size: av.size
 	}
 	Rectangle {
 		visible: av.photo !== "" || av.letters !== ""
@@ -27,9 +35,14 @@ Item {
 	}
 	// the app's badge on a sender photo
 	AppIcon {
-		visible: av.photo !== "" || av.letters !== ""
+		visible: (av.photo !== "" || av.letters !== "") && av.hasIcon
 		anchors { right: parent.right; bottom: parent.bottom; rightMargin: -3; bottomMargin: -3 }
 		size: av.size * 0.42
-		icon: av.note ? (av.note.appIcon || (Shell.entryFor(av.note.desktopEntry) || {}).icon || "") : ""
+		icon: av.appIcon
+	}
+	IslandSymbol {
+		visible: (av.photo !== "" || av.letters !== "") && !av.hasIcon
+		anchors { right: parent.right; bottom: parent.bottom; rightMargin: -3; bottomMargin: -3 }
+		note: av.note; size: av.size * 0.42
 	}
 }

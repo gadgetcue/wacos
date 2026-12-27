@@ -425,6 +425,8 @@ Singleton {
 
 	// ---------- alerts ----------
 	property var seen: ({})
+	property var times: ({})                   // notification id -> when it arrived
+	function timeOf(n) { const t = n ? times[n.id] : undefined; return t ? Qt.formatTime(t, Qt.locale().timeFormat(Locale.ShortFormat)) : "" }
 	property var snoozed: ({})                 // app name -> time the snooze ends
 	readonly property var notes: Shell.notifications.slice().reverse()
 	// Groups: [{ app, icon, items: [notification] }]
@@ -438,7 +440,9 @@ Singleton {
 		target: Shell
 		function onNotificationsChanged() {
 			const now = {}; let fresh = null
-			for (const n of Shell.notifications) { now[n.id] = true; if (!root.seen[n.id]) fresh = n }
+			const times = Object.assign({}, root.times)
+			for (const n of Shell.notifications) { now[n.id] = true; if (!root.seen[n.id]) { fresh = n; times[n.id] = new Date() } }
+			root.times = times
 			root.seen = now
 			if (fresh === null || root.startup || Shell.doNotDisturb || !root.allows("notif") || !root.on("island-notifs") || root.str("notif-style", "island") === "banner") return
 			if ((root.snoozed[fresh.appName] || 0) > Date.now()) return
@@ -447,18 +451,19 @@ Singleton {
 			if (Prefs.opt("game-quiet", true) !== false && !!Shell.activeWindow && Shell.activeWindow.fullscreen) return
 			if (root.open) return
 			root.pop = null; root.toast = fresh
-			toastTimer.interval = Math.max(2500, 1000 * root.num("notif-time", 5)); toastTimer.restart()
+			toastTimer.interval = Math.max(2500, 1000 * root.num("notif-time", 5.5)); toastTimer.restart()
 		}
 	}
 	Timer { id: toastTimer; onTriggered: root.toast = null }
 	function holdToast(hold) { if (hold) toastTimer.stop(); else if (toast) toastTimer.restart() }
-	function snooze(app) { const s = Object.assign({}, snoozed); s[app] = Date.now() + 3600000; snoozed = s; for (const n of Shell.notifications.slice()) if (n.appName === app) n.dismiss() }
+	function snooze(app, ms) { const s = Object.assign({}, snoozed); s[app] = Date.now() + (ms || 3600000); snoozed = s; for (const n of Shell.notifications.slice()) if (n.appName === app) n.dismiss() }
 	function openNote(n) {
 		const act = n.actions.find(a => a.identifier === "default")
 		if (act) act.invoke()
 		else { const e = Shell.entryFor(n.desktopEntry) || Shell.entryFor(n.appName); if (e) e.execute() }
 		n.dismiss()
 	}
+	function muteToday(app) { const d = new Date(); d.setHours(24, 0, 0, 0); snooze(app, d.getTime() - Date.now()) }
 	function initials(name) {
 		const w = String(name || "").replace(/[^\p{L}\p{N} ]/gu, "").trim().split(/\s+/).filter(s => s !== "")
 		return w.length === 0 ? "" : (w[0][0] + (w.length > 1 ? w[w.length - 1][0] : "")).toUpperCase()

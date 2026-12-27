@@ -17,6 +17,11 @@ Item {
 	Shape {
 		anchors.fill: parent
 		preferredRendererType: Shape.CurveRenderer
+		// Drawn at twice the size and scaled down, so the edges stay smooth where the graphics driver
+		// gives the shape no antialiasing of its own (virtual machines).
+		layer.enabled: true
+		layer.smooth: true
+		layer.textureSize: Qt.size(Math.ceil(width * Screen.devicePixelRatio) * 2, Math.ceil(height * Screen.devicePixelRatio) * 2)
 		ShapePath {
 			strokeColor: root.color
 			strokeWidth: root.stroke

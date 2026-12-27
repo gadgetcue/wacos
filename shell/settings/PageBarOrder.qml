@@ -12,8 +12,8 @@ ColumnLayout {
 	id: op
 	property var win
 	spacing: 0
-	readonly property var names: ({ readouts: "Readouts (CPU, memory and so on)", tray: "Icons of other apps", bt: "Bluetooth", sound: "Sound", network: "Wi-Fi or network", battery: "Battery", search: "Spotlight", cc: "Control Centre", bell: "Notification Centre" })
-	readonly property var standard: ["readouts", "tray", "bt", "sound", "network", "battery", "search", "cc", "bell"]
+	readonly property var names: ({ readouts: "Readouts (CPU, memory and so on)", tray: "Icons of other apps", weather: "Weather", worldclock: "World Clock", calendar: "Calendar", bt: "Bluetooth", sound: "Sound", network: "Wi-Fi or network", battery: "Battery", search: "Spotlight", cc: "Control Centre", bell: "Notification Centre" })
+	readonly property var standard: ["readouts", "tray", "weather", "worldclock", "calendar", "bt", "sound", "network", "battery", "search", "cc", "bell"]
 	readonly property var kept: (Prefs.opt("bar-order", []) || []).filter(i => standard.indexOf(i) >= 0)
 	readonly property var order: standard.filter(i => kept.indexOf(i) < 0).concat(kept)
 	function move(i, by) { const l = order.slice(), it = l.splice(i, 1)[0]; l.splice(i + by, 0, it); Prefs.setOpt("bar-order", l) }

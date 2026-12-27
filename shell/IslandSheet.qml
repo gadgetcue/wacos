@@ -271,6 +271,13 @@ Item {
 								opacity: 1 - Math.min(1, Math.abs(x) / 220)
 								HoverHandler { id: nh }
 								IslandAvatar { id: nav; x: 10; y: 10; size: 34; note: nrow.modelData }
+								// how many a closed stack stands for, on the corner of the icon
+								Rectangle {
+									visible: grp.stacked
+									x: nav.x + nav.width - width + 6; y: nav.y - 4
+									width: Math.max(16, count.implicitWidth + 8); height: 16; radius: 8; color: "#ff453a"
+									IslandText { id: count; anchors.centerIn: parent; text: grp.modelData.items.length > 99 ? "99+" : grp.modelData.items.length; size: 10; bold: true }
+								}
 								Column {
 									id: nbody
 									anchors { left: nav.right; leftMargin: 10; right: parent.right; rightMargin: 12 }
@@ -278,9 +285,9 @@ Item {
 									Row {
 										width: parent.width; spacing: 6
 										IslandText { width: parent.width - napp.implicitWidth - 6; text: nrow.modelData.summary || nrow.modelData.appName; bold: true }
-										IslandText { id: napp; text: grp.stacked ? grp.modelData.items.length + " from " + grp.modelData.app : nrow.modelData.appName; size: 11; dim: true }
+										IslandText { id: napp; text: Isle.timeOf(nrow.modelData); size: 11; dim: true }
 									}
-									IslandText { visible: text !== ""; width: parent.width; text: nrow.modelData.body || ""; size: 12; dim: true; wrapMode: Text.WordWrap; maximumLineCount: nh.hovered && Isle.on("island-quicklook") ? 6 : 2; textFormat: Text.PlainText }
+									IslandText { visible: text !== ""; width: parent.width; text: nrow.modelData.body ? (nrow.modelData.summary ? nrow.modelData.appName + ": " : "") + nrow.modelData.body : (nrow.modelData.summary ? nrow.modelData.appName : ""); size: 12; dim: true; wrapMode: Text.WordWrap; maximumLineCount: nh.hovered && Isle.on("island-quicklook") ? 6 : 2; textFormat: Text.PlainText }
 									Row {
 										visible: nh.hovered && Isle.on("island-quicklook")
 										spacing: 6; topPadding: 4

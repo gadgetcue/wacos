@@ -220,7 +220,7 @@ public:
         painter->setCompositionMode(QPainter::CompositionMode_SourceOver);
 
         // Title, centred on the window, kept clear of the buttons.
-        QFont font(QStringLiteral("Inter"));
+        QFont font(QStringLiteral("Inter Variable"));
         font.setPixelSize(13);
         font.setWeight(QFont::DemiBold);
         painter->setFont(font);

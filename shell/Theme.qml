@@ -7,7 +7,7 @@ Singleton {
 	id: root
 	readonly property bool dark: Prefs.dark
 
-	readonly property string font: "Inter"
+	readonly property string font: "Inter Variable"
 	// "Increase contrast" in Accessibility: full-strength text, clear lines, panels that are nearly solid.
 	readonly property bool contrast: Prefs.opt("contrast", false) === true
 	readonly property color text: contrast ? (dark ? "#ffffff" : "#000000") : dark ? "#f5f5f7" : "#1c1c1f"

@@ -65,10 +65,10 @@ open(dst, "w", encoding="utf-8").write("\n".join(out) + "\n")
 PY
 }
 rename_app org.kde.dolphin "Dolphin" hide   # our own Files app (shell/app-files.qml) replaces it
-rename_app org.kde.gwenview "Photos"
+rename_app org.kde.gwenview "Photos" hide   # our own Photos (shell/app-photos.qml) is the one shown
 rename_app org.kde.ark "Archive Utility"
 rename_app org.kde.kate "Code Editor"
-rename_app org.kde.kwrite "Text Editor"
+rename_app org.kde.kwrite "Text Editor" hide   # our own TextEdit (shell/app-textedit.qml) replaces it
 rename_app org.kde.konsole "Konsole" hide   # Terminal is our own app (shell/app-terminal.qml)
 rename_app org.gnome.Epiphany "Epiphany" hide
 rename_app winetricks "Windows App Tools"

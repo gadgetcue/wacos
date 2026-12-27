@@ -22,13 +22,16 @@ chmod 755 / /etc /usr /usr/bin /usr/lib /usr/share
 # Launchers that the image setup hides, so that an updated system matches a fresh one.
 hide() {  # <launcher id>
 	local src=/usr/share/applications/$1.desktop dst=/usr/local/share/applications/$1.desktop
+	[ -f "$dst" ] && src=$dst   # keeps the name it was given when the system was built
 	[ -f "$src" ] || return 0
 	mkdir -p /usr/local/share/applications
-	{ sed '/^NoDisplay=/d' "$src" | sed '0,/^\[Desktop Entry\]/s//[Desktop Entry]\nNoDisplay=true/'; } > "$dst"
+	{ sed '/^NoDisplay=/d' "$src" | sed '0,/^\[Desktop Entry\]/s//[Desktop Entry]\nNoDisplay=true/'; } > "$dst.new" && mv "$dst.new" "$dst"
 }
 [ -f /usr/share/wacos/shell/app-terminal.qml ] && hide org.kde.konsole
 [ -f /usr/share/wacos/shell/app-phone.qml ] && for a in app sms nonplasma; do hide org.kde.kdeconnect.$a; done
 [ -f /usr/share/wacos/shell/app-web.qml ] && hide org.gnome.Epiphany
+[ -f /usr/share/wacos/shell/app-photos.qml ] && hide org.kde.gwenview
+[ -f /usr/share/wacos/shell/app-textedit.qml ] && hide org.kde.kwrite
 udevadm control --reload >/dev/null 2>&1 && udevadm trigger >/dev/null 2>&1 || true
 # boot screen: make the WacOS theme the default and put it in the start-up image (installed systems only)
 if [ -f /usr/share/plymouth/themes/wacos/wacos.plymouth ]; then

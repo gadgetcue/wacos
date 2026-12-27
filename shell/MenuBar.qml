@@ -43,6 +43,8 @@ Variants {
 			const time = Prefs.opt("clock-24h", false) === true ? "HH:mm" + secs : "h:mm" + secs + " AP"
 			return Qt.formatDateTime(clock.date, (p.length ? p.join(" ") + "   " : "") + time)
 		}
+		// The Island sits in the middle of the bar, so on a narrow screen the right side closes up to stay clear of it.
+		readonly property bool crowded: Prefs.showIsland && width < 1440
 		readonly property string readouts: {
 			const p = []
 			if (on("bar-cpu")) p.push("CPU " + Shell.cpu + "%")
@@ -54,7 +56,9 @@ Variants {
 				if (m !== "up") p.push("↓ " + Shell.speed(Shell.netDown))
 				if (m !== "down") p.push("↑ " + Shell.speed(Shell.netUp))
 			}
-			return p.join("   ")
+			if (!crowded) return p.join("   ")
+			// two lines, as the small system monitors in the Mac menu bar do
+			return [0, 1].map(r => p.filter((v, i) => i % 2 === r).join("  ")).filter(l => l).join("\n")
 		}
 		StatusPanel { id: status; screen: bar.modelData }
 		// Opens a status menu under the thing that was clicked.
@@ -176,7 +180,7 @@ Variants {
 			property bool bold: false
 			property string icon: ""
 			signal clicked()
-			implicitWidth: (icon ? 18 : txt.implicitWidth) + 18
+			implicitWidth: (icon ? 18 : txt.implicitWidth) + (bar.crowded ? 12 : 18)
 			implicitHeight: 22
 			radius: 6
 			color: ma.containsMouse ? Qt.rgba(1, 1, 1, 0.16) : "transparent"
@@ -244,7 +248,9 @@ Variants {
 			Text {
 				readonly property bool wanted: text.length > 0
 				text: bar.readouts
-				color: Theme.barText; rightPadding: 8; font { family: Theme.font; pixelSize: 12; features: ({ tnum: 1 }) }
+				color: Theme.barText; rightPadding: bar.crowded ? 2 : 8
+				lineHeight: bar.crowded ? 0.92 : 1; horizontalAlignment: Text.AlignRight
+				font { family: Theme.font; pixelSize: bar.crowded ? 9 : 12; features: ({ tnum: 1 }) }
 			}
 		}
 		Component { id: cBt; BarButton { readonly property bool wanted: Bluetooth.defaultAdapter !== null && bar.on("bar-bt"); icon: "bt"; opacity: Bluetooth.defaultAdapter && Bluetooth.defaultAdapter.enabled ? 1 : 0.45; onClicked: bar.drop("bt", this) } }

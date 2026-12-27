@@ -40,6 +40,15 @@ PanelWindow {
 	WlrLayershell.layer: WlrLayer.Overlay
 	WlrLayershell.namespace: "wacos-overlay"
 	WlrLayershell.keyboardFocus: WlrKeyboardFocus.Exclusive
+	// The compositor can leave parts of the first frames on screen (the sharp desktop showing through a panel,
+	// or a faint copy of its edge). Drawing the whole layer again once the panel has settled clears them.
+	Timer {
+		id: settle
+		property int left: 0
+		interval: 400; repeat: true; running: left > 0
+		onTriggered: { nudge.flip = !nudge.flip; left -= 1 }
+	}
+	onCurChanged: settle.left = cur === "" ? 0 : 3
 	BackgroundEffect.blurRegion: win.cur === "cc" ? cc.blur : win.cur === "launchpad" ? padBlur : panelBlur
 	Region { id: padBlur; item: pad; radius: 26 }
 	Region {
@@ -48,6 +57,7 @@ PanelWindow {
 		radius: win.cur === "menu" ? 12 : win.cur === "notes" ? 22 : 28
 	}
 
+	Rectangle { id: nudge; property bool flip: false; anchors.fill: parent; color: flip ? "#01000000" : "#00000000" }
 	MouseArea { anchors.fill: parent; acceptedButtons: Qt.AllButtons; onClicked: Shell.close() }
 	Shortcut { sequence: "Escape"; onActivated: Shell.close() }
 
@@ -153,7 +163,6 @@ PanelWindow {
 		color: Theme.dark ? Qt.rgba(36 / 255, 38 / 255, 48 / 255, Theme.tileAlpha) : Theme.glass
 		// As in MacDock: slides up a little while it fades in, and drops out quicker.
 		opacity: win.t
-		transform: Translate { y: Theme.menuAnim ? 26 * (1 - win.t) : 0 }
 		MouseArea { anchors.fill: parent }
 		onVisibleChanged: if (visible) { padSearch.text = ""; pad.category = "All" }
 

@@ -149,6 +149,8 @@ def write_launcher(meta):
         "X-WacOS-Platform=mac\n"
         f"X-WacOS-Arch={','.join(meta['archs'])}\n"
         f"X-WacOS-Bundle={meta['path']}\n"
+        # WacOS has its own TextEdit, so the one inside the Mac layer is not listed a second time.
+        + ("NoDisplay=true\n" if meta["id"] == "com.apple.TextEdit" and meta["path"].startswith("/opt/darling/") else "")
     )
     target = LAUNCHERS / (PREFIX + safe(meta["id"]) + ".desktop")
     if not target.exists() or target.read_text() != text:

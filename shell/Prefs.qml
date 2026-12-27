@@ -39,6 +39,12 @@ Singleton {
 		watchChanges: true
 		onFileChanged: reload()
 		onAdapterUpdated: writeAdapter()
+		// Apps that WacOS has since replaced with its own move over in the Dock.
+		onLoaded: {
+			const now = { "org.kde.kwrite": "org.wacos.TextEdit", "org.kde.gwenview": "org.wacos.Photos" }
+			const old = Array.from(store.pinned)
+			if (old.some(id => now[id])) store.pinned = old.map(id => now[id] || id).filter((id, i, all) => all.indexOf(id) === i)
+		}
 		JsonAdapter {
 			id: store
 			property bool dark: true
@@ -58,7 +64,7 @@ Singleton {
 			property bool nightLight: false
 			property string weatherCity: ""   // empty = the city of the time zone
 			property var opts: ({})
-			property list<string> pinned: ["org.wacos.Files", "org.wacos.Web", "org.wacos.Settings", "org.wacos.Terminal", "org.kde.kwrite", "org.kde.gwenview"]
+			property list<string> pinned: ["org.wacos.Files", "org.wacos.Web", "org.wacos.Settings", "org.wacos.Terminal", "org.wacos.TextEdit", "org.wacos.Photos"]
 		}
 	}
 }

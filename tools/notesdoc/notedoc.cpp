@@ -192,7 +192,7 @@ QString NoteDoc::makeChip(const QString &stored) const
 	sheet.moveTo(28, 12); sheet.lineTo(28, 20); sheet.lineTo(36, 20);
 	p.setBrush(Qt::NoBrush); p.setPen(QPen(QColor(10, 132, 255), 1.7, Qt::SolidLine, Qt::RoundCap, Qt::RoundJoin));
 	p.drawPath(sheet);
-	QFont f("Inter"); f.setPixelSize(13); f.setWeight(QFont::DemiBold); p.setFont(f);
+	QFont f("Inter Variable"); f.setPixelSize(13); f.setWeight(QFont::DemiBold); p.setFont(f);
 	p.setPen(m_dark ? QColor(240, 240, 244) : QColor(28, 28, 31));
 	p.drawText(QRectF(48, 8, 200, 18), Qt::AlignVCenter | Qt::AlignLeft, p.fontMetrics().elidedText(shownName(stored), Qt::ElideMiddle, 200));
 	const qint64 n = info.size();
@@ -999,7 +999,7 @@ QString NoteDoc::toHtml(const QList<Block> &bs, const QString &store)
 		}
 		out += para(b);
 	}
-	return "<html><body style=\"font-family:Inter,sans-serif;color:#111111;\">" + out + "</body></html>";
+	return "<html><body style=\"font-family:'Inter Variable',Inter,sans-serif;color:#111111;\">" + out + "</body></html>";
 }
 
 QString NoteDoc::plain(bool selectionOnly) const { return toPlain(blocks(selectionOnly)); }
@@ -1036,7 +1036,7 @@ bool NoteDoc::savePdf(const QString &path, bool selectionOnly) const
 	w.setTitle(title());
 	w.setCreator("WacOS Notes");
 	QTextDocument d;
-	d.setDefaultFont(QFont("Inter", 11));
+	d.setDefaultFont(QFont("Inter Variable", 11));
 	d.setHtml(toHtml(blocks(selectionOnly), m_store));
 	d.print(&w);
 	return QFile::exists(path) && QFile(path).size() > 0;

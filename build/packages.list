@@ -15,7 +15,7 @@ qml6-module-qtquick-dialogs qml6-module-qt-labs-platform qml6-module-qtcore qml6
 qml6-module-qtquick-dialogs qml6-module-qt-labs-platform qml6-module-qtcore qml6-module-qtmultimedia
 xdg-desktop-portal xdg-desktop-portal-kde xdg-utils xdg-user-dirs kde-cli-tools
 breeze papirus-icon-theme
-fonts-inter fonts-noto-core fonts-noto-cjk fonts-noto-color-emoji fonts-jetbrains-mono
+fonts-inter fonts-inter-variable fonts-noto-core fonts-noto-cjk fonts-noto-color-emoji fonts-jetbrains-mono
 wl-clipboard desktop-file-utils brightnessctl playerctl grim libnotify-bin
 # Everyday apps
 dolphin konsole kwrite gwenview ark

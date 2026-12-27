@@ -381,7 +381,7 @@ def text_size(v):
     part = max(50, min(300, int(float(v)))) / 100
     gset("org.gnome.desktop.interface", "text-scaling-factor", part)
     for name, size, weight in (("font", 10, 400), ("menuFont", 10, 400), ("toolBarFont", 10, 400), ("smallestReadableFont", 8, 400)):
-        kwrite("kdeglobals", "General", name, "Inter,%g,-1,5,%d,0,0,0,0,0,0,0,0,0,0,1" % (round(size * part, 1), weight))
+        kwrite("kdeglobals", "General", name, "Inter Variable,%g,-1,5,%d,0,0,0,0,0,0,0,0,0,0,1" % (round(size * part, 1), weight))
     run("dbus-send", "--session", "--type=signal", "/KGlobalSettings", "org.kde.KGlobalSettings.notifyChange", "int32:1", "int32:0")
 
 

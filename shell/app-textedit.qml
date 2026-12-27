@@ -22,7 +22,7 @@ ShellRoot {
 		property bool wrapPage: Prefs.opt("textedit-page", false)
 		property real zoom: 1
 		property bool findShown: false
-		readonly property var families: ["Inter", "Noto Serif", "Noto Sans", "JetBrains Mono"]
+		readonly property var families: ["Inter Variable", "Noto Serif", "Noto Sans", "JetBrains Mono"]
 		readonly property var inks: ["#1c1c1f", "#f5f5f7", "#ff453a", "#ff9f0a", "#ffd60a", "#30d158", "#3b8dff", "#b46bff"]
 		readonly property color paper: wrapPage ? "#ffffff" : "transparent"
 		readonly property color ink: wrapPage ? "#1c1c1f" : Theme.text

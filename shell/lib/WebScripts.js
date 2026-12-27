@@ -12,7 +12,7 @@ var readerCheck = "(function(){" + findArticle + "return __wf().score>1200})()";
 
 function readerCss(o) {
 	var themes = { white: ["#fbfbfd", "#1d1d1f", "#06c"], sepia: ["#f8f1e3", "#4f321c", "#a0522d"], gray: ["#4a4a4d", "#e3e3e6", "#8ab4ff"], night: ["#121214", "#b8b8bd", "#6aa5ff"] };
-	var fonts = { sans: "Inter,'Noto Sans',system-ui,sans-serif", serif: "'Noto Serif',Georgia,'Times New Roman',serif", mono: "'JetBrains Mono',monospace" };
+	var fonts = { sans: "'Inter Variable',Inter,'Noto Sans',system-ui,sans-serif", serif: "'Noto Serif',Georgia,'Times New Roman',serif", mono: "'JetBrains Mono',monospace" };
 	var t = themes[o.theme] || themes.white;
 	return ":host{all:initial;position:fixed;inset:0;z-index:2147483647;overflow:auto;background:" + t[0] + ";color:" + t[1] + ";font-family:" + (fonts[o.font] || fonts.sans) + ";font-size:" + (o.size || 19) + "px;line-height:1.62}"
 	 + "article{max-width:44em;margin:0 auto;padding:72px 28px 120px}h1.t{font-size:1.9em;line-height:1.2;margin:0 0 .35em;font-weight:700}"

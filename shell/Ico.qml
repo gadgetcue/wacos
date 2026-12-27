@@ -1,8 +1,9 @@
 import QtQuick
 import QtQuick.Shapes
 import "lib/Icons.js" as Icons
+import "lib/Round.js" as Round
 
-// Outline icon from the built-in set.
+// Outline icon from the built-in set, its corners rounded as SF Symbols are.
 Item {
 	id: root
 	property string name
@@ -23,7 +24,7 @@ Item {
 			capStyle: ShapePath.RoundCap
 			joinStyle: ShapePath.RoundJoin
 			scale: Qt.size(root.size / 24, root.size / 24)
-			PathSvg { path: Icons.paths[root.name] || "" }
+			PathSvg { path: Round.path(Icons.paths[root.name]) }
 		}
 	}
 }

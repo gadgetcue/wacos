@@ -7,7 +7,7 @@ Singleton {
 	id: root
 	readonly property bool dark: Prefs.dark
 
-	readonly property string font: "Inter"
+	readonly property string font: "Inter Variable"
 	readonly property color text: dark ? "#f5f5f7" : "#1c1c1f"
 	readonly property color text2: dark ? "#b9bbc6" : "#55565e"
 	readonly property color accent: Prefs.accent

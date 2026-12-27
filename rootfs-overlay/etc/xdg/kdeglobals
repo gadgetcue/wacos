@@ -1,8 +1,8 @@
 [General]
-font=Inter,10,-1,5,400,0,0,0,0,0,0,0,0,0,0,1
-menuFont=Inter,10,-1,5,400,0,0,0,0,0,0,0,0,0,0,1
-toolBarFont=Inter,10,-1,5,400,0,0,0,0,0,0,0,0,0,0,1
-smallestReadableFont=Inter,8,-1,5,400,0,0,0,0,0,0,0,0,0,0,1
+font=Inter Variable,10,-1,5,400,0,0,0,0,0,0,0,0,0,0,1
+menuFont=Inter Variable,10,-1,5,400,0,0,0,0,0,0,0,0,0,0,1
+toolBarFont=Inter Variable,10,-1,5,400,0,0,0,0,0,0,0,0,0,0,1
+smallestReadableFont=Inter Variable,8,-1,5,400,0,0,0,0,0,0,0,0,0,0,1
 fixed=JetBrains Mono,10,-1,5,400,0,0,0,0,0,0,0,0,0,0,1
 AccentColor=0,96,223
 
@@ -15,7 +15,7 @@ widgetStyle=Breeze
 Theme=Papirus
 
 [WM]
-activeFont=Inter,10,-1,5,600,0,0,0,0,0,0,0,0,0,0,1
+activeFont=Inter Variable,10,-1,5,600,0,0,0,0,0,0,0,0,0,0,1
 activeBackground=239,240,241
 activeForeground=28,28,31
 inactiveBackground=239,240,241

@@ -2,7 +2,6 @@
 Type=Application
 Name=Applications
 Exec=wacos-shellctl toggle launchpad
-NoDisplay=true
 StartupNotify=false
 X-KDE-GlobalAccel-CommandShortcut=true
 X-KDE-Shortcuts=Meta+A

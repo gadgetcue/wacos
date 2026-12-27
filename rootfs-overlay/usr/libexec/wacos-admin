@@ -1,0 +1,149 @@
+#!/usr/bin/python3 -I
+"""The changes System Settings makes as administrator. Started through pkexec, which asks for the password.
+
+usage: wacos-admin lid|power-button <suspend|hibernate|poweroff|lock|ignore>
+       wacos-admin locale LANG|FORMATS <locale>
+       wacos-admin password <user>              reads the new password from standard input
+       wacos-admin add-user <login> <admin|standard> <full name>      (password from standard input)
+       wacos-admin delete-user <login>
+       wacos-admin remove-package <name>        refuses packages the desktop needs
+       wacos-admin firmware                     prints maker, model and serial number
+
+Every argument is checked here, because this program runs as root and anyone may start it.
+"""
+import os
+import pwd
+import re
+import subprocess
+import sys
+from pathlib import Path
+
+LOGIND = Path("/etc/systemd/logind.conf.d/60-wacos.conf")
+ENV = {"PATH": "/usr/sbin:/usr/bin:/sbin:/bin", "LANG": "C.UTF-8", "DEBIAN_FRONTEND": "noninteractive"}
+# Removing an app must never take one of these with it.
+KEEP = {"kwin-wayland", "quickshell", "network-manager", "greetd", "systemd", "pipewire", "sudo", "polkitd", "pkexec", "python3"}
+
+
+def fail(text):
+    print("wacos-admin: " + text, file=sys.stderr)
+    raise SystemExit(1)
+
+
+def run(*cmd, text=None):
+    done = subprocess.run(cmd, input=text, env=ENV, text=True, capture_output=True)
+    if done.returncode:
+        fail((done.stderr or done.stdout).strip().split("\n")[-1] or cmd[0] + " failed")
+    return done.stdout
+
+
+def logind(key, value):
+    if value not in ("suspend", "hibernate", "poweroff", "lock", "ignore"):
+        fail("unknown action")
+    lines = {}
+    if LOGIND.exists():
+        for line in LOGIND.read_text().splitlines():
+            if "=" in line:
+                k, v = line.split("=", 1)
+                lines[k] = v
+    lines[key] = value
+    if key == "HandleLidSwitch":
+        lines["HandleLidSwitchExternalPower"] = value
+    LOGIND.parent.mkdir(parents=True, exist_ok=True)
+    LOGIND.write_text("# Written by System Settings.\n[Login]\n" + "".join("%s=%s\n" % kv for kv in lines.items()))
+    run("systemctl", "reload", "systemd-logind")
+
+
+def locale(part, name):
+    if part not in ("LANG", "FORMATS") or not re.fullmatch(r"[a-z]{2,3}_[A-Z]{2}\.UTF-8", name):
+        fail("unknown locale")
+    supported = Path("/usr/share/i18n/SUPPORTED")
+    if supported.exists() and not re.search("^" + re.escape(name) + " ", supported.read_text(), re.M):
+        fail("this language is not available")
+    run("locale-gen", name)
+    if part == "LANG":
+        run("update-locale", "LANG=" + name)
+    else:
+        run("update-locale", *[k + "=" + name for k in ("LC_TIME", "LC_NUMERIC", "LC_MONETARY", "LC_MEASUREMENT", "LC_PAPER")])
+
+
+def person(login):
+    """The login name of an ordinary person's account."""
+    try:
+        entry = pwd.getpwnam(login)
+    except KeyError:
+        fail("there is no such user")
+    if not 1000 <= entry.pw_uid < 60000:
+        fail("this is not a person's account")
+    return entry
+
+
+def secret():
+    text = sys.stdin.read().rstrip("\n")
+    if len(text) < 1 or "\n" in text:
+        fail("no password was given")
+    return text
+
+
+def caller():
+    return int(os.environ.get("PKEXEC_UID", "0"))
+
+
+def add_user(login, kind, name):
+    if not re.fullmatch(r"[a-z][a-z0-9_-]{0,30}", login) or kind not in ("admin", "standard"):
+        fail("an account name has small letters and digits only")
+    if re.search(r"[:,\n]", name) or len(name) > 80:
+        fail("the name has a character that is not allowed")
+    word = secret()
+    run("useradd", "-m", "-s", "/bin/bash", "-c", name, login)
+    run("chpasswd", text="%s:%s\n" % (login, word))
+    for group in ("video", "audio", "render", "input", "plugdev") + (("sudo",) if kind == "admin" else ()):
+        subprocess.run(["usermod", "-aG", group, login], env=ENV, capture_output=True)
+
+
+def remove_package(name):
+    if not re.fullmatch(r"[a-z0-9][a-z0-9+.-]+", name):
+        fail("not a package name")
+    gone = set(re.findall(r"^Remv (\S+)", run("apt-get", "-s", "remove", "--", name), re.M))
+    if gone & KEEP:
+        fail("the desktop needs this app")
+    run("apt-get", "-y", "remove", "--", name)
+
+
+def firmware():
+    for key, name in (("maker", "sys_vendor"), ("model", "product_name"), ("version", "product_version"), ("serial", "product_serial"), ("board", "board_name")):
+        try:
+            print("%s=%s" % (key, Path("/sys/class/dmi/id/" + name).read_text().strip()))
+        except OSError:
+            pass
+
+
+def main(a):
+    if os.geteuid():
+        fail("needs to be started through pkexec")
+    if len(a) == 2 and a[0] == "lid":
+        logind("HandleLidSwitch", a[1])
+    elif len(a) == 2 and a[0] == "power-button":
+        logind("HandlePowerKey", a[1])
+    elif len(a) == 3 and a[0] == "locale":
+        locale(a[1], a[2])
+    elif len(a) == 2 and a[0] == "password":
+        run("chpasswd", text="%s:%s\n" % (person(a[1]).pw_name, secret()))
+    elif len(a) == 4 and a[0] == "add-user":
+        add_user(a[1], a[2], a[3])
+    elif len(a) == 2 and a[0] == "delete-user":
+        who = person(a[1])
+        if who.pw_uid == caller():
+            fail("you cannot delete the account you are using")
+        run("userdel", "-r", "--", who.pw_name)
+    elif len(a) == 2 and a[0] == "remove-package":
+        remove_package(a[1])
+    elif a == ["firmware"]:
+        firmware()
+    else:
+        print(__doc__, file=sys.stderr)
+        return 2
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))

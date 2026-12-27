@@ -17,6 +17,7 @@ import re
 import shutil
 import subprocess
 import sys
+import time
 from pathlib import Path
 
 CONFIG = Path(os.environ.get("XDG_CONFIG_HOME") or Path.home() / ".config")
@@ -133,7 +134,7 @@ def outputs():
 
 def main_output():
     outs = [o for o in outputs() if o.get("enabled")]
-    return outs[0] if outs else None
+    return min(outs, key=lambda o: o.get("priority") or 99) if outs else None
 
 
 def mode_of(out):
@@ -246,6 +247,202 @@ def autostart_dir():
     return d
 
 
+def gset(schema, key, value=None):
+    """Read or write a setting of GTK apps. "" when the schema is not installed."""
+    if value is None:
+        return run("gsettings", "get", schema, key).strip("'")
+    return run("gsettings", "set", schema, key, str(value))
+
+
+def admin(*args):
+    run("wacos-sysinfo", "do", *args)
+
+
+def proxy(part, value=None):
+    """The proxy server, in the two places apps look: KDE's and GNOME's settings."""
+    now = {"on": kread("kioslaverc", "Proxy Settings", "ProxyType", "0") == "1"}
+    spot = kread("kioslaverc", "Proxy Settings", "httpProxy", "").replace("http://", "").rstrip("/")
+    host, _, port = spot.replace(" ", ":").rpartition(":")
+    now["host"], now["port"] = (host, port) if host else (spot, "8080")
+    if value is None:
+        return now[part]
+    now[part] = truth(value) if part == "on" else re.sub(r"[^A-Za-z0-9.-]", "", str(value))
+    port = int(now["port"]) if str(now["port"]).isdigit() and 0 < int(now["port"]) < 65536 else 8080
+    for kind in ("httpProxy", "httpsProxy"):
+        kwrite("kioslaverc", "Proxy Settings", kind, "http://%s %d" % (now["host"], port) if now["host"] else "")
+    live = now["on"] and bool(now["host"])
+    kwrite("kioslaverc", "Proxy Settings", "ProxyType", 1 if now["on"] else 0)
+    for kind in ("http", "https"):
+        gset("org.gnome.system.proxy." + kind, "host", now["host"])
+        gset("org.gnome.system.proxy." + kind, "port", port)
+    gset("org.gnome.system.proxy", "mode", "manual" if live else "none")
+    # Command line programs read variables; they see the change at the next sign-in.
+    env = CONFIG / "environment.d" / "60-wacos-proxy.conf"
+    if live:
+        env.parent.mkdir(parents=True, exist_ok=True)
+        env.write_text("".join("%s=http://%s:%d\n" % (n, now["host"], port) for n in ("http_proxy", "https_proxy")))
+    elif env.exists():
+        env.unlink()
+
+
+def airplane(value=None):
+    if value is None:
+        rows = run("rfkill", "--output", "SOFT", "--noheadings").split()
+        return bool(rows) and all(r == "blocked" for r in rows)
+    run("rfkill", "block" if truth(value) else "unblock", "all")
+
+
+def logind(key):
+    found = "suspend" if "Lid" in key else "poweroff"
+    for path in sorted(glob.glob("/etc/systemd/logind.conf") + glob.glob("/etc/systemd/logind.conf.d/*.conf")):
+        for line in open(path, errors="replace"):
+            if line.startswith(key + "="):
+                found = line.split("=", 1)[1].strip()
+    return found
+
+
+def locale_of(part):
+    vals = {}
+    try:
+        for line in open("/etc/default/locale"):
+            if "=" in line:
+                k, v = line.strip().split("=", 1)
+                vals[k] = v.strip('"')
+    except OSError:
+        pass
+    lang = vals.get("LANG", "en_US.UTF-8")
+    return lang if part == "LANG" else vals.get("LC_TIME", lang)
+
+
+def iso(code):
+    """Names of languages and countries from the ISO lists, where they are installed."""
+    names = {}
+    for file, keys in (("iso_639-2", ("alpha_2", "alpha_3")), ("iso_3166-1", ("alpha_2",))):
+        try:
+            for row in next(iter(json.load(open("/usr/share/iso-codes/json/%s.json" % file)).values())):
+                for k in keys:
+                    if k in row:
+                        names.setdefault(row[k], row.get("common_name") or row["name"].split(";")[0].split(",")[0])
+        except (OSError, ValueError, StopIteration):
+            pass
+    return names.get(code, code)
+
+
+def locales():
+    """Every language that can be used, sorted by name."""
+    codes = set()
+    try:
+        for line in open("/usr/share/i18n/SUPPORTED"):
+            if re.match(r"[a-z]{2,3}_[A-Z]{2}\.UTF-8 ", line):
+                codes.add(line.split()[0])
+    except OSError:
+        pass
+    for c in run("locale", "-a").split():
+        m = re.fullmatch(r"([a-z]{2,3}_[A-Z]{2})\.utf-?8", c, re.I)
+        if m:
+            codes.add(m.group(1) + ".UTF-8")
+    return sorted(([c, "%s (%s)" % (iso(c.split("_")[0]), iso(c.split("_")[1][:2]))] for c in codes), key=lambda r: r[1])
+
+
+# What opens each kind of file or link. The first type decides what is shown, all of them are changed.
+KINDS = {
+    "app-email": ["x-scheme-handler/mailto"],
+    "app-maps": ["x-scheme-handler/geo"],
+    "app-pdf": ["application/pdf"],
+    "app-pictures": ["image/jpeg", "image/png", "image/webp", "image/gif", "image/bmp", "image/tiff", "image/heif", "image/avif"],
+    "app-videos": ["video/mp4", "video/x-matroska", "video/webm", "video/quicktime", "video/x-msvideo", "video/mpeg"],
+    "app-music": ["audio/mpeg", "audio/flac", "audio/ogg", "audio/mp4", "audio/x-wav", "audio/aac"],
+    "app-calendar": ["text/calendar"],
+    "app-text": ["text/plain"],
+    "app-archives": ["application/zip", "application/x-tar", "application/x-compressed-tar", "application/x-7z-compressed", "application/vnd.rar"],
+}
+
+
+def handlers(key):
+    want, found = KINDS[key][0], {}
+    for folder in ("/usr/share/applications", "/usr/local/share/applications", "/var/lib/flatpak/exports/share/applications", str(Path.home() / ".local/share/applications")):
+        for path in glob.glob(folder + "/*.desktop"):
+            try:
+                body = open(path, encoding="utf-8", errors="replace").read().split("\n[")[0]
+            except OSError:
+                continue
+            types = re.search(r"^MimeType=(.*)$", body, re.M)
+            name = re.search(r"^Name=(.*)$", body, re.M)
+            if types and name and want in types.group(1).split(";"):
+                found[os.path.basename(path)] = name.group(1)
+    return sorted(([k, v] for k, v in found.items()), key=lambda r: r[1].lower())
+
+
+def set_handler(key, app):
+    run("xdg-mime", "default", app, *KINDS[key])
+
+
+def text_size(v):
+    part = max(50, min(300, int(float(v)))) / 100
+    gset("org.gnome.desktop.interface", "text-scaling-factor", part)
+    for name, size, weight in (("font", 10, 400), ("menuFont", 10, 400), ("toolBarFont", 10, 400), ("smallestReadableFont", 8, 400)):
+        kwrite("kdeglobals", "General", name, "Inter,%g,-1,5,%d,0,0,0,0,0,0,0,0,0,0,1" % (round(size * part, 1), weight))
+    run("dbus-send", "--session", "--type=signal", "/KGlobalSettings", "org.kde.KGlobalSettings.notifyChange", "int32:1", "int32:0")
+
+
+def screen_reader(v):
+    on = truth(v)
+    run("busctl", "--user", "set-property", "org.a11y.Bus", "/org/a11y/bus", "org.a11y.Status", "ScreenReaderEnabled", "b", "true" if on else "false")
+    if on and have("orca"):
+        subprocess.Popen(["orca", "--replace"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True)
+    elif not on:
+        run("pkill", "-u", str(os.getuid()), "-x", "orca")
+
+
+def contrast(v):
+    gset("org.gnome.desktop.a11y.interface", "high-contrast", "true" if truth(v) else "false")
+    kwrite("kdeglobals", "KDE", "contrast", 10 if truth(v) else 4)
+
+
+# ---------- keyboard shortcuts ----------
+# value: Qt's key number (key + modifiers), 0 = none. The names are the action's component and its own name.
+SHORTCUTS = {
+    "key-spotlight": ("org.wacos.spotlight.desktop", "_launch"),
+    "key-launchpad": ("org.wacos.launchpad.desktop", "_launch"),
+    "key-lock": ("org.wacos.lock.desktop", "_launch"),
+    "key-calculator": ("org.wacos.calculator.desktop", "_launch"),
+    "key-screenshot": ("org.wacos.screenshot.desktop", "_launch"),
+    "key-settings": ("org.wacos.settings.desktop", "_launch"),
+    "key-mission": ("kwin", "Overview"),
+    "key-desktop": ("kwin", "Show Desktop"),
+    "key-next-desktop": ("kwin", "Switch One Desktop to the Right"),
+    "key-prev-desktop": ("kwin", "Switch One Desktop to the Left"),
+    "key-force-quit": ("kwin", "Kill Window"),
+    "key-tile-left": ("kwin", "Window Quick Tile Left"),
+    "key-tile-right": ("kwin", "Window Quick Tile Right"),
+    "key-fill": ("kwin", "Window Maximize"),
+}
+
+
+def accel(method, sig, *args):
+    return run("busctl", "--user", "--json=short", "call", "org.kde.kglobalaccel", "/kglobalaccel", "org.kde.KGlobalAccel", method, sig, *map(str, args))
+
+
+def shortcut_get(key):
+    component, action = SHORTCUTS[key]
+    try:
+        data = json.loads(accel("shortcutKeys", "as", 4, component, action, "", ""))["data"][0]
+        return next((n for seq in data for n in seq[0] if n), 0)
+    except (ValueError, KeyError, IndexError, TypeError):
+        return 0
+
+
+def shortcut_set(key, value):
+    component, action = SHORTCUTS[key]
+    number = int(float(value))
+    if number:
+        # One key combination does one thing: take it from the action that has it now.
+        for other in SHORTCUTS:
+            if other != key and shortcut_get(other) == number:
+                accel("setForeignShortcutKeys", "asa(ai)", 4, *SHORTCUTS[other], "", "", 0)
+    accel("setForeignShortcutKeys", "asa(ai)", 4, component, action, "", "", *((1, 4, number, 0, 0, 0) if number else (0,)))
+
+
 GET = {
     "tile-edges": lambda: kread("kwinrc", "Windows", "ElectricBorderTiling", "true") == "true",
     "tile-top": lambda: kread("kwinrc", "Windows", "ElectricBorderMaximize", "true") == "true",
@@ -279,6 +476,33 @@ GET = {
     "slow-keys": lambda: kread("kaccessrc", "Keyboard", "SlowKeys", "false") == "true",
     "firewall": lambda: "Status: active" in run("sh", "-c", "LANG=C ufw status 2>/dev/null || LANG=C pkexec ufw status"),
     "printers": lambda: run("sh", "-c", "LANG=C lpstat -e 2>/dev/null") or "",
+    "airplane": airplane,
+    "proxy-on": lambda: proxy("on"),
+    "proxy-host": lambda: proxy("host"),
+    "proxy-port": lambda: proxy("port"),
+    "lid": lambda: logind("HandleLidSwitch"),
+    "power-button": lambda: logind("HandlePowerKey"),
+    "language": lambda: locale_of("LANG"),
+    "formats": lambda: locale_of("FORMATS"),
+    "can-hibernate": lambda: run("busctl", "call", "org.freedesktop.login1", "/org/freedesktop/login1", "org.freedesktop.login1.Manager", "CanHibernate").endswith('"yes"'),
+    "mono-audio": lambda: "true" in run("wpctl", "settings", "node.features.audio.mono").lower(),
+    "bounce-keys": lambda: kread("kaccessrc", "Keyboard", "BounceKeys", "false") == "true",
+    "mouse-keys": lambda: kread("kaccessrc", "Mouse", "MouseKeys", "false") == "true",
+    "visual-bell": lambda: kread("kaccessrc", "Bell", "VisibleBell", "false") == "true",
+    "show-clicks": lambda: kread("kwinrc", "Plugins", "mouseclickEnabled", "false") == "true",
+    "find-pointer": lambda: kread("kwinrc", "Plugins", "trackmouseEnabled", "false") == "true",
+    "scrollbars": lambda: "auto" if gset("org.gnome.desktop.interface", "overlay-scrolling") != "false" else "always",
+    "scroll-click": lambda: "spot" if kread("kdeglobals", "KDE", "ScrollbarLeftClickNavigatesByPage", "false") != "true" else "page",
+    "mouse-scroll": lambda: float(dev_get("mouse", "scrollFactor", "1") or 1),
+    "mouse-found": lambda: any(True for _ in devices("mouse")),
+    "mouse-middle": lambda: dev_get("mouse", "middleEmulation") == "true",
+    "pad-scroll": lambda: float(dev_get("touchpad", "scrollFactor", "1") or 1),
+    "pad-drag": lambda: dev_get("touchpad", "tapAndDrag", "true") == "true",
+    "pad-drag-lock": lambda: dev_get("touchpad", "tapDragLock") == "true",
+    "pad-accel": lambda: dev_get("touchpad", "pointerAccelerationProfileAdaptive", "true") == "true",
+    "alt-tab": lambda: "all" if kread("kwinrc", "TabBox", "DesktopMode", "1") == "0" else "here",
+    "alt-tab-min": lambda: kread("kwinrc", "TabBox", "MinimizedMode", "0") == "0",
+    "desktops-wrap": lambda: kread("kwinrc", "Windows", "RollOverDesktops", "false") == "true",
     "desktops": lambda: int(kwin("/VirtualDesktopManager", "org.freedesktop.DBus.Properties.Get", "org.kde.KWin.VirtualDesktopManager", "count") or 1),
 }
 
@@ -350,7 +574,46 @@ SET = {
     "computer-name": lambda v: run("hostnamectl", "set-hostname", re.sub(r"[^A-Za-z0-9-]", "-", v)[:63] or "wacos"),
     "firewall": lambda v: run("pkexec", "ufw", "enable" if truth(v) else "disable"),
     "desktops": set_desktops,
+    "airplane": airplane,
+    "proxy-on": lambda v: proxy("on", v),
+    "proxy-host": lambda v: proxy("host", v),
+    "proxy-port": lambda v: proxy("port", v),
+    "lid": lambda v: admin("lid", v),
+    "power-button": lambda v: admin("power-button", v),
+    "language": lambda v: admin("locale", "LANG", v),
+    "formats": lambda v: admin("locale", "FORMATS", v),
+    "mono-audio": lambda v: run("wpctl", "settings", "--save", "node.features.audio.mono", "true" if truth(v) else "false"),
+    "bounce-keys": lambda v: (kwrite("kaccessrc", "Keyboard", "BounceKeys", truth(v)), kwrite("kaccessrc", "Keyboard", "BounceKeysDelay", 300)),
+    "mouse-keys": lambda v: kwrite("kaccessrc", "Mouse", "MouseKeys", truth(v)),
+    "visual-bell": lambda v: (kwrite("kaccessrc", "Bell", "VisibleBell", truth(v)), effect("systembell", truth(v))),
+    "show-clicks": lambda v: effect("mouseclick", truth(v)),
+    "find-pointer": lambda v: effect("trackmouse", truth(v)),
+    "scrollbars": lambda v: gset("org.gnome.desktop.interface", "overlay-scrolling", "false" if v == "always" else "true"),
+    "scroll-click": lambda v: (kwrite("kdeglobals", "KDE", "ScrollbarLeftClickNavigatesByPage", v == "page"),
+                               gset("org.gnome.desktop.interface", "gtk-primary-button-warps-slider", "false" if v == "page" else "true")),
+    "mouse-scroll": lambda v: dev_set("mouse", "scrollFactor", float(v)),
+    "mouse-middle": lambda v: dev_set("mouse", "middleEmulation", truth(v)),
+    "pad-scroll": lambda v: dev_set("touchpad", "scrollFactor", float(v)),
+    "pad-drag": lambda v: dev_set("touchpad", "tapAndDrag", truth(v)),
+    "pad-drag-lock": lambda v: dev_set("touchpad", "tapDragLock", truth(v)),
+    "pad-accel": lambda v: (dev_set("touchpad", "pointerAccelerationProfileAdaptive", truth(v)),
+                            dev_set("touchpad", "pointerAccelerationProfileFlat", not truth(v))),
+    "alt-tab": lambda v: (kwrite("kwinrc", "TabBox", "DesktopMode", 0 if v == "all" else 1), reconfigure()),
+    "alt-tab-min": lambda v: (kwrite("kwinrc", "TabBox", "MinimizedMode", 0 if truth(v) else 1), reconfigure()),
+    "desktops-wrap": lambda v: (kwrite("kwinrc", "Windows", "RollOverDesktops", truth(v)), reconfigure()),
+    "text-size": text_size,
+    # The window frame reads the corner size from the shell's settings file, which is saved a moment after the click.
+    "win-radius": lambda v: (time.sleep(0.4), reconfigure()),
+    "privacy-recents": lambda v: (gset("org.gnome.desktop.privacy", "remember-recent-files", "true" if truth(v) else "false"), kwrite("kdeglobals", "RecentDocuments", "UseRecent", truth(v))),
+    "screen-reader": screen_reader,
+    "contrast": contrast,
 }
+for _key in KINDS:
+    GET[_key] = lambda k=_key: run("xdg-mime", "query", "default", KINDS[k][0])
+    SET[_key] = lambda v, k=_key: set_handler(k, v)
+for _key in SHORTCUTS:
+    GET[_key] = lambda k=_key: shortcut_get(k)
+    SET[_key] = lambda v, k=_key: shortcut_set(k, v)
 NIGHT = ("night-light", "night-schedule", "night-strength", "night-on", "night-off")
 
 OPTIONS = {
@@ -358,10 +621,14 @@ OPTIONS = {
     "resolution": res_options,
     "refresh-rate": rate_options,
     "timezone": zones,
+    "language": locales,
+    "formats": locales,
 }
+for _key in KINDS:
+    OPTIONS[_key] = lambda k=_key: handlers(k)
 
 # Applied again at every sign-in, because the compositor or the session does not keep them itself.
-RESTORE = ("min-effect", "min-speed", "open-effect", "anim-effects", "color-filter")
+RESTORE = ("min-effect", "min-speed", "open-effect", "anim-effects", "color-filter", "screen-reader")
 
 
 def saved():

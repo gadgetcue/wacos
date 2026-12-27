@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=Phone
+Comment=Phone notifications, files and battery from your phone
+Exec=wacos-app phone
+Icon=wacos-phone
+StartupWMClass=org.wacos.Phone
+Categories=Network;Utility;

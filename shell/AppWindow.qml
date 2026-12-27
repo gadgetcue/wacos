@@ -17,6 +17,8 @@ FloatingWindow {
 	// Height of a plain bar with the window's name, for apps without a sidebar. 0 = the app lays out the top itself
 	// and keeps the first 40 px of its left edge clear for the buttons.
 	property int head: 0
+	// Width of a flat sidebar (SidePanel sets it): the window's own colour starts to its right.
+	property real sideCut: 0
 	readonly property int lightsWidth: 90
 	property bool dimWhenInactive: true
 	property bool canMinimise: true
@@ -32,7 +34,8 @@ FloatingWindow {
 	Rectangle {
 		id: frame
 		anchors.fill: parent
-		color: win.bg
+		color: "transparent"
+		Rectangle { x: win.sideCut; width: parent.width - x; height: parent.height; color: win.bg }
 		// Dragging the top strip moves the window; a double click zooms it. Controls above it take their own clicks.
 		MouseArea {
 			width: parent.width; height: Math.max(40, win.head)

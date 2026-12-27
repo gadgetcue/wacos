@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=TextEdit
+Comment=Rich and plain text documents
+Exec=wacos-app textedit %f
+Icon=wacos-textedit
+Categories=Utility;TextEditor;
+MimeType=text/plain;text/markdown;text/html;
+StartupWMClass=org.wacos.TextEdit

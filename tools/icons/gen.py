@@ -16,17 +16,13 @@ import sys
 S = 1024
 
 
-def squircle(inset=0.0, n=5.0, steps=96):
-    """Superellipse outline, the continuous-corner tile shape."""
-    a = S / 2 - inset
-    pts = []
-    for i in range(steps):
-        t = 2 * math.pi * i / steps
-        c, s = math.cos(t), math.sin(t)
-        x = 512 + a * (abs(c) ** (2 / n)) * (1 if c >= 0 else -1)
-        y = 512 + a * (abs(s) ** (2 / n)) * (1 if s >= 0 else -1)
-        pts.append("%.1f %.1f" % (x, y))
-    return "M" + " L".join(pts) + " Z"
+def squircle(inset=0.0):
+    """The tile's outline: a rounded square whose corners ease into the sides, as on macOS 27."""
+    a, b, e = inset, S - inset, 0.355 * (S - 2 * inset)
+    k = 0.36 * e  # how far the curve's handles sit from the true corner
+    return (f"M{a+e:.1f} {a:.1f}H{b-e:.1f}C{b-k:.1f} {a:.1f} {b:.1f} {a+k:.1f} {b:.1f} {a+e:.1f}V{b-e:.1f}"
+            f"C{b:.1f} {b-k:.1f} {b-k:.1f} {b:.1f} {b-e:.1f} {b:.1f}H{a+e:.1f}"
+            f"C{a+k:.1f} {b:.1f} {a:.1f} {b-k:.1f} {a:.1f} {b-e:.1f}V{a+e:.1f}C{a:.1f} {a+k:.1f} {a+k:.1f} {a:.1f} {a+e:.1f} {a:.1f}Z")
 
 
 def rect(x, y, w, h, r, fill, op=1.0, extra=""):
@@ -57,18 +53,18 @@ def icon(stops, body):
 <defs>
 <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1">{grad}</linearGradient>
 <linearGradient id="rim" x1="0" y1="0" x2="0" y2="1">
-<stop offset="0" stop-color="#fff" stop-opacity="0.75"/><stop offset="0.22" stop-color="#fff" stop-opacity="0.08"/>
-<stop offset="0.72" stop-color="#fff" stop-opacity="0.04"/><stop offset="1" stop-color="#fff" stop-opacity="0.38"/>
+<stop offset="0" stop-color="#fff" stop-opacity="0.80"/><stop offset="0.16" stop-color="#fff" stop-opacity="0.10"/>
+<stop offset="0.80" stop-color="#fff" stop-opacity="0.04"/><stop offset="1" stop-color="#fff" stop-opacity="0.45"/>
 </linearGradient>
 <linearGradient id="sheen" x1="0" y1="0" x2="0" y2="1">
-<stop offset="0" stop-color="#fff" stop-opacity="0.20"/><stop offset="0.5" stop-color="#fff" stop-opacity="0"/>
-<stop offset="1" stop-color="#000" stop-opacity="0.10"/>
+<stop offset="0" stop-color="#fff" stop-opacity="0.10"/><stop offset="0.5" stop-color="#fff" stop-opacity="0"/>
+<stop offset="1" stop-color="#000" stop-opacity="0.04"/>
 </linearGradient>
 </defs>
 <path d="{squircle()}" fill="url(#bg)"/>
 <path d="{squircle()}" fill="url(#sheen)"/>
 {body}
-<path d="{squircle(7)}" fill="none" stroke="url(#rim)" stroke-width="14"/>
+<path d="{squircle(4)}" fill="none" stroke="url(#rim)" stroke-width="8"/>
 </svg>
 '''
 
@@ -76,7 +72,14 @@ def icon(stops, body):
 def lift(shape, dy=14, op=0.16):
     """The shape with a soft shadow under it (two faint offset copies: Qt's SVG renderer has no blur)."""
     dark = re.sub(r'(fill|stroke)="(?!none)[^"]*"', r'\1="#000"', shape)
-    return "".join('<g transform="translate(0 %g)" opacity="%g">%s</g>' % (dy * k, op * a, dark) for k, a in ((0.6, 0.7), (1.4, 0.35))) + shape
+    return "".join('<g transform="translate(0 %g)" opacity="%g">%s</g>' % (dy * k, op * a, dark) for k, a in ((0.6, 0.7), (1.4, 0.35), (2.4, 0.2))) + shape + glint(shape)
+
+
+def glint(shape):
+    """The bright edge a layer of glass has: the shape's outline again, lit from above and below."""
+    if "stroke=" in shape:
+        return ""
+    return re.sub(r'fill="[^"]*"( fill-opacity="[^"]*")?', 'fill="none" stroke="url(#rim)" stroke-width="7"', shape)
 
 
 def path(d, fill, op=1.0):
@@ -110,18 +113,21 @@ ICONS["apps"] = icon(two("#ffffff", "#f2f2f4"),
     rect(154, 190, 716, 186, 93, "#bfc0c4") + '<circle cx="262" cy="272" r="38" fill="none" stroke="#fff" stroke-width="22"/>' + line([(292, 302), (328, 338)], WHITE, 24)
     + "".join(lift(rect(188 + (i % 3) * 244, 452 + (i // 3) * 222, 160, 160, 44, c), 10) for i, c in enumerate(("#45a8fa", "#62cc5c", "#ee4b62", "#f79a37", "#9d55d8", "#a5a5a8"))))
 
-# Files: a folder, back panel showing through the front.
-ICONS["files"] = icon(two("#5cc8fb", "#3f97f3"),
-    rect(196, 262, 290, 150, 52, WHITE, 0.55) + rect(196, 318, 632, 440, 60, WHITE, 0.55)
-    + rect(196, 400, 632, 380, 64, WHITE, 0.96))
+# Files: a folder with a frosted glass front.
+ICONS["files"] = icon(two("#62d0fd", "#2f8af2"),
+    fade("back", "#e3f5ff", "#a9d8ff") + fade("front", "#ffffff", "#d3ebff")
+    + lift(path("M180 300C180 264 204 240 240 240H400C428 240 446 250 462 270L494 308H784C820 308 844 332 844 368V700H180Z", "url(#back)", 0.75), 14)
+    + lift(rect(240, 368, 544, 200, 28, WHITE, 0.95), 8)
+    + lift(rect(164, 430, 696, 362, 70, "url(#front)", 0.94), 22))
 
 # Web: a compass.
-ICONS["web"] = icon(two("#ffffff", "#e3e7ef"),
-    '<defs><linearGradient id="sea" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#52c1ff"/><stop offset="1" stop-color="#0a5fe6"/></linearGradient></defs>'
-    + '<circle cx="512" cy="512" r="344" fill="url(#sea)"/>'
-    + "".join('<rect x="506" y="%d" width="12" height="%d" rx="6" fill="#fff" fill-opacity="0.75" transform="rotate(%d 512 512)"/>'
-              % (188, 44 if a % 90 else 70, a) for a in range(0, 360, 30))
-    + '<polygon points="716,308 556,556 468,468" fill="#ff4d4d"/><polygon points="308,716 556,556 468,468" fill="#ffffff"/>')
+dial = "".join(line([(512 + 352 * math.cos(math.radians(a)), 512 + 352 * math.sin(math.radians(a))),
+                     (512 + (292 if a % 30 == 0 else 320) * math.cos(math.radians(a)), 512 + (292 if a % 30 == 0 else 320) * math.sin(math.radians(a)))],
+                    "#a8f0ff", 12 if a % 30 == 0 else 8) for a in range(0, 360, 10))
+ICONS["web"] = icon(two("#ffffff", "#f1f2f5"),
+    fade("sea", "#55c6fb", "#2a6cf0") + lift(circle(512, 512, 388, "url(#sea)"), 16) + dial
+    + lift(poly([(736, 288), (558, 558), (466, 466)], "#f0453a", 1, 14) + poly([(288, 736), (558, 558), (466, 466)], "#ffffff", 1, 14), 16)
+    + circle(512, 512, 34, "#e8eaef"))
 
 # Settings: a fine-toothed wheel around a smaller one.
 def cog(teeth, r, depth, colour):
@@ -183,8 +189,8 @@ ICONS["activity"] = icon(two("#242426", "#0c0c0d"),
 
 # Photos: a wheel of overlapping translucent discs.
 ICONS["photos"] = icon(two("#ffffff", "#f3f3f4"),
-    "".join(circle(512 + 208 * math.cos(math.radians(a - 90)), 512 + 208 * math.sin(math.radians(a - 90)), 176, c, 0.72)
-            for a, c in zip(range(0, 360, 60), ("#f7941e", "#f4d13b", "#4cc76b", "#2f9fe8", "#9a6fd8", "#ee5a78"))))
+    "".join(lift(circle(512 + 232 * math.cos(math.radians(a - 90)), 512 + 232 * math.sin(math.radians(a - 90)), 138, c, 0.76), 6)
+            for a, c in zip(range(0, 360, 45), ("#f7941e", "#f6cf2f", "#9ccc3c", "#3ec47a", "#2f9fe8", "#7d6ad6", "#d766b0", "#ee4f55"))))
 
 # Archive: a box with a zip.
 ICONS["archive"] = icon(band("#edd0a2", 0.30, "#d9b480", "#a9743f"),
@@ -217,9 +223,9 @@ ICONS["trash"] = icon(two("#b1b7c4", "#515764"),
     + "".join(rect(x, 470, 34, 280, 17, "#6f7583", 0.8) for x in (418, 495, 572)))
 
 # Games: a rocket.
-ICONS["games"] = icon(two("#ee5645", "#e83a38"),
-    lift('<g transform="rotate(45 512 512)">'
-         + path("M512 120 C640 220 668 380 640 640 L384 640 C356 380 384 220 512 120 Z", "#fbe3df")
+ICONS["games"] = icon(two("#f25a48", "#e63535"),
+    fade("hull", "#ffffff", "#fbcac4") + lift('<g transform="rotate(45 512 512)">'
+         + path("M512 108 C652 212 686 384 650 644 L374 644 C338 384 372 212 512 108 Z", "url(#hull)")
          + path("M384 470 C290 530 262 640 270 740 L400 650 Z", "#f7b9b2") + path("M640 470 C734 530 762 640 754 740 L624 650 Z", "#f7b9b2")
          + circle(512, 348, 66, "#e8433e") + path("M430 668 C430 790 472 850 512 900 C552 850 594 790 594 668 Z", "#ffd0ca", 0.85)
          + '</g>', 20))
@@ -253,10 +259,16 @@ ICONS["weather"] = icon(two("#4f9bf5", "#3672d8"),
 
 ICONS["textedit"] = RULED
 
-# Preview: a picture with a loupe over it.
-ICONS["preview"] = icon(two("#8fd3ff", "#2a6fd6"),
-    rect(180, 230, 560, 480, 60, WHITE) + circle(330, 370, 56, "#ffb340") + poly([(230, 650), (400, 470), (500, 560), (580, 500), (690, 650)], "#34a853")
-    + circle(640, 610, 160, "#cfeaff", 0.75) + '<circle cx="640" cy="610" r="170" fill="none" stroke="#3a3d46" stroke-width="44"/>' + line([(765, 735), (860, 830)], "#3a3d46", 70))
+# Preview: a glass loupe standing on a picture.
+ICONS["preview"] = icon(two("#82b4fb", "#4677ef"),
+    fade("glass", "#f2faff", "#8fc1f7") + fade("barrel", "#4a4b50", "#141416") + fade("lens", "#14406e", "#54b9ee")
+    + lift('<g transform="rotate(-7 512 640)">' + rect(196, 470, 632, 390, 52, WHITE)
+           + poly([(250, 800), (400, 640), (500, 730), (610, 610), (776, 800)], "#4bb96a", 1, 24) + circle(300, 570, 40, "#f9b233") + '</g>', 18)
+    + lift(path("M336 376L268 682C262 782 762 782 756 682L688 376Z", "url(#glass)", 0.72), 24)
+    + lift(path("M320 236C320 158 704 158 704 236V376C704 452 320 452 320 376Z", "url(#barrel)"), 14)
+    + '<ellipse cx="512" cy="238" rx="178" ry="62" fill="#08080a"/><ellipse cx="512" cy="242" rx="132" ry="43" fill="url(#lens)"/>'
+    + '<ellipse cx="466" cy="228" rx="42" ry="14" fill="#fff" fill-opacity="0.7"/>'
+    + '<ellipse cx="512" cy="696" rx="150" ry="46" fill="#fff" fill-opacity="0.55"/>')
 
 # Voice Memos: a sound wave, red up to the playing line and white after it.
 ICONS["voicememos"] = icon(two("#232325", "#0c0c0d"),
@@ -305,10 +317,11 @@ ICONS["phone"] = icon(two("#80ea7c", "#4cc44a"),
               "C868 696 872 744 842 776 L800 818 C756 862 690 876 628 856 C432 788 252 608 184 412 C164 350 176 284 220 240 Z", WHITE, 0.92), 20))
 
 # App Store: a shopping bag.
-ICONS["store"] = icon(two("#3f93f2", "#2f62e2"),
-    lift('<path d="M392 420 L392 340 C392 180 632 180 632 340 L632 420" fill="none" stroke="#cfe6ff" stroke-width="56" stroke-linecap="round"/>'
-         + path("M258 366 L766 366 L808 790 C812 832 784 858 744 858 L280 858 C240 858 212 832 216 790 Z", WHITE, 0.95), 20)
-    + '<path d="M408 486 C420 596 604 596 616 486" fill="none" stroke="#2f7ae8" stroke-width="46" stroke-linecap="round"/>')
+ICONS["store"] = icon(two("#43a0f7", "#2b5fe3"),
+    fade("bag", "#ffffff", "#bfdcff")
+    + lift('<path d="M392 430 L392 340 C392 180 632 180 632 340 L632 430" fill="none" stroke="#d6eaff" stroke-width="58" stroke-linecap="round"/>', 16)
+    + lift(path("M250 368 L774 368 L818 790 C822 834 794 862 752 862 L272 862 C230 862 202 834 206 790 Z", "url(#bag)", 0.93), 24)
+    + '<path d="M408 488 C420 600 604 600 616 488" fill="none" stroke="#2f7ae8" stroke-width="48" stroke-linecap="round"/>')
 
 # Any other app: a neutral tile under the app's own picture.
 ICONS["plain"] = icon(two("#ffffff", "#dde0e8"), "")

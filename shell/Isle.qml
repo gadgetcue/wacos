@@ -81,7 +81,7 @@ Singleton {
 	}
 	function tabCards(t) {
 		return ({ nowplaying: ["media"], weather: ["weather", "sun"], calendar: ["calendar", "month"], stopwatch: ["multitimer", "liveactivity"], activity: ["system", "network"],
-			battery: ["battery", "screentime"], note: ["note", "reminders"], worldclock: ["worldclock", "yearprogress"], controls: ["controls", "tools"] })[t] || []
+			battery: ["battery", "screentime"], note: ["note", "reminders"], worldclock: ["worldclock", "yearprogress"], controls: ["controls", "tools", "grab", "prompter"] })[t] || []
 	}
 
 	// ---------- Smart Stack cards ----------
@@ -117,7 +117,11 @@ Singleton {
 		{ id: "controls", name: "Controls", key: "island-controls" },
 		{ id: "siri", name: "Siri", key: "island-siri" },
 		{ id: "search", name: "Search", key: "island-search" },
-		{ id: "translate", name: "Translate and currency", key: "island-translate" }
+		{ id: "translate", name: "Translate and currency", key: "island-translate" },
+		{ id: "grab", name: "Screen and picture tools", key: "island-grab" },
+		{ id: "prompter", name: "Teleprompter", key: "island-prompter" },
+		{ id: "sports", name: "Sports", key: "island-sports" },
+		{ id: "watchlist", name: "Watchlist", key: "island-stocks" }
 	]
 	function cardDef(id) { return cardDefs.find(c => c.id === id) || null }
 	readonly property var cardsOff: str("island-cards-off", "sun,moonphase,yearprogress,countdown,recentfiles,translate,converter,month,storage,network,screentime,aiusage").split(",").filter(s => s !== "")
@@ -129,7 +133,8 @@ Singleton {
 	}
 	function cardShown(id) { const d = cardDef(id); return !!d && on(d.key) && cardsOff.indexOf(id) < 0 }
 	// The stack: cards that are on, with nothing to say left out (no music: no Now Playing card).
-	readonly property var stack: cardOrder.filter(id => cardShown(id) && (id !== "media" || (player !== null && !on("island-np-strip"))) && (id !== "activities" || activities.length > 0))
+	readonly property var stack: placeFirst(cardOrder.filter(id => cardShown(id) && ((id !== "sports" && id !== "watchlist") || on(cardDef(id).key, false)) && (id !== "media" || (player !== null && !on("island-np-strip"))) && (id !== "activities" || activities.length > 0)))
+	function placeFirst(list) { return list.indexOf(placeCard) > 0 ? [placeCard].concat(list.filter(id => id !== placeCard)) : list }
 	function setCardShown(id, shown) {
 		const l = cardsOff.filter(c => c !== id); if (!shown) l.push(id)
 		Prefs.setOpt("island-cards-off", l.join(","))
@@ -165,7 +170,7 @@ Singleton {
 	function playPause() {
 		if (player && player.canTogglePlaying) { player.togglePlaying(); return }
 		const app = str("island-music-app", "")
-		const e = app !== "" ? DesktopEntries.byId(app) : null
+		const e = app !== "" ? (Shell.entryFor(app) || DesktopEntries.heuristicLookup(app)) : null
 		if (e) e.execute()
 	}
 	function seekTo(sec) { if (player && player.canSeek) { player.position = sec; position = sec } }
@@ -219,11 +224,38 @@ Singleton {
 		x.send()
 	}
 
+	// ---------- Focus modes: what each one still lets through ----------
+	readonly property var focusKinds: ({ audio: "system", volume: "system", brightness: "system", mic: "system", lock: "system", layout: "system", wifi: "system", vpn: "system", airplane: "system", load: "system",
+		usb: "device", drive: "device", bt: "device", power: "power", copy: "copy", shot: "activity", rec: "activity", download: "activity", track: "activity", timer: "reminder", water: "reminder", stand: "reminder" })
+	function allows(kind) {
+		const mode = str("island-focus-mode", "off")
+		if (mode === "off") return true
+		const usual = mode === "work" ? ["reminder", "activity", "system", "power"] : mode === "sleep" ? ["reminder"] : ["notif", "reminder", "activity", "system", "device", "power", "copy"]
+		return on("island-focus-" + mode + "-" + kind, usual.indexOf(kind) >= 0)
+	}
+
+	// ---------- a card for each place: "Office=calendar, Home=media" puts that card in front on that Wi-Fi ----------
+	property string wifiName: ""
+	readonly property string placeCard: {
+		for (const rule of str("island-places", "").split(",")) {
+			const at = rule.indexOf("=")
+			if (at > 0 && wifiName !== "" && rule.slice(0, at).trim().toLowerCase() === wifiName.toLowerCase()) return rule.slice(at + 1).trim().toLowerCase()
+		}
+		return ""
+	}
+	Process {
+		id: wifiAsk
+		command: ["nmcli", "-t", "-f", "active,ssid", "dev", "wifi"]
+		stdout: StdioCollector { onStreamFinished: { const l = text.split("\n").find(s => s.indexOf("yes:") === 0); root.wifiName = l ? l.slice(4) : "" } }
+	}
+	onOpenChanged: if (open && str("island-places", "") !== "") wifiAsk.running = true
+
 	// ---------- pop-ups ----------
 	Timer { id: popTimer; onTriggered: root.pop = null }
 	function showPop(p, ms) {
 		if (startup || Shell.locked || !Prefs.showIsland) return
 		if (open && p.kind !== "volume" && p.kind !== "brightness") return
+		if (!allows(focusKinds[p.kind] || "system")) return
 		pop = p; toast = null
 		popTimer.interval = ms || 1800; popTimer.restart()
 		if (on("island-sounds", false) && p.sound !== false) sound("pop")
@@ -307,6 +339,7 @@ Singleton {
 			if (on("island-locks")) showPop({ kind: "lock", icon: e.on ? "capson" : "capsoff", title: (e.k === "caps" ? "Caps Lock" : "Num Lock"), sub: e.on ? "On" : "Off", tint: e.on ? "#30d158" : "#ffffff" })
 			break
 		case "net":
+			if (e.k === "wifi") wifiName = e.on ? (e.name || "") : ""
 			if (e.k === "wifi" && on("island-pop-wifi")) showPop({ kind: "wifi", icon: e.on ? "wifi" : "wifioff", title: e.on ? (e.name || "Wi-Fi") : "Wi-Fi", sub: e.on ? "Connected" : "Disconnected", tint: e.on ? "#0a84ff" : "#ffffff" }, 2400)
 			if (e.k === "vpn" && on("island-pop-vpn")) showPop({ kind: "vpn", icon: "shield", title: e.name || "VPN", sub: e.on ? "Connected" : "Disconnected", tint: e.on ? "#30d158" : "#ffffff" }, 2400)
 			if (e.k === "airplane" && on("island-pop-airplane")) showPop({ kind: "airplane", icon: "airplane", title: "Airplane Mode", sub: e.on ? "On" : "Off", tint: e.on ? "#ff9f0a" : "#ffffff" }, 2400)
@@ -317,7 +350,7 @@ Singleton {
 		case "btlow": if (on("island-devpop-battery")) showPop({ kind: "bt", icon: "batt", title: e.name || "Bluetooth device", sub: "Battery " + e.battery + "%", tint: "#ff9f0a" }, 3000); break
 		case "layout": if (on("island-pop-layout")) showPop({ kind: "layout", icon: "keyboard", title: e.name, sub: "Keyboard layout" }); break
 		case "clip":
-			if (on("island-clipboard", false) && e.text) addClip(e.text)
+			if (on("island-clipboard", false) && !on("island-clipboard-paused", false) && e.text) addClip(e.text)
 			if (on("island-copypop") && !ownCopy) showPop({ kind: "copy", icon: "clip", title: "Copied", sub: (e.text || e.kind || "").replace(/\s+/g, " ").slice(0, 60) })
 			ownCopy = false; break
 		case "shot":
@@ -363,6 +396,7 @@ Singleton {
 		else if (action.act === "timer-stop") Shell.timerReset()
 		else if (action.act === "mic") { if (source && source.audio) source.audio.muted = !source.audio.muted }
 		else if (action.act === "end") endActivity(a.id)
+		else if (action.act === "bt-yes" || action.act === "bt-no") Extra.btAnswer(action.act === "bt-yes")
 		else if (action.act === "pomo-toggle") pomoToggle()
 	}
 	// The timer shared with the desktop widget and Control Centre is a live activity while it runs.
@@ -406,7 +440,7 @@ Singleton {
 			const now = {}; let fresh = null
 			for (const n of Shell.notifications) { now[n.id] = true; if (!root.seen[n.id]) fresh = n }
 			root.seen = now
-			if (fresh === null || root.startup || Shell.doNotDisturb || !root.on("island-notifs") || root.str("notif-style", "island") === "banner") return
+			if (fresh === null || root.startup || Shell.doNotDisturb || !root.allows("notif") || !root.on("island-notifs") || root.str("notif-style", "island") === "banner") return
 			if ((root.snoozed[fresh.appName] || 0) > Date.now()) return
 			// The same choices that keep a banner away: notifications off, this app off, or a game in full screen.
 			if (Prefs.opt("notif-on", true) === false || ((Prefs.opt("notif-apps", {}) || {})[fresh.appName] || {}).show === false) return
@@ -531,6 +565,24 @@ Singleton {
 	function stopwatchReset() { stopwatchOn = false; stopwatch = 0; laps = [] }
 	function lap() { laps = [stopwatch].concat(laps).slice(0, 20) }
 
+	// ---------- cards dragged out onto the desktop ----------
+	property var pinned: { try { return JSON.parse(str("island-pinned-cards", "[]")) } catch (e) { return [] } }
+	function pin(id, x, y) { Prefs.setOpt("island-pinned-cards", JSON.stringify(pinned.filter(p => p.id !== id).concat([{ id: id, x: Math.max(0, Math.round(x)), y: Math.max(0, Math.round(y)) }]))) }
+	function movePinned(id, x, y) { pin(id, x, y) }
+	function unpin(id) { Prefs.setOpt("island-pinned-cards", JSON.stringify(pinned.filter(p => p.id !== id))) }
+	property real winLeft: 0                  // where the Island's window starts on the screen
+
+	// "14:30 ist in pst", "9 am london to tokyo": hours from UTC, standard time.
+	readonly property var zoneHours: ({ utc: 0, gmt: 0, london: 0, cet: 1, paris: 1, berlin: 1, dubai: 4, ist: 5.5, india: 5.5, delhi: 5.5, mumbai: 5.5,
+		singapore: 8, hkt: 8, beijing: 8, jst: 9, tokyo: 9, aest: 10, sydney: 10, est: -5, "new york": -5, cst: -6, chicago: -6, mst: -7, pst: -8, "los angeles": -8 })
+	function zoneCalc(e) {
+		const m = /^(\d{1,2})(?::(\d\d))?\s*(am|pm)?\s+([a-z ]+?)\s+(?:in|to)\s+([a-z ]+)$/.exec(e)
+		if (!m || !(m[4] in zoneHours) || !(m[5] in zoneHours)) return ""
+		let h = Number(m[1]) % (m[3] ? 12 : 24); if (m[3] === "pm") h += 12
+		const t = ((h * 60 + Number(m[2] || 0) + (zoneHours[m[5]] - zoneHours[m[4]]) * 60) % 1440 + 1440) % 1440
+		return String(Math.floor(t / 60)).padStart(2, "0") + ":" + String(t % 60).padStart(2, "0")
+	}
+
 	// ---------- quick note ----------
 	property string note: str("island-note-text", "")
 	onNoteChanged: noteSave.restart()
@@ -583,6 +635,7 @@ Singleton {
 	function tidy(n) { if (!isFinite(n)) return ""; const r = Math.abs(n) >= 1e15 || (Math.abs(n) < 1e-6 && n !== 0) ? n.toExponential(6) : String(Number(n.toPrecision(12))); return r }
 	function calc(expr) {
 		let e = String(expr || "").trim().toLowerCase(); if (e === "") return ""
+		if (on("island-timezones")) { const z = zoneCalc(e); if (z !== "") return z }
 		const u = /^(-?[\d.]+)\s*°?([a-z]+)\s+(?:in|to)\s+°?([a-z]+)$/.exec(e)
 		if (u) {
 			const v = Number(u[1]), a = u[2], b = u[3]; if (isNaN(v)) return ""
@@ -640,6 +693,14 @@ Singleton {
 	}
 	property bool wantKey: false              // open Siri asking for the service's API key
 
+	Process {
+		id: siriSpaceProc
+		command: ["sh", "-c", "d=$(wacos-siri device dir); du -sh \"$d\" 2>/dev/null | cut -f1; df -h --output=avail \"$(dirname \"$d\")\" 2>/dev/null | tail -1"]
+		stdout: StdioCollector { onStreamFinished: { const l = text.trim().split("\n"); root.showPop({ kind: "info", icon: "disk", title: "Models: " + (l.length > 1 ? l[0] : "0"), sub: (l[l.length - 1] || "").trim() + " free" }, 4000) } }
+	}
+
+	readonly property bool extras: Extra.holdKey !== ""   // keeps the extras loaded from the start
+
 	// ---------- commands from outside: `qs ipc call island ...` (keyboard shortcuts and other parts of the system) ----------
 	IpcHandler {
 		target: "island"
@@ -658,9 +719,13 @@ Singleton {
 		function siriVoice(): void { const v = root.str("siri-voice", "amy"); Speech.downloadAll(v === "amy" || v === "ryan" || v === "alba" ? ["lib", "voice-" + v] : ["lib"]) }
 		function siriSample(): void { Speech.speak("Hi, I am Siri. This is how I sound.", root.str("siri-voice", "amy"), root.num("siri-voice-speed", 1), root.num("siri-voice-pitch", 1)) }
 		function siriModelDelete(): void { Quickshell.execDetached(["wacos-siri", "device", "delete", root.str("siri-model", "qwen")]); root.showToastLine("Model deleted") }
-		function speechDelete(): void { for (const p of ["zipformer", "whisper-en", "whisper", "vad", "kws", "voice-amy", "voice-ryan", "voice-alba"]) Speech.remove(p); root.showToastLine("Speech models deleted") }
-		function dictationModels(): void { const w = root.str("dictation-speed", "fast") !== "careful" && root.str("dictation-language", "en") === "en" ? "whisper-en" : "whisper"; Speech.downloadAll(["lib", "zipformer", "vad", w]) }
-		function dictate(): void { if (!root.on("dictation")) return; root.view = root.view === "dictation" ? "" : "dictation" }
+		function speechDelete(): void { for (const p of ["zipformer", "whisper-en", "whisper", "whisper-small", "vad", "kws", "voice-amy", "voice-ryan", "voice-alba"]) Speech.remove(p); root.showToastLine("Speech models deleted") }
+		function dictationModels(): void { const s = root.str("dictation-speed", "fast"); const w = s === "best" ? "whisper-small" : s !== "careful" && root.str("dictation-language", "en") === "en" ? "whisper-en" : "whisper"; Speech.downloadAll(["lib", "zipformer", "vad", w]) }
+		function siriSpace(): void { siriSpaceProc.running = true }
+		function prompter(): void { if (root.view === "prompter") root.close(); else { root.show("note"); root.view = "prompter" } }
+		function pickColour(): void { Extra.pickColour() }
+		function dnd(minutes: int): void { Extra.dnd(minutes) }
+		function dictate(): void { if (!root.on("dictation")) return; Extra.holding = false; root.view = root.view === "dictation" ? "" : "dictation" }
 		function pop(kind: string, title: string, sub: string, icon: string): void { root.showPop({ kind: kind, icon: icon || "info", title: title, sub: sub }, 2600) }
 		function level(kind: string, title: string, value: real, icon: string): void { root.showPop({ kind: kind, icon: icon || "info", title: title, level: value }, 1600) }
 		// A live activity from any program: JSON with id, title and optionally sub, progress, icon, tint.

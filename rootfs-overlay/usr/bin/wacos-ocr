@@ -1,0 +1,39 @@
+#!/usr/bin/env python3
+"""Drag over part of the screen; the text in it is read on this computer and copied."""
+import os
+import subprocess
+import sys
+import tempfile
+
+
+def note(text):
+    subprocess.run(["notify-send", "-a", "Screenshot", "Copy text from screen", text], check=False)
+
+
+def main():
+    picked = subprocess.run(["slurp", "-f", "%x %y %w %h"], capture_output=True, text=True)
+    if picked.returncode != 0:
+        return
+    x, y, w, h = map(int, picked.stdout.split())
+    with tempfile.TemporaryDirectory() as tmp:
+        full, part = os.path.join(tmp, "full.png"), os.path.join(tmp, "part.png")
+        if subprocess.run(["wacos-capture", "grab", full]).returncode != 0:
+            note("The screen could not be read.")
+            sys.exit(1)
+        from PIL import Image
+        img = Image.open(full)
+        # slurp counts in logical points, the picture in pixels
+        scale = float(os.environ.get("WACOS_SCALE") or 1)
+        img = img.crop((int(x * scale), int(y * scale), int((x + w) * scale), int((y + h) * scale)))
+        img = img.resize((img.width * 2, img.height * 2))
+        img.save(part)
+        text = subprocess.run(["tesseract", part, "-"], capture_output=True, text=True).stdout.strip()
+    if not text:
+        note("No text was found there.")
+        return
+    subprocess.run(["wl-copy", "--", text], check=False)
+    note("Copied: " + " ".join(text.split())[:80])
+
+
+if __name__ == "__main__":
+    main()

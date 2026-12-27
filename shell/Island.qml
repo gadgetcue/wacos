@@ -37,9 +37,13 @@ Scope {
 		MouseArea { anchors.fill: parent; acceptedButtons: Qt.AllButtons; onPressed: { Isle.close(); root.quick = false } }
 	}
 
+	IslandPinned {}
+
 	PanelWindow {
 		id: win
 		visible: root.shown
+		// "island-monitor": which display carries the Island (0 is the main one).
+		screen: Quickshell.screens[Math.min(Quickshell.screens.length - 1, Isle.num("island-monitor", 0))]
 		anchors { top: true }
 		margins { top: 0 }
 		exclusionMode: ExclusionMode.Ignore
@@ -57,6 +61,7 @@ Scope {
 		readonly property real half: !root.shown || shape.opacity === 0 ? 0 : shape.width * press.value * root.k / 2
 		Binding { target: Isle; property: "reachLeft"; value: win.half }
 		Binding { target: Isle; property: "reachRight"; value: win.half + (bubble.visible ? (bubble.width + 6) * root.k : 0) }
+		Binding { target: Isle; property: "winLeft"; value: win.screen ? (win.screen.width - win.width) / 2 : 0 }
 		Binding { target: Isle; property: "screenName"; value: win.screen ? win.screen.name : "" }
 		BackgroundEffect.blurRegion: Region { item: win.glassOn ? shape : null; radius: shape.radius }
 		readonly property bool glassOn: Isle.glass !== "off" && shape.openness > 0.02
@@ -247,7 +252,7 @@ Scope {
 							{ icon: "mic", tip: "Dictation", run: () => { Isle.view = "dictation" } },
 							{ icon: "sparkle", tip: "Siri", run: () => { Isle.open = false; Isle.view = "siri" } },
 							{ icon: "moon", tip: "Do Not Disturb", run: () => { Shell.doNotDisturb = !Shell.doNotDisturb } }
-						]
+						].filter(a => Isle.str("island-quick-actions", "").trim() === "" || Isle.str("island-quick-actions", "").toLowerCase().indexOf(a.tip.toLowerCase()) >= 0)
 						IslandButton { required property var modelData; icon: modelData.icon; size: 36; onClicked: { root.quick = false; modelData.run() } }
 					}
 				}

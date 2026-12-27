@@ -9,6 +9,7 @@ Item {
 	id: card
 	property string cid: ""
 	property real w: 408
+	property bool pinnable: false
 	readonly property string tint: Isle.cardTint(cid)
 	width: w
 	height: body.item ? body.item.implicitHeight : 96
@@ -25,9 +26,22 @@ Item {
 			const own = ({ media: mediaC, activities: activitiesC, calendar: calendarC, weather: weatherC, reminders: remindersC, worldclock: clockC,
 				screenshot: shotC, rings: ringsC, tools: toolsC, battery: batteryC, system: systemC, storage: storageC, calculator: calcC, network: networkC,
 				month: monthC, sun: sunC, moonphase: moonC, note: noteC, yearprogress: yearC, countdown: countdownC, converter: convertC, recentfiles: recentC,
-				liveactivity: liveC, multitimer: timersC, shotstrip: stripC, controls: controlsC, siri: siriC, search: searchC, translate: translateC })[card.cid]
+				liveactivity: liveC, multitimer: timersC, shotstrip: stripC, controls: controlsC, siri: siriC, search: searchC, translate: translateC, grab: moreC, prompter: moreC, sports: moreC, watchlist: moreC })[card.cid]
 			return own || faceC
 		}
+	}
+
+	Component { id: moreC; IslandMoreCard { cid: card.cid } }
+	// Drag a card out of the Island to keep it on the desktop.
+	DragHandler {
+		enabled: card.pinnable && Isle.open && Isle.on("island-pinout") && Isle.view === ""
+		target: null
+		property point last
+		onActiveChanged: {
+			if (active) return
+			if (Math.abs(last.x) > 150 || last.y > 120) { const at = card.mapToItem(null, 0, 0); Isle.pin(card.cid, Isle.winLeft + at.x + last.x, at.y + last.y); Isle.close() }
+		}
+		onActiveTranslationChanged: if (active) last = Qt.point(activeTranslation.x, activeTranslation.y)
 	}
 
 	component Title: IslandText { size: 11; dim: true; bold: true; font.capitalization: Font.AllUppercase; font.letterSpacing: 0.4 }

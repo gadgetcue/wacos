@@ -34,5 +34,5 @@ Singleton {
 	}
 	Process { id: proc; onExited: root.finish() }
 	// A capture that hangs must not hold back whatever waits for it.
-	Timer { id: limit; interval: 2500; onTriggered: { proc.running = false; root.finish() } }
+	Timer { id: limit; interval: 8000; onTriggered: { proc.running = false; root.finish() } }
 }

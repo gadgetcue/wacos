@@ -134,9 +134,20 @@ var pages = {
 	capture: { parent: "general", name: "Screenshots", groups: [
 		{ title: "After Taking a Picture", rows: [
 			{ t: "toggle", k: "shot-copy", d: true, label: "Copy it to the clipboard" },
-			{ t: "toggle", k: "shot-notify", d: true, label: "Show a notification" },
+			{ t: "toggle", k: "shot-notify", d: true, label: "Show a notification", detail: "Used when the floating thumbnail is off." },
 			{ t: "toggle", k: "shot-open", d: false, label: "Open the picture" },
 			{ t: "pick", k: "shot-keep", d: 0, label: "Move old screenshots to the Trash", detail: "Only pictures this tool saved in the folder above.", opts: [[0, "Never"], [1, "After a day"], [7, "After a week"], [30, "After a month"]] }
+		] },
+		{ title: "Capture Toolbar", rows: [
+			{ t: "toggle", k: "capture-thumbnail", d: true, label: "Show a floating thumbnail" },
+			{ t: "toggle", k: "capture-remember", d: true, label: "Remember the last selection" },
+			{ t: "toggle", k: "capture-pointer", d: false, label: "Show the mouse pointer", detail: "Recordings show it until you change this." },
+			{ t: "pick", k: "capture-timer", d: 0, label: "Timer", opts: [[0, "None"], [5, "5 seconds"], [10, "10 seconds"]] }
+		] },
+		{ title: "Screen Recording", rows: [
+			{ t: "toggle", k: "capture-mic", d: false, label: "Record the microphone" },
+			{ t: "toggle", k: "capture-audio", d: false, label: "Record the system's sound" },
+			{ t: "pick", k: "capture-quality", d: 1, label: "Quality", opts: [[0, "Low"], [1, "Medium"], [2, "High"]] }
 		] },
 		{ rows: [ { t: "link", label: "Keyboard Shortcuts", page: "shortcuts" } ] }
 	] },
@@ -522,7 +533,7 @@ var extra = {
 	address: ["IP address", "DNS servers", "Router"], hotspot: ["Share the internet connection"], usage: ["Data used", "Metered connection"],
 	login: ["Open at login", "Remove an app"], backup: ["Back up settings", "Restore settings"], startup: ["Restart to startup options"],
 	advanced: ["Restart the desktop"], details: ["Serial number", "Warranty"], barorder: ["Order of menu bar items"], layouts: ["Add a keyboard language"],
-	shortcuts: ["Spotlight", "Launchpad", "Mission Control", "Screenshot", "Force quit"], capture: ["Screenshot folder"],
+	shortcuts: ["Spotlight", "Launchpad", "Mission Control", "Screenshot", "Force quit"], capture: ["Screenshot folder", "Recording folder"],
 	storage: ["Free space", "Size of your folders"], update: ["Check for updates"], printers: ["Printers"]
 }
 

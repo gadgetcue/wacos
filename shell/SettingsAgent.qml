@@ -3,10 +3,13 @@ import Quickshell
 import Quickshell.Io
 import Quickshell.Wayland
 import Quickshell.Services.Pipewire
+import Quickshell.Services.UPower
+import "lib/BatteryLog.js" as Cells
 import "lib/ScreenTime.js" as Use
 
 // The settings that have to act by themselves, without a panel or page being open:
-// automatic light and dark, sleep and lock, AutoPlay, sounds, flashes for sounds, and Screen Time.
+// automatic light and dark, sleep and lock, AutoPlay, sounds, flashes for sounds, Screen Time,
+// the battery's history and Low Power Mode by itself.
 Scope {
 	id: agent
 	function on(key, fallback) { return Prefs.opt(key, fallback) !== false && Prefs.opt(key, fallback) !== "off" }
@@ -108,6 +111,50 @@ Scope {
 				WlrLayershell.layer: WlrLayer.Overlay
 				WlrLayershell.namespace: "wacos-flash"
 			}
+		}
+	}
+
+	// ---------- battery ----------
+	readonly property var cell: UPower.displayDevice
+	readonly property bool laptop: !!cell && cell.isLaptopBattery
+
+	// The history the Battery page draws: a sample every five minutes, ten days back.
+	property var cells: []
+	property bool cellsRead: false
+	IdleMonitor { id: unused; enabled: agent.laptop; timeout: 120 }
+	FileView {
+		id: cellStore
+		path: (Quickshell.env("XDG_DATA_HOME") || Quickshell.env("HOME") + "/.local/share") + "/wacos/battery.json"
+		printErrors: false
+		onLoaded: { if (!agent.cellsRead) { try { agent.cells = JSON.parse(text()).samples || [] } catch (e) {} } agent.cellsRead = true }
+		onLoadFailed: agent.cellsRead = true
+	}
+	Timer {
+		interval: 30000; repeat: true; running: agent.laptop
+		property int ticks: 0
+		property int used: 0
+		onTriggered: {
+			if (!unused.isIdle && !Shell.locked) used += interval / 1000
+			// the first sample comes after half a minute, the rest every five minutes
+			if (!agent.cellsRead || ticks++ % 10 !== 0) return
+			agent.cells = Cells.add(agent.cells, Math.floor(Date.now() / 1000), Math.round(agent.cell.percentage * 100), agent.cell.state === UPowerDeviceState.Charging, used)
+			used = 0
+			cellStore.setText(JSON.stringify({ samples: agent.cells }))
+		}
+	}
+
+	// Low Power Mode at a chosen level (100 = whenever on battery). Like the appearance, it acts when the condition
+	// changes, so a mode picked by hand holds until then.
+	readonly property int saveAt: Number(Prefs.opt("low-power-auto", 0))
+	readonly property bool wantSaving: laptop && saveAt > 0 && UPower.onBattery && (saveAt >= 100 || Math.round(cell.percentage * 100) <= saveAt)
+	onWantSavingChanged: {
+		if (Battery.extreme) return
+		if (wantSaving && PowerProfiles.profile !== PowerProfile.PowerSaver) {
+			Prefs.setOpt("low-power-was", PowerProfiles.profile)
+			PowerProfiles.profile = PowerProfile.PowerSaver
+		} else if (!wantSaving && Prefs.opt("low-power-was", -1) >= 0) {
+			if (PowerProfiles.profile === PowerProfile.PowerSaver) PowerProfiles.profile = Prefs.opt("low-power-was", PowerProfile.Balanced)
+			Prefs.setOpt("low-power-was", -1)
 		}
 	}
 

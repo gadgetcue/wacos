@@ -4,10 +4,11 @@ import Quickshell
 import Quickshell.Io
 import ".."
 import "../controls"
+import "../lib/BatteryLog.js" as Cells
 
 import Quickshell.Services.UPower
 
-// Battery: level, the last 24 hours, energy mode and health.
+// Battery: level, energy mode, the last 24 hours or 10 days, and health.
 ColumnLayout {
 	id: bat
 	property var win
@@ -43,21 +44,75 @@ ColumnLayout {
 			}
 		}
 	}
+	// ---------- history ----------
+	property int range: 0          // 0 = today, 1 = the last 10 days
+	FileView {
+		id: logFile
+		path: (Quickshell.env("XDG_DATA_HOME") || Quickshell.env("HOME") + "/.local/share") + "/wacos/battery.json"
+		printErrors: false
+		watchChanges: true
+		onFileChanged: reload()
+	}
+	readonly property var samples: {
+		let log = []
+		try { log = JSON.parse(logFile.text()).samples || [] } catch (e) {}
+		return Cells.merge(log, facts.info.history || [])
+	}
+	// the slot edges of the usage chart: the hours of today, or the last ten days
+	readonly property var edges: {
+		const d = new Date(), out = []
+		for (let i = 0; i <= (range ? 10 : 24); i++)
+			out.push((range ? new Date(d.getFullYear(), d.getMonth(), d.getDate() + i - 9) : new Date(d.getFullYear(), d.getMonth(), d.getDate(), i)).getTime() / 1000)
+		return out
+	}
+	readonly property var used: Cells.usage(samples, edges)
+	readonly property var level: Cells.levels(samples, range ? Date.now() / 1000 - 864000 : edges[0], range ? 864000 : 86400, range ? 80 : 96)
+	readonly property var charged: Cells.lastCharge(samples)
+	function stamp(t) { return Qt.formatDateTime(new Date(t * 1000), range ? "d MMM, h AP" : "h:mm AP") }
 	SetGroup {
-		title: "Last 24 Hours"
-		visible: (facts.info.history || []).length > 1
+		visible: bat.here
+		SetRow {
+			first: true; label: bat.charged ? "Last charged to " + bat.charged.pct + "%" : "No charge seen yet"
+			detail: bat.charged ? Qt.formatDateTime(new Date(bat.charged.t * 1000), "d MMM, h:mm AP") : ""
+			WSegmented {
+				options: [{ label: "Last 24 Hours", value: 0 }, { label: "Last 10 Days", value: 1 }]
+				value: bat.range
+				onPicked: v => bat.range = v
+			}
+		}
+	}
+	SetGroup {
+		title: "Battery Level"
+		visible: bat.here
 		SetBars {
-			// the level at the end of every half hour; green while charging
-			values: {
-				const h = facts.info.history || [], out = [], now = Date.now() / 1000
-				let i = 0, last = null
-				for (let k = 47; k >= 0; k--) { const end = now - k * 1800; while (i < h.length && h[i][0] <= end) last = h[i++]; out.push(last ? { v: last[1] / 100, on: last[2] } : { v: 0, on: false }) }
+			values: bat.level.map(s => ({ v: Math.max(0, s.v) / 100, on: s.on }))
+			labels: {
+				if (!bat.range) return ["12 AM", "6 AM", "12 PM", "6 PM", "12 AM"]
+				const out = []
+				for (let k = 10; k >= 0; k -= 2.5) out.push(Qt.formatDate(new Date(Date.now() - k * 86400000), "d MMM"))
 				return out
 			}
-			labels: { const out = []; for (let k = 24; k >= 0; k -= 6) out.push(Qt.formatTime(new Date(Date.now() - k * 3600000), "h AP")); return out }
 			upper: "100%"
-			tint: "#34c759"
-			rest: Theme.accent
+			tint: "#8ce08c"        // charging
+			rest: "#34c759"
+			tip: i => {
+				const s = bat.level[i], at = bat.range ? Date.now() / 1000 - 864000 + i * 10800 : bat.edges[0] + i * 900
+				return bat.stamp(at) + "  " + (s.v < 0 ? "No reading" : s.v + "%" + (s.on ? " (charging)" : ""))
+			}
+		}
+	}
+	SetGroup {
+		title: "Screen On Usage"
+		visible: bat.here
+		SetBars {
+			readonly property int full: bat.range ? Math.max(2, Math.ceil(Math.max(...bat.used, 0) / 7200) * 2) * 3600 : 3600
+			values: bat.used.map(v => ({ v: v / full, on: false }))
+			labels: {
+				if (!bat.range) return ["12 AM", "6 AM", "12 PM", "6 PM", "12 AM"]
+				return bat.edges.slice(0, 10).map(t => Qt.formatDate(new Date(t * 1000), "d"))
+			}
+			upper: bat.range ? full / 3600 + "h" : "60m"
+			tip: i => Qt.formatDateTime(new Date(bat.edges[i] * 1000), bat.range ? "ddd d MMM" : "h AP") + "  " + bat.span(bat.used[i] || 0)
 		}
 	}
 	SetGroup {

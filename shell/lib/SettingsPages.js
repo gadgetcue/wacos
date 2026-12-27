@@ -74,6 +74,9 @@ var pages = {
 		] }
 	] },
 	battery: { groups: [
+		{ title: "Low Power Mode", rows: [
+			{ t: "pick", k: "low-power-auto", d: 0, label: "Turn on Low Power Mode", opts: [[0, "Never"], [10, "At 10% or below"], [20, "At 20% or below"], [30, "At 30% or below"], [50, "At 50% or below"], [100, "Whenever on battery"]] }
+		] },
 		{ title: "Sleep", rows: [
 			{ t: "pick", k: "display-off-after", d: 0, label: "Turn the display off when inactive for", opts: MINUTES },
 			{ t: "pick", k: "sleep-after", d: 0, label: "Put the computer to sleep when inactive for", opts: MINUTES },

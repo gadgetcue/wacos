@@ -5,25 +5,33 @@ import Quickshell
 import ".."
 import "../controls"
 
-// Screenshots: the folder they are saved in.
+// Screenshots and recordings: the folders they are saved in.
 ColumnLayout {
 	id: cp
 	property var win
 	spacing: 0
-	readonly property string folder: Prefs.opt("shot-folder", "")
 	SetGroup {
 		atTop: true
-		SetRow {
-			first: true; label: "Save pictures in"
-			value: cp.folder === "" ? "Pictures" : cp.folder.split("/").pop()
-			WButton { text: "Show in Finder"; onClicked: Shell.run(["wacos-app", "files", cp.folder === "" ? Quickshell.env("HOME") + "/Pictures" : cp.folder]) }
-			WButton { visible: cp.folder !== ""; text: "Use Pictures"; onClicked: Prefs.setOpt("shot-folder", "") }
-			WButton { text: "Choose…"; onClicked: pick.open() }
+		Repeater {
+			model: [["shot-folder", "Save pictures in", "Pictures", "/Pictures", "screenshots"], ["rec-folder", "Save recordings in", "Screen Recordings", "/Videos/Screen Recordings", "recordings"]]
+			SetRow {
+				id: place
+				required property var modelData
+				required property int index
+				readonly property string folder: Prefs.opt(modelData[0], "")
+				// The capture toolbar writes folders as ~/Desktop.
+				readonly property string path: folder === "" ? Quickshell.env("HOME") + modelData[3] : folder.replace(/^~/, Quickshell.env("HOME"))
+				first: index === 0; label: modelData[1]
+				value: folder === "" ? modelData[2] : folder.split("/").pop()
+				WButton { text: "Show in Finder"; onClicked: Shell.run(["wacos-app", "files", place.path]) }
+				WButton { visible: place.folder !== ""; text: "Use " + place.modelData[2]; onClicked: Prefs.setOpt(place.modelData[0], "") }
+				WButton { text: "Choose…"; onClicked: { pick.key = place.modelData[0]; pick.title = "Choose a folder for " + place.modelData[4]; pick.open() } }
+			}
 		}
 	}
 	FolderDialog {
 		id: pick
-		title: "Choose a folder for screenshots"
-		onAccepted: Prefs.setOpt("shot-folder", decodeURIComponent(String(selectedFolder).replace("file://", "")))
+		property string key: "shot-folder"
+		onAccepted: Prefs.setOpt(key, decodeURIComponent(String(selectedFolder).replace("file://", "")))
 	}
 }

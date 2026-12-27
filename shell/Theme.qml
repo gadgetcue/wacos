@@ -7,7 +7,7 @@ Singleton {
 	id: root
 	readonly property bool dark: Prefs.dark
 
-	readonly property string font: "Inter"
+	readonly property string font: "Inter Variable"
 	readonly property color text: dark ? "#f5f5f7" : "#1c1c1f"
 	readonly property color text2: dark ? "#b9bbc6" : "#55565e"
 	readonly property color accent: Prefs.accent
@@ -15,6 +15,8 @@ Singleton {
 	// Glass: a tint laid over the blurred backdrop. As in MacDock, the Clear - Tinted level scales it.
 	readonly property real tintAlpha: Math.min(0.92, 0.74 * (0.2 + 0.019 * Prefs.glassLevel))
 	readonly property color glass: dark ? Qt.rgba(0.11, 0.115, 0.14, tintAlpha) : Qt.rgba(0.96, 0.965, 0.975, tintAlpha)
+	// Control Centre tiles and Applications: MacDock's tint (alpha 96 of 255) on the same Clear - Tinted scale.
+	readonly property real tileAlpha: Math.min(0.92, 96 / 255 * (0.2 + 0.019 * Prefs.glassLevel))
 	readonly property color glassStrong: dark ? Qt.rgba(0.11, 0.115, 0.14, 0.60) : Qt.rgba(0.96, 0.965, 0.975, 0.66)
 	readonly property color rim: dark ? Qt.rgba(1, 1, 1, 0.16) : Qt.rgba(1, 1, 1, 0.55)
 	readonly property color rimDark: dark ? Qt.rgba(0, 0, 0, 0.35) : Qt.rgba(0, 0, 0, 0.10)

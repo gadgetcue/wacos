@@ -1,0 +1,4 @@
+# GTK programs take their pointer from here, not from XCURSOR_THEME.
+[org.gnome.desktop.interface]
+cursor-theme='WacOS'
+cursor-size=24

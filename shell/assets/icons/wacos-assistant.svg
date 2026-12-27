@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="1024" height="1024">
+<defs>
+<linearGradient id="bg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2c2d40"/><stop offset="1" stop-color="#0f1020"/></linearGradient>
+<linearGradient id="rim" x1="0" y1="0" x2="0" y2="1">
+<stop offset="0" stop-color="#fff" stop-opacity="0.80"/><stop offset="0.16" stop-color="#fff" stop-opacity="0.10"/>
+<stop offset="0.80" stop-color="#fff" stop-opacity="0.04"/><stop offset="1" stop-color="#fff" stop-opacity="0.45"/>
+</linearGradient>
+<linearGradient id="sheen" x1="0" y1="0" x2="0" y2="1">
+<stop offset="0" stop-color="#fff" stop-opacity="0.10"/><stop offset="0.5" stop-color="#fff" stop-opacity="0"/>
+<stop offset="1" stop-color="#000" stop-opacity="0.04"/>
+</linearGradient>
+</defs>
+<path d="M363.5 0.0H660.5C893.1 0.0 1024.0 130.9 1024.0 363.5V660.5C1024.0 893.1 893.1 1024.0 660.5 1024.0H363.5C130.9 1024.0 0.0 893.1 0.0 660.5V363.5C0.0 130.9 130.9 0.0 363.5 0.0Z" fill="url(#bg)"/>
+<path d="M363.5 0.0H660.5C893.1 0.0 1024.0 130.9 1024.0 363.5V660.5C1024.0 893.1 893.1 1024.0 660.5 1024.0H363.5C130.9 1024.0 0.0 893.1 0.0 660.5V363.5C0.0 130.9 130.9 0.0 363.5 0.0Z" fill="url(#sheen)"/>
+<defs><linearGradient id="spark" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#8fd0ff"/><stop offset="1" stop-color="#c08bff"/></linearGradient></defs><g transform="translate(0 9.6)" opacity="0.112"><path d="M470 196C500 396 588 484 788 514C588 544 500 632 470 832C440 632 352 544 152 514C352 484 440 396 470 196Z" fill="#000" fill-opacity="1"/></g><g transform="translate(0 22.4)" opacity="0.056"><path d="M470 196C500 396 588 484 788 514C588 544 500 632 470 832C440 632 352 544 152 514C352 484 440 396 470 196Z" fill="#000" fill-opacity="1"/></g><g transform="translate(0 38.4)" opacity="0.032"><path d="M470 196C500 396 588 484 788 514C588 544 500 632 470 832C440 632 352 544 152 514C352 484 440 396 470 196Z" fill="#000" fill-opacity="1"/></g><path d="M470 196C500 396 588 484 788 514C588 544 500 632 470 832C440 632 352 544 152 514C352 484 440 396 470 196Z" fill="url(#spark)" fill-opacity="1"/><path d="M470 196C500 396 588 484 788 514C588 544 500 632 470 832C440 632 352 544 152 514C352 484 440 396 470 196Z" fill="none" stroke="url(#rim)" stroke-width="7"/><path d="M748 190C760 264 794 298 868 310C794 322 760 356 748 430C736 356 702 322 628 310C702 298 736 264 748 190Z" fill="#ffffff" fill-opacity="0.9"/>
+<path d="M364.7 4.0H659.3C890.2 4.0 1020.0 133.8 1020.0 364.7V659.3C1020.0 890.2 890.2 1020.0 659.3 1020.0H364.7C133.8 1020.0 4.0 890.2 4.0 659.3V364.7C4.0 133.8 133.8 4.0 364.7 4.0Z" fill="none" stroke="url(#rim)" stroke-width="8"/>
+</svg>

@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="1024" height="1024">
+<defs>
+<linearGradient id="bg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#7a6cf0"/><stop offset="1" stop-color="#e2628e"/></linearGradient>
+<linearGradient id="rim" x1="0" y1="0" x2="0" y2="1">
+<stop offset="0" stop-color="#fff" stop-opacity="0.80"/><stop offset="0.16" stop-color="#fff" stop-opacity="0.10"/>
+<stop offset="0.80" stop-color="#fff" stop-opacity="0.04"/><stop offset="1" stop-color="#fff" stop-opacity="0.45"/>
+</linearGradient>
+<linearGradient id="sheen" x1="0" y1="0" x2="0" y2="1">
+<stop offset="0" stop-color="#fff" stop-opacity="0.10"/><stop offset="0.5" stop-color="#fff" stop-opacity="0"/>
+<stop offset="1" stop-color="#000" stop-opacity="0.04"/>
+</linearGradient>
+</defs>
+<path d="M363.5 0.0H660.5C893.1 0.0 1024.0 130.9 1024.0 363.5V660.5C1024.0 893.1 893.1 1024.0 660.5 1024.0H363.5C130.9 1024.0 0.0 893.1 0.0 660.5V363.5C0.0 130.9 130.9 0.0 363.5 0.0Z" fill="url(#bg)"/>
+<path d="M363.5 0.0H660.5C893.1 0.0 1024.0 130.9 1024.0 363.5V660.5C1024.0 893.1 893.1 1024.0 660.5 1024.0H363.5C130.9 1024.0 0.0 893.1 0.0 660.5V363.5C0.0 130.9 130.9 0.0 363.5 0.0Z" fill="url(#sheen)"/>
+<g transform="translate(0 8.4)" opacity="0.112"><polyline points="226,356 358,668 490,356" fill="none" stroke="#000" stroke-opacity="0.95" stroke-width="74" stroke-linecap="round" stroke-linejoin="round"/></g><g transform="translate(0 19.6)" opacity="0.056"><polyline points="226,356 358,668 490,356" fill="none" stroke="#000" stroke-opacity="0.95" stroke-width="74" stroke-linecap="round" stroke-linejoin="round"/></g><g transform="translate(0 33.6)" opacity="0.032"><polyline points="226,356 358,668 490,356" fill="none" stroke="#000" stroke-opacity="0.95" stroke-width="74" stroke-linecap="round" stroke-linejoin="round"/></g><polyline points="226,356 358,668 490,356" fill="none" stroke="#ffffff" stroke-opacity="0.95" stroke-width="74" stroke-linecap="round" stroke-linejoin="round"/><g transform="translate(0 8.4)" opacity="0.112"><polyline points="430,356 562,668 694,356" fill="none" stroke="#000" stroke-opacity="0.7" stroke-width="74" stroke-linecap="round" stroke-linejoin="round"/></g><g transform="translate(0 19.6)" opacity="0.056"><polyline points="430,356 562,668 694,356" fill="none" stroke="#000" stroke-opacity="0.7" stroke-width="74" stroke-linecap="round" stroke-linejoin="round"/></g><g transform="translate(0 33.6)" opacity="0.032"><polyline points="430,356 562,668 694,356" fill="none" stroke="#000" stroke-opacity="0.7" stroke-width="74" stroke-linecap="round" stroke-linejoin="round"/></g><polyline points="430,356 562,668 694,356" fill="none" stroke="#ffffff" stroke-opacity="0.7" stroke-width="74" stroke-linecap="round" stroke-linejoin="round"/><g transform="translate(0 6)" opacity="0.112"><circle cx="790" cy="640" r="44" fill="#000" fill-opacity="1"/></g><g transform="translate(0 14)" opacity="0.056"><circle cx="790" cy="640" r="44" fill="#000" fill-opacity="1"/></g><g transform="translate(0 24)" opacity="0.032"><circle cx="790" cy="640" r="44" fill="#000" fill-opacity="1"/></g><circle cx="790" cy="640" r="44" fill="#ffffff" fill-opacity="1"/><circle cx="790" cy="640" r="44" fill="none" stroke="url(#rim)" stroke-width="7"/>
+<path d="M364.7 4.0H659.3C890.2 4.0 1020.0 133.8 1020.0 364.7V659.3C1020.0 890.2 890.2 1020.0 659.3 1020.0H364.7C133.8 1020.0 4.0 890.2 4.0 659.3V364.7C4.0 133.8 133.8 4.0 364.7 4.0Z" fill="none" stroke="url(#rim)" stroke-width="8"/>
+</svg>

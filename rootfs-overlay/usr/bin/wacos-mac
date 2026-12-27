@@ -238,6 +238,7 @@ def install(app):
             shutil.rmtree(target)
         shutil.copytree(app, target, symlinks=True)
     meta = read_app(target)
+    meta["missing"] = missing_parts(target)
     write_launcher(meta)
     refresh_launchers()
     # Clean up the unpacked copy if it came from our cache.
@@ -284,6 +285,114 @@ WARM_FILES = (
     "System/Library/Frameworks/Carbon.framework/Versions/A/Carbon",
 )
 MAC_ROOT = Path("/opt/darling/libexec/darling")
+
+
+# Which parts of macOS an app asks for that the Mac layer does not have. This reads only the
+# lists of names in the Mach-O files; nothing is run or changed.
+LOADS = {0x0C: "load", 0x80000018: "weak", 0x8000001F: "reexport", 0x80000023: "upward", 0x20: "lazy"}
+
+
+def mach_o(path, arch):
+    """(libraries, wanted, offered) for one processor type, or None if the file has no such slice.
+    libraries: [(path, kind)]; wanted: [(library number, symbol)] that must be there."""
+    with open(path, "rb") as f:
+        data = f.read()
+    base = 0
+    if data[:4] in (b"\xca\xfe\xba\xbe", b"\xca\xfe\xba\xbf"):
+        wide = data[3] == 0xBF
+        step = 32 if wide else 20
+        for i in range(min(struct.unpack_from(">I", data, 4)[0], 16)):
+            at = 8 + i * step
+            if CPU.get(struct.unpack_from(">I", data, at)[0]) == arch:
+                base = struct.unpack_from(">Q" if wide else ">I", data, at + 8)[0]
+                break
+        else:
+            return None
+    if data[base:base + 4] != b"\xcf\xfa\xed\xfe" or CPU.get(struct.unpack_from("<I", data, base + 4)[0]) != arch:
+        return None
+    libraries, symtab, at = [], None, base + 32
+    for _ in range(struct.unpack_from("<I", data, base + 16)[0]):
+        cmd, size = struct.unpack_from("<II", data, at)
+        if cmd in LOADS:
+            name = data[at + struct.unpack_from("<I", data, at + 8)[0]:at + size]
+            libraries.append((name.split(b"\0")[0].decode("utf-8", "replace"), LOADS[cmd]))
+        elif cmd == 0x2:
+            symtab = struct.unpack_from("<IIII", data, at + 8)
+        at += size
+    wanted, offered = [], set()
+    if symtab:
+        symoff, count, stroff, strsize = symtab
+        strings = data[base + stroff:base + stroff + strsize]
+        for strx, kind, _, desc, value in struct.iter_unpack("<IBBHQ", data[base + symoff:base + symoff + count * 16]):
+            if kind & 0xE0 or not kind & 0x01:  # debugging entry, or private to the file
+                continue
+            name = strings[strx:strings.find(b"\0", strx)]
+            if kind & 0x0E:
+                offered.add(name)
+            elif not value and not desc & 0x40:  # undefined, and not allowed to be absent
+                wanted.append((desc >> 8, name))
+    return libraries, wanted, offered
+
+
+def in_layer(path, root):
+    """Follow links the way the Mac layer sees them: an absolute link starts at its own root."""
+    done, parts, hops = root, [p for p in path.split("/") if p], 0
+    while parts:
+        part = parts.pop(0)
+        step = done.parent if part == ".." else done / part
+        if step.is_symlink() and hops < 40:
+            hops += 1
+            target = os.readlink(step)
+            parts = [p for p in target.split("/") if p not in ("", ".")] + parts
+            done = root if target.startswith("/") else done
+        else:
+            done = step
+    return done if done.is_file() else None
+
+
+def offers(path, arch, root, seen):
+    """Everything a system library offers, including what it passes on from others; None if absent."""
+    if path not in seen:
+        seen[path] = None
+        found = in_layer(path, root)
+        parsed = mach_o(found, arch) if found else None
+        if parsed:
+            libraries, _, offered = parsed
+            seen[path] = offered
+            for other, kind in libraries:
+                if kind == "reexport":
+                    offered |= offers(other, arch, root, seen) or set()
+    return seen[path]
+
+
+def missing_parts(app, root=None):
+    """Names of the macOS parts this app needs that are not in the Mac layer. Empty when
+    nothing is missing or it cannot be told. An empty answer is no promise that the app works."""
+    root = Path(root or MAC_ROOT)
+    meta = read_app(app)
+    arch = "x86_64" if "x86_64" in meta["archs"] else "arm64"
+    try:
+        if not (root / "usr").is_dir():
+            return []
+        parsed = mach_o(Path(app) / "Contents/MacOS" / meta["executable"], arch)
+        if not parsed:
+            return []
+        libraries, wanted, _ = parsed
+        seen, lacking = {}, []
+        for number, (path, kind) in enumerate(libraries, 1):
+            if not path.startswith("/"):  # shipped inside the app
+                continue
+            have = offers(path, arch, root, seen)
+            name = path.rsplit("/", 1)[-1].split(".dylib")[0]
+            name = name.replace("libswift", "Swift ") if name.startswith("libswift") else name
+            if have is None:
+                if kind != "weak":
+                    lacking.append(name)
+            elif have and any(n == number and s not in have for n, s in wanted):
+                lacking.append("parts of " + name)
+        return sorted(set(lacking), key=lambda n: (n.startswith("parts of "), n))
+    except (OSError, struct.error, IndexError):
+        return []
 
 
 def keep_ready():
@@ -444,7 +553,15 @@ def run(app, extra):
         time.sleep(8)
         alive = subprocess.run(["pgrep", "-f", program], stdout=subprocess.DEVNULL).returncode == 0
         if not alive:
-            notify(meta["name"] + " quit unexpectedly", "This app does not work with WacOS yet.")
+            lacking = missing_parts(app)
+            if lacking:
+                # The system says nothing when a library is missing, so put the reason in the log.
+                why = "It needs parts of macOS that WacOS does not have yet: " + ", ".join(lacking)
+                with open(log / (safe(meta["id"]) + ".log"), "a") as out:
+                    out.write(why + "\n")
+                notify(meta["name"] + " does not work with WacOS yet", why)
+            else:
+                notify(meta["name"] + " quit unexpectedly", "This app does not work with WacOS yet.")
             raise SystemExit(3)
     else:
         notify(meta["name"] + " could not start", "The details are saved in " + str(log / (safe(meta["id"]) + ".log")))
@@ -483,6 +600,8 @@ def main(argv):
         print(json.dumps(timing(rest), indent=1))
     elif cmd == "shell":
         os.execve(DARLING, [DARLING, "shell", *rest], darling_env())
+    elif cmd == "check" and rest:
+        print(json.dumps(missing_parts(rest[0])))
     elif cmd == "info" and rest:
         print(json.dumps(read_app(rest[0])))
     else:

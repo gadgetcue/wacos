@@ -22,6 +22,7 @@ LazyLoader {
 		property var info: null
 		property string error: ""
 		property string phase: "opening"   // opening, ready, installing, done, failed
+		property var missing: []           // parts of macOS the app needs that WacOS lacks
 		readonly property var app: info && info.apps.length > 0 ? info.apps[0] : null
 
 		Process {
@@ -41,6 +42,7 @@ LazyLoader {
 			id: installer
 			stdout: StdioCollector { id: instOut }
 			onExited: code => {
+				try { win.missing = JSON.parse(instOut.text).missing || [] } catch (e) { win.missing = [] }
 				if (code === 0) win.phase = "done"
 				else { win.phase = "failed"; win.error = "The app could not be copied to Applications." }
 			}
@@ -144,8 +146,10 @@ LazyLoader {
 			}
 			Text {
 				anchors { horizontalCenter: parent.horizontalCenter; bottom: parent.bottom; bottomMargin: 58 }
-				visible: win.app !== null && win.app.runs !== "direct"
-				text: win.app && win.app.runs === "translated" ? "Made for Apple silicon. It will run translated, which is slower." : "This app may not run on this computer."
+				visible: win.app !== null && (win.app.runs !== "direct" || win.missing.length > 0)
+				width: parent.width - 60; horizontalAlignment: Text.AlignHCenter; wrapMode: Text.Wrap
+				text: win.missing.length > 0 ? "This app will probably not work yet. WacOS lacks " + win.missing.join(", ") + "."
+					: win.app && win.app.runs === "translated" ? "Made for Apple silicon. It will run translated, which is slower." : "This app may not run on this computer."
 				color: Theme.text2
 				font { family: Theme.font; pixelSize: 12 }
 			}

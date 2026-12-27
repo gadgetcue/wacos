@@ -14,6 +14,9 @@ var pages = {
 			{ t: "toggle", k: "island-weather-idle", d: false, label: "Weather beside the idle Island" },
 			{ t: "toggle", k: "island-note-pill", d: true, label: "Quick note button" },
 			{ t: "toggle", k: "spot-island", d: false, label: "Search opens in the Island" },
+			{ t: "text", k: "island-places", d: "", label: "Card for each Wi-Fi network", detail: "Such as Office=calendar, Home=media" },
+			{ t: "text", k: "island-music-app", d: "", label: "Music app", detail: "Opened by Play when nothing is playing" },
+			{ t: "link", label: "Focus modes", page: "island-focus" },
 			{ t: "pick", k: "island-idle-shape", d: "pill", label: "When nothing is happening", opts: [["dot", "Dot"], ["pill", "Pill"], ["time", "Time"], ["hidden", "Hidden"]] }
 		] },
 		{ title: "Top of the opened Island", rows: [
@@ -282,7 +285,15 @@ var heads = {
 	dictation: "Speak and have the words typed into the app you are using. Speech stays on this computer."
 }
 var faces = {
-	"island-tools": ["viewfinder", "#30b0c7"],
+	"island-tools": ["viewfinder", "#30b0c7"], "island-focus": ["moon", "#5856d6"],
 	"island-widgets": ["apps", "#2f7bf6"], "island-media": ["music", "#ff2d55"], "island-alerts": ["bell", "#ff3b30"], "island-popups": ["info", "#5856d6"],
 	"island-gestures": ["trackpad", "#8e8e93"], "island-internet": ["web", "#2f7bf6"], "island-extras": ["focus", "#34c759"], dictation: ["mic", "#ff3b30"]
 }
+
+// One group of switches per Focus mode: what may still show on the Island.
+pages["island-focus"] = { parent: "island", name: "Focus modes", groups: [ { rows: [ { t: "pick", k: "island-focus-mode", d: "off", label: "Focus mode", opts: [["off", "Off"], ["work", "Work"], ["personal", "Personal"], ["sleep", "Sleep"]] } ] } ].concat(
+	[["work", "Work", "reminder activity system power"], ["personal", "Personal", "notif reminder activity system device power copy"], ["sleep", "Sleep", "reminder"]].map(function(m) {
+		return { title: m[1] + " lets through", rows: [["notif", "App notifications"], ["reminder", "Reminders and timers"], ["activity", "Downloads and activities"], ["system", "Volume, brightness and keys"], ["device", "Device pop-ups"], ["power", "Charging and battery"], ["copy", "Copied"]].map(function(k) {
+			return { t: "toggle", k: "island-focus-" + m[0] + "-" + k[0], d: m[2].split(" ").indexOf(k[0]) >= 0, label: k[1] }
+		}) }
+	})) }

@@ -133,7 +133,8 @@ Singleton {
 	}
 	function cardShown(id) { const d = cardDef(id); return !!d && on(d.key) && cardsOff.indexOf(id) < 0 }
 	// The stack: cards that are on, with nothing to say left out (no music: no Now Playing card).
-	readonly property var stack: cardOrder.filter(id => cardShown(id) && ((id !== "sports" && id !== "watchlist") || on(cardDef(id).key, false)) && (id !== "media" || (player !== null && !on("island-np-strip"))) && (id !== "activities" || activities.length > 0))
+	readonly property var stack: placeFirst(cardOrder.filter(id => cardShown(id) && ((id !== "sports" && id !== "watchlist") || on(cardDef(id).key, false)) && (id !== "media" || (player !== null && !on("island-np-strip"))) && (id !== "activities" || activities.length > 0)))
+	function placeFirst(list) { return list.indexOf(placeCard) > 0 ? [placeCard].concat(list.filter(id => id !== placeCard)) : list }
 	function setCardShown(id, shown) {
 		const l = cardsOff.filter(c => c !== id); if (!shown) l.push(id)
 		Prefs.setOpt("island-cards-off", l.join(","))
@@ -169,7 +170,7 @@ Singleton {
 	function playPause() {
 		if (player && player.canTogglePlaying) { player.togglePlaying(); return }
 		const app = str("island-music-app", "")
-		const e = app !== "" ? DesktopEntries.byId(app) : null
+		const e = app !== "" ? (Shell.entryFor(app) || DesktopEntries.heuristicLookup(app)) : null
 		if (e) e.execute()
 	}
 	function seekTo(sec) { if (player && player.canSeek) { player.position = sec; position = sec } }
@@ -223,11 +224,38 @@ Singleton {
 		x.send()
 	}
 
+	// ---------- Focus modes: what each one still lets through ----------
+	readonly property var focusKinds: ({ audio: "system", volume: "system", brightness: "system", mic: "system", lock: "system", layout: "system", wifi: "system", vpn: "system", airplane: "system", load: "system",
+		usb: "device", drive: "device", bt: "device", power: "power", copy: "copy", shot: "activity", rec: "activity", download: "activity", track: "activity", timer: "reminder", water: "reminder", stand: "reminder" })
+	function allows(kind) {
+		const mode = str("island-focus-mode", "off")
+		if (mode === "off") return true
+		const usual = mode === "work" ? ["reminder", "activity", "system", "power"] : mode === "sleep" ? ["reminder"] : ["notif", "reminder", "activity", "system", "device", "power", "copy"]
+		return on("island-focus-" + mode + "-" + kind, usual.indexOf(kind) >= 0)
+	}
+
+	// ---------- a card for each place: "Office=calendar, Home=media" puts that card in front on that Wi-Fi ----------
+	property string wifiName: ""
+	readonly property string placeCard: {
+		for (const rule of str("island-places", "").split(",")) {
+			const at = rule.indexOf("=")
+			if (at > 0 && wifiName !== "" && rule.slice(0, at).trim().toLowerCase() === wifiName.toLowerCase()) return rule.slice(at + 1).trim().toLowerCase()
+		}
+		return ""
+	}
+	Process {
+		id: wifiAsk
+		command: ["nmcli", "-t", "-f", "active,ssid", "dev", "wifi"]
+		stdout: StdioCollector { onStreamFinished: { const l = text.split("\n").find(s => s.indexOf("yes:") === 0); root.wifiName = l ? l.slice(4) : "" } }
+	}
+	onOpenChanged: if (open && str("island-places", "") !== "") wifiAsk.running = true
+
 	// ---------- pop-ups ----------
 	Timer { id: popTimer; onTriggered: root.pop = null }
 	function showPop(p, ms) {
 		if (startup || Shell.locked || !Prefs.showIsland) return
 		if (open && p.kind !== "volume" && p.kind !== "brightness") return
+		if (!allows(focusKinds[p.kind] || "system")) return
 		pop = p; toast = null
 		popTimer.interval = ms || 1800; popTimer.restart()
 		if (on("island-sounds", false) && p.sound !== false) sound("pop")
@@ -311,6 +339,7 @@ Singleton {
 			if (on("island-locks")) showPop({ kind: "lock", icon: e.on ? "capson" : "capsoff", title: (e.k === "caps" ? "Caps Lock" : "Num Lock"), sub: e.on ? "On" : "Off", tint: e.on ? "#30d158" : "#ffffff" })
 			break
 		case "net":
+			if (e.k === "wifi") wifiName = e.on ? (e.name || "") : ""
 			if (e.k === "wifi" && on("island-pop-wifi")) showPop({ kind: "wifi", icon: e.on ? "wifi" : "wifioff", title: e.on ? (e.name || "Wi-Fi") : "Wi-Fi", sub: e.on ? "Connected" : "Disconnected", tint: e.on ? "#0a84ff" : "#ffffff" }, 2400)
 			if (e.k === "vpn" && on("island-pop-vpn")) showPop({ kind: "vpn", icon: "shield", title: e.name || "VPN", sub: e.on ? "Connected" : "Disconnected", tint: e.on ? "#30d158" : "#ffffff" }, 2400)
 			if (e.k === "airplane" && on("island-pop-airplane")) showPop({ kind: "airplane", icon: "airplane", title: "Airplane Mode", sub: e.on ? "On" : "Off", tint: e.on ? "#ff9f0a" : "#ffffff" }, 2400)
@@ -411,7 +440,7 @@ Singleton {
 			const now = {}; let fresh = null
 			for (const n of Shell.notifications) { now[n.id] = true; if (!root.seen[n.id]) fresh = n }
 			root.seen = now
-			if (fresh === null || root.startup || Shell.doNotDisturb || !root.on("island-notifs") || root.str("notif-style", "island") === "banner") return
+			if (fresh === null || root.startup || Shell.doNotDisturb || !root.allows("notif") || !root.on("island-notifs") || root.str("notif-style", "island") === "banner") return
 			if ((root.snoozed[fresh.appName] || 0) > Date.now()) return
 			// The same choices that keep a banner away: notifications off, this app off, or a game in full screen.
 			if (Prefs.opt("notif-on", true) === false || ((Prefs.opt("notif-apps", {}) || {})[fresh.appName] || {}).show === false) return

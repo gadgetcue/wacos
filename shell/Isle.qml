@@ -306,7 +306,7 @@ Singleton {
 		case "rec":
 			recording = e.on
 			if (on("island-pop-recording")) showPop({ kind: "rec", icon: "record", title: e.on ? "Recording Started" : "Recording Saved", tint: "#ff453a" }, 2400)
-			if (e.on && on("island-capture")) setActivity({ id: "recording", icon: "record", tint: "#ff453a", title: "Screen Recording", clock: Date.now(), actions: [{ label: "Stop", run: ["pkill", "-INT", "-x", "wf-recorder"] }] })
+			if (e.on && on("island-capture")) setActivity({ id: "recording", icon: "record", tint: "#ff453a", title: "Screen Recording", clock: Date.now(), actions: [{ label: "Stop", run: ["wacos-capture", "stop"] }] })
 			else endActivity("recording")
 			break
 		case "privacy": uses = e.uses; meetingCheck(); break

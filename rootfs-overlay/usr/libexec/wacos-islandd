@@ -33,6 +33,13 @@ def run(*cmd, timeout=4):
         return ""
 
 
+def recording():
+    """Whether the screen is being recorded. wacos-capture keeps a pid file while it records,
+    so it is only asked (a Python start) when there is one."""
+    pid = os.path.join(os.environ.get("XDG_RUNTIME_DIR", "/tmp"), "wacos-record.pid")
+    return os.path.exists(pid) and run("wacos-capture", "status").strip() == "recording"
+
+
 def read(path):
     try:
         with open(path) as f:
@@ -110,7 +117,7 @@ def fast():
             if a != plane:
                 plane = a
                 emit(e="net", k="airplane", on=a)
-            r = bool(run("pgrep", "-x", "wf-recorder").strip())
+            r = recording()
             if r != rec:
                 rec = r
                 emit(e="rec", on=r)
@@ -326,7 +333,7 @@ def privacy():
                     pass
             seen -= {"wireplumber", "pipewire"}
             uses += [{"kind": "camera", "app": app} for app in sorted(seen)]
-        if run("pgrep", "-x", "wf-recorder").strip():
+        if recording():
             uses.append({"kind": "screen", "app": "Screen Recording"})
         seen_keys, unique = set(), []
         for u in uses:

@@ -262,7 +262,8 @@ Glass {
 												anchors { fill: parent; margins: 2 } radius: width * 0.26
 												color: Theme.fillStrong
 												Grid {
-													anchors.centerIn: parent; columns: 3; spacing: 2
+													readonly property int cell: Math.floor((pad.iconSize - 16) / 3)
+													x: Math.round((parent.width - 3 * cell - 2 * spacing) / 2); y: x; columns: 3; spacing: 2
 													Repeater {
 														model: cell.fold ? cell.fold.apps.slice(0, 9) : []
 														AppIcon { required property var modelData; size: Math.floor((pad.iconSize - 16) / 3); icon: (DesktopEntries.byId(modelData) || {}).icon || "" }

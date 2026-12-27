@@ -54,7 +54,7 @@ PanelWindow {
 	Region { id: padBlur; item: pad; radius: 26 }
 	Region {
 		id: panelBlur
-		item: win.cur === "spotlight" ? spot : win.cur === "menu" ? menu : win.cur === "notes" ? notes : win.cur === "stack" ? fanStack.gridPanel : null
+		item: win.cur === "spotlight" ? spot : win.cur === "menu" ? menu : win.cur === "notes" ? notes : win.cur === "stack" && Prefs.opt("stack-style", "fan") === "grid" ? fanStack.gridPanel : null
 		radius: win.cur === "menu" ? 12 : win.cur === "notes" || win.cur === "stack" ? 22 : 28
 	}
 

@@ -323,6 +323,22 @@ ICONS["store"] = icon(two("#43a0f7", "#2b5fe3"),
     + lift(path("M250 368 L774 368 L818 790 C822 834 794 862 752 862 L272 862 C230 862 202 834 206 790 Z", "url(#bag)", 0.93), 24)
     + '<path d="M408 488 C420 600 604 600 616 488" fill="none" stroke="#2f7ae8" stroke-width="48" stroke-linecap="round"/>')
 
+# LocalSend: rings going out from a device.
+ICONS["localsend"] = icon(two("#2ec4b6", "#0f8f86"),
+    "".join('<circle cx="512" cy="512" r="%d" fill="none" stroke="#fff" stroke-opacity="%g" stroke-width="56"/>' % (r, o) for r, o in ((344, 0.45), (232, 0.75)))
+    + lift(circle(512, 512, 112, WHITE), 14))
+
+# Welcome: the WacOS double V on a dusk sky.
+ICONS["welcome"] = icon(two("#7a6cf0", "#e2628e"),
+    lift(line([(226, 356), (358, 668), (490, 356)], WHITE, 74, 0.95), 14) + lift(line([(430, 356), (562, 668), (694, 356)], WHITE, 74, 0.7), 14)
+    + lift(circle(790, 640, 44, WHITE), 10))
+
+# Assistants on the web: a spark.
+ICONS["assistant"] = icon(two("#2c2d40", "#0f1020"),
+    fade("spark", "#8fd0ff", "#c08bff")
+    + lift(path("M470 196C500 396 588 484 788 514C588 544 500 632 470 832C440 632 352 544 152 514C352 484 440 396 470 196Z", "url(#spark)"), 16)
+    + path("M748 190C760 264 794 298 868 310C794 322 760 356 748 430C736 356 702 322 628 310C702 298 736 264 748 190Z", WHITE, 0.9))
+
 # Any other app: a neutral tile under the app's own picture.
 ICONS["plain"] = icon(two("#ffffff", "#dde0e8"), "")
 

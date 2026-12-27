@@ -45,8 +45,10 @@ Variants {
 		}
 		readonly property string readouts: {
 			const p = []
-			if (on("bar-cpu")) p.push("CPU " + Shell.cpu + "%")
-			if (on("bar-ram")) p.push("RAM " + Shell.mem + "%")
+			// As in MacDock, a busy processor or full memory turns orange, then red.
+			const heat = (text, v) => v > 90 ? "<font color='#ff6b60'>" + text + "</font>" : v > 80 ? "<font color='#ffb340'>" + text + "</font>" : text
+			if (on("bar-cpu")) p.push(heat("CPU " + Shell.cpu + "%", Shell.cpu))
+			if (on("bar-ram")) p.push(heat("RAM " + Shell.mem + "%", Shell.mem))
 			if (on("bar-disk", false)) p.push("Disk " + Shell.disk + "%")
 			if (on("bar-temp", false) && Shell.temp > 0) p.push(Shell.temp + "°C")
 			if (on("bar-net", false)) {
@@ -54,7 +56,7 @@ Variants {
 				if (m !== "up") p.push("↓ " + Shell.speed(Shell.netDown))
 				if (m !== "down") p.push("↑ " + Shell.speed(Shell.netUp))
 			}
-			return p.join("   ")
+			return p.join("&nbsp;&nbsp;&nbsp;")
 		}
 		StatusPanel { id: status; screen: bar.modelData }
 		// Opens a status menu under the thing that was clicked.
@@ -65,6 +67,8 @@ Variants {
 		BackgroundEffect.blurRegion: Region { item: tint }
 
 		Rectangle { id: tint; anchors.fill: parent; color: Qt.rgba(0.05, 0.06, 0.09, 0.22); HoverHandler { id: over } }
+		// A double click on the empty bar zooms the window in front, or puts it back.
+		MouseArea { anchors.fill: tint; onDoubleClicked: { const w = Shell.activeWindow; if (w) Shell.wm("maximize " + w.id) } }
 
 		// Menus are built when they open, so ticks and names are current.
 		function confirm(title, text, button, cmd) { return () => status.confirm(title, text, button, () => Shell.run(cmd)) }
@@ -163,7 +167,9 @@ Variants {
 			// Help
 			return [
 				{ text: "Search", key: "Super Space", action: () => Shell.toggle("spotlight") },
-				{ text: "Mac, Windows and Android Apps", action: () => Shell.openSettings("mac") },
+				{ text: "Welcome to WacOS", action: () => Shell.run(["wacos-app", "welcome"]) },
+				{ text: "What’s New", action: () => Shell.run(["env", "WACOS_ARGS=new", "wacos-app", "welcome"]) },
+				{ text: "Apps from Other Systems", action: () => Shell.openSettings("mac") },
 				{ separator: true },
 				{ text: "System Settings…", action: () => Shell.openSettings("") },
 				{ text: "About This Computer", action: () => Shell.run(["wacos-app", "about"]) }
@@ -244,6 +250,7 @@ Variants {
 			Text {
 				readonly property bool wanted: text.length > 0
 				text: bar.readouts
+				textFormat: Text.StyledText
 				color: Theme.barText; rightPadding: 8; font { family: Theme.font; pixelSize: 12; features: ({ tnum: 1 }) }
 			}
 		}

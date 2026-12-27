@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=Welcome
+Comment=A short tour of WacOS
+Exec=wacos-app welcome
+Icon=wacos-welcome
+StartupWMClass=org.wacos.Welcome
+Categories=Utility;

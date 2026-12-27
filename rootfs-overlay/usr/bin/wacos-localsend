@@ -1,0 +1,471 @@
+#!/usr/bin/env python3
+"""Send files to and receive them from nearby devices running LocalSend (protocol v2).
+
+Runs only while the LocalSend window is open. Commands arrive on standard input and
+news leaves on standard output, one JSON object per line:
+
+  in   {"cmd":"scan"} {"cmd":"add","ip":"…"} {"cmd":"send","to":"<id>","files":["…"]}
+       {"cmd":"answer","id":1,"ok":true} {"cmd":"cancel"}
+  out  ready, peers, offer, progress, done, error
+
+Nothing is received unless the person accepts the offer. Protocol:
+https://github.com/localsend/protocol
+"""
+import hashlib
+import http.client
+import json
+import mimetypes
+import os
+import secrets
+import socket
+import ssl
+import struct
+import subprocess
+import sys
+import threading
+import time
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from pathlib import Path
+from urllib.parse import parse_qs, urlencode, urlsplit
+
+GROUP, PORT = "224.0.0.167", 53317
+API = "/api/localsend/v2/"
+HOME = Path(os.environ.get("XDG_DATA_HOME") or Path.home() / ".local/share") / "wacos" / "localsend"
+
+peers = {}          # id (fingerprint) -> {alias, ip, port, protocol, type}
+offers = {}         # offer number -> {"event": Event, "ok": bool}
+session = None      # the transfer being received
+lock = threading.Lock()
+out_lock = threading.Lock()
+me = {}
+stop_send = threading.Event()
+
+
+def say(ev, **rest):
+    with out_lock:
+        print(json.dumps(dict(rest, ev=ev)), flush=True)
+
+
+def downloads():
+    try:
+        d = subprocess.run(["xdg-user-dir", "DOWNLOAD"], capture_output=True, text=True).stdout.strip()
+    except OSError:
+        d = ""
+    path = Path(os.environ.get("WACOS_LOCALSEND_SAVE") or (d if d and d != str(Path.home()) else Path.home() / "Downloads"))
+    path.mkdir(parents=True, exist_ok=True)
+    return path
+
+
+def certificate():
+    HOME.mkdir(parents=True, exist_ok=True, mode=0o700)
+    cert, key = HOME / "cert.pem", HOME / "key.pem"
+    if not (cert.exists() and key.exists()):
+        subprocess.run(["openssl", "req", "-x509", "-newkey", "rsa:2048", "-nodes", "-days", "3650",
+                        "-subj", "/CN=LocalSend", "-keyout", str(key), "-out", str(cert)],
+                       check=True, capture_output=True)
+        key.chmod(0o600)
+    der = ssl.PEM_cert_to_DER_cert(cert.read_text())
+    return str(cert), str(key), hashlib.sha256(der).hexdigest().upper()
+
+
+def add_peer(info, ip):
+    fp = str(info.get("fingerprint") or "")[:128]
+    if not fp or fp.upper() == me["fingerprint"]:
+        return
+    try:
+        port = int(info.get("port") or PORT)
+    except (TypeError, ValueError):
+        return
+    peers[fp] = {"id": fp, "alias": str(info.get("alias") or ip)[:60], "ip": ip, "port": port,
+                 "protocol": "http" if info.get("protocol") == "http" else "https",
+                 "type": str(info.get("deviceType") or "desktop")}
+    say("peers", list=sorted(peers.values(), key=lambda p: p["alias"].lower()))
+
+
+def safe_name(name):
+    """Only the last part of what the sender called the file, never a hidden or parent name."""
+    base = os.path.basename(str(name).replace("\\", "/")).replace("\0", "").lstrip(".").strip()
+    stem, ext = os.path.splitext(base or "file")
+    return stem[:180] + ext[:20]
+
+
+def free_path(folder, name):
+    stem, ext = os.path.splitext(name)
+    path, n = folder / name, 2
+    while path.exists():
+        path, n = folder / f"{stem} {n}{ext}", n + 1
+    return path
+
+
+# ---------- receiving ----------
+
+class Handler(BaseHTTPRequestHandler):
+    protocol_version = "HTTP/1.1"
+    timeout = 60
+
+    def log_message(self, *args):
+        pass
+
+    def reply(self, code, body=None):
+        data = json.dumps(body).encode() if body is not None else b""
+        self.send_response(code)
+        if data:
+            self.send_header("Content-Type", "application/json")
+        self.send_header("Content-Length", str(len(data)))
+        if code >= 400:
+            self.send_header("Connection", "close")
+            self.close_connection = True
+        self.end_headers()
+        self.wfile.write(data)
+
+    def chunks(self, limit):
+        """The request body, at most limit bytes, whether it is sent whole or in chunks."""
+        total = 0
+        if "chunked" in (self.headers.get("Transfer-Encoding") or "").lower():
+            while True:
+                size = int(self.rfile.readline(64).split(b";")[0], 16)
+                if size == 0:
+                    self.rfile.readline(64)
+                    return
+                total += size
+                if size < 0 or total > limit:
+                    raise ValueError("too big")
+                while size:
+                    part = self.rfile.read(min(size, 1 << 16))
+                    if not part:
+                        raise ValueError("cut off")
+                    size -= len(part)
+                    yield part
+                self.rfile.readline(8)
+        else:
+            left = int(self.headers.get("Content-Length") or 0)
+            if left < 0 or left > limit:
+                raise ValueError("too big")
+            while left:
+                part = self.rfile.read(min(left, 1 << 16))
+                if not part:
+                    raise ValueError("cut off")
+                left -= len(part)
+                yield part
+
+    def body(self):
+        return json.loads(b"".join(self.chunks(4 << 20)) or b"{}")
+
+    def do_GET(self):
+        if urlsplit(self.path).path == API + "info":
+            return self.reply(200, me)
+        self.reply(404)
+
+    def do_POST(self):
+        url = urlsplit(self.path)
+        q = {k: v[0] for k, v in parse_qs(url.query).items()}
+        try:
+            what = url.path[len(API):] if url.path.startswith(API) else ""
+            if what == "register":
+                add_peer(self.body(), self.client_address[0])
+                self.reply(200, me)
+            elif what == "prepare-upload":
+                self.prepare(self.body())
+            elif what == "upload":
+                self.upload(q)
+            elif what == "cancel":
+                self.cancel(q)
+            else:
+                self.reply(404)
+        except (ValueError, KeyError, TypeError, AttributeError, OSError):
+            try:
+                self.reply(400)
+            except OSError:
+                pass
+
+    def prepare(self, req):
+        global session
+        files = {str(i): {"name": safe_name(f["fileName"]), "size": int(f["size"]), "sha256": f.get("sha256")}
+                 for i, f in req["files"].items()}
+        if not files or len(files) > 2000 or any(f["size"] < 0 for f in files.values()):
+            return self.reply(400)
+        ip = self.client_address[0]
+        with lock:
+            if session and time.time() - session["seen"] < 120:
+                return self.reply(409)
+            session = {"id": secrets.token_hex(16), "ip": ip, "files": files, "tokens": {}, "got": 0,
+                       "total": sum(f["size"] for f in files.values()), "seen": time.time(), "count": 0, "asking": True}
+            mine = session
+        number = secrets.randbelow(1 << 30)
+        offers[number] = {"event": threading.Event(), "ok": False}
+        say("offer", id=number, **{"from": str(req.get("info", {}).get("alias") or ip)[:60]},
+            files=[f["name"] for f in files.values()][:8], count=len(files), size=mine["total"])
+        offers[number]["event"].wait(55)
+        ok = offers.pop(number)["ok"]
+        with lock:
+            if not ok or session is not mine:
+                if session is mine:
+                    session = None
+                say("done", dir="declined", count=0, where="")
+                return self.reply(403)
+            mine["asking"], mine["seen"] = False, time.time()
+            mine["tokens"] = {i: secrets.token_hex(16) for i in files}
+        self.reply(200, {"sessionId": mine["id"], "files": mine["tokens"]})
+
+    def upload(self, q):
+        global session
+        with lock:
+            s = session
+            if not s or s["asking"] or q.get("sessionId") != s["id"] or self.client_address[0] != s["ip"]:
+                return self.reply(403)
+            fid = q.get("fileId", "")
+            if fid not in s["tokens"] or not secrets.compare_digest(s["tokens"][fid], q.get("token", "")):
+                return self.reply(403)
+            del s["tokens"][fid]          # each token works once
+        f = s["files"][fid]
+        folder = downloads()
+        part = folder / f".localsend-{secrets.token_hex(8)}.part"
+        digest, got, last = hashlib.sha256(), 0, 0
+        try:
+            with open(part, "xb") as out:
+                for piece in self.chunks(f["size"]):
+                    if session is not s:
+                        raise ValueError("cancelled")
+                    out.write(piece)
+                    digest.update(piece)
+                    got += len(piece)
+                    s["got"] += len(piece)
+                    s["seen"] = time.time()
+                    if time.time() - last > 0.2:
+                        last = time.time()
+                        say("progress", dir="in", done=s["got"], total=s["total"])
+            if got != f["size"]:
+                raise ValueError("cut off")
+            if f["sha256"] and str(f["sha256"]).lower() != digest.hexdigest():
+                self.reply(422)
+                raise ValueError("wrong checksum")
+            os.link(part, free_path(folder, f["name"]))
+        except (ValueError, OSError):
+            with lock:
+                if session is s:
+                    session = None
+                    say("error", text=f"“{f['name']}” did not arrive completely.")
+            raise
+        finally:
+            part.unlink(missing_ok=True)
+        with lock:
+            s["count"] += 1
+            finished = not s["tokens"] and s["count"] == len(s["files"])
+            if finished and session is s:
+                session = None
+        self.reply(200)
+        if finished:
+            say("done", dir="in", count=s["count"], where=str(folder))
+
+    def cancel(self, q):
+        global session
+        with lock:
+            if session and q.get("sessionId") == session["id"] and self.client_address[0] == session["ip"]:
+                session = None
+                say("error", text="The sender cancelled.")
+        self.reply(200)
+
+
+# ---------- sending ----------
+
+def connect(peer, timeout):
+    """A connection to the peer; over HTTPS its certificate must be the one it announced."""
+    if peer["protocol"] == "http":
+        c = http.client.HTTPConnection(peer["ip"], peer["port"], timeout=timeout)
+        c.connect()
+        return c
+    ctx = ssl.create_default_context()
+    ctx.check_hostname = False
+    ctx.verify_mode = ssl.CERT_NONE       # self-signed by design; checked by fingerprint below
+    c = http.client.HTTPSConnection(peer["ip"], peer["port"], timeout=timeout, context=ctx)
+    c.connect()
+    seen = hashlib.sha256(c.sock.getpeercert(binary_form=True)).hexdigest().upper()
+    if peer.get("id") and seen != peer["id"].upper():
+        c.close()
+        raise OSError("the device's certificate is not the one it announced")
+    return c
+
+
+def post(peer, path, body, timeout=10):
+    c = connect(peer, timeout)
+    try:
+        c.request("POST", API + path, json.dumps(body).encode(), {"Content-Type": "application/json"})
+        r = c.getresponse()
+        data = r.read(4 << 20)
+        return r.status, json.loads(data) if data.strip() else {}
+    finally:
+        c.close()
+
+
+def send(to, paths):
+    peer = peers.get(to)
+    if not peer:
+        return say("error", text="That device is no longer there.")
+    stop_send.clear()
+    files = []
+    for p in paths:
+        p = Path(p)
+        if p.is_file():
+            files.append(p)
+        elif p.is_dir():
+            files.extend(sorted(x for x in p.rglob("*") if x.is_file() and not x.is_symlink())[:2000])
+    if not files:
+        return say("error", text="There is nothing to send.")
+    meta = {str(i): {"id": str(i), "fileName": f.name, "size": f.stat().st_size,
+                     "fileType": mimetypes.guess_type(f.name)[0] or "application/octet-stream"} for i, f in enumerate(files)}
+    total, done = sum(m["size"] for m in meta.values()), 0
+    try:
+        say("progress", dir="waiting", done=0, total=total)
+        status, answer = post(peer, "prepare-upload", {"info": me, "files": meta}, timeout=120)
+        if status == 204:
+            return say("done", dir="out", count=0, where=peer["alias"])
+        if status != 200:
+            why = {401: "asks for a PIN, which WacOS cannot enter yet", 403: "declined", 409: "is busy with another transfer"}
+            return say("error", text=f"{peer['alias']} {why.get(status, 'could not take the files')}.")
+        sid = answer["sessionId"]
+        for fid, token in answer["files"].items():
+            f, size = files[int(fid)], meta[fid]["size"]
+            c = connect(peer, 60)
+            try:
+                c.putrequest("POST", API + "upload?" + urlencode({"sessionId": sid, "fileId": fid, "token": token}))
+                c.putheader("Content-Type", "application/octet-stream")
+                c.putheader("Content-Length", str(size))
+                c.endheaders()
+                left, last = size, 0
+                with open(f, "rb") as src:
+                    while left:
+                        if stop_send.is_set():
+                            post(peer, "cancel?" + urlencode({"sessionId": sid}), {})
+                            return say("error", text="Cancelled.")
+                        piece = src.read(min(left, 1 << 16))
+                        if not piece:
+                            raise OSError("the file changed while it was being sent")
+                        c.send(piece)
+                        left -= len(piece)
+                        done += len(piece)
+                        if time.time() - last > 0.2:
+                            last = time.time()
+                            say("progress", dir="out", done=done, total=total)
+                r = c.getresponse()
+                r.read()
+                if r.status != 200:
+                    return say("error", text=f"{peer['alias']} did not take “{f.name}”.")
+            finally:
+                c.close()
+        say("done", dir="out", count=len(answer["files"]), where=peer["alias"])
+    except (OSError, ValueError, KeyError, IndexError, http.client.HTTPException) as e:
+        say("error", text=f"Could not send to {peer['alias']}: {e}")
+
+
+# ---------- finding each other ----------
+
+def multicast_send(announce):
+    try:
+        s = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+        s.setsockopt(socket.IPPROTO_IP, socket.IP_MULTICAST_TTL, 1)
+        s.sendto(json.dumps(dict(me, announce=announce)).encode(), (GROUP, PORT))
+        s.close()
+    except OSError:
+        pass          # no network
+
+
+def listen():
+    try:
+        s = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+        s.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
+        s.bind(("", PORT))
+    except OSError:
+        return
+    joined = False
+    while True:
+        if not joined:          # the network may come up after the window opens
+            try:
+                s.setsockopt(socket.IPPROTO_IP, socket.IP_ADD_MEMBERSHIP, struct.pack("4sl", socket.inet_aton(GROUP), socket.INADDR_ANY))
+                joined = True
+            except OSError:
+                time.sleep(5)
+                continue
+        data, addr = s.recvfrom(4096)
+        try:
+            info = json.loads(data)
+            if str(info.get("fingerprint", "")).upper() == me["fingerprint"]:
+                continue
+            add_peer(info, addr[0])
+            if info.get("announce"):
+                threading.Thread(target=register, args=(addr[0], info), daemon=True).start()
+        except (ValueError, AttributeError):
+            pass
+
+
+def register(ip, info):
+    """Tell a device that announced itself that we are here."""
+    fp = str(info.get("fingerprint", ""))
+    peer = {"ip": ip, "port": int(info.get("port") or PORT), "protocol": info.get("protocol", "https"), "id": fp}
+    try:
+        post(peer, "register", me, timeout=5)
+    except (OSError, ValueError, http.client.HTTPException):
+        multicast_send(False)
+
+
+def add_by_address(address):
+    ip, _, port = address.strip().partition(":")
+    for protocol in ("https", "http"):
+        try:
+            peer = {"ip": ip, "port": int(port or PORT), "protocol": protocol}
+            status, info = post(peer, "register", me, timeout=4)
+            if status == 200:
+                return add_peer(dict(info, protocol=protocol, port=peer["port"]), ip)
+        except (OSError, ValueError, http.client.HTTPException):
+            continue
+    say("error", text=f"No LocalSend device answered at {address}.")
+
+
+def main():
+    cert, key, fingerprint = certificate()
+    first = int(os.environ.get("WACOS_LOCALSEND_PORT") or PORT)
+    for port in range(first, first + 10):
+        try:
+            server = ThreadingHTTPServer(("0.0.0.0", port), Handler)
+            break
+        except OSError:
+            server = None
+    if not server:
+        say("error", text="LocalSend could not open a port.")
+        return
+    ctx = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
+    ctx.load_cert_chain(cert, key)
+    server.socket = ctx.wrap_socket(server.socket, server_side=True, do_handshake_on_connect=False)
+    server.daemon_threads = True
+    server.handle_error = lambda *a: None
+    me.update(alias=os.environ.get("WACOS_LOCALSEND_NAME") or socket.gethostname()[:40] or "WacOS", version="2.0",
+              deviceModel="WacOS", deviceType="desktop", fingerprint=fingerprint, port=port, protocol="https", download=False)
+    threading.Thread(target=server.serve_forever, daemon=True).start()
+    threading.Thread(target=listen, daemon=True).start()
+    say("ready", alias=me["alias"], port=port, where=str(downloads()))
+    multicast_send(True)
+    for line in sys.stdin:
+        try:
+            c = json.loads(line)
+            cmd = c.get("cmd")
+            if cmd == "scan":
+                peers.clear()
+                say("peers", list=[])
+                multicast_send(True)
+            elif cmd == "add":
+                threading.Thread(target=add_by_address, args=(c["ip"],), daemon=True).start()
+            elif cmd == "send":
+                threading.Thread(target=send, args=(c["to"], c["files"]), daemon=True).start()
+            elif cmd == "answer" and c.get("id") in offers:
+                offers[c["id"]]["ok"] = c.get("ok") is True
+                offers[c["id"]]["event"].set()
+            elif cmd == "cancel":
+                global session
+                stop_send.set()
+                with lock:
+                    session = None
+        except (ValueError, KeyError, TypeError, AttributeError):
+            pass
+
+
+if __name__ == "__main__":
+    main()

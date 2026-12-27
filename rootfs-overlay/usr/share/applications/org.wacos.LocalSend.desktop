@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=LocalSend
+Comment=Send files to phones and computers nearby
+Exec=wacos-app localsend
+Icon=wacos-localsend
+StartupWMClass=org.wacos.LocalSend
+Categories=Network;Utility;

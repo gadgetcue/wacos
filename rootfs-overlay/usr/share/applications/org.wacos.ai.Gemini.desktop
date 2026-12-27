@@ -1,0 +1,7 @@
+[Desktop Entry]
+Type=Application
+Name=Gemini
+Comment=Opens Gemini on the web
+Exec=wacos-app web --app https://gemini.google.com
+Icon=wacos-assistant
+Categories=Network;

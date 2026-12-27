@@ -1,0 +1,7 @@
+[Desktop Entry]
+Type=Application
+Name=Claude
+Comment=Opens Claude on the web
+Exec=wacos-app web --app https://claude.ai
+Icon=wacos-assistant
+Categories=Network;

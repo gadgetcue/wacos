@@ -1,0 +1,7 @@
+[Desktop Entry]
+Type=Application
+Name=ChatGPT
+Comment=Opens ChatGPT on the web
+Exec=wacos-app web --app https://chatgpt.com
+Icon=wacos-assistant
+Categories=Network;

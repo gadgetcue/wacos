@@ -85,59 +85,48 @@ ShellRoot {
 		Rectangle {
 			id: side
 			anchors { left: parent.left; top: parent.top; bottom: parent.bottom }
-			width: 244; color: "transparent"
+			width: 252; color: "transparent"
 			SidePanel {}
-			UiField { x: 18; y: 48; width: 210; icon: "search"; hint: "Search"; onEdited: t => win.query = t }
-			Grid {
-				id: smart
-				x: 18; y: 88; columns: 2; spacing: 8
-				Repeater {
-					model: [["Today", "cal", "#3b8dff"], ["Scheduled", "cal", "#ff453a"], ["All", "list", "#8e919c"], ["Flagged", "flag", "#ff9f0a"], ["Completed", "check", "#8e919c"]]
-					Rectangle {
-						id: sm
-						required property var modelData
-						width: 101; height: 54; radius: 12
-						color: win.view === modelData[0] ? Theme.fillStrong : Theme.fill
-						Rectangle { x: 9; y: 8; width: 22; height: 22; radius: 11; color: sm.modelData[2]; Ico { anchors.centerIn: parent; name: sm.modelData[1]; size: 13; color: "#ffffff"; stroke: 2 } }
-						Text { anchors { right: parent.right; rightMargin: 10 } y: 8; text: win.count(sm.modelData[0]); color: Theme.text; font { family: Theme.font; pixelSize: 15; weight: Font.Bold } }
-						Text { x: 9; y: 34; text: sm.modelData[0]; color: Theme.text2; font { family: Theme.font; pixelSize: 12; weight: Font.Medium } }
-						MouseArea { anchors.fill: parent; onClicked: { win.query = ""; win.view = sm.modelData[0] } }
+			SideSearch { onEdited: t => win.query = t }
+			Flickable {
+				anchors { fill: parent; topMargin: 94; bottomMargin: 54 }
+				contentHeight: sideList.height; clip: true; boundsBehavior: Flickable.StopAtBounds
+				Column {
+					id: sideList
+					width: parent.width
+					Repeater {
+						model: [["Today", "cal", "#0a84ff"], ["Scheduled", "clock", "#ff453a"], ["All", "list", "#8e8e93"], ["Flagged", "flag", "#ff9f0a"], ["Completed", "check", "#8e8e93"]]
+						SideRow {
+							required property var modelData
+							label: modelData[0]; icon: modelData[1]; tint: modelData[2]
+							note: win.count(modelData[0]); selected: win.view === modelData[0]
+							onClicked: { win.query = ""; win.view = modelData[0] }
+						}
 					}
-				}
-			}
-			Text { id: mine; x: 24; anchors.top: smart.bottom; anchors.topMargin: 14; text: "My Lists"; color: Theme.text2; font { family: Theme.font; pixelSize: 11; weight: Font.Bold } }
-			Column {
-				anchors { left: parent.left; right: parent.right; top: mine.bottom; margins: 8; leftMargin: 16 }
-				spacing: 2
-				Repeater {
-					model: win.lists
-					Rectangle {
-						id: lr
-						required property var modelData
-						width: parent.width; height: 32; radius: 8
-						color: win.view === "list:" + modelData.name ? Theme.fillStrong : (lma.containsMouse ? Theme.fill : "transparent")
-						Rectangle { x: 8; anchors.verticalCenter: parent.verticalCenter; width: 20; height: 20; radius: 10; color: lr.modelData.tint; Ico { anchors.centerIn: parent; name: "list"; size: 12; color: "#ffffff"; stroke: 2 } }
-						Text { x: 38; anchors.verticalCenter: parent.verticalCenter; text: lr.modelData.name; color: Theme.text; font { family: Theme.font; pixelSize: 13; weight: Font.Medium } }
-						Text { anchors { right: parent.right; rightMargin: 8; verticalCenter: parent.verticalCenter } text: win.count("list:" + lr.modelData.name); color: Theme.text2; font { family: Theme.font; pixelSize: 12 } }
-						MouseArea {
-							id: lma; anchors.fill: parent; hoverEnabled: true; acceptedButtons: Qt.LeftButton | Qt.RightButton
+					SideHead { text: "My Lists" }
+					Repeater {
+						model: win.lists
+						SideRow {
+							required property var modelData
+							label: modelData.name; icon: "list"; tint: modelData.tint
+							note: win.count("list:" + modelData.name); selected: win.view === "list:" + modelData.name
 							onClicked: m => {
-								if (m.button === Qt.RightButton && lr.modelData.name !== win.lists[0].name) { const p = mapToItem(menu, m.x, m.y); menu.popup(p.x, p.y, [["Delete List (its reminders move to " + win.lists[0].name + ")", () => win.deleteList(lr.modelData.name)]]) }
-								else win.view = "list:" + lr.modelData.name
+								if (m.button === Qt.RightButton && modelData.name !== win.lists[0].name) { const p = mapToItem(menu, m.x, m.y); const n = modelData.name; menu.popup(p.x, p.y, [["Delete List (its reminders move to " + win.lists[0].name + ")", () => win.deleteList(n)]]) }
+								else win.view = "list:" + modelData.name
 							}
 						}
 					}
 				}
 			}
-			Rectangle {
-				anchors { left: parent.left; right: parent.right; bottom: parent.bottom; margins: 16; rightMargin: 8 }
-				height: 28; radius: 8; color: newList.activeFocus ? Theme.fill : "transparent"
-				Text { x: 8; anchors.verticalCenter: parent.verticalCenter; text: "+"; color: Theme.text2; font { family: Theme.font; pixelSize: 15 } }
+			SideRow {
+				id: addRow
+				anchors.bottom: parent.bottom; anchors.bottomMargin: 8
+				icon: "plus"
 				TextInput {
 					id: newList
-					anchors { fill: parent; leftMargin: 26; rightMargin: 8 }
-					verticalAlignment: TextInput.AlignVCenter
-					color: Theme.text; font { family: Theme.font; pixelSize: 13 }
+					x: addRow.textX; width: parent.width - x - 20; height: parent.height
+					verticalAlignment: TextInput.AlignVCenter; clip: true
+					color: Theme.text; font { family: Theme.font; pixelSize: 14; weight: Font.DemiBold }
 					onAccepted: { win.addList(text); text = ""; focus = false }
 					Text { visible: parent.text === ""; anchors.verticalCenter: parent.verticalCenter; text: "Add List"; color: Theme.text2; font: parent.font }
 				}

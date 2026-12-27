@@ -221,64 +221,53 @@ ShellRoot {
 			// ---- Sidebar ----
 			Item {
 				id: side
-				width: 204; height: parent.height
+				width: 224; height: parent.height
 				x: win.sidebarShown && !edit.active ? 0 : -width
 				Behavior on x { NumberAnimation { duration: Theme.slow; easing.type: Easing.OutCubic } }
 				SidePanel {}
-				component SideRow: Rectangle {
+				component Place: SideRow {
 					id: sr
-					property string icon: "image"
-					property string label: ""
 					property string key: ""
-					property string tail: ""
-					property var extra: null
-					width: sideCol.width; height: 30; radius: 8
-					color: win.section === key ? Theme.fillStrong : srm.containsMouse ? Theme.fill : "transparent"
-					Behavior on color { ColorAnimation { duration: Theme.fast } }
-					Ico { x: 9; anchors.verticalCenter: parent.verticalCenter; name: sr.icon; size: 16; color: Theme.accent }
-					Text { x: 33; width: parent.width - 42 - tailText.width; anchors.verticalCenter: parent.verticalCenter; text: sr.label; elide: Text.ElideRight; color: Theme.text; font { family: Theme.font; pixelSize: 13 } }
-					Text { id: tailText; anchors { right: parent.right; rightMargin: 9; verticalCenter: parent.verticalCenter } text: sr.tail; color: Theme.text2; font { family: Theme.font; pixelSize: 11 } }
-					MouseArea {
-						id: srm; anchors.fill: parent; hoverEnabled: true; acceptedButtons: Qt.LeftButton | Qt.RightButton
-						onClicked: e => { if (e.button === Qt.RightButton && sr.extra) { const at = mapToItem(root, e.x, e.y); menu.popup(at.x, at.y, sr.extra) } else { win.section = sr.key; win.sel = {}; win.anchor = -1; viewer.shut() } }
-					}
+					property var extra2: null
+					selected: win.section === key
+					tint: "#0a84ff"
+					onClicked: e => { if (e.button === Qt.RightButton && sr.extra2) { const at = mapToItem(root, e.x, e.y); menu.popup(at.x, at.y, sr.extra2) } else if (key.charAt(0) !== "+") { win.section = sr.key; win.sel = {}; win.anchor = -1; viewer.shut() } }
 				}
-				component SideHead: Text { leftPadding: 9; topPadding: 12; bottomPadding: 3; color: Theme.text2; font { family: Theme.font; pixelSize: 11; weight: Font.DemiBold } }
 				Flickable {
-					anchors { fill: parent; topMargin: 50; leftMargin: 16; rightMargin: 8; bottomMargin: 16 }
+					anchors { fill: parent; topMargin: 48; bottomMargin: 10 }
 					contentHeight: sideCol.height; clip: true; boundsBehavior: Flickable.StopAtBounds
 					Column {
 						id: sideCol
-						width: parent.width; spacing: 1
-						SideRow { icon: "photos"; label: "Library"; key: "library" }
-						SideRow { icon: "clock"; label: "Recents"; key: "recents" }
-						SideRow { icon: "heart"; label: "Favorites"; key: "favorites"; tail: win.favorites.length > 0 ? win.favorites.length : "" }
+						width: parent.width
+						Place { icon: "photos"; label: "Library"; key: "library" }
+						Place { icon: "clock"; tint: "#30d158"; label: "Recents"; key: "recents" }
+						Place { icon: "heart"; tint: "#ff375f"; label: "Favorites"; key: "favorites"; note: win.favorites.length > 0 ? win.favorites.length : "" }
 						SideHead { text: "Media Types"; visible: types.count > 0 }
 						Repeater {
 							id: types
 							model: [["videos", "Videos", "video"], ["screenshots", "Screenshots", "camera"], ["recordings", "Screen Recordings", "record"], ["animated", "Animated", "stack"], ["panoramas", "Panoramas", "panorama"], ["raw", "RAW", "aperture"]].filter(t => win.count(t[0]) > 0)
-							SideRow { required property var modelData; icon: modelData[2]; label: modelData[1]; key: modelData[0]; tail: win.count(modelData[0]) }
+							Place { required property var modelData; tint: "#bf5af2"; icon: modelData[2]; label: modelData[1]; key: modelData[0]; note: win.count(modelData[0]) }
 						}
 						SideHead { text: "Albums" }
 						Repeater {
 							model: win.albums
-							SideRow {
+							Place {
 								required property var modelData
-								icon: "album"; label: modelData.name; key: "album:" + modelData.name; tail: modelData.items.length > 0 ? modelData.items.length : ""
-								extra: [["Delete Album", () => { win.albums = win.albums.filter(a => a.name !== modelData.name); if (win.section === key) win.section = "library"; win.keep() }]]
+								icon: "album"; tint: "#ff9f0a"; label: modelData.name; key: "album:" + modelData.name; note: modelData.items.length > 0 ? modelData.items.length : ""
+								extra2: [["Delete Album", () => { win.albums = win.albums.filter(a => a.name !== modelData.name); if (win.section === key) win.section = "library"; win.keep() }]]
 							}
 						}
-						SideRow { icon: "plus"; label: "New Album…"; key: "+album"; MouseArea { anchors.fill: parent; onClicked: { albumSheet.list = []; albumSheet.open = true } } }
+						Place { icon: "plus"; tint: "#8e8e93"; label: "New Album…"; key: "+album"; onClicked: { albumSheet.list = []; albumSheet.open = true } }
 						SideHead { text: "Folders" }
 						Repeater {
 							model: win.folders
-							SideRow {
+							Place {
 								required property string modelData
-								icon: "folder"; label: modelData.split("/").pop(); key: "folder:" + modelData
-								extra: [["Show in Files", () => win.launch(["wacos-app", "files", modelData])], ["Remove from Sidebar", () => { win.folders = win.folders.filter(f => f !== modelData); if (win.section === key) win.section = "library"; win.keep(); win.scan() }]]
+								icon: "folder"; tint: "#40c8e0"; label: modelData.split("/").pop(); key: "folder:" + modelData
+								extra2: [["Show in Files", () => win.launch(["wacos-app", "files", modelData])], ["Remove from Sidebar", () => { win.folders = win.folders.filter(f => f !== modelData); if (win.section === key) win.section = "library"; win.keep(); win.scan() }]]
 							}
 						}
-						SideRow { icon: "plus"; label: "Add Folder…"; key: "+folder"; MouseArea { anchors.fill: parent; onClicked: files.pickFolder(f => { if (win.folders.indexOf(f) < 0 && f !== win.pictures) { win.folders = win.folders.concat([f]); win.keep(); win.scan() } win.section = "folder:" + f }) } }
+						Place { icon: "plus"; tint: "#8e8e93"; label: "Add Folder…"; key: "+folder"; onClicked: files.pickFolder(f => { if (win.folders.indexOf(f) < 0 && f !== win.pictures) { win.folders = win.folders.concat([f]); win.keep(); win.scan() } win.section = "folder:" + f }) }
 					}
 				}
 			}

@@ -161,22 +161,17 @@ ShellRoot {
 			// ---- Sidebar ----
 			Item {
 				id: side
-				width: 196; height: parent.height
+				width: 216; height: parent.height
 				SidePanel {}
 				Column {
-					anchors { fill: parent; topMargin: 50; leftMargin: 16; rightMargin: 8 }
-					spacing: 2
+					anchors { fill: parent; topMargin: 48 }
 					Repeater {
-						model: [["overview", "Overview", "heartpulse"], ["cleanup", "Cleanup", "broom"], ["storage", "Storage", "disk"], ["processes", "Processes", "cpu"], ["apps", "Apps", "apps"], ["security", "Security", "shield"], ["game", "Game Boost", "games"], ["map", "Space Map", "grid"]]
-						Rectangle {
-							id: nav
+						model: [["overview", "Overview", "heartpulse", "#ff375f"], ["cleanup", "Cleanup", "broom", "#ff9f0a"], ["storage", "Storage", "disk", "#8e8e93"], ["processes", "Processes", "cpu", "#0a84ff"], ["apps", "Apps", "apps", "#bf5af2"], ["security", "Security", "shield", "#30d158"], ["game", "Game Boost", "games", "#ff453a"], ["map", "Space Map", "grid", "#40c8e0"]]
+						SideRow {
 							required property var modelData
-							width: parent.width; height: 32; radius: 9
-							color: win.page === modelData[0] ? Theme.fillStrong : nm.containsMouse ? Theme.fill : "transparent"
-							Behavior on color { ColorAnimation { duration: Theme.fast } }
-							Ico { x: 9; anchors.verticalCenter: parent.verticalCenter; name: nav.modelData[2]; size: 16; color: Theme.accent }
-							Text { x: 34; anchors.verticalCenter: parent.verticalCenter; text: nav.modelData[1]; color: Theme.text; font { family: Theme.font; pixelSize: 13 } }
-							MouseArea { id: nm; anchors.fill: parent; hoverEnabled: true; onClicked: win.page = nav.modelData[0] }
+							label: modelData[1]; icon: modelData[2]; tint: modelData[3]
+							selected: win.page === modelData[0]
+							onClicked: win.page = modelData[0]
 						}
 					}
 				}

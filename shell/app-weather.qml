@@ -431,9 +431,9 @@ ShellRoot {
 				x: win.sidebarShown ? 0 : -width
 				Behavior on x { NumberAnimation { duration: Theme.slow; easing.type: Easing.OutCubic } }
 				SidePanel {}
-				UiField {
+				SideSearch {
 					id: search
-					x: 18; y: 50; width: parent.width - 28; icon: "search"; hint: "Search city"
+					hint: "Search city"
 					property var hits: []
 					property bool busy: false
 					onEdited: t => { hits = []; lookup.restart() }
@@ -442,50 +442,39 @@ ShellRoot {
 				}
 				ListView {
 					id: cityList
-					anchors { fill: parent; topMargin: 90; leftMargin: 18; rightMargin: 10; bottomMargin: 18 }
-					clip: true; spacing: 8
+					anchors { fill: parent; topMargin: 94; bottomMargin: 10 }
+					clip: true
 					visible: search.text.trim().length < 2
 					model: win.cities
 					add: Transition { NumberAnimation { property: "opacity"; from: 0; to: 1; duration: Theme.normal } }
 					displaced: Transition { NumberAnimation { properties: "y"; duration: Theme.normal; easing.type: Easing.OutCubic } }
-					delegate: Rectangle {
+					delegate: SideRow {
 						id: cc
 						required property var modelData
 						required property int index
 						readonly property var f: win.feed(modelData)
-						readonly property var tones: win.sky(f)
-						width: cityList.width; height: 76; radius: 16
-						gradient: Gradient { GradientStop { position: 0; color: cc.tones[0] } GradientStop { position: 1; color: cc.tones[1] } }
-						border { width: cc.index === win.current ? 2 : 0; color: "#ffffff" }
-						scale: ccm.pressed ? 0.98 : 1
-						Behavior on scale { NumberAnimation { duration: Theme.fast } }
-						Text { x: 12; y: 9; width: parent.width - 80; elide: Text.ElideRight; text: cc.modelData.name; color: "#ffffff"; font { family: Theme.font; pixelSize: 15; weight: Font.DemiBold } }
-						Text { x: 12; y: 29; text: cc.f && !cc.f.error ? win.localTime(cc.f) : ""; color: "#ffffff"; opacity: 0.85; font { family: Theme.font; pixelSize: 11; weight: Font.Medium } }
-						Text { x: 12; y: 52; width: parent.width - 110; elide: Text.ElideRight; text: cc.f && !cc.f.error ? win.words(cc.f.current.weather_code) : cc.f ? "Unavailable" : "Loading…"; color: "#ffffff"; opacity: 0.9; font { family: Theme.font; pixelSize: 11; weight: Font.Medium } }
-						Text { anchors { right: parent.right; rightMargin: 12 } y: 4; text: cc.f && !cc.f.error ? win.deg(cc.f.current.temperature_2m) : ""; color: "#ffffff"; font { family: Theme.font; pixelSize: 32; weight: Font.Light } }
-						Text { anchors { right: parent.right; rightMargin: 12 } y: 52; text: cc.f && !cc.f.error ? "H:" + win.deg(cc.f.daily.temperature_2m_max[0]) + " L:" + win.deg(cc.f.daily.temperature_2m_min[0]) : ""; color: "#ffffff"; opacity: 0.9; font { family: Theme.font; pixelSize: 11; weight: Font.Medium } }
-						MouseArea {
-							id: ccm
-							anchors.fill: parent; acceptedButtons: Qt.LeftButton | Qt.RightButton
-							onClicked: e => { if (e.button === Qt.RightButton) { const at = mapToItem(root, e.x, e.y); menu.popup(at.x, at.y, [["Refresh", () => win.load(cc.modelData)], ["Remove " + cc.modelData.name, () => win.removeCity(cc.index)]]) } else win.current = cc.index }
-						}
+						readonly property bool night: !!f && !f.error && f.current.is_day === 0
+						label: modelData.name
+						sub: f && !f.error ? win.words(f.current.weather_code) + "  ·  " + win.localTime(f) : f ? "Unavailable" : "Loading…"
+						note: f && !f.error ? win.deg(f.current.temperature_2m) : ""
+						icon: night ? "moon" : "sun"
+						tint: night ? "#5856d6" : "#ff9f0a"
+						selected: index === win.current
+						onClicked: e => { if (e.button === Qt.RightButton) { const at = mapToItem(root, e.x, e.y); const i = index; menu.popup(at.x, at.y, [["Refresh", () => win.load(modelData)], ["Remove " + modelData.name, () => win.removeCity(i)]]) } else win.current = index }
 					}
 				}
 				// search results
 				Column {
 					visible: search.text.trim().length >= 2
-					x: 18; y: 90; width: parent.width - 28
-					Text { visible: search.hits.length === 0; x: 6; text: search.busy ? "Searching…" : "No cities found"; color: Theme.text2; font { family: Theme.font; pixelSize: 12 } }
+					y: 94; width: parent.width
+					Text { visible: search.hits.length === 0; x: 18; text: search.busy ? "Searching…" : "No cities found"; color: Theme.text2; font { family: Theme.font; pixelSize: 12 } }
 					Repeater {
 						model: search.hits
-						Rectangle {
-							id: hit
+						SideRow {
 							required property var modelData
-							width: parent.width; height: 40; radius: 10
-							color: hm.containsMouse ? Theme.fill : "transparent"
-							Text { x: 8; y: 5; text: hit.modelData.name; color: Theme.text; font { family: Theme.font; pixelSize: 13; weight: Font.Medium } }
-							Text { x: 8; y: 22; width: parent.width - 16; elide: Text.ElideRight; text: [hit.modelData.admin1, hit.modelData.country].filter(x => x).join(", "); color: Theme.text2; font { family: Theme.font; pixelSize: 10 } }
-							MouseArea { id: hm; anchors.fill: parent; hoverEnabled: true; onClicked: { win.addCity(hit.modelData); search.text = ""; search.hits = [] } }
+							label: modelData.name; sub: [modelData.admin1, modelData.country].filter(x => x).join(", ")
+							icon: "location"; tint: "#0a84ff"
+							onClicked: { win.addCity(modelData); search.text = ""; search.hits = [] }
 						}
 					}
 				}

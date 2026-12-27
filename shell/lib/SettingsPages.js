@@ -352,6 +352,8 @@ var pages = {
 			{ t: "pick", k: "bar-spread", d: false, label: "Item spacing", opts: [[false, "Close together"], [true, "Spread out"]] },
 			{ t: "toggle", k: "bar-lock", d: false, label: "Lock the menu bar's items", detail: "Items can then not be removed with a right click." },
 			{ t: "toggle", k: "bar-battery-pct", d: true, label: "Show battery percentage" },
+			{ t: "pick", k: "battery-icon", d: 0, label: "Battery icon", opts: [[0, "Current"], [1, "Bolt cut-out"], [2, "Green with white bolt"], [3, "Bolt beside"], [4, "Percentage inside"]] },
+			{ t: "toggle", k: "bar-lenovo", d: true, label: "Charging modes in the battery menu", detail: "Conservation Mode and Rapid Charge, on laptops that have them." },
 			{ t: "link", label: "Order & Icons of Other Apps", page: "barorder" }
 		] },
 		{ title: "Clock", rows: [

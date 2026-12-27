@@ -59,6 +59,8 @@ Not tested, or known not to work:
 - `shell/` the desktop shell (menu bar, Dock, Launchpad, Spotlight, Control Centre, Settings)
 - `greeter/` the login screen
 - `tools/decoration/` the window frame (native KWin plugin), `tools/windowd/` the window bridge
+- `tools/notesdoc/` the Notes app's rich text helper (QML module WacOS.Notes; build with `build/notesdoc.sh` before `mkiso.sh` or an update package, needs qt6-declarative-dev in the tools folder)
+- `tools/dev/headless/` quick test of one built-in app without the emulator
 - `tools/dev/` test helpers (emulator, screenshots, running the image on the build machine)
 - `docs/` research and design notes
 

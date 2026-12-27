@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=Teleprompter
+Comment=Scrolling script under the camera
+Exec=wacos-app teleprompter
+Icon=wacos-teleprompter
+StartupWMClass=org.wacos.Teleprompter
+Categories=AudioVideo;Utility;

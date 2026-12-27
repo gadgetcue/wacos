@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=Sheets
+Comment=Edit spreadsheets
+Exec=wacos-app sheets %f
+Icon=wacos-sheets
+StartupWMClass=org.wacos.Sheets
+Categories=Office;Spreadsheet;
+MimeType=text/csv;text/tab-separated-values;application/vnd.openxmlformats-officedocument.spreadsheetml.sheet;

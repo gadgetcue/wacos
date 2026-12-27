@@ -1,0 +1,141 @@
+#!/usr/bin/env python3
+"""Samples processes and the system for Activity Monitor: one JSON line every two seconds.
+
+Stops when standard output closes. Disk bytes of other users' processes cannot be read without rights,
+so they are null.
+"""
+import json, os, pwd, sys, time
+
+TICK = os.sysconf("SC_CLK_TCK")
+PAGE = os.sysconf("SC_PAGE_SIZE")
+users = {}
+
+
+def text(path):
+    try:
+        with open(path, errors="replace") as f:
+            return f.read()
+    except OSError:
+        return ""
+
+
+def user(uid):
+    if uid not in users:
+        try:
+            users[uid] = pwd.getpwuid(uid).pw_name
+        except KeyError:
+            users[uid] = str(uid)
+    return users[uid]
+
+
+def processes():
+    out = {}
+    for d in os.listdir("/proc"):
+        if not d.isdigit():
+            continue
+        stat = text("/proc/%s/stat" % d)
+        close = stat.rfind(")")
+        if close < 0:
+            continue
+        name, rest = stat[stat.find("(") + 1:close], stat[close + 2:].split()
+        cmd = text("/proc/%s/cmdline" % d).split("\0")
+        if cmd[0]:
+            # The kernel cuts names at 15 letters; the command line has the rest.
+            base = os.path.basename(cmd[0].split(" ")[0])
+            if base.startswith(name):
+                name = base
+            # Our own apps all run as "qs": name them after the app.
+            if name in ("qs", "quickshell"):
+                app = next((os.path.basename(a) for a in cmd if a.endswith(".qml")), "")
+                name = {"activity": "Activity Monitor", "fileshare": "File Share", "pcmanager": "PC Manager", "voicememos": "Voice Memos", "textedit": "TextEdit"}.get(app[4:-4], app[4:-4].title()) if app.startswith("app-") else "Desktop"
+        try:
+            uid = os.stat("/proc/" + d).st_uid
+        except OSError:
+            continue
+        io = dict(line.split(": ") for line in text("/proc/%s/io" % d).splitlines() if ": " in line)
+        out[int(d)] = {"name": name, "ticks": int(rest[11]) + int(rest[12]), "threads": int(rest[17]), "start": int(rest[19]),
+                       "mem": int(rest[21]) * PAGE, "user": user(uid), "state": rest[0], "parent": int(rest[1]),
+                       "read": int(io["read_bytes"]) if "read_bytes" in io else None,
+                       "written": int(io["write_bytes"]) if "write_bytes" in io else None,
+                       "cmd": " ".join(cmd).strip()[:400]}
+    return out
+
+
+def cpu():
+    v = [int(x) for x in text("/proc/stat").split("\n")[0].split()[1:9]]
+    return {"user": v[0] + v[1], "system": v[2] + v[5] + v[6], "idle": v[3] + v[4] + v[7]}
+
+
+def disks():
+    read = written = reads = writes = 0
+    for line in text("/proc/diskstats").splitlines():
+        p = line.split()
+        # whole disks only, not their partitions or the made-up ones
+        if len(p) > 9 and os.path.exists("/sys/block/" + p[2]) and not p[2].startswith(("loop", "ram", "zram", "dm-")):
+            reads += int(p[3]); read += int(p[5]) * 512; writes += int(p[7]); written += int(p[9]) * 512
+    return {"read": read, "written": written, "reads": reads, "writes": writes}
+
+
+def network():
+    got = sent = packets_in = packets_out = 0
+    faces = []
+    for line in text("/proc/net/dev").splitlines()[2:]:
+        name, _, rest = line.partition(":")
+        v = rest.split()
+        name = name.strip()
+        if name == "lo" or len(v) < 10:
+            continue
+        faces.append({"name": name, "got": int(v[0]), "sent": int(v[8])})
+        got += int(v[0]); packets_in += int(v[1]); sent += int(v[8]); packets_out += int(v[9])
+    return {"got": got, "sent": sent, "packetsIn": packets_in, "packetsOut": packets_out, "faces": faces}
+
+
+def memory():
+    m = {}
+    for line in text("/proc/meminfo").splitlines():
+        k, _, v = line.partition(":")
+        m[k] = int(v.split()[0]) * 1024
+    return {"total": m.get("MemTotal", 0), "used": m.get("MemTotal", 0) - m.get("MemAvailable", 0),
+            "cached": m.get("Cached", 0) + m.get("Buffers", 0), "swap": m.get("SwapTotal", 0) - m.get("SwapFree", 0),
+            "compressed": m.get("Zswap", 0)}
+
+
+def main():
+    cores = os.cpu_count() or 1
+    before, first = None, True
+    while True:
+        now = {"at": time.monotonic(), "procs": processes(), "cpu": cpu(), "disk": disks(), "net": network()}
+        if before:
+            span = now["at"] - before["at"]
+            rows = []
+            for pid, p in now["procs"].items():
+                q = before["procs"].get(pid)
+                if q and q["start"] != p["start"]:
+                    q = None
+                per = lambda k: max(0, (p[k] - q[k]) / span) if q and p[k] is not None and q[k] is not None else 0
+                rows.append({"pid": pid, "name": p["name"], "user": p["user"], "threads": p["threads"], "mem": p["mem"],
+                             "cpu": round(per("ticks") / TICK * 100, 1), "time": p["ticks"] / TICK,
+                             "read": p["read"], "written": p["written"], "readRate": per("read"), "writeRate": per("written"),
+                             "parent": p["parent"], "state": p["state"], "cmd": p["cmd"]})
+            total = sum(now["cpu"][k] - before["cpu"][k] for k in ("user", "system", "idle")) or 1
+            rate = lambda group, k: max(0, (now[group][k] - before[group][k]) / span)
+            sys.stdout.write(json.dumps({
+                "rows": rows, "cores": cores, "memory": memory(),
+                "cpu": {k: (now["cpu"][k] - before["cpu"][k]) * 100 / total for k in ("user", "system", "idle")},
+                "disk": dict(now["disk"], readRate=rate("disk", "read"), writeRate=rate("disk", "written"),
+                             readsRate=rate("disk", "reads"), writesRate=rate("disk", "writes")),
+                "net": dict(now["net"], gotRate=rate("net", "got"), sentRate=rate("net", "sent"),
+                            inRate=rate("net", "packetsIn"), outRate=rate("net", "packetsOut")),
+            }) + "\n")
+            sys.stdout.flush()
+        before = now
+        # The second sample comes quickly, so the window is not empty for long.
+        time.sleep(0.6 if first else 2)
+        first = False
+
+
+if __name__ == "__main__":
+    try:
+        main()
+    except (BrokenPipeError, KeyboardInterrupt):
+        pass

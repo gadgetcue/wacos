@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=Clock
+Comment=World clock, alarms, stopwatch and timers
+Exec=wacos-app clock
+Icon=wacos-clock
+Categories=Utility;Clock;
+StartupWMClass=org.wacos.Clock

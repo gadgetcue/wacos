@@ -7,7 +7,8 @@ IslandFace {
 	id: pill
 	property string idleShape: "pill"
 	readonly property var act: Isle.headline
-	readonly property bool music: Isle.player !== null && Isle.on("island-media") && (Isle.playing || act !== null)
+	// macOS keeps activities apart (the music moves to its own bubble); MacDock shows them in one pill.
+	readonly property bool music: Isle.mac ? act === null && Isle.mediaLive : Isle.player !== null && Isle.on("island-media") && (Isle.playing || act !== null)
 	readonly property var dots: Isle.on("island-privacy") ? Isle.uses.map(u => u.kind).filter((k, i, a) => a.indexOf(k) === i) : []
 	readonly property bool hasContent: music || act !== null || dots.length > 0
 	readonly property string lyric: Isle.on("island-lyrics-pill") && Isle.playing ? Isle.lyricLine : ""

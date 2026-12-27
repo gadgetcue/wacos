@@ -32,14 +32,35 @@ Singleton {
 	property bool startup: true               // the first seconds after sign-in show no pop-ups
 	Timer { interval: 4000; running: true; onTriggered: root.startup = false }
 
-	function toggle() { if (view !== "") { view = ""; return } open = !open; if (open) { pop = null; toast = null; openTab() } }
-	function close() { open = false; view = ""; }
+	// As in macOS 27.3 (or as MacDock does it): a click on a Live Activity opens just that activity, a click on
+	// the empty Island or a pull downwards opens Search, with Siri beside it.
+	readonly property bool mac: str("island-behaviour", "macos") === "macos"
+	property string live: ""                  // the Live Activity opened by itself: its id, or "media"
+	readonly property bool mediaLive: player !== null && on("island-media") && playing
+	// Activities side by side: the first is in the Island, the next one in its own bubble beside it.
+	readonly property string beside: !mac ? "" : headline === null ? "" : mediaLive ? "media" : activities.length > 1 ? activities[1].id : ""
+	onActivitiesChanged: if (live !== "" && live !== "media" && !activities.some(a => a.id === live)) live = ""
+	function pull() { if (!on("island-search")) { toggle(); return } live = ""; show("alerts"); query = ""; view = "search" }
+	function tap() {
+		if (!mac) toggle()
+		else if (view !== "" || open) toggle()
+		else if (live !== "") live = ""
+		else if (headline !== null) live = headline.id
+		else if (mediaLive) live = "media"
+		else pull()
+	}
+	// How far the closed or opened Island reaches to each side of the middle, for the menu bar to keep clear of.
+	property real reachLeft: 0
+	property real reachRight: 0
+	property string screenName: ""
+	function toggle() { live = ""; if (view !== "") { view = ""; return } open = !open; if (open) { pop = null; toast = null; openTab() } }
+	function close() { open = false; view = ""; live = ""; }
 	function openTab(t) {
 		if (t) tab = t
 		else if (on("island-open-alerts", true)) tab = str("island-tab-default", "alerts")
 		if (tabs.indexOf(tab) < 0) tab = tabs[0]
 	}
-	function show(t) { view = ""; openTab(t); open = true; pop = null; toast = null }
+	function show(t) { live = ""; view = ""; openTab(t); open = true; pop = null; toast = null }
 	Connections { target: Shell; function onPanelChanged() { if (Shell.panel !== "" && root.view === "") root.open = false }
 		function onLockedChanged() { if (Shell.locked) root.close() } }
 
@@ -623,6 +644,8 @@ Singleton {
 	IpcHandler {
 		target: "island"
 		function toggle(): void { root.toggle() }
+		function tap(): void { root.tap() }
+		function pull(): void { root.pull() }
 		function open(tab: string): void { root.show(tab) }
 		function close(): void { root.close() }
 		function note(): void { if (root.open && root.tab === "note") root.close(); else root.show("note") }
@@ -645,6 +668,6 @@ Singleton {
 		function end(id: string): void { root.endActivity(id) }
 		function event(json: string): void { try { root.startup = false; root.event(JSON.parse(json)) } catch (e) { console.warn("island event:", e) } }
 		function shelve(path: string): void { root.shelve([path]); root.show("files") }
-		function state(): string { return JSON.stringify({ open: root.open, tab: root.tab, view: root.view, pop: root.pop ? root.pop.kind : "", toast: root.toast !== null, activities: root.activities.map(a => a.id), stack: root.stack, lyrics: root.lyricState, playing: root.playing }) }
+		function state(): string { return JSON.stringify({ open: root.open, tab: root.tab, view: root.view, live: root.live, reach: [Math.round(root.reachLeft), Math.round(root.reachRight)], pop: root.pop ? root.pop.kind : "", toast: root.toast !== null, activities: root.activities.map(a => a.id), stack: root.stack, lyrics: root.lyricState, playing: root.playing }) }
 	}
 }

@@ -34,6 +34,10 @@ Variants {
 			if (id === "readouts") for (const k of ["cpu", "ram", "disk", "temp", "net"]) Prefs.setOpt("bar-" + k, false)
 			else Prefs.setOpt("bar-" + id, false)
 		}
+		// Items the Island reaches step out of its way, as in macOS, and come back when it shrinks.
+		readonly property bool islandHere: !!screen && screen.name === Isle.screenName
+		readonly property real clearLeft: islandHere && Isle.reachLeft > 0 ? width / 2 - Isle.reachLeft - 4 : width
+		readonly property real clearRight: islandHere && Isle.reachRight > 0 ? width / 2 + Isle.reachRight + 4 : 0
 		function on(key, fallback) { return Prefs.opt(key, fallback === undefined ? true : fallback) !== false }
 		readonly property string clockText: {
 			const p = []
@@ -200,13 +204,15 @@ Variants {
 			anchors { left: parent.left; leftMargin: 8; verticalCenter: parent.verticalCenter }
 			spacing: 0
 			BarButton { id: logo; icon: "logo"; onClicked: Shell.openMenu(logo.mapToItem(null, 0, 0).x, bar.systemMenu()) }
-			BarButton { id: appBtn; label: Shell.activeAppName; bold: true; onClicked: Shell.openMenu(appBtn.mapToItem(null, 0, 0).x, bar.appMenu("app")) }
+			BarButton { id: appBtn; label: Shell.activeAppName; bold: true; readonly property bool covered: 8 + x + width > bar.clearLeft; opacity: covered ? 0 : 1; enabled: !covered; onClicked: Shell.openMenu(appBtn.mapToItem(null, 0, 0).x, bar.appMenu("app")) }
 			Repeater {
 				model: bar.on("bar-menus") ? ["File", "Edit", "View", "Window", "Help"] : []
 				BarButton {
 					id: mb
 					required property string modelData
 					label: modelData
+					readonly property bool covered: 8 + x + width > bar.clearLeft
+					opacity: covered ? 0 : 1; enabled: !covered
 					onClicked: Shell.openMenu(mb.mapToItem(null, 0, 0).x, bar.appMenu(modelData))
 				}
 			}
@@ -224,6 +230,10 @@ Variants {
 					required property string modelData
 					sourceComponent: ({ readouts: cReadouts, tray: cTray, weather: cWeather, worldclock: cWorldclock, calendar: cCalendar, bt: cBt, sound: cSound, network: cNetwork, battery: cBattery, dictation: cDictation, search: cSearch, cc: cControls, bell: cBell })[modelData] || null
 					visible: item !== null && item.wanted
+					readonly property bool covered: parent.x + x < bar.clearRight
+					opacity: covered ? 0 : 1
+					enabled: !covered
+					Behavior on opacity { enabled: Theme.motion; NumberAnimation { duration: Theme.fast } }
 					Layout.preferredWidth: visible ? item.implicitWidth : 0
 					Layout.leftMargin: visible ? bar.spread : 0
 					// A right click offers to take the item away, unless the bar is locked.

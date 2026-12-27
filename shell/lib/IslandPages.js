@@ -5,6 +5,7 @@ var pages = {
 	"island": { groups: [
 		{ rows: [
 			{ t: "button", label: "Open the Dynamic Island", text: "Open", run: ["qs", "-p", "/usr/share/wacos/shell", "ipc", "call", "island", "toggle"] },
+			{ t: "pick", k: "island-behaviour", d: "macos", label: "Clicking the Island", opts: [["macos", "As in macOS"], ["macdock", "As in MacDock"]] },
 			{ t: "pick", k: "island-layout", d: "macdock", label: "Layout", opts: [["macdock", "MacDock"], ["classic", "Classic"]] },
 			{ t: "pick", k: "island-glass", d: "frosted", label: "Glass", opts: [["liquid", "Liquid"], ["frosted", "Frosted"], ["off", "Off"]] },
 			{ t: "slider", k: "island-size", d: 100, label: "Size", min: 80, max: 150, step: 5, unit: "%" },

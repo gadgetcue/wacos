@@ -300,16 +300,15 @@ ShellRoot {
 		// ---------- sidebar, from the top edge down ----------
 		Rectangle {
 			id: sidebar
-			width: 214; height: parent.height
+			width: 232; height: parent.height
 			color: "transparent"
 			SidePanel {}
 			Flickable {
-				anchors { fill: parent; leftMargin: 16; rightMargin: 8; bottomMargin: 16; topMargin: 48 }
+				anchors { fill: parent; bottomMargin: 10; topMargin: 48 }
 				contentHeight: sideCol.height; clip: true
 				Column {
 					id: sideCol
 					width: parent.width
-					spacing: 2
 					Repeater {
 						model: {
 							const on = k => Prefs.opt("finder-side-" + k, true) !== false
@@ -333,23 +332,20 @@ ShellRoot {
 						Item {
 							id: row
 							required property var modelData
-							readonly property bool on: !modelData.head && win.path === modelData.p
 							readonly property bool drive: modelData.total !== undefined
-							width: sideCol.width; height: modelData.head ? 28 : drive ? 46 : 30
-							Text { visible: !!row.modelData.head; x: 8; anchors.bottom: parent.bottom; anchors.bottomMargin: 5; text: row.modelData.head || ""; color: Theme.text2; font { family: Theme.font; pixelSize: 11; weight: Font.DemiBold } }
-							Rectangle { visible: !row.modelData.head; anchors.fill: parent; radius: 8; color: row.on ? Theme.accent : sm.containsMouse ? Theme.fill : "transparent" }
-							Ico { visible: !row.modelData.head && !row.modelData.dot; x: 8; y: row.drive ? 8 : 7; name: row.modelData.i || "folder"; size: 16; color: row.on ? "#ffffff" : Theme.accent }
-							Rectangle { visible: !!row.modelData.dot; x: 10; y: 9; width: 12; height: 12; radius: 6; color: row.modelData.dot || "transparent"; border { width: row.on ? 1 : 0; color: "#ffffff" } }
-							Text { visible: !row.modelData.head; x: 32; y: row.drive ? 6 : 7; width: parent.width - 40; elide: Text.ElideRight; text: row.modelData.n || ""; color: row.on ? "#ffffff" : Theme.text; font { family: Theme.font; pixelSize: 13; weight: row.on ? Font.DemiBold : Font.Normal } }
-							// a drive shows how full it is and what is left
-							Rectangle {
-								visible: row.drive; x: 32; y: 27; width: parent.width - 44; height: 3; radius: 1.5; color: row.on ? Qt.rgba(1, 1, 1, 0.35) : Theme.fillStrong
-								Rectangle { width: row.drive ? parent.width * (1 - row.modelData.free / Math.max(1, row.modelData.total)) : 0; height: 3; radius: 1.5; color: row.on ? "#ffffff" : Theme.accent }
-							}
-							Text { visible: row.drive; x: 32; y: 32; text: row.drive ? win.size(row.modelData.free) + " free" : ""; color: row.on ? "#ffffff" : Theme.text2; font { family: Theme.font; pixelSize: 9 } }
-							MouseArea {
-								id: sm; enabled: !row.modelData.head; anchors.fill: parent; hoverEnabled: true
-								acceptedButtons: Qt.LeftButton | Qt.RightButton | Qt.MiddleButton
+							width: sideCol.width; height: modelData.head ? head.height : item.height
+							SideHead { id: head; visible: !!row.modelData.head; text: row.modelData.head || "" }
+							SideRow {
+								id: item
+								visible: !row.modelData.head
+								label: row.modelData.n || ""
+								icon: row.modelData.i || "folder"
+								tint: ({ clock: "#0a84ff", home: "#0a84ff", apps: "#bf5af2", display: "#5856d6", doc: "#0a84ff", down: "#30d158", image: "#ff9f0a", music: "#ff375f", play: "#ff453a", folder: "#40c8e0" })[icon] || "#8e8e93"
+								dot: row.modelData.dot || null
+								selected: !row.modelData.head && win.path === row.modelData.p
+								// a drive shows how full it is and what is left
+								meter: row.drive ? 1 - row.modelData.free / Math.max(1, row.modelData.total) : -1
+								sub: row.drive ? win.size(row.modelData.free) + " free" : ""
 								onClicked: e => {
 									if (e.button === Qt.MiddleButton || (e.modifiers & Qt.ControlModifier)) { win.newTab(row.modelData.p); return }
 									if (e.button === Qt.RightButton) {

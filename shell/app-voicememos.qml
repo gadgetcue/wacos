@@ -179,43 +179,35 @@ ShellRoot {
 			// ---- Sidebar ----
 			Item {
 				id: side
-				width: 196; height: parent.height
+				width: 224; height: parent.height
 				SidePanel {}
-				component SideRow: Rectangle {
+				component Place: SideRow {
 					id: sr
-					property string icon: "wave"
-					property string label: ""
 					property string key: ""
-					property int tail: 0
-					property var extra: null
-					width: sideCol.width; height: 30; radius: 8
-					color: win.view === key ? Theme.fillStrong : srm.containsMouse ? Theme.fill : "transparent"
-					Behavior on color { ColorAnimation { duration: Theme.fast } }
-					Ico { x: 9; anchors.verticalCenter: parent.verticalCenter; name: sr.icon; size: 16; color: Theme.accent }
-					Text { x: 33; width: parent.width - 62; anchors.verticalCenter: parent.verticalCenter; text: sr.label; elide: Text.ElideRight; color: Theme.text; font { family: Theme.font; pixelSize: 13 } }
-					Text { anchors { right: parent.right; rightMargin: 9; verticalCenter: parent.verticalCenter } text: sr.tail > 0 ? sr.tail : ""; color: Theme.text2; font { family: Theme.font; pixelSize: 11 } }
-					MouseArea {
-						id: srm; anchors.fill: parent; hoverEnabled: true; acceptedButtons: Qt.LeftButton | Qt.RightButton
-						onClicked: e => { if (e.button === Qt.RightButton && sr.extra) { const at = mapToItem(root, e.x, e.y); menu.popup(at.x, at.y, sr.extra) } else if (sr.key !== "") { win.view = sr.key; if (!win.recording) win.current = win.shown.length > 0 ? win.shown[0].id : "" } }
-					}
+					property var extra2: null
+					selected: key !== "" && win.view === key
+					onClicked: e => { if (e.button === Qt.RightButton && sr.extra2) { const at = mapToItem(root, e.x, e.y); menu.popup(at.x, at.y, sr.extra2) } else if (sr.key !== "") { win.view = sr.key; if (!win.recording) win.current = win.shown.length > 0 ? win.shown[0].id : "" } }
 				}
-				Column {
-					id: sideCol
-					anchors { fill: parent; topMargin: 50; leftMargin: 16; rightMargin: 8 }
-					spacing: 1
-					SideRow { icon: "wave"; label: "All Recordings"; key: "all"; tail: win.memos.filter(m => !m.gone).length }
-					SideRow { icon: "heart"; label: "Favorites"; key: "fav"; tail: win.memos.filter(m => !m.gone && m.fav).length }
-					SideRow { icon: "trash"; label: "Recently Deleted"; key: "deleted"; tail: win.memos.filter(m => m.gone).length }
-					Text { leftPadding: 9; topPadding: 12; bottomPadding: 3; text: "My Folders"; color: Theme.text2; font { family: Theme.font; pixelSize: 11; weight: Font.DemiBold } }
-					Repeater {
-						model: win.folders
-						SideRow {
-							required property string modelData
-							icon: "folder"; label: modelData; key: "f:" + modelData; tail: win.memos.filter(m => !m.gone && m.group === modelData).length
-							extra: [["Delete Folder", () => { db.items = win.memos.map(m => m.group === modelData ? Object.assign({}, m, { group: "" }) : m); db.extra = { folders: win.folders.filter(f => f !== modelData) }; db.save(); if (win.view === key) win.view = "all" }]]
+				Flickable {
+					anchors { fill: parent; topMargin: 48; bottomMargin: 10 }
+					contentHeight: sideCol.height; clip: true; boundsBehavior: Flickable.StopAtBounds
+					Column {
+						id: sideCol
+						width: parent.width
+						Place { icon: "wave"; tint: "#ff453a"; label: "All Recordings"; key: "all"; note: win.memos.filter(m => !m.gone).length || "" }
+						Place { icon: "heart"; tint: "#ff375f"; label: "Favorites"; key: "fav"; note: win.memos.filter(m => !m.gone && m.fav).length || "" }
+						Place { icon: "trash"; label: "Recently Deleted"; key: "deleted"; note: win.memos.filter(m => m.gone).length || "" }
+						SideHead { text: "My Folders" }
+						Repeater {
+							model: win.folders
+							Place {
+								required property string modelData
+								icon: "folder"; tint: "#0a84ff"; label: modelData; key: "f:" + modelData; note: win.memos.filter(m => !m.gone && m.group === modelData).length || ""
+								extra2: [["Delete Folder", () => { db.items = win.memos.map(m => m.group === modelData ? Object.assign({}, m, { group: "" }) : m); db.extra = { folders: win.folders.filter(f => f !== modelData) }; db.save(); if (win.view === key) win.view = "all" }]]
+							}
 						}
+						Place { icon: "plus"; label: "New Folder…"; onClicked: { folderSheet.forId = ""; folderSheet.open = true } }
 					}
-					SideRow { icon: "plus"; label: "New Folder…"; MouseArea { anchors.fill: parent; onClicked: { folderSheet.forId = ""; folderSheet.open = true } } }
 				}
 			}
 

@@ -31,7 +31,7 @@ Item {
 	}
 	UiSheet {
 		id: sheet
-		cardWidth: 620; cardHeight: 440
+		cardWidth: 640; cardHeight: 440
 		Keys.onReturnPressed: root.accept()
 		Text { x: 20; y: 16; text: root.folders ? "Choose Folder" : root.saving ? "Save" : "Open"; color: Theme.text; font { family: Theme.font; pixelSize: 15; weight: Font.DemiBold } }
 		Row {
@@ -43,25 +43,22 @@ Item {
 		}
 		// places
 		Column {
-			x: 12; y: 56; width: 140; spacing: 2
+			y: 50; width: 176
 			Repeater {
 				model: root.places
-				Rectangle {
-					id: place
+				SideRow {
 					required property var modelData
 					readonly property string path: modelData[0] === "Home" ? root.home : root.home + "/" + modelData[0]
-					width: 140; height: 28; radius: 8
-					color: root.folder === path ? Theme.fillStrong : pm.containsMouse ? Theme.fill : "transparent"
-					Ico { x: 8; anchors.verticalCenter: parent.verticalCenter; name: place.modelData[1]; size: 15; color: Theme.accent }
-					Text { x: 30; anchors.verticalCenter: parent.verticalCenter; text: place.modelData[0]; color: Theme.text; font { family: Theme.font; pixelSize: 13 } }
-					MouseArea { id: pm; anchors.fill: parent; hoverEnabled: true; onClicked: { root.folder = place.path; root.chosen = "" } }
+					label: modelData[0]; icon: modelData[1]; tint: ({ Desktop: "#5856d6", Documents: "#0a84ff", Downloads: "#30d158", Pictures: "#ff9f0a", Music: "#ff375f" })[modelData[0]] || "#8e8e93"
+					selected: root.folder === path
+					onClicked: { root.folder = path; root.chosen = "" }
 				}
 			}
 		}
-		Rectangle { x: 160; y: 52; width: 1; height: parent.height - 112; color: Theme.line }
+		Rectangle { x: 176; y: 52; width: 1; height: parent.height - 112; color: Theme.line }
 		// where we are
 		Row {
-			x: 172; y: 54; spacing: 6
+			x: 188; y: 54; spacing: 6
 			UiButton { round: true; height: 26; icon: "back"; kind: "ghost"; enabled: root.folder !== "/"; onClicked: { root.folder = root.folder.replace(/\/[^/]*$/, "") || "/"; root.chosen = "" } }
 			Text { anchors.verticalCenter: parent.verticalCenter; text: root.folder === root.home ? "Home" : root.folder.split("/").pop() || "/"; color: Theme.text; font { family: Theme.font; pixelSize: 13; weight: Font.DemiBold } }
 		}
@@ -73,7 +70,7 @@ Item {
 		}
 		ListView {
 			id: list
-			x: 168; y: 86; width: parent.width - 180; height: parent.height - 150
+			x: 184; y: 86; width: parent.width - 196; height: parent.height - 150
 			clip: true; model: model
 			delegate: Rectangle {
 				id: row

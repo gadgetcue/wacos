@@ -110,11 +110,11 @@ ShellRoot {
 			// ---- sidebar: a small month and the calendars ----
 			Item {
 				id: side
-				width: 220; height: parent.height
+				width: 236; height: parent.height
 				SidePanel {}
-				UiField { id: search; x: 18; y: 48; width: 186; icon: "search"; hint: "Search"; onEdited: t => win.query = t }
+				SideSearch { id: search; onEdited: t => win.query = t }
 				Column {
-					x: 18; y: 90; width: 186; spacing: 6
+					x: 27; y: 96; width: 182; spacing: 6
 					Text { text: Qt.formatDate(win.shown, "MMMM yyyy"); color: Theme.text; font { family: Theme.font; pixelSize: 12; weight: Font.Bold } }
 					Grid {
 						columns: 7
@@ -132,27 +132,37 @@ ShellRoot {
 							}
 						}
 					}
-					Item { width: 1; height: 8 }
-					Text { text: "Calendars"; color: Theme.text2; font { family: Theme.font; pixelSize: 11; weight: Font.Bold } }
-					Repeater {
-						model: win.calendars
-						Item {
-							id: cr
-							required property var modelData
-							readonly property bool on: win.hidden.indexOf(modelData.name) < 0
-							width: 186; height: 26
-							Rectangle { x: 2; anchors.verticalCenter: parent.verticalCenter; width: 16; height: 16; radius: 8; color: cr.on ? cr.modelData.tint : "transparent"; border { width: 1.5; color: cr.modelData.tint } Ico { visible: cr.on; anchors.centerIn: parent; name: "check"; size: 10; stroke: 2.4; color: "#ffffff" } }
-							Text { x: 28; anchors.verticalCenter: parent.verticalCenter; text: cr.modelData.name; color: Theme.text; font { family: Theme.font; pixelSize: 12 } }
-							MouseArea { anchors.fill: parent; onClicked: win.keep("hidden", cr.on ? win.hidden.concat([cr.modelData.name]) : win.hidden.filter(n => n !== cr.modelData.name)) }
+				}
+				Flickable {
+					anchors { fill: parent; topMargin: 96 + 6 * 22 + 46; bottomMargin: 56 }
+					contentHeight: cals.height; clip: true; boundsBehavior: Flickable.StopAtBounds
+					Column {
+						id: calList
+						width: parent.width
+						SideHead { text: "Calendars"; topPadding: 6 }
+						Repeater {
+							model: win.calendars
+							SideRow {
+								required property var modelData
+								label: modelData.name; ring: modelData.tint
+								checked: win.hidden.indexOf(modelData.name) < 0
+								onClicked: win.keep("hidden", checked ? win.hidden.concat([modelData.name]) : win.hidden.filter(n => n !== modelData.name))
+							}
 						}
-					}
-					UiField {
-						width: 186; icon: "plus"; hint: "Add Calendar"
-						onAccepted: t => {
-							const name = t.trim()
-							if (name === "" || win.calendars.some(c => c.name === name)) return
-							const tints = ["#28c840", "#ff9f0a", "#ff453a", "#5ed1ff", "#ff5fa2"]
-							win.keep("calendars", win.calendars.concat([{ name: name, tint: tints[win.calendars.length % tints.length] }])); text = ""
+						SideRow {
+							id: addCal
+							icon: "plus"
+							TextInput {
+								x: addCal.textX; width: parent.width - x - 18; height: parent.height; verticalAlignment: TextInput.AlignVCenter; clip: true
+								color: Theme.text; font { family: Theme.font; pixelSize: 14; weight: Font.DemiBold }
+								onAccepted: {
+									const name = text.trim()
+									if (name === "" || win.calendars.some(c => c.name === name)) return
+									const tints = ["#28c840", "#ff9f0a", "#ff453a", "#5ed1ff", "#ff5fa2"]
+									win.keep("calendars", win.calendars.concat([{ name: name, tint: tints[win.calendars.length % tints.length] }])); text = ""; focus = false
+								}
+								Text { visible: parent.text === ""; anchors.verticalCenter: parent.verticalCenter; text: "Add Calendar"; color: Theme.text2; font: parent.font }
+							}
 						}
 					}
 				}

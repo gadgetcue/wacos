@@ -20,7 +20,7 @@ ShellRoot {
 		implicitHeight: 620
 		minimumSize: Qt.size(990, 500)
 
-		readonly property int sideW: 214
+		readonly property int sideW: 232
 		readonly property int listW: 236
 		readonly property int barH: 52
 		readonly property color chosen: Theme.dark ? "#785e18" : "#ffdd82"   // the open note's row, as in MacDock
@@ -426,12 +426,11 @@ ShellRoot {
 			width: win.sideW; height: parent.height
 			SidePanel {}
 			Flickable {
-				anchors { fill: parent; leftMargin: 16; rightMargin: 8; topMargin: 48; bottomMargin: 50 }
+				anchors { fill: parent; topMargin: 48; bottomMargin: 54 }
 				contentHeight: sideCol.height; clip: true
 				Column {
 					id: sideCol
 					width: parent.width
-					spacing: 2
 					Repeater {
 						model: [{ key: "all", n: "All Notes" }, { key: "loose", n: "Notes" }]
 							.concat(win.userFolders.map(f => ({ key: "f:" + f, n: f, own: true })))
@@ -442,29 +441,17 @@ ShellRoot {
 						Item {
 							id: fr
 							required property var modelData
-							readonly property bool on: !modelData.head && win.folder === modelData.key
-							readonly property bool aim: win.drag !== null && win.drag.key === modelData.key   // a dragged note is over it
-							width: sideCol.width; height: modelData.head ? 30 : 30
-							Text { visible: !!fr.modelData.head; x: 8; anchors { bottom: parent.bottom; bottomMargin: 5 } text: fr.modelData.head || ""; color: Theme.text2; font { family: Theme.font; pixelSize: 11; weight: Font.DemiBold } }
-							Rectangle { visible: !fr.modelData.head; anchors.fill: parent; radius: 8; color: fr.on ? Theme.accent : fr.aim ? Theme.fillStrong : fma.containsMouse ? Theme.fill : "transparent"; border { width: fr.aim && !fr.on ? 1.5 : 0; color: Theme.accent } }
-							Ico { visible: !fr.modelData.head && !fr.modelData.tag; x: 8; y: 7; name: fr.modelData.icon || "folder"; size: 16; color: fr.on ? "#ffffff" : win.folderInk }
-							Text {
+							width: sideCol.width; height: modelData.head ? head.height : item.height
+							SideHead { id: head; visible: !!fr.modelData.head; text: fr.modelData.head || "" }
+							SideRow {
+								id: item
 								visible: !fr.modelData.head
-								x: fr.modelData.tag ? 10 : 32; anchors.verticalCenter: parent.verticalCenter; width: parent.width - x - (cnt.visible ? cnt.width + 14 : 8); elide: Text.ElideRight
-								text: fr.modelData.n || ""; color: fr.on ? "#ffffff" : Theme.text
-								font { family: Theme.font; pixelSize: 13; weight: Font.DemiBold }
-							}
-							Text {
-								id: cnt
-								visible: !fr.modelData.head && !fr.modelData.tag
-								anchors { right: parent.right; rightMargin: 9; verticalCenter: parent.verticalCenter }
-								text: visible ? win.count(fr.modelData.key) : ""; color: fr.on ? "#ffffff" : Theme.text2; opacity: 0.85
-								font { family: Theme.font; pixelSize: 12 }
-							}
-							MouseArea {
-								id: fma
-								enabled: !fr.modelData.head; anchors.fill: parent; hoverEnabled: true
-								acceptedButtons: Qt.LeftButton | Qt.RightButton
+								label: fr.modelData.n || ""
+								icon: fr.modelData.icon || (fr.modelData.tag ? "list" : "folder")
+								tint: fr.modelData.tag ? "#8e8e93" : fr.modelData.key === "deleted" ? "#8e8e93" : "#ff9f0a"
+								note: fr.modelData.head || fr.modelData.tag ? "" : win.count(fr.modelData.key)
+								selected: !fr.modelData.head && win.folder === fr.modelData.key
+								aim: win.drag !== null && win.drag.key === fr.modelData.key   // a dragged note is over it
 								onClicked: e => {
 									if (e.button === Qt.RightButton) {
 										const at = mapToItem(overlay, e.x, e.y)
@@ -479,13 +466,10 @@ ShellRoot {
 					}
 				}
 			}
-			Item {
-				anchors { left: parent.left; right: parent.right; bottom: parent.bottom; leftMargin: 16; rightMargin: 8; bottomMargin: 16 }
-				height: 28
-				Rectangle { anchors.fill: parent; radius: 8; color: nfm.containsMouse ? Theme.fill : "transparent" }
-				Ico { x: 8; anchors.verticalCenter: parent.verticalCenter; name: "plus"; size: 13; color: Theme.text2 }
-				Text { x: 30; anchors.verticalCenter: parent.verticalCenter; text: "New Folder"; color: Theme.text2; font { family: Theme.font; pixelSize: 13 } }
-				MouseArea { id: nfm; anchors.fill: parent; hoverEnabled: true; onClicked: win.newFolder() }
+			SideRow {
+				anchors.bottom: parent.bottom; anchors.bottomMargin: 8
+				icon: "plus"; label: "New Folder"
+				onClicked: win.newFolder()
 			}
 		}
 

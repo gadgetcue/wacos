@@ -19,30 +19,16 @@ Item {
 	}
 
 	// a row of a list: icon, name, something small on the right
-	component Entry: Rectangle {
-		id: e
-		property string icon: ""
-		property string image: ""
-		property string label
-		property string note: ""
+	component Entry: SideRow {
 		property bool on: false
-		property color tint: Theme.accent
 		property int inset: 0
-		signal clicked(var mouse)
-		width: parent ? parent.width : 0; height: 30; radius: 8
-		color: on ? Theme.accent : ema.containsMouse ? Theme.fill : "transparent"
-		Image { id: pic; x: 8 + e.inset; anchors.verticalCenter: parent.verticalCenter; width: 16; height: 16; sourceSize: Qt.size(32, 32); source: e.image; visible: status === Image.Ready; asynchronous: true }
-		Ico { visible: !pic.visible; x: 8 + e.inset; anchors.verticalCenter: parent.verticalCenter; name: e.icon || "web"; size: 16; color: e.on ? "#ffffff" : e.tint }
-		Text { x: 32 + e.inset; width: parent.width - x - 10 - nt.implicitWidth; anchors.verticalCenter: parent.verticalCenter; elide: Text.ElideRight; text: e.label; color: e.on ? "#ffffff" : Theme.text; font { family: Theme.font; pixelSize: 13; weight: e.on ? Font.DemiBold : Font.Normal } }
-		Text { id: nt; anchors { right: parent.right; rightMargin: 8; verticalCenter: parent.verticalCenter } text: e.note; color: e.on ? "#ffffff" : Theme.text2; font { family: Theme.font; pixelSize: 11 } }
-		MouseArea { id: ema; anchors.fill: parent; hoverEnabled: true; acceptedButtons: Qt.LeftButton | Qt.RightButton | Qt.MiddleButton; onClicked: m => e.clicked(m) }
+		icon: "web"; tint: "#0a84ff"
+		selected: on; depth: inset > 0 ? 1 : 0
 	}
-	component Label: Text { leftPadding: 8; topPadding: 12; bottomPadding: 5; color: Theme.text2; font { family: Theme.font; pixelSize: 11; weight: Font.DemiBold } }
-
 	component Mark: Entry {
 		id: me
 		required property var modelData
-		image: side.store.iconFor(modelData.u); label: modelData.t; tint: Theme.text2
+		image: side.store.iconFor(modelData.u); label: modelData.t; tint: "#8e8e93"
 		onClicked: m => {
 			if (m.button === Qt.RightButton) side.menuAt(me, m, [["Open in New Tab", () => win.newTab(modelData.u, { next: true })], ["Open in New Window", () => win.wantWindow({ urls: [modelData.u] })],
 				["Copy Link", () => win.copy(modelData.u)], null, ["Delete", () => side.store.removeMark(modelData.u)]])
@@ -56,21 +42,14 @@ Item {
 		value: win.sideTab; onPicked: v => { win.sideTab = v; side.query = ""; find.text = "" }
 	}
 	Text { x: 24; y: 92; text: ({ groups: "Tabs", bookmarks: "Bookmarks", reading: "Reading List", history: "History" })[win.sideTab]; color: Theme.text; font { family: Theme.font; pixelSize: 17; weight: Font.Bold } }
-	Rectangle {
-		visible: win.sideTab !== "groups"
-		x: 18; y: 124; width: side.width - 34; height: 28; radius: 14; color: Theme.fill
-		Ico { x: 9; anchors.verticalCenter: parent.verticalCenter; name: "search"; size: 13; color: Theme.text2 }
-		TextInput {
-			id: find
-			anchors { fill: parent; leftMargin: 28; rightMargin: 10 } verticalAlignment: TextInput.AlignVCenter; clip: true
-			color: Theme.text; selectionColor: Theme.accent; font { family: Theme.font; pixelSize: 12 }
-			onTextEdited: side.query = text.toLowerCase()
-			Text { visible: parent.text === ""; anchors.verticalCenter: parent.verticalCenter; text: "Search"; color: Theme.text2; font: parent.font }
-		}
+	SideSearch {
+		id: find
+		visible: win.sideTab !== "groups"; y: 122
+		onEdited: t => side.query = t.toLowerCase()
 	}
 
 	Flickable {
-		anchors { fill: parent; leftMargin: 16; rightMargin: 8; topMargin: win.sideTab === "groups" ? 122 : 160; bottomMargin: 52 }
+		anchors { fill: parent; topMargin: win.sideTab === "groups" ? 118 : 162; bottomMargin: 52 }
 		contentHeight: lists.height; clip: true
 		Column {
 			id: lists
@@ -78,10 +57,10 @@ Item {
 
 			// ----- Tab Groups -----
 			Column {
-				visible: win.sideTab === "groups"; width: parent.width; spacing: 2
+				visible: win.sideTab === "groups"; width: parent.width; spacing: 0
 				Entry { icon: win.priv ? "hand" : "tabs"; readonly property int n: win.groupId === "" ? win.tabs.length : win.plainSaved.length
 					label: win.priv ? "Private" : n + (n === 1 ? " Tab" : " Tabs"); on: win.groupId === ""; onClicked: win.switchGroup("") }
-				Label { visible: !win.priv; text: "Tab Groups" }
+				SideHead { visible: !win.priv; text: "Tab Groups" }
 				Repeater {
 					model: win.priv ? [] : side.store.groups
 					Entry {
@@ -98,7 +77,7 @@ Item {
 						}
 						TextInput {
 							visible: side.renaming === ge.modelData.id
-							anchors { fill: parent; leftMargin: 32; rightMargin: 8 } verticalAlignment: TextInput.AlignVCenter; clip: true
+							anchors { fill: parent; leftMargin: ge.textX; rightMargin: 18 } verticalAlignment: TextInput.AlignVCenter; clip: true
 							color: ge.on ? "#ffffff" : Theme.text; selectionColor: Theme.fillStrong; font { family: Theme.font; pixelSize: 13 }
 							onVisibleChanged: if (visible) { text = ge.modelData.name; forceActiveFocus(); selectAll() }
 							onAccepted: { if (text.trim() !== "") side.store.saveGroup(ge.modelData.id, text.trim(), ge.modelData.tabs); side.renaming = "" }
@@ -106,16 +85,16 @@ Item {
 						}
 					}
 				}
-				Entry { visible: !win.priv; icon: "plus"; tint: Theme.text2; label: "New Empty Tab Group"; onClicked: win.newGroup("Untitled", false) }
-				Entry { visible: !win.priv && win.groupId === "" && win.serial().length > 0; icon: "plus"; tint: Theme.text2; label: "New Tab Group with " + win.serial().length + (win.serial().length === 1 ? " Tab" : " Tabs"); onClicked: win.newGroup("Untitled", true) }
-				Label { text: "Open Tabs" }
+				Entry { visible: !win.priv; icon: "plus"; tint: "#8e8e93"; label: "New Empty Tab Group"; onClicked: win.newGroup("Untitled", false) }
+				Entry { visible: !win.priv && win.groupId === "" && win.serial().length > 0; icon: "plus"; tint: "#8e8e93"; label: "New Tab Group with " + win.serial().length + (win.serial().length === 1 ? " Tab" : " Tabs"); onClicked: win.newGroup("Untitled", true) }
+				SideHead { text: "Open Tabs" }
 				Repeater {
 					model: win.tabs
 					Entry {
 						id: te
 						required property var modelData
 						required property int index
-						image: modelData.icon; icon: modelData.url === "" ? "star" : "web"; tint: Theme.text2
+						image: modelData.icon; icon: modelData.url === "" ? "star" : "web"; tint: "#8e8e93"
 						label: modelData.url === "" ? "Start Page" : modelData.title || side.store.host(modelData.url); on: win.cur === modelData; note: modelData.pinned ? "Pinned" : ""
 						onClicked: m => { if (m.button === Qt.RightButton) { const at = te.mapToItem(win.menuLayer, m.x, m.y); win.tabMenu(modelData, at.x, at.y) } else if (m.button === Qt.MiddleButton) win.closeTab(modelData); else win.select(index) }
 					}
@@ -127,12 +106,12 @@ Item {
 						id: dev
 						required property var modelData
 						width: parent.width
-						Label { text: dev.modelData.name }
+						SideHead { text: dev.modelData.name }
 						Repeater {
 							model: dev.modelData.tabs
 							Entry {
 								required property var modelData
-								image: side.store.iconFor(modelData.u); tint: Theme.text2; label: modelData.t || side.store.host(modelData.u)
+								image: side.store.iconFor(modelData.u); tint: "#8e8e93"; label: modelData.t || side.store.host(modelData.u)
 								onClicked: m => win.newTab(modelData.u, { next: true })
 							}
 						}
@@ -142,17 +121,17 @@ Item {
 
 			// ----- Bookmarks -----
 			Column {
-				visible: win.sideTab === "bookmarks"; width: parent.width; spacing: 2
-				Label { text: "Favourites"; topPadding: 2 }
+				visible: win.sideTab === "bookmarks"; width: parent.width; spacing: 0
+				SideHead { text: "Favourites"; topPadding: 8 }
 				Repeater { model: side.store.favs.filter(b => side.query === "" || (b.t + b.u).toLowerCase().indexOf(side.query) >= 0); Mark {} }
-				Label { visible: side.store.folders.length > 0 || side.store.marks.length > 0; text: "Bookmarks" }
+				SideHead { visible: side.store.folders.length > 0 || side.store.marks.length > 0; text: "Bookmarks" }
 				Repeater {
 					model: side.store.folders
 					Column {
 						id: fo
 						required property string modelData
 						readonly property bool isOpen: !!side.openFolders[modelData] || side.query !== ""
-						width: parent.width; spacing: 2
+						width: parent.width; spacing: 0
 						Entry {
 							id: fe
 							icon: "folder"; label: fo.modelData; note: String(side.store.marks.filter(b => b.f === fo.modelData).length)
@@ -165,13 +144,13 @@ Item {
 					}
 				}
 				Repeater { model: side.store.marks.filter(b => !b.f && (side.query === "" || (b.t + b.u).toLowerCase().indexOf(side.query) >= 0)); Mark {} }
-				Rectangle {
-					width: parent.width; height: 30; radius: 8; color: nf.activeFocus ? Theme.fill : "transparent"
-					Ico { x: 8; anchors.verticalCenter: parent.verticalCenter; name: "plus"; size: 15; color: Theme.text2 }
+				Entry {
+					id: addFolder
+					icon: "plus"; tint: "#8e8e93"
 					TextInput {
 						id: nf
-						anchors { fill: parent; leftMargin: 32; rightMargin: 8 } verticalAlignment: TextInput.AlignVCenter; clip: true
-						color: Theme.text; font { family: Theme.font; pixelSize: 13 }
+						x: addFolder.textX; width: parent.width - x - 18; height: parent.height; verticalAlignment: TextInput.AlignVCenter; clip: true
+						color: Theme.text; font { family: Theme.font; pixelSize: 14; weight: Font.DemiBold }
 						onAccepted: { side.store.addFolder(text); text = ""; focus = false }
 						Text { visible: parent.text === ""; anchors.verticalCenter: parent.verticalCenter; text: "New Folder"; color: Theme.text2; font: parent.font }
 					}
@@ -181,14 +160,14 @@ Item {
 			// ----- Reading List -----
 			Column {
 				visible: win.sideTab === "reading"; width: parent.width; spacing: 4
-				WSeg { model: [[false, "All"], [true, "Unread"]]; value: side.unreadOnly; onPicked: v => side.unreadOnly = v }
+				WSeg { x: 18; model: [[false, "All"], [true, "Unread"]]; value: side.unreadOnly; onPicked: v => side.unreadOnly = v }
 				Item { width: 1; height: 4 }
 				Repeater {
 					model: side.store.reading.filter(r => (!side.unreadOnly || !r.read) && (side.query === "" || (r.t + r.u + r.d).toLowerCase().indexOf(side.query) >= 0))
 					Rectangle {
 						id: re
 						required property var modelData
-						width: parent.width; height: 66; radius: 10; color: rma.containsMouse ? Theme.fill : "transparent"
+						x: 10; width: parent.width - 20; height: 66; radius: 9; color: rma.containsMouse ? Theme.fill : "transparent"
 						Rectangle { visible: !re.modelData.read; x: 4; y: 13; width: 7; height: 7; radius: 3.5; color: Theme.accent }
 						Text { x: 16; y: 8; width: parent.width - 26; elide: Text.ElideRight; text: re.modelData.t; color: Theme.text; font { family: Theme.font; pixelSize: 13; weight: Font.DemiBold } }
 						Text { x: 16; y: 27; width: parent.width - 26; elide: Text.ElideRight; text: side.store.host(re.modelData.u); color: Theme.text2; font { family: Theme.font; pixelSize: 11 } }
@@ -208,7 +187,7 @@ Item {
 
 			// ----- History -----
 			Column {
-				visible: win.sideTab === "history"; width: parent.width; spacing: 2
+				visible: win.sideTab === "history"; width: parent.width; spacing: 0
 				Repeater {
 					model: {
 						if (win.sideTab !== "history") return []
@@ -225,11 +204,12 @@ Item {
 					Item {
 						id: he
 						required property var modelData
-						width: parent.width; height: modelData.head ? 30 : 30
-						Label { visible: !!he.modelData.head; text: he.modelData.head || "" }
+						width: parent.width; height: modelData.head ? dayHead.height : dayRow.height
+						SideHead { id: dayHead; visible: !!he.modelData.head; text: he.modelData.head || "" }
 						Entry {
+							id: dayRow
 							visible: !he.modelData.head
-							image: he.modelData.head ? "" : side.store.iconFor(he.modelData.u); tint: Theme.text2
+							image: he.modelData.head ? "" : side.store.iconFor(he.modelData.u); tint: "#8e8e93"
 							label: he.modelData.t || he.modelData.u || ""; note: he.modelData.at ? Qt.formatTime(new Date(he.modelData.at), "h:mm AP") : ""
 							onClicked: m => {
 								if (m.button === Qt.RightButton) side.menuAt(he, m, [["Open in New Tab", () => win.newTab(he.modelData.u, { next: true })], ["Copy Link", () => win.copy(he.modelData.u)], null, ["Delete", () => side.store.forget(he.modelData.u)]])

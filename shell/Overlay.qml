@@ -162,8 +162,8 @@ PanelWindow {
 		width: Math.min(916, win.width - 40)
 		height: Math.min(627, win.height - 40 - 2 * Theme.barHeight)
 		radius: 26
-		// MacDock's panel tint (148 of 255): it sits over any window, so it is darker than the other glass.
-		color: Theme.dark ? Qt.rgba(30 / 255, 28 / 255, 34 / 255, Theme.contrast ? 0.94 : 148 / 255) : Theme.glass
+		// MacDock's panel tint: 148 of 255 when frosted; Liquid Glass scales it along the Clear to Tinted slider.
+		color: Theme.dark ? Qt.rgba(30 / 255, 28 / 255, 34 / 255, Theme.contrast ? 0.94 : Math.min(0.92, 148 / 255 * (Prefs.glassLiquid ? 0.2 + 0.019 * Prefs.glassLevel : 1))) : Theme.glass
 		opacity: win.t
 		MouseArea { anchors.fill: parent }
 		onVisibleChanged: if (visible) { padSearch.text = ""; pad.category = "All" }

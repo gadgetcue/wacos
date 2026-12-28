@@ -1,12 +1,15 @@
 [Unit]
 Description=Set up the NVIDIA graphics driver when an NVIDIA card is present
 ConditionPathExists=/usr/share/wacos/nvidia/pool
-Before=greetd.service display-manager.service
+ConditionKernelCommandLine=!boot=casper
+# Never ahead of the login screen: the install takes minutes, and the built-in graphics drive the desktop meanwhile.
 After=local-fs.target systemd-modules-load.service
 
 [Service]
 Type=oneshot
 ExecStart=/usr/libexec/wacos-nvidia-setup
+Nice=10
+IOSchedulingClass=idle
 TimeoutStartSec=600
 
 [Install]

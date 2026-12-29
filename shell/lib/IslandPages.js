@@ -5,7 +5,7 @@ var pages = {
 	"island": { groups: [
 		{ rows: [
 			{ t: "button", label: "Open the Dynamic Island", text: "Open", run: ["qs", "-p", "/usr/share/wacos/shell", "ipc", "call", "island", "toggle"] },
-			{ t: "pick", k: "island-behaviour", d: "macos", label: "Clicking the Island", opts: [["macos", "As in macOS"], ["macdock", "As in MacDock"]] },
+			{ t: "pick", k: "island-behaviour", d: "macdock", label: "Opening the Island", opts: [["macdock", "On hover (MacDock)"], ["macos", "On click (macOS)"]] },
 			{ t: "pick", k: "island-layout", d: "macdock", label: "Layout", opts: [["macdock", "MacDock"], ["classic", "Classic"]] },
 			{ t: "pick", k: "island-glass", d: "frosted", label: "Glass", opts: [["liquid", "Liquid"], ["frosted", "Frosted"], ["off", "Off"]] },
 			{ t: "slider", k: "island-size", d: 100, label: "Size", min: 80, max: 150, step: 5, unit: "%" },
@@ -44,6 +44,9 @@ var pages = {
 		{ rows: [
 			{ t: "toggle", k: "island-stack", d: true, label: "Smart Stack" },
 			{ t: "toggle", k: "island-stack-depth", d: true, label: "Show the cards waiting behind" },
+			{ t: "pick", k: "island-rows", d: 1, label: "Rows of cards", opts: [[1, "1"], [2, "2"], [3, "3"]] },
+			{ t: "text", k: "island-row2", d: "rings,tools,system", label: "Cards on the second row" },
+			{ t: "text", k: "island-row3", d: "controls,multitimer,weather", label: "Cards on the third row" },
 			{ t: "toggle", k: "island-smart-rotate", d: false, label: "Rotate by itself" },
 			{ t: "toggle", k: "island-suggestions", d: true, label: "Start on the card that matters now" },
 			{ t: "pick", k: "island-tint", d: "none", label: "Card colour", opts: [["none", "None"], ["wallpaper", "Accent"], ["blue", "Blue"], ["green", "Green"], ["orange", "Orange"], ["pink", "Pink"], ["purple", "Purple"], ["teal", "Teal"]] },

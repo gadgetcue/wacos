@@ -4,6 +4,9 @@ import Quickshell
 // The closed Island: nothing, the time, what is playing (with the lyric line), or the most pressing live
 // activity, plus the dots that say an app is using the microphone, the camera or the screen.
 IslandFace {
+	swell: false
+	// the closed Island's own content waits until the shape has all but arrived
+	opacity: lit ? Math.min(fade, Math.max(0, 1 - (shapeH - idleH) / (2 * idleH))) : fade
 	id: pill
 	property string idleShape: "pill"
 	readonly property var act: Isle.headline

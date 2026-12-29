@@ -28,7 +28,7 @@ Scope {
 
 	// Clicks beside the open Island close it.
 	PanelWindow {
-		visible: root.shown && (Isle.open || Isle.view === "siri" || root.quick || Isle.live !== "")
+		visible: root.shown && ((Isle.open && !(Isle.hoverOpen && Isle.view === "")) || Isle.view === "siri" || root.quick || Isle.live !== "")
 		anchors { top: true; bottom: true; left: true; right: true }
 		exclusionMode: ExclusionMode.Ignore
 		color: "transparent"
@@ -85,9 +85,16 @@ Scope {
 				return idleShape === "dot" ? Qt.size(idleH, idleH) : idleShape === "time" ? Qt.size(pill.naturalWidth, idleH) : Qt.size(92, idleH)
 			}
 		}
-		Spring { id: ws; omega: 22; target: win.want.width; Component.onCompleted: snap(win.want.width) }
-		Spring { id: hs; omega: 22; target: win.want.height; Component.onCompleted: snap(win.want.height) }
+		// MacDock's springs: a small iOS bounce that settles at once, never dipping under the closed size.
+		readonly property real idleW: busy ? pill.naturalWidth : idleShape === "dot" ? idleH : idleShape === "time" ? pill.naturalWidth : 92
+		readonly property bool closing: root.face === "idle"
+		Spring { id: ws; omega: 22; zeta: 0.78; floor: Math.min(win.idleW, win.want.width); target: win.want.width; Component.onCompleted: snap(win.want.width) }
+		Spring { id: hs; omega: 22; zeta: 0.78; floor: win.idleH; target: win.want.height; Component.onCompleted: snap(win.want.height) }
 		Spring { id: press; omega: 30; zeta: 0.6; rest: 0.001; value: 1; target: 1 }
+
+		function hoverOpens() { if (hover.hovered && root.face === "idle") Isle.hoverIn() }
+		// (a pop-up that ends under the pointer makes way for the opened Island)
+		Connections { target: root; function onFaceChanged() { if (root.face === "idle" && !Isle.mac) Qt.callLater(win.hoverOpens) } }
 
 		Item {
 			id: stage
@@ -156,7 +163,11 @@ Scope {
 
 				HoverHandler {
 					id: hover
-					onHoveredChanged: { Isle.hovering = hovered; Isle.holdToast(hovered); if (hovered) peekTimer.restart(); else { peekTimer.stop(); leaveTimer.restart() } }
+					onHoveredChanged: {
+						Isle.hovering = hovered; Isle.holdToast(hovered); Isle.holdPop(hovered)
+						if (hovered) { if (!Isle.mac) win.hoverOpens(); else peekTimer.restart() }
+						else { peekTimer.stop(); leaveTimer.restart() }
+					}
 				}
 				Timer { id: peekTimer; interval: 350; onTriggered: if (root.face === "idle" && Isle.player !== null && Isle.on("island-media") && Isle.headline === null) root.peek = true }
 				Timer { id: leaveTimer; interval: 700; onTriggered: if (!hover.hovered) root.peek = false }
@@ -210,30 +221,31 @@ Scope {
 				}
 
 				// ---- the faces: each drawn once at its full size, scaled to the moving shape and faded ----
-				IslandPill { id: pill; lit: root.face === "idle"; shapeW: shape.width; shapeH: shape.height; idleShape: win.idleShape }
-				IslandPop { id: pop; lit: root.face === "pop"; shapeW: shape.width; shapeH: shape.height }
-				IslandToast { id: toast; lit: root.face === "toast"; shapeW: shape.width; shapeH: shape.height }
-				Loader {
+				IslandPill { id: pill; lit: root.face === "idle"; shapeW: shape.width; shapeH: shape.height; idleShape: win.idleShape; idleH: win.idleH }
+				IslandPop { id: pop; lit: root.face === "pop"; shapeW: shape.width; shapeH: shape.height; idleW: win.idleW; idleH: win.idleH; closing: win.closing }
+				IslandToast { id: toast; lit: root.face === "toast"; shapeW: shape.width; shapeH: shape.height; idleW: win.idleW; idleH: win.idleH; closing: win.closing }
+				IslandFace {
 					id: peekFace
-					active: root.peek || opacity > 0
-					anchors.horizontalCenter: parent.horizontalCenter
-					width: 380; height: 136
-					opacity: root.face === "peek" ? 1 : 0
-					scale: Math.min(1, shape.width / 380, shape.height / 136)
-					transformOrigin: Item.Top
-					Behavior on opacity { NumberAnimation { duration: root.face === "peek" ? 200 : 140; easing.type: Easing.OutQuad } }
-					sourceComponent: IslandMedia { compact: true }
+					lit: root.face === "peek"; swell: true; shapeW: shape.width; shapeH: shape.height; idleW: win.idleW; idleH: win.idleH; closing: win.closing
+					naturalWidth: 380; naturalHeight: 136
+					Loader {
+						id: peekLoad
+						anchors.horizontalCenter: parent.horizontalCenter
+						active: root.peek || peekFace.alive
+						width: 380; height: 136
+						sourceComponent: IslandMedia { compact: true }
+					}
 				}
-				Loader {
-					id: live
-					active: Isle.live !== "" || opacity > 0
-					anchors.horizontalCenter: parent.horizontalCenter
-					opacity: root.face === "live" ? 1 : 0
-					visible: opacity > 0
-					scale: item ? Math.min(1, shape.width / item.implicitWidth, shape.height / item.implicitHeight) : 1
-					transformOrigin: Item.Top
-					Behavior on opacity { NumberAnimation { duration: root.face === "live" ? 200 : 140; easing.type: Easing.OutQuad } }
-					source: "IslandLive.qml"
+				IslandFace {
+					id: liveFace
+					lit: root.face === "live"; swell: true; shapeW: shape.width; shapeH: shape.height; idleW: win.idleW; idleH: win.idleH; closing: win.closing
+					naturalWidth: 380; naturalHeight: live.item ? live.item.implicitHeight : 112
+					Loader {
+						id: live
+						anchors.horizontalCenter: parent.horizontalCenter
+						active: Isle.live !== "" || liveFace.alive
+						source: "IslandLive.qml"
+					}
 				}
 				// Long press: quick actions.
 				Row {
@@ -256,15 +268,16 @@ Scope {
 						IslandButton { required property var modelData; icon: modelData.icon; size: 36; onClicked: { root.quick = false; modelData.run() } }
 					}
 				}
-				Loader {
-					id: sheet
-					active: Isle.open || opacity > 0
-					anchors.horizontalCenter: parent.horizontalCenter
-					opacity: root.face === "open" ? 1 : 0
-					scale: item ? Math.min(1, shape.width / item.naturalWidth, shape.height / item.naturalHeight) : 1
-					transformOrigin: Item.Top
-					Behavior on opacity { NumberAnimation { duration: root.face === "open" ? 200 : 140; easing.type: Easing.OutQuad } }
-					source: "IslandSheet.qml"
+				IslandFace {
+					id: sheetFace
+					lit: root.face === "open"; swell: false; shapeW: shape.width; shapeH: shape.height; idleW: win.idleW; idleH: win.idleH; closing: win.closing
+					naturalWidth: sheet.item ? sheet.item.naturalWidth : 440; naturalHeight: sheet.item ? sheet.item.naturalHeight : 300
+					Loader {
+						id: sheet
+						anchors.horizontalCenter: parent.horizontalCenter
+						active: Isle.open || sheetFace.alive
+						source: "IslandSheet.qml"
+					}
 				}
 				Loader {
 					id: siri

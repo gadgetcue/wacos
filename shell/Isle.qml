@@ -32,9 +32,29 @@ Singleton {
 	property bool startup: true               // the first seconds after sign-in show no pop-ups
 	Timer { interval: 4000; running: true; onTriggered: root.startup = false }
 
-	// As in macOS 27.3 (or as MacDock does it): a click on a Live Activity opens just that activity, a click on
-	// the empty Island or a pull downwards opens Search, with Siri beside it.
-	readonly property bool mac: str("island-behaviour", "macos") === "macos"
+	// MacDock's way (the default): resting the pointer on the Island opens it, and it closes when the pointer
+	// leaves. The other choice opens by click: a Live Activity alone, or Search on the empty Island.
+	readonly property bool mac: str("island-behaviour", "macdock") === "macos"
+	property bool hoverOpen: false            // opened by the pointer: clicks beside it go to what is under them
+	property bool entered: false              // the pointer has been on the opened Island
+	property bool shut: false                 // closed under the pointer: stays shut until it leaves
+	function hoverIn() {
+		if (mac || shut || open || view !== "" || live !== "") return
+		hoverOpen = true
+		show(shelf.length > 0 && tabs.indexOf("files") >= 0 ? "files" : "")    // held files show first
+		entered = true
+	}
+	onHoveringChanged: if (!hovering) shut = false; else if (open) entered = true
+	onOpenChanged: {
+		if (!open) { hoverOpen = false; entered = false }
+		else if (str("island-places", "") !== "") wifiAsk.running = true
+	}
+	// 0.3 s after the pointer leaves (4 s if it never came: opened from the menu bar or a shortcut). Typing keeps it.
+	Timer {
+		interval: root.entered ? 300 : 4000
+		running: !root.mac && root.open && !root.hovering && root.view === "" && root.tab !== "note"
+		onTriggered: root.open = false
+	}
 	property string live: ""                  // the Live Activity opened by itself: its id, or "media"
 	readonly property bool mediaLive: player !== null && on("island-media") && playing
 	// Activities side by side: the first is in the Island, the next one in its own bubble beside it.
@@ -53,8 +73,8 @@ Singleton {
 	property real reachLeft: 0
 	property real reachRight: 0
 	property string screenName: ""
-	function toggle() { live = ""; if (view !== "") { view = ""; return } open = !open; if (open) { pop = null; toast = null; openTab() } }
-	function close() { open = false; view = ""; live = ""; }
+	function toggle() { live = ""; if (view !== "") { view = ""; return } if (open && hovering) shut = true; open = !open; if (open) { pop = null; toast = null; openTab() } }
+	function close() { if (hovering) shut = true; open = false; view = ""; live = ""; }
 	function openTab(t) {
 		if (t) tab = t
 		else if (on("island-open-alerts", true)) tab = str("island-tab-default", "alerts")
@@ -96,6 +116,7 @@ Singleton {
 		{ id: "screenshot", name: "Screenshot", key: "island-screenshot" },
 		{ id: "rings", name: "Focus and habit rings", key: "island-rings" },
 		{ id: "tools", name: "Tools", key: "island-toggles" },
+		{ id: "grab", name: "Screen and picture tools", key: "island-grab" },
 		{ id: "battery", name: "Batteries", key: "island-battery", face: "battery" },
 		{ id: "system", name: "System activity", key: "island-glance", face: "system" },
 		{ id: "storage", name: "Storage", key: "island-storage-categories", face: "storage" },
@@ -107,24 +128,30 @@ Singleton {
 		{ id: "screentime", name: "Screen Time", key: "screentime-on", face: "screentime" },
 		{ id: "aiusage", name: "AI Usage", key: "aiusage-on", face: "aiusage" },
 		{ id: "note", name: "Quick Note", key: "island-notes" },
+		{ id: "prompter", name: "Teleprompter", key: "island-prompter" },
+		{ id: "photo", name: "Wallpaper", key: "island-photo" },
 		{ id: "yearprogress", name: "Time progress", key: "island-yearprogress", face: "yearprogress" },
 		{ id: "countdown", name: "Countdown", key: "island-countdown", face: "countdown" },
 		{ id: "converter", name: "Unit converter", key: "island-calc" },
 		{ id: "recentfiles", name: "Recent files", key: "island-recentfiles" },
+		{ id: "recentplayed", name: "Recently played", key: "island-recentplayed" },
+		{ id: "memories", name: "Memories", key: "island-memories" },
+		{ id: "aiapps", name: "AI apps", key: "island-aiapps" },
 		{ id: "liveactivity", name: "Live activity", key: "island-liveactivity" },
 		{ id: "multitimer", name: "Timers and laps", key: "island-multitimer" },
 		{ id: "shotstrip", name: "Recent screenshots", key: "island-shotstrip" },
 		{ id: "controls", name: "Controls", key: "island-controls" },
 		{ id: "siri", name: "Siri", key: "island-siri" },
 		{ id: "search", name: "Search", key: "island-search" },
+		{ id: "watchlist", name: "Watchlist", key: "island-stocks" },
 		{ id: "translate", name: "Translate and currency", key: "island-translate" },
-		{ id: "grab", name: "Screen and picture tools", key: "island-grab" },
-		{ id: "prompter", name: "Teleprompter", key: "island-prompter" },
-		{ id: "sports", name: "Sports", key: "island-sports" },
-		{ id: "watchlist", name: "Watchlist", key: "island-stocks" }
+		{ id: "quote", name: "Daily quote", key: "island-quote" },
+		{ id: "word", name: "Word of the day", key: "island-word" },
+		{ id: "tips", name: "Tips", key: "island-tips" },
+		{ id: "sports", name: "Sports", key: "island-sports" }
 	]
 	function cardDef(id) { return cardDefs.find(c => c.id === id) || null }
-	readonly property var cardsOff: str("island-cards-off", "sun,moonphase,yearprogress,countdown,recentfiles,translate,converter,month,storage,network,screentime,aiusage").split(",").filter(s => s !== "")
+	readonly property var cardsOff: str("island-cards-off", "").split(",").filter(s => s !== "")
 	readonly property var cardOrder: {
 		const saved = str("island-card-order", "").split(",").filter(s => s !== ""), out = []
 		for (const id of saved) if (cardDef(id) && out.indexOf(id) < 0) out.push(id)
@@ -133,7 +160,13 @@ Singleton {
 	}
 	function cardShown(id) { const d = cardDef(id); return !!d && on(d.key) && cardsOff.indexOf(id) < 0 }
 	// The stack: cards that are on, with nothing to say left out (no music: no Now Playing card).
-	readonly property var stack: placeFirst(cardOrder.filter(id => cardShown(id) && ((id !== "sports" && id !== "watchlist") || on(cardDef(id).key, false)) && (id !== "media" || (player !== null && !on("island-np-strip"))) && (id !== "activities" || activities.length > 0)))
+	readonly property var stack: placeFirst(cardOrder.filter(id => cardShown(id) && ((id !== "sports" && id !== "watchlist") || on(cardDef(id).key, false)) && (id !== "media" || (player !== null && !on("island-np-strip"))) && (id !== "activities" || activities.length > 0) && (id !== "recentplayed" || played.length > 0)))
+	// Rows under the first stack show their own cards (Settings, Dynamic Island).
+	function rowCards(row) {
+		if (row === 0) return stack
+		const want = str("island-row" + (row + 1), row === 1 ? "rings,tools,system" : "controls,multitimer,weather").split(",")
+		return want.filter(id => cardShown(id))
+	}
 	function placeFirst(list) { return list.indexOf(placeCard) > 0 ? [placeCard].concat(list.filter(id => id !== placeCard)) : list }
 	function setCardShown(id, shown) {
 		const l = cardsOff.filter(c => c !== id); if (!shown) l.push(id)
@@ -174,8 +207,13 @@ Singleton {
 		if (e) e.execute()
 	}
 	function seekTo(sec) { if (player && player.canSeek) { player.position = sec; position = sec } }
+	property var played: []                   // the last three tracks seen, newest first
 	onTrackKeyChanged: {
 		lyricLines = []; lyricState = ""
+		if (player && (player.trackTitle || "") !== "") {
+			const t = player.trackArtist ? player.trackTitle + "  ·  " + player.trackArtist : player.trackTitle
+			played = [t].concat(played.filter(x => x !== t)).slice(0, 3)
+		}
 		if (player === null || (player.trackTitle || "") === "") return
 		if (!startup && playing && on("island-pop-track") && on("island-media") && !open)
 			showPop({ kind: "track", icon: "music", art: player.trackArtUrl, title: player.trackTitle, sub: player.trackArtist || player.identity || "" }, 3200)
@@ -248,10 +286,10 @@ Singleton {
 		command: ["nmcli", "-t", "-f", "active,ssid", "dev", "wifi"]
 		stdout: StdioCollector { onStreamFinished: { const l = text.split("\n").find(s => s.indexOf("yes:") === 0); root.wifiName = l ? l.slice(4) : "" } }
 	}
-	onOpenChanged: if (open && str("island-places", "") !== "") wifiAsk.running = true
 
 	// ---------- pop-ups ----------
 	Timer { id: popTimer; onTriggered: root.pop = null }
+	function holdPop(hold) { if (hold) popTimer.stop(); else if (pop) popTimer.restart() }
 	function showPop(p, ms) {
 		if (startup || Shell.locked || !Prefs.showIsland) return
 		if (open && p.kind !== "volume" && p.kind !== "brightness") return
@@ -603,7 +641,7 @@ Singleton {
 	function showToastLine(text) { showPop({ kind: "info", icon: "check", title: text, sound: false }, 1400) }
 
 	// Weather for the Island's cards (Open-Meteo, as the desktop widget), fetched when a card first asks, then every half hour while open.
-	property var weather: null                // { temp, code, hi, lo, sunrise, sunset, city }
+	property var weather: null                // { temp, code, hi, lo, sunrise, sunset, city, hourly: [{ t, temp, code }] }
 	property string weatherState: ""
 	property real weatherAt: 0
 	property string zone: ""
@@ -621,10 +659,11 @@ Singleton {
 		getJson("https://geocoding-api.open-meteo.com/v1/search?count=1&name=" + encodeURIComponent(name), g => {
 			if (!g || !g.results || g.results.length === 0) { weatherState = "error"; weatherAt = 0; return }
 			const p = g.results[0]
-			getJson("https://api.open-meteo.com/v1/forecast?latitude=" + p.latitude + "&longitude=" + p.longitude + "&current=temperature_2m,weather_code&daily=temperature_2m_max,temperature_2m_min,sunrise,sunset&forecast_days=1&timezone=auto", f => {
+			getJson("https://api.open-meteo.com/v1/forecast?latitude=" + p.latitude + "&longitude=" + p.longitude + "&current=temperature_2m,weather_code&hourly=temperature_2m,weather_code&forecast_hours=5&daily=temperature_2m_max,temperature_2m_min,sunrise,sunset&forecast_days=1&timezone=auto", f => {
 				if (!f || !f.current) { weatherState = "error"; weatherAt = 0; return }
 				weather = { temp: f.current.temperature_2m, code: f.current.weather_code, hi: f.daily.temperature_2m_max[0], lo: f.daily.temperature_2m_min[0],
-					sunrise: String(f.daily.sunrise[0]).slice(11, 16), sunset: String(f.daily.sunset[0]).slice(11, 16), city: p.name }
+					sunrise: String(f.daily.sunrise[0]).slice(11, 16), sunset: String(f.daily.sunset[0]).slice(11, 16), city: p.name,
+					hourly: f.hourly ? f.hourly.time.map((t, i) => ({ t: String(t).slice(11, 13), temp: f.hourly.temperature_2m[i], code: f.hourly.weather_code[i] })) : [] }
 				weatherState = "ok"
 			})
 		})

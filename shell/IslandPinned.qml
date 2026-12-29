@@ -14,14 +14,14 @@ Variants {
 		visible: !Shell.locked
 		anchors { top: true; left: true }
 		margins { left: Math.round(at.x + dx); top: Math.round(at.y + dy) }
-		implicitWidth: 320
+		implicitWidth: 428
 		implicitHeight: Math.max(60, card.height + 36)
 		exclusionMode: ExclusionMode.Ignore
 		color: "transparent"
 		WlrLayershell.layer: WlrLayer.Bottom
 		WlrLayershell.namespace: "wacos-island-pinned"
 		Rectangle {
-			anchors.fill: parent; radius: 22; color: Qt.rgba(0, 0, 0, 0.72)
+			anchors.fill: parent; radius: 36; color: Qt.rgba(0, 0, 0, 0.82)
 			Item {
 				width: parent.width; height: 26
 				MouseArea {
@@ -35,7 +35,7 @@ Variants {
 				Rectangle { anchors.centerIn: parent; width: 36; height: 4; radius: 2; color: Qt.rgba(1, 1, 1, 0.3) }
 				IslandButton { anchors { right: parent.right; rightMargin: 8; verticalCenter: parent.verticalCenter } size: 20; quiet: true; icon: "x"; onClicked: Isle.unpin(win.modelData) }
 			}
-			IslandCard { id: card; x: 10; y: 26; w: 300; cid: win.modelData }
+			IslandCard { id: card; x: 10; y: 26; w: 408; cid: win.modelData }
 		}
 	}
 }

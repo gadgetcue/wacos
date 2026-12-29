@@ -934,63 +934,63 @@ Emoji.js), docs/design/mockups (frozen copies of web/), artwork and config files
 
 | function | line | mark | note |
 |---|---|---|---|
-| (whole file) | 1 | unchecked |  |
+| (whole file) | 1 | ok |  |
 
 ### shell/CapturePicker.qml (20)
 
 | function | line | mark | note |
 |---|---|---|---|
-| fit | 41 | unchecked |  |
-| centred | 45 | unchecked |  |
-| size | 49 | unchecked |  |
-| shape | 50 | unchecked |  |
-| last | 56 | unchecked |  |
-| cancel | 63 | unchecked |  |
-| pixels | 64 | unchecked |  |
-| go | 65 | unchecked |  |
-| finish | 73 | unchecked |  |
-| Keys.onPressed | 101 | unchecked |  |
-| at | 129 | unchecked |  |
-| onPressed | 141 | unchecked |  |
-| onPositionChanged | 148 | unchecked |  |
-| onReleased | 164 | unchecked |  |
-| onDoubleClicked | 168 | unchecked |  |
-| implicit | 210 | unchecked |  |
-| onPicked | 214 | unchecked |  |
-| onPicked | 215 | unchecked |  |
-| onPicked | 234 | unchecked |  |
-| choose | 252 | unchecked |  |
+| fit | 41 | ok |  |
+| centred | 45 | ok |  |
+| size | 49 | ok |  |
+| shape | 50 | ok |  |
+| last | 56 | ok |  |
+| cancel | 63 | ok |  |
+| pixels | 64 | ok |  |
+| go | 65 | fixed | the toolbar's timer was skipped for a window screenshot |
+| finish | 73 | ok |  |
+| Keys.onPressed | 101 | ok |  |
+| at | 129 | ok |  |
+| onPressed | 141 | ok |  |
+| onPositionChanged | 148 | ok |  |
+| onReleased | 164 | ok |  |
+| onDoubleClicked | 168 | ok |  |
+| implicit | 210 | ok |  |
+| onPicked | 214 | ok |  |
+| onPicked | 215 | ok |  |
+| onPicked | 234 | ok |  |
+| choose | 252 | ok |  |
 
 ### shell/CaptureStop.qml (1)
 
 | function | line | mark | note |
 |---|---|---|---|
-| onTriggered | 18 | unchecked |  |
+| onTriggered | 18 | ok |  |
 
 ### shell/CaptureThumb.qml (6)
 
 | function | line | mark | note |
 |---|---|---|---|
-| leave | 28 | unchecked |  |
-| open | 29 | unchecked |  |
-| Component.onCompleted | 37 | unchecked |  |
-| onPressed | 78 | unchecked |  |
-| onPositionChanged | 79 | unchecked |  |
-| onReleased | 85 | unchecked |  |
+| leave | 28 | ok |  |
+| open | 29 | ok |  |
+| Component.onCompleted | 37 | ok |  |
+| onPressed | 78 | ok |  |
+| onPositionChanged | 79 | ok |  |
+| onReleased | 85 | ok |  |
 
 ### shell/CaptureTrim.qml (9)
 
 | function | line | mark | note |
 |---|---|---|---|
-| peek | 35 | unchecked |  |
-| next | 36 | unchecked |  |
-| onExited | 43 | unchecked |  |
-| onStreamFinished | 49 | unchecked |  |
-| time | 55 | unchecked |  |
-| store | 60 | unchecked |  |
-| onPositionChanged | 131 | unchecked |  |
-| onPicked | 148 | unchecked |  |
-| onPicked | 150 | unchecked |  |
+| peek | 35 | ok |  |
+| next | 36 | ok |  |
+| onExited | 43 | ok |  |
+| onStreamFinished | 49 | ok |  |
+| time | 55 | ok |  |
+| store | 60 | ok |  |
+| onPositionChanged | 131 | ok |  |
+| onPicked | 148 | ok |  |
+| onPicked | 150 | ok |  |
 
 ### shell/ControlCentre.qml (16)
 
@@ -2717,7 +2717,7 @@ Emoji.js), docs/design/mockups (frozen copies of web/), artwork and config files
 
 | function | line | mark | note |
 |---|---|---|---|
-| (whole file) | 1 | unchecked |  |
+| (whole file) | 1 | ok |  |
 
 ### shell/app-clock.qml (47)
 

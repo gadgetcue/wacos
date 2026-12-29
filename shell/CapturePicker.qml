@@ -63,7 +63,6 @@ PanelWindow {
 	function cancel() { Qt.quit() }
 	function pixels() { return [Math.round(sel.x * k), Math.round(sel.y * k), Math.round(sel.width * k), Math.round(sel.height * k)].map(String) }
 	function go() {
-		if (kind === "window" && !record) { Quickshell.execDetached(["wacos-capture", "window"]); Qt.quit(); return }
 		if (kind === "area") { if (!has) return; Prefs.setOpt("capture-last", [sel.x, sel.y, sel.width, sel.height]) }
 		const wait = bar ? Number(Prefs.opt("capture-timer", 0)) : 0
 		optionsOpen = false
@@ -72,7 +71,8 @@ PanelWindow {
 	}
 	function finish(later) {
 		let cmd
-		if (record) {
+		if (kind === "window" && !record) cmd = ["wacos-capture", "window"]   // the person clicks the window next
+		else if (record) {
 			cmd = ["wacos-capture", "start"]
 			if (kind === "window") cmd.push("--window")
 			if (kind === "area") cmd = cmd.concat(["--crop"], pixels(), [String(still.sourceSize.width), String(still.sourceSize.height)])

@@ -160,3 +160,15 @@ function evaluate(e) {
 		return String(Math.round(v * 1e10) / 1e10)
 	} catch (x) { return null }
 }
+
+// The Web app's Favourites before any have been changed, and everything it has saved as a bookmark:
+// its Favourites, then its other bookmarks, as its file (web.json) holds them.
+var startFavs = [
+	{ t: "Wikipedia", u: "https://www.wikipedia.org/" }, { t: "GitHub", u: "https://github.com/" },
+	{ t: "YouTube", u: "https://www.youtube.com/" }, { t: "DuckDuckGo", u: "https://duckduckgo.com/" },
+	{ t: "Reddit", u: "https://www.reddit.com/" }, { t: "OpenStreetMap", u: "https://www.openstreetmap.org/" },
+	{ t: "Flathub", u: "https://flathub.org/" }, { t: "Internet Archive", u: "https://archive.org/" }]
+function webBookmarks(extra) {
+	const all = (extra.favs || startFavs).concat(extra.marks || [])
+	return all.filter((b, i) => all.findIndex(o => o.u === b.u) === i)
+}

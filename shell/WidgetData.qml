@@ -5,6 +5,7 @@ import Quickshell.Services.Mpris
 import Quickshell.Services.UPower
 import QtQuick
 import "lib/Widgets.js" as W
+import "lib/Paths.js" as Paths
 
 // What the desktop widgets show. Each feed runs only while a widget that needs it is on the desktop (or the
 // gallery is open), and the online ones only after they have been turned on. The built-in apps' own saved files
@@ -65,6 +66,8 @@ Singleton {
 		blockLoading: true; printErrors: false; watchChanges: true
 		onFileChanged: reload()
 		onAdapterUpdated: writeAdapter()
+		// Read now: blockLoading alone does not, and a change made before the file is in would be saved over it.
+		Component.onCompleted: sf.waitForJob()
 		JsonAdapter { id: sa; property var items: []; property var extra: ({}) }
 	}
 	Store { id: remindersStore; name: "reminders" }
@@ -128,8 +131,8 @@ Singleton {
 
 	// The Web app's bookmarks and Reading List.
 	function marks(l) { return (l || []).map(b => ({ name: b.t || b.title || b.name || "", url: b.u || b.url || "" })).filter(b => b.url !== "") }
-	readonly property var bookmarks: marks(webStore.extra.bookmarks || webStore.extra.favourites || webStore.extra.favorites)
-	readonly property var readingList: marks(webStore.extra.reading || webStore.extra.readingList)
+	readonly property var bookmarks: marks(W.webBookmarks(webStore.extra))
+	readonly property var readingList: marks(webStore.extra.reading)
 
 	// ---- the stopwatch (the timer itself is Shell's, shared with Control Centre and the Island) ----
 	property bool showWatch: false       // which of the two the Timer widget shows: the last one started or picked
@@ -280,7 +283,7 @@ Singleton {
 		command: ["sh", "-c", "grep -o 'href=\"file://[^\"]*\"' ~/.local/share/recently-used.xbel 2>/dev/null | tail -40"]
 		stdout: StdioCollector { onStreamFinished: {
 			const out = []
-			for (const l of text.split("\n").reverse()) { const m = l.match(/href="file:\/\/(.*)"/); if (m) { try { const p = decodeURIComponent(m[1]); if (out.indexOf(p) < 0) out.push(p) } catch (e) {} } }
+			for (const l of text.split("\n").reverse()) { const m = l.match(/href="(file:\/\/.*)"/); if (m) { try { const p = Paths.fromXbel(m[1]); if (out.indexOf(p) < 0) out.push(p) } catch (e) {} } }
 			root.recentFiles = out.slice(0, 12)
 		} }
 	}
@@ -398,12 +401,12 @@ Singleton {
 		property bool failed: false
 		readonly property bool live: root.netAllowed && on
 		readonly property string stamp: fetched > 0 ? root.time(new Date(fetched)) : ""
-		readonly property string state: !root.netAllowed ? "Internet is off" : !on ? "Off" : failed ? "Offline" : rows.length === 0 ? "Loading..." : ""
+		readonly property string state: !root.netAllowed ? "Internet is off" : !on ? "Off" : failed ? "Offline" : rows.length === 0 ? (fetched > 0 ? "Nothing to show" : "Loading...") : ""
 		property var fetch: null
 		function turnOn() { Prefs.setOpt("net-" + name, true) }
 		function turnOff() { Prefs.setOpt("net-" + name, false) }
 		function refresh(force) { if (live && fetch && (force || Date.now() - fetched > minutes * 60000 - 5000)) fetch(feed) }
-		function done(r) { if (r && r.length > 0) { rows = r; failed = false } else failed = true; fetched = Date.now() }
+		function done(r) { if (r) { rows = r; failed = false } else failed = true; fetched = Date.now() }   // null: the fetch failed
 		onLiveChanged: if (live && root.want(name)) refresh(true)
 	}
 	readonly property var feeds: [stocks, gold, cricket, funds, news]
@@ -423,7 +426,7 @@ Singleton {
 			const want = root.stockSymbols, got = new Array(want.length); let left = want.length
 			want.forEach((s, k) => root.quote(s, q => {
 				if (q) got[k] = { name: s.replace("^NSEI", "NIFTY 50").replace("^BSESN", "SENSEX").replace("^", ""), value: root.money(q.price), change: q.prev ? (q.price - q.prev) / q.prev * 100 : 0, sub: q.currency || "", url: "https://finance.yahoo.com/quote/" + encodeURIComponent(s) }
-				if (--left === 0) f.done(got.filter(r => !!r))
+				if (--left === 0) { const rows = got.filter(r => !!r); f.done(rows.length > 0 || want.length === 0 ? rows : null) }
 			}))
 		}
 	}
@@ -443,6 +446,7 @@ Singleton {
 	Feed {
 		id: cricket; name: "cricket"; title: "Cricket"; source: "ESPN"; choices: [2, 5, 15]
 		fetch: f => root.getJson("https://site.api.espn.com/apis/personalized/v2/scoreboard/header?sport=cricket", j => {
+			if (!j) { f.done(null); return }
 			const out = []
 			try {
 				for (const lg of j.sports[0].leagues) for (const e of lg.events || []) {
@@ -484,7 +488,7 @@ Singleton {
 					out.push({ name: title, value: "", change: 0, sub: src, url: pick("link") })
 				}
 			}
-			f.done(out)
+			f.done(t && out.length > 0 ? out : null)
 		})
 	}
 }

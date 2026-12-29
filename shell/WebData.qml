@@ -2,6 +2,7 @@ import QtQuick
 import Quickshell
 import QtWebEngine
 import WacosWeb
+import "lib/Widgets.js" as W
 
 // Everything the windows of the Web app share: settings, bookmarks, the Reading List, history,
 // Tab Groups, downloads, the privacy count, and the two engine profiles (normal and private).
@@ -241,11 +242,7 @@ Item {
 	}
 
 	// ---------- bookmarks, Reading List ----------
-	readonly property var favs: db.extra.favs || [
-		{ t: "Wikipedia", u: "https://www.wikipedia.org/" }, { t: "GitHub", u: "https://github.com/" },
-		{ t: "YouTube", u: "https://www.youtube.com/" }, { t: "DuckDuckGo", u: "https://duckduckgo.com/" },
-		{ t: "Reddit", u: "https://www.reddit.com/" }, { t: "OpenStreetMap", u: "https://www.openstreetmap.org/" },
-		{ t: "Flathub", u: "https://flathub.org/" }, { t: "Internet Archive", u: "https://archive.org/" }]
+	readonly property var favs: db.extra.favs || W.startFavs
 	readonly property var marks: db.extra.marks || []          // [{ t, u, f }] f = folder name, "" for none
 	readonly property var folders: db.extra.folders || []
 	readonly property var reading: db.extra.reading || []      // [{ t, u, d, at, read }]

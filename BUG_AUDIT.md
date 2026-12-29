@@ -1580,7 +1580,7 @@ Emoji.js), docs/design/mockups (frozen copies of web/), artwork and config files
 |---|---|---|---|
 | opt | 28 | ok |  |
 | setOpt | 29 | ok |  |
-| onLoaded | 43 | ok |  |
+| onLoaded | 44 | ok |  |
 
 ### shell/QuickLook.qml (16)
 
@@ -2145,80 +2145,80 @@ Emoji.js), docs/design/mockups (frozen copies of web/), artwork and config files
 
 | function | line | mark | note |
 |---|---|---|---|
-| run | 22 | unchecked |  |
-| remember | 28 | unchecked |  |
-| wipe | 34 | unchecked |  |
-| opt | 56 | unchecked |  |
-| setOpt | 57 | unchecked |  |
-| addProfile | 65 | unchecked |  |
-| editProfile | 70 | unchecked |  |
-| removeProfile | 75 | unchecked |  |
-| leftovers | 77 | unchecked |  |
-| removeLeftovers | 81 | unchecked |  |
-| checkKeyring | 95 | unchecked |  |
-| loginsFor | 96 | unchecked |  |
-| password | 97 | unchecked |  |
-| saveLogin | 98 | unchecked |  |
-| removeLogin | 106 | unchecked |  |
-| setNever | 107 | unchecked |  |
-| strongPassword | 108 | unchecked |  |
-| extensions | 121 | unchecked |  |
-| onLoadFinished | 127 | unchecked |  |
-| onUnloadFinished | 138 | unchecked |  |
-| onUninstallFinished | 139 | unchecked |  |
-| onTriggered | 143 | unchecked |  |
-| addExtension | 149 | unchecked |  |
-| loadExtensions | 161 | unchecked |  |
-| removeExtension | 162 | unchecked |  |
-| enableExtension | 168 | unchecked |  |
-| extList | 174 | unchecked |  |
-| storeId | 175 | unchecked |  |
-| hasExtension | 176 | unchecked |  |
-| myLanguage | 182 | unchecked |  |
-| languageName | 183 | unchecked |  |
-| translateTexts | 186 | unchecked |  |
-| resolve | 223 | unchecked |  |
-| host | 231 | unchecked |  |
-| suggest | 232 | unchecked |  |
-| isFav | 252 | unchecked |  |
-| isMarked | 253 | unchecked |  |
-| addFav | 254 | unchecked |  |
-| addMark | 255 | unchecked |  |
-| removeMark | 256 | unchecked |  |
-| addFolder | 257 | unchecked |  |
-| removeFolder | 258 | unchecked |  |
-| inReading | 259 | unchecked |  |
-| addReading | 260 | unchecked |  |
-| removeReading | 261 | unchecked |  |
-| markRead | 262 | unchecked |  |
-| iconFor | 266 | unchecked |  |
-| noteIcon | 267 | unchecked |  |
-| site | 277 | unchecked |  |
-| setSite | 278 | unchecked |  |
-| visit | 288 | unchecked |  |
-| clearHistory | 296 | unchecked |  |
-| forget | 300 | unchecked |  |
-| clearWebsiteData | 301 | unchecked |  |
-| frequent | 303 | unchecked |  |
-| onReadyChanged | 309 | unchecked |  |
-| saveGroup | 318 | unchecked |  |
-| removeGroup | 323 | unchecked |  |
-| group | 324 | unchecked |  |
-| saveSession | 326 | unchecked |  |
-| addClosed | 328 | unchecked |  |
-| takeClosed | 329 | unchecked |  |
-| blockedWeek | 334 | unchecked |  |
-| day | 341 | unchecked |  |
-| count | 342 | unchecked |  |
-| onTriggered | 351 | unchecked |  |
-| agent | 364 | unchecked |  |
-| Component.onCompleted | 376 | unchecked |  |
-| onDownloadRequested | 388 | unchecked |  |
-| allowInsecure | 410 | unchecked |  |
-| applySynced | 415 | unchecked |  |
-| download | 420 | unchecked |  |
-| clearDownloads | 425 | unchecked |  |
-| size | 427 | unchecked |  |
+| run | 23 | unchecked |  |
+| remember | 29 | unchecked |  |
+| wipe | 35 | unchecked |  |
+| opt | 57 | unchecked |  |
+| setOpt | 58 | unchecked |  |
+| addProfile | 66 | unchecked |  |
+| editProfile | 71 | unchecked |  |
+| removeProfile | 76 | unchecked |  |
+| leftovers | 78 | unchecked |  |
+| removeLeftovers | 82 | unchecked |  |
+| checkKeyring | 96 | unchecked |  |
+| loginsFor | 97 | unchecked |  |
+| password | 98 | unchecked |  |
+| saveLogin | 99 | unchecked |  |
+| removeLogin | 107 | unchecked |  |
+| setNever | 108 | unchecked |  |
+| strongPassword | 109 | unchecked |  |
+| extensions | 122 | unchecked |  |
+| onLoadFinished | 128 | unchecked |  |
+| onUnloadFinished | 139 | unchecked |  |
+| onUninstallFinished | 140 | unchecked |  |
+| onTriggered | 144 | unchecked |  |
+| addExtension | 150 | unchecked |  |
+| loadExtensions | 162 | unchecked |  |
+| removeExtension | 163 | unchecked |  |
+| enableExtension | 169 | unchecked |  |
+| extList | 175 | unchecked |  |
+| storeId | 176 | unchecked |  |
+| hasExtension | 177 | unchecked |  |
+| myLanguage | 183 | unchecked |  |
+| languageName | 184 | unchecked |  |
+| translateTexts | 187 | unchecked |  |
+| resolve | 224 | unchecked |  |
+| host | 232 | unchecked |  |
+| suggest | 233 | unchecked |  |
+| isFav | 249 | unchecked |  |
+| isMarked | 250 | unchecked |  |
+| addFav | 251 | unchecked |  |
+| addMark | 252 | unchecked |  |
+| removeMark | 253 | unchecked |  |
+| addFolder | 254 | unchecked |  |
+| removeFolder | 255 | unchecked |  |
+| inReading | 256 | unchecked |  |
+| addReading | 257 | unchecked |  |
+| removeReading | 258 | unchecked |  |
+| markRead | 259 | unchecked |  |
+| iconFor | 263 | unchecked |  |
+| noteIcon | 264 | unchecked |  |
+| site | 274 | unchecked |  |
+| setSite | 275 | unchecked |  |
+| visit | 285 | unchecked |  |
+| clearHistory | 293 | unchecked |  |
+| forget | 297 | unchecked |  |
+| clearWebsiteData | 298 | unchecked |  |
+| frequent | 300 | unchecked |  |
+| onReadyChanged | 306 | unchecked |  |
+| saveGroup | 315 | unchecked |  |
+| removeGroup | 320 | unchecked |  |
+| group | 321 | unchecked |  |
+| saveSession | 323 | unchecked |  |
+| addClosed | 325 | unchecked |  |
+| takeClosed | 326 | unchecked |  |
+| blockedWeek | 331 | unchecked |  |
+| day | 338 | unchecked |  |
+| count | 339 | unchecked |  |
+| onTriggered | 348 | unchecked |  |
+| agent | 361 | unchecked |  |
+| Component.onCompleted | 373 | unchecked |  |
+| onDownloadRequested | 385 | unchecked |  |
+| allowInsecure | 407 | unchecked |  |
+| applySynced | 412 | unchecked |  |
+| download | 417 | unchecked |  |
+| clearDownloads | 422 | unchecked |  |
+| size | 424 | unchecked |  |
 
 ### shell/WebOverview.qml (2)
 
@@ -2474,72 +2474,72 @@ Emoji.js), docs/design/mockups (frozen copies of web/), artwork and config files
 
 | function | line | mark | note |
 |---|---|---|---|
-| inUse | 20 | unchecked |  |
-| want | 26 | unchecked |  |
-| time | 33 | unchecked |  |
-| onStreamFinished | 41 | unchecked |  |
-| cityTime | 49 | unchecked |  |
-| reminderWhen | 81 | unchecked |  |
-| toggleReminder | 82 | unchecked |  |
-| addReminder | 83 | unchecked |  |
-| removeReminder | 84 | unchecked |  |
-| noteTitle | 89 | unchecked |  |
-| notePreview | 90 | unchecked |  |
-| edited | 91 | unchecked |  |
-| addNote | 95 | unchecked |  |
-| setNote | 96 | unchecked |  |
-| removeNote | 97 | unchecked |  |
-| journalHead | 99 | unchecked |  |
-| journalToday | 101 | unchecked |  |
-| coming | 105 | unchecked |  |
-| eventsOn | 109 | unchecked |  |
-| dayWord | 110 | unchecked |  |
-| addEvent | 115 | unchecked |  |
-| removeEvent | 116 | unchecked |  |
-| sticky | 121 | unchecked |  |
-| newSticky | 122 | unchecked |  |
-| setSticky | 123 | unchecked |  |
-| timerLeft | 127 | unchecked |  |
-| marks | 130 | unchecked |  |
-| watchToggle | 141 | unchecked |  |
-| watchReset | 142 | unchecked |  |
-| watchLap | 143 | unchecked |  |
-| onTimerRunningChanged | 147 | unchecked |  |
-| player | 150 | unchecked |  |
-| onTriggered | 156 | unchecked |  |
-| batteries | 159 | unchecked |  |
-| onStreamFinished | 190 | unchecked |  |
-| uptimeText | 215 | unchecked |  |
-| freeUp | 222 | unchecked |  |
-| onLoaded | 231 | unchecked |  |
-| onTriggered | 235 | unchecked |  |
-| screenDay | 252 | unchecked |  |
-| onStreamFinished | 266 | unchecked |  |
-| setWifi | 273 | unchecked |  |
-| setBt | 274 | unchecked |  |
-| onStreamFinished | 281 | unchecked |  |
-| onStreamFinished | 295 | unchecked |  |
-| album | 297 | unchecked |  |
-| relist | 302 | unchecked |  |
-| wallStep | 322 | unchecked |  |
-| open | 328 | unchecked |  |
-| openUrl | 329 | unchecked |  |
-| app | 330 | unchecked |  |
-| get | 334 | unchecked |  |
-| getJson | 339 | unchecked |  |
-| onLoaded | 351 | unchecked |  |
-| deg | 353 | unchecked |  |
-| fetchWeather | 356 | unchecked |  |
-| onWeatherCityChanged | 376 | unchecked |  |
-| weatherHour | 379 | unchecked |  |
-| turnOn | 403 | unchecked |  |
-| turnOff | 404 | unchecked |  |
-| refresh | 405 | unchecked |  |
-| done | 406 | unchecked |  |
-| feed | 410 | unchecked |  |
-| onTriggered | 411 | unchecked |  |
-| quote | 414 | unchecked |  |
-| money | 419 | unchecked |  |
+| inUse | 21 | ok |  |
+| want | 27 | ok |  |
+| time | 34 | ok |  |
+| onStreamFinished | 42 | ok |  |
+| cityTime | 50 | ok |  |
+| reminderWhen | 84 | ok |  |
+| toggleReminder | 85 | ok |  |
+| addReminder | 86 | ok |  |
+| removeReminder | 87 | ok |  |
+| noteTitle | 92 | ok |  |
+| notePreview | 93 | ok |  |
+| edited | 94 | ok |  |
+| addNote | 98 | ok |  |
+| setNote | 99 | ok |  |
+| removeNote | 100 | ok |  |
+| journalHead | 102 | ok |  |
+| journalToday | 104 | ok |  |
+| coming | 108 | ok |  |
+| eventsOn | 112 | ok |  |
+| dayWord | 113 | ok |  |
+| addEvent | 118 | ok |  |
+| removeEvent | 119 | ok |  |
+| sticky | 124 | ok |  |
+| newSticky | 125 | ok |  |
+| setSticky | 126 | ok |  |
+| timerLeft | 130 | ok |  |
+| marks | 133 | fixed | Favourites widget read keys the Web app never writes |
+| watchToggle | 144 | ok |  |
+| watchReset | 145 | ok |  |
+| watchLap | 146 | ok |  |
+| onTimerRunningChanged | 150 | ok |  |
+| player | 153 | ok |  |
+| onTriggered | 159 | ok |  |
+| batteries | 162 | ok |  |
+| onStreamFinished | 193 | ok |  |
+| uptimeText | 218 | ok |  |
+| freeUp | 225 | ok |  |
+| onLoaded | 234 | ok |  |
+| onTriggered | 238 | ok |  |
+| screenDay | 255 | ok |  |
+| onStreamFinished | 269 | ok |  |
+| setWifi | 276 | ok |  |
+| setBt | 277 | ok |  |
+| onStreamFinished | 284 | fixed | Recent files with & or ' in the name kept &amp; |
+| onStreamFinished | 298 | ok |  |
+| album | 300 | ok |  |
+| relist | 305 | ok |  |
+| wallStep | 325 | ok |  |
+| open | 331 | ok |  |
+| openUrl | 332 | ok |  |
+| app | 333 | ok |  |
+| get | 337 | ok |  |
+| getJson | 342 | ok |  |
+| onLoaded | 354 | ok |  |
+| deg | 356 | ok |  |
+| fetchWeather | 359 | ok |  |
+| onWeatherCityChanged | 379 | ok |  |
+| weatherHour | 382 | ok |  |
+| turnOn | 406 | ok |  |
+| turnOff | 407 | ok |  |
+| refresh | 408 | ok |  |
+| done | 409 | fixed | An empty result counted as offline |
+| feed | 413 | ok |  |
+| onTriggered | 414 | ok |  |
+| quote | 417 | ok |  |
+| money | 422 | ok |  |
 
 ### shell/WidgetStore.qml (44)
 
@@ -2634,18 +2634,18 @@ Emoji.js), docs/design/mockups (frozen copies of web/), artwork and config files
 | columns | 42 | ok |  |
 | shown | 51 | ok |  |
 | sortBy | 59 | ok |  |
-| end | 63 | ok |  |
-| rowMenu | 69 | ok |  |
-| onRead | 81 | ok |  |
-| Keys.onPressed | 97 | ok |  |
-| onPicked | 116 | ok |  |
-| onClicked | 165 | ok |  |
-| onDoubleClicked | 166 | ok |  |
-| pairs | 177 | ok |  |
-| onPaint | 210 | ok |  |
-| ask | 235 | ok |  |
-| onClicked | 244 | ok |  |
-| onClicked | 245 | ok |  |
+| end | 64 | ok |  |
+| rowMenu | 70 | ok |  |
+| onRead | 82 | ok |  |
+| Keys.onPressed | 98 | ok |  |
+| onPicked | 117 | ok |  |
+| onClicked | 166 | ok |  |
+| onDoubleClicked | 167 | ok |  |
+| pairs | 178 | ok |  |
+| onPaint | 211 | ok |  |
+| ask | 237 | ok |  |
+| onClicked | 246 | ok |  |
+| onClicked | 247 | ok |  |
 
 ### shell/app-calculator.qml (22)
 
@@ -2772,17 +2772,17 @@ Emoji.js), docs/design/mockups (frozen copies of web/), artwork and config files
 | function | line | mark | note |
 |---|---|---|---|
 | say | 28 | ok |  |
-| keep | 31 | ok |  |
-| find | 32 | ok |  |
-| shown | 33 | ok |  |
-| pick | 50 | ok |  |
-| toggleFav | 56 | ok |  |
-| searchGifs | 63 | ok |  |
-| pickGif | 85 | ok |  |
-| onEdited | 100 | ok |  |
-| onAccepted | 101 | ok |  |
-| onClicked | 136 | ok |  |
-| onClicked | 185 | ok |  |
+| keep | 32 | ok |  |
+| find | 33 | ok |  |
+| shown | 34 | ok |  |
+| pick | 51 | ok |  |
+| toggleFav | 57 | ok |  |
+| searchGifs | 64 | ok |  |
+| pickGif | 86 | ok |  |
+| onEdited | 101 | ok |  |
+| onAccepted | 102 | ok |  |
+| onClicked | 137 | ok |  |
+| onClicked | 186 | ok |  |
 
 ### shell/app-files.qml (76)
 
@@ -3707,12 +3707,13 @@ Emoji.js), docs/design/mockups (frozen copies of web/), artwork and config files
 |---|---|---|---|
 | parse | 4 | unchecked |  |
 
-### shell/lib/Paths.js (2)
+### shell/lib/Paths.js (3)
 
 | function | line | mark | note |
 |---|---|---|---|
 | url | 5 | ok |  |
 | folder | 8 | ok |  |
+| fromXbel | 12 | ok |  |
 
 ### shell/lib/Round.js (4)
 
@@ -3820,7 +3821,7 @@ Emoji.js), docs/design/mockups (frozen copies of web/), artwork and config files
 | trTitle | 163 | unchecked |  |
 | pipSeek | 187 | unchecked |  |
 
-### shell/lib/Widgets.js (22)
+### shell/lib/Widgets.js (23)
 
 | function | line | mark | note |
 |---|---|---|---|
@@ -3846,6 +3847,7 @@ Emoji.js), docs/design/mockups (frozen copies of web/), artwork and config files
 | num | 150 | unchecked |  |
 | term | 156 | unchecked |  |
 | sum | 157 | unchecked |  |
+| webBookmarks | 171 | unchecked |  |
 
 ### shell/settings/PageAbout.qml (1)
 
@@ -4543,6 +4545,12 @@ Emoji.js), docs/design/mockups (frozen copies of web/), artwork and config files
 |---|---|---|---|
 | (whole file) | 1 | unchecked |  |
 
+### tests/js/paths.test.js (1)
+
+| function | line | mark | note |
+|---|---|---|---|
+| (whole file) | 1 | unchecked |  |
+
 ### tests/js/siri.test.js (1)
 
 | function | line | mark | note |
@@ -4554,6 +4562,12 @@ Emoji.js), docs/design/mockups (frozen copies of web/), artwork and config files
 | function | line | mark | note |
 |---|---|---|---|
 | (whole file) | 1 | ok |  |
+
+### tests/js/widgets.test.js (1)
+
+| function | line | mark | note |
+|---|---|---|---|
+| (whole file) | 1 | unchecked |  |
 
 ### tests/py/test_app.py (3)
 
@@ -4632,6 +4646,12 @@ Emoji.js), docs/design/mockups (frozen copies of web/), artwork and config files
 | function | line | mark | note |
 |---|---|---|---|
 | onTriggered | 23 | unchecked |  |
+
+### tests/qml/widgetdata-ready.qml (1)
+
+| function | line | mark | note |
+|---|---|---|---|
+| onExited | 12 | unchecked |  |
 
 ### tests/run.sh (1)
 

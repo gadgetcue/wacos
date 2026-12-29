@@ -2141,84 +2141,85 @@ Emoji.js), docs/design/mockups (frozen copies of web/), artwork and config files
 | get | 26 | ok |  |
 | refresh | 34 | ok |  |
 
-### shell/WebData.qml (74)
+### shell/WebData.qml (75)
 
 | function | line | mark | note |
 |---|---|---|---|
-| run | 23 | unchecked |  |
-| remember | 29 | unchecked |  |
-| wipe | 35 | unchecked |  |
-| opt | 57 | unchecked |  |
-| setOpt | 58 | unchecked |  |
-| addProfile | 66 | unchecked |  |
-| editProfile | 71 | unchecked |  |
-| removeProfile | 76 | unchecked |  |
-| leftovers | 78 | unchecked |  |
-| removeLeftovers | 82 | unchecked |  |
-| checkKeyring | 96 | unchecked |  |
-| loginsFor | 97 | unchecked |  |
-| password | 98 | unchecked |  |
-| saveLogin | 99 | unchecked |  |
-| removeLogin | 107 | unchecked |  |
-| setNever | 108 | unchecked |  |
-| strongPassword | 109 | unchecked |  |
-| extensions | 122 | unchecked |  |
-| onLoadFinished | 128 | unchecked |  |
-| onUnloadFinished | 139 | unchecked |  |
-| onUninstallFinished | 140 | unchecked |  |
-| onTriggered | 144 | unchecked |  |
-| addExtension | 150 | unchecked |  |
-| loadExtensions | 162 | unchecked |  |
-| removeExtension | 163 | unchecked |  |
-| enableExtension | 169 | unchecked |  |
-| extList | 175 | unchecked |  |
-| storeId | 176 | unchecked |  |
-| hasExtension | 177 | unchecked |  |
-| myLanguage | 183 | unchecked |  |
-| languageName | 184 | unchecked |  |
-| translateTexts | 187 | unchecked |  |
-| resolve | 224 | unchecked |  |
-| host | 232 | unchecked |  |
-| suggest | 233 | unchecked |  |
-| isFav | 249 | unchecked |  |
-| isMarked | 250 | unchecked |  |
-| addFav | 251 | unchecked |  |
-| addMark | 252 | unchecked |  |
-| removeMark | 253 | unchecked |  |
-| addFolder | 254 | unchecked |  |
-| removeFolder | 255 | unchecked |  |
-| inReading | 256 | unchecked |  |
-| addReading | 257 | unchecked |  |
-| removeReading | 258 | unchecked |  |
-| markRead | 259 | unchecked |  |
-| iconFor | 263 | unchecked |  |
-| noteIcon | 264 | unchecked |  |
-| site | 274 | unchecked |  |
-| setSite | 275 | unchecked |  |
-| visit | 285 | unchecked |  |
-| clearHistory | 293 | unchecked |  |
-| forget | 297 | unchecked |  |
-| clearWebsiteData | 298 | unchecked |  |
-| frequent | 300 | unchecked |  |
-| onReadyChanged | 306 | unchecked |  |
-| saveGroup | 315 | unchecked |  |
-| removeGroup | 320 | unchecked |  |
-| group | 321 | unchecked |  |
-| saveSession | 323 | unchecked |  |
-| addClosed | 325 | unchecked |  |
-| takeClosed | 326 | unchecked |  |
-| blockedWeek | 331 | unchecked |  |
-| day | 338 | unchecked |  |
-| count | 339 | unchecked |  |
-| onTriggered | 348 | unchecked |  |
-| agent | 361 | unchecked |  |
-| Component.onCompleted | 373 | unchecked |  |
-| onDownloadRequested | 385 | unchecked |  |
-| allowInsecure | 407 | unchecked |  |
-| applySynced | 412 | unchecked |  |
-| download | 417 | unchecked |  |
-| clearDownloads | 422 | unchecked |  |
-| size | 424 | unchecked |  |
+| run | 24 | ok |  |
+| remember | 30 | ok |  |
+| wipe | 36 | ok |  |
+| opt | 58 | ok |  |
+| setOpt | 59 | ok |  |
+| addProfile | 67 | ok |  |
+| editProfile | 72 | ok |  |
+| removeProfile | 77 | ok |  |
+| leftovers | 79 | ok |  |
+| removeLeftovers | 83 | ok |  |
+| checkKeyring | 97 | ok |  |
+| loginsFor | 98 | ok |  |
+| password | 99 | ok |  |
+| saveLogin | 100 | ok |  |
+| removeLogin | 108 | ok |  |
+| setNever | 109 | ok |  |
+| strongPassword | 110 | ok |  |
+| extensions | 123 | ok |  |
+| onLoadFinished | 129 | ok |  |
+| onUnloadFinished | 140 | ok |  |
+| onUninstallFinished | 141 | ok |  |
+| onTriggered | 145 | ok |  |
+| addExtension | 151 | ok |  |
+| loadExtensions | 163 | ok |  |
+| removeExtension | 164 | ok |  |
+| enableExtension | 170 | ok |  |
+| extList | 176 | ok |  |
+| storeId | 177 | ok |  |
+| hasExtension | 178 | ok |  |
+| myLanguage | 184 | ok |  |
+| languageName | 185 | ok |  |
+| translateTexts | 188 | ok |  |
+| resolve | 225 | fixed | 'error: …' and '3.14' were opened as addresses; Search with … opened the site |
+| search | 231 | ok |  |
+| host | 232 | ok |  |
+| suggest | 233 | ok |  |
+| isFav | 249 | ok |  |
+| isMarked | 250 | ok |  |
+| addFav | 251 | ok |  |
+| addMark | 252 | ok |  |
+| removeMark | 253 | ok |  |
+| addFolder | 254 | ok |  |
+| removeFolder | 255 | ok |  |
+| inReading | 256 | ok |  |
+| addReading | 257 | ok |  |
+| removeReading | 258 | ok |  |
+| markRead | 259 | ok |  |
+| iconFor | 263 | ok |  |
+| noteIcon | 264 | ok |  |
+| site | 274 | ok |  |
+| setSite | 275 | ok |  |
+| visit | 285 | ok |  |
+| clearHistory | 293 | ok |  |
+| forget | 297 | ok |  |
+| clearWebsiteData | 298 | ok |  |
+| frequent | 300 | ok |  |
+| onReadyChanged | 306 | ok |  |
+| saveGroup | 315 | ok |  |
+| removeGroup | 320 | ok |  |
+| group | 321 | ok |  |
+| saveSession | 323 | ok |  |
+| addClosed | 325 | ok |  |
+| takeClosed | 326 | ok |  |
+| blockedWeek | 331 | ok |  |
+| day | 338 | ok |  |
+| count | 339 | ok |  |
+| onTriggered | 348 | ok |  |
+| agent | 361 | ok |  |
+| Component.onCompleted | 373 | ok |  |
+| onDownloadRequested | 385 | ok |  |
+| allowInsecure | 407 | ok |  |
+| applySynced | 412 | ok |  |
+| download | 417 | ok |  |
+| clearDownloads | 422 | ok |  |
+| size | 424 | ok |  |
 
 ### shell/WebOverview.qml (2)
 
@@ -2329,9 +2330,9 @@ Emoji.js), docs/design/mockups (frozen copies of web/), artwork and config files
 
 | function | line | mark | note |
 |---|---|---|---|
-| onStarted | 18 | unchecked |  |
-| onExited | 19 | unchecked |  |
-| run | 22 | unchecked |  |
+| onStarted | 18 | ok |  |
+| onExited | 19 | ok |  |
+| run | 22 | ok |  |
 
 ### shell/WebSettings.qml (18)
 
@@ -3707,13 +3708,14 @@ Emoji.js), docs/design/mockups (frozen copies of web/), artwork and config files
 |---|---|---|---|
 | parse | 4 | unchecked |  |
 
-### shell/lib/Paths.js (3)
+### shell/lib/Paths.js (4)
 
 | function | line | mark | note |
 |---|---|---|---|
 | url | 5 | ok |  |
 | folder | 8 | ok |  |
 | fromXbel | 12 | ok |  |
+| webAddress | 18 | unchecked |  |
 
 ### shell/lib/Round.js (4)
 
@@ -3825,29 +3827,29 @@ Emoji.js), docs/design/mockups (frozen copies of web/), artwork and config files
 
 | function | line | mark | note |
 |---|---|---|---|
-| info | 71 | unchecked |  |
-| known | 72 | unchecked |  |
-| name | 73 | unchecked |  |
-| family | 74 | unchecked |  |
-| w | 78 | unchecked |  |
-| h | 79 | unchecked |  |
-| pad | 84 | unchecked |  |
-| mmss | 85 | unchecked |  |
-| span | 90 | unchecked |  |
-| speed | 91 | unchecked |  |
-| gb | 92 | unchecked |  |
-| clock | 93 | unchecked |  |
-| ampm | 97 | unchecked |  |
-| dayKey | 100 | unchecked |  |
-| condition | 103 | unchecked |  |
-| skyKind | 107 | unchecked |  |
-| skyColors | 111 | unchecked |  |
-| evaluate | 144 | unchecked |  |
-| peek | 149 | unchecked |  |
-| num | 150 | unchecked |  |
-| term | 156 | unchecked |  |
-| sum | 157 | unchecked |  |
-| webBookmarks | 171 | unchecked |  |
+| info | 71 | ok |  |
+| known | 72 | ok |  |
+| name | 73 | ok |  |
+| family | 74 | ok |  |
+| w | 78 | ok |  |
+| h | 79 | ok |  |
+| pad | 84 | ok |  |
+| mmss | 85 | ok |  |
+| span | 90 | ok |  |
+| speed | 91 | ok |  |
+| gb | 92 | ok |  |
+| clock | 93 | ok |  |
+| ampm | 97 | ok |  |
+| dayKey | 100 | ok |  |
+| condition | 103 | ok |  |
+| skyKind | 107 | ok |  |
+| skyColors | 111 | ok |  |
+| evaluate | 144 | ok |  |
+| peek | 149 | ok |  |
+| num | 150 | ok |  |
+| term | 156 | ok |  |
+| sum | 157 | ok |  |
+| webBookmarks | 171 | ok |  |
 
 ### shell/settings/PageAbout.qml (1)
 

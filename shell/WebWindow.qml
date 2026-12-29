@@ -287,7 +287,7 @@ AppWindow {
 			l.push(["Cut", act(WebEngineView.Cut), { dim: text === "" }], ["Copy", act(WebEngineView.Copy), { dim: text === "" }], ["Paste", act(WebEngineView.Paste)], ["Select All", act(WebEngineView.SelectAll)], null)
 		} else if (text !== "") {
 			const short = text.length > 24 ? text.substring(0, 24) + "…" : text
-			l.push(["Copy", act(WebEngineView.Copy)], ["Search with " + store.opt("engine") + " for “" + short + "”", () => newTab(store.resolve(text.indexOf(".") >= 0 ? text + " " : text), { next: true })], null)
+			l.push(["Copy", act(WebEngineView.Copy)], ["Search with " + store.opt("engine") + " for “" + short + "”", () => newTab(store.search(text), { next: true })], null)
 		}
 		if (link === "" && media === "" && text === "" && !r.isContentEditable) l.push(["Back", () => v.goBack(), { dim: !v.canGoBack }], ["Forward", () => v.goForward(), { dim: !v.canGoForward }], ["Reload Page", () => v.reload()], null,
 			["Show Reader", () => p.toggleReader(), { dim: !p.readerAvailable, check: p.readerOn }], ["Add Page to Reading List", () => addReading()], ["Add Bookmark…", () => addBookmark()], null,
@@ -324,7 +324,7 @@ AppWindow {
 		const q = text.trim(), lq = q.toLowerCase(), l = [], seen = {}
 		suggIndex = -1
 		if (q === "") { sugg = []; return }
-		const u = store.resolve(q), isSearch = u.indexOf(encodeURIComponent(q)) >= 0 && !/^[a-z]+:\/\/[^\/]*$/i.test(q) && u !== "https://" + q
+		const u = store.resolve(q), isSearch = u === store.search(q)
 		l.push(isSearch ? { k: "search", t: q, u: u } : { k: "go", t: q, u: u })
 		const hit = (t, uu) => (t || "").toLowerCase().indexOf(lq) >= 0 || (uu || "").toLowerCase().indexOf(lq) >= 0
 		let n = 0
@@ -337,7 +337,7 @@ AppWindow {
 		if (!priv) store.suggest(q, list => {
 			if (addrInput.text.trim() !== q || !typing) return
 			const have = sugg.filter(s => s.k !== "more")
-			sugg = have.concat(list.filter(s => s !== "" && s.toLowerCase() !== lq).map(s => ({ k: "more", t: s, u: store.resolve(s + " ") })))
+			sugg = have.concat(list.filter(s => s !== "" && s.toLowerCase() !== lq).map(s => ({ k: "more", t: s, u: store.search(s) })))
 		})
 	}
 	function pickSugg(s) {

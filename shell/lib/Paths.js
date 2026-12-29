@@ -13,3 +13,15 @@ function fromXbel(href) {
 	const named = { amp: "&", apos: "'", quot: "\"", lt: "<", gt: ">" }
 	return decodeURIComponent(href.replace(/^file:\/\//, "").replace(/&(amp|apos|quot|lt|gt);/g, (all, n) => named[n]))
 }
+
+// What was typed in a browser's address field, as the address to open, or "" for words to search for.
+function webAddress(text) {
+	const t = text.trim()
+	// "error: not found" is a search, though it starts like an address. Only real addresses may hold spaces.
+	const scheme = /^[a-z][a-z0-9+.-]*:/i.test(t) && !/^localhost:|^[^\/\s]+\.[a-z]{2,}:\d/i.test(t)
+	if (scheme && (!/\s/.test(t) || /^(https?:\/\/|file:\/|data:[a-z]+\/|javascript:|mailto:\S)/i.test(t))) return t
+	if (/\s/.test(t)) return ""
+	if (/^\d+\.\d+\.\d+\.\d+(:\d+)?(\/|$)/.test(t) || /^localhost(:\d+)?(\/|$)/i.test(t)) return "http://" + t
+	// The last part of a name has a letter in it: "3.14" is a number, not a site.
+	return /^[^\/\s]+\.(?=[0-9-]*[a-z])[a-z0-9-]{2,}(:\d+)?(\/|$)/i.test(t) ? "https://" + t : ""
+}

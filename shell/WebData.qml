@@ -3,6 +3,7 @@ import Quickshell
 import QtWebEngine
 import WacosWeb
 import "lib/Widgets.js" as W
+import "lib/Paths.js" as Paths
 
 // Everything the windows of the Web app share: settings, bookmarks, the Reading List, history,
 // Tab Groups, downloads, the privacy count, and the two engine profiles (normal and private).
@@ -224,11 +225,10 @@ Item {
 	function resolve(text) {
 		const t = text.trim()
 		if (t === "") return ""
-		if (/^[a-z][a-z0-9+.-]*:/i.test(t) && !/^localhost:|^[^\/\s]+\.[a-z]{2,}:\d/i.test(t)) return t
-		if (!/\s/.test(t) && (/^localhost(:\d+)?(\/|$)/i.test(t) || /^[^\/\s]+\.[a-z0-9-]{2,}(:\d+)?(\/|$)/i.test(t) || /^\d+\.\d+\.\d+\.\d+/.test(t)))
-			return (/^localhost|^\d+\.\d+\.\d+\.\d+/i.test(t) ? "http://" : "https://") + t
-		return engines[opt("engine")][0].replace("%s", encodeURIComponent(t))
+		return Paths.webAddress(t) || search(t)
 	}
+	// Words for the search engine, even ones that look like an address (a selection, a suggestion).
+	function search(words) { return engines[opt("engine")][0].replace("%s", encodeURIComponent(words.trim())) }
 	function host(u) { const m = /^[a-z]+:\/\/([^\/?#]+)/i.exec(u || ""); return m ? m[1].replace(/^www\./, "") : "" }
 	function suggest(q, done) {
 		const api = engines[opt("engine")][1]

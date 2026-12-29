@@ -28,7 +28,8 @@ ShellRoot {
 		function say(t) { flash = t; flashOff.restart() }
 		Timer { id: flashOff; interval: 2500; onTriggered: win.flash = "" }
 
-		function keep(recent, fav) { db.extra = { recents: recent, favorites: fav }; db.save() }
+		// (group = group stops the first emoji or favourite from switching the page under the pointer.)
+		function keep(recent, fav) { group = group; db.extra = { recents: recent, favorites: fav }; db.save() }
 		function find(ch) { for (const g of Emoji.groups) for (const i of g.items) if (i[0] === ch) return i; return [ch, ""] }
 		readonly property var shown: {
 			const q = query.trim().toLowerCase()
@@ -105,7 +106,7 @@ ShellRoot {
 
 			Flickable {
 				id: page
-				anchors { fill: parent; topMargin: 48; bottomMargin: 46; leftMargin: 12; rightMargin: 12 }
+				anchors { fill: parent; topMargin: 48; bottomMargin: 56; leftMargin: 12; rightMargin: 12 }
 				visible: win.group !== -2
 				contentHeight: col.height; clip: true; boundsBehavior: Flickable.StopAtBounds
 				Column {

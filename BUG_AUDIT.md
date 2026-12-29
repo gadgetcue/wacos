@@ -2135,11 +2135,11 @@ Emoji.js), docs/design/mockups (frozen copies of web/), artwork and config files
 
 | function | line | mark | note |
 |---|---|---|---|
-| onWeatherCityChanged | 18 | unchecked |  |
-| onStreamFinished | 19 | unchecked |  |
-| sky | 22 | unchecked |  |
-| get | 26 | unchecked |  |
-| refresh | 34 | unchecked |  |
+| onWeatherCityChanged | 18 | ok |  |
+| onStreamFinished | 19 | ok |  |
+| sky | 22 | ok |  |
+| get | 26 | ok |  |
+| refresh | 34 | ok |  |
 
 ### shell/WebData.qml (74)
 
@@ -2628,24 +2628,24 @@ Emoji.js), docs/design/mockups (frozen copies of web/), artwork and config files
 
 | function | line | mark | note |
 |---|---|---|---|
-| energy | 29 | unchecked |  |
-| bytes | 30 | unchecked |  |
-| clock | 37 | unchecked |  |
-| columns | 42 | unchecked |  |
-| shown | 51 | unchecked |  |
-| sortBy | 59 | unchecked |  |
-| end | 63 | unchecked |  |
-| rowMenu | 69 | unchecked |  |
-| onRead | 81 | unchecked |  |
-| Keys.onPressed | 97 | unchecked |  |
-| onPicked | 116 | unchecked |  |
-| onClicked | 165 | unchecked |  |
-| onDoubleClicked | 166 | unchecked |  |
-| pairs | 177 | unchecked |  |
-| onPaint | 210 | unchecked |  |
-| ask | 235 | unchecked |  |
-| onClicked | 244 | unchecked |  |
-| onClicked | 245 | unchecked |  |
+| energy | 29 | ok |  |
+| bytes | 30 | ok |  |
+| clock | 37 | ok |  |
+| columns | 42 | ok |  |
+| shown | 51 | ok |  |
+| sortBy | 59 | ok |  |
+| end | 63 | ok |  |
+| rowMenu | 69 | ok |  |
+| onRead | 81 | ok |  |
+| Keys.onPressed | 97 | ok |  |
+| onPicked | 116 | ok |  |
+| onClicked | 165 | ok |  |
+| onDoubleClicked | 166 | ok |  |
+| pairs | 177 | ok |  |
+| onPaint | 210 | ok |  |
+| ask | 235 | ok |  |
+| onClicked | 244 | ok |  |
+| onClicked | 245 | ok |  |
 
 ### shell/app-calculator.qml (22)
 
@@ -2771,18 +2771,18 @@ Emoji.js), docs/design/mockups (frozen copies of web/), artwork and config files
 
 | function | line | mark | note |
 |---|---|---|---|
-| say | 28 | unchecked |  |
-| keep | 31 | unchecked |  |
-| find | 32 | unchecked |  |
-| shown | 33 | unchecked |  |
-| pick | 50 | unchecked |  |
-| toggleFav | 56 | unchecked |  |
-| searchGifs | 63 | unchecked |  |
-| pickGif | 85 | unchecked |  |
-| onEdited | 100 | unchecked |  |
-| onAccepted | 101 | unchecked |  |
-| onClicked | 136 | unchecked |  |
-| onClicked | 185 | unchecked |  |
+| say | 28 | ok |  |
+| keep | 31 | ok |  |
+| find | 32 | ok |  |
+| shown | 33 | ok |  |
+| pick | 50 | ok |  |
+| toggleFav | 56 | ok |  |
+| searchGifs | 63 | ok |  |
+| pickGif | 85 | ok |  |
+| onEdited | 100 | ok |  |
+| onAccepted | 101 | ok |  |
+| onClicked | 136 | ok |  |
+| onClicked | 185 | ok |  |
 
 ### shell/app-files.qml (76)
 
@@ -2869,31 +2869,31 @@ Emoji.js), docs/design/mockups (frozen copies of web/), artwork and config files
 
 | function | line | mark | note |
 |---|---|---|---|
-| note | 24 | unchecked |  |
-| send | 25 | unchecked |  |
-| add | 26 | unchecked |  |
-| drop | 27 | unchecked |  |
-| launch | 29 | unchecked |  |
-| onRead | 36 | unchecked |  |
-| onPaint | 71 | unchecked |  |
-| onQrChanged | 78 | unchecked |  |
-| onDropped | 109 | unchecked |  |
+| note | 24 | ok |  |
+| send | 25 | ok |  |
+| add | 26 | ok |  |
+| drop | 27 | ok |  |
+| launch | 29 | ok |  |
+| onRead | 36 | ok |  |
+| onPaint | 71 | ok |  |
+| onQrChanged | 78 | ok |  |
+| onDropped | 109 | ok |  |
 
 ### shell/app-localsend.qml (11)
 
 | function | line | mark | note |
 |---|---|---|---|
-| tell | 27 | unchecked |  |
-| add | 28 | unchecked |  |
-| name | 29 | unchecked |  |
-| size | 30 | unchecked |  |
-| heard | 31 | unchecked |  |
-| onExited | 52 | unchecked |  |
-| onDropped | 71 | unchecked |  |
-| onAccepted | 118 | unchecked |  |
-| onPicked | 121 | unchecked |  |
-| onPicked | 139 | unchecked |  |
-| onPicked | 140 | unchecked |  |
+| tell | 27 | ok |  |
+| add | 28 | ok |  |
+| name | 29 | ok |  |
+| size | 30 | ok |  |
+| heard | 31 | ok |  |
+| onExited | 52 | ok |  |
+| onDropped | 71 | ok |  |
+| onAccepted | 118 | ok |  |
+| onPicked | 121 | ok |  |
+| onPicked | 139 | ok |  |
+| onPicked | 140 | ok |  |
 
 ### shell/app-notes.qml (93)
 
@@ -3282,60 +3282,60 @@ Emoji.js), docs/design/mockups (frozen copies of web/), artwork and config files
 
 | function | line | mark | note |
 |---|---|---|---|
-| keep | 49 | unchecked |  |
-| clock | 50 | unchecked |  |
-| play | 51 | unchecked |  |
-| faster | 57 | unchecked |  |
-| bigger | 58 | unchecked |  |
-| edit | 59 | unchecked |  |
-| done | 60 | unchecked |  |
-| quit | 61 | unchecked |  |
-| onTriggered | 63 | unchecked |  |
-| onTriggered | 66 | unchecked |  |
-| Component.onCompleted | 69 | unchecked |  |
-| Keys.onPressed | 89 | unchecked |  |
-| onClicked | 127 | unchecked |  |
-| onCursorRectangleChanged | 145 | unchecked |  |
-| onHit | 171 | unchecked |  |
-| onHit | 177 | unchecked |  |
-| onHit | 178 | unchecked |  |
-| onLoaded | 189 | unchecked |  |
+| keep | 49 | ok |  |
+| clock | 50 | ok |  |
+| play | 51 | ok |  |
+| faster | 57 | ok |  |
+| bigger | 58 | ok |  |
+| edit | 59 | ok |  |
+| done | 60 | ok |  |
+| quit | 61 | ok |  |
+| onTriggered | 63 | ok |  |
+| onTriggered | 66 | ok |  |
+| Component.onCompleted | 69 | ok |  |
+| Keys.onPressed | 89 | ok |  |
+| onClicked | 127 | ok |  |
+| onCursorRectangleChanged | 145 | ok |  |
+| onHit | 171 | ok |  |
+| onHit | 177 | ok |  |
+| onHit | 178 | ok |  |
+| onLoaded | 189 | ok |  |
 
 ### shell/app-terminal.qml (31)
 
 | function | line | mark | note |
 |---|---|---|---|
-| keep | 23 | unchecked |  |
-| newTab | 47 | unchecked |  |
-| closeTab | 48 | unchecked |  |
-| launch | 55 | unchecked |  |
-| onStreamFinished | 59 | unchecked |  |
-| Keys.onPressed | 68 | unchecked |  |
-| type | 161 | unchecked |  |
-| refresh | 162 | unchecked |  |
-| scrollBy | 163 | unchecked |  |
-| clear | 164 | unchecked |  |
-| selectAll | 165 | unchecked |  |
-| selected | 166 | unchecked |  |
-| order | 167 | unchecked |  |
-| copy | 168 | unchecked |  |
-| paste | 169 | unchecked |  |
-| cellAt | 174 | unchecked |  |
-| keySeq | 176 | unchecked |  |
-| onTriggered | 212 | unchecked |  |
-| onRead | 217 | unchecked |  |
-| onLookChanged | 230 | unchecked |  |
-| onFontSizeChanged | 230 | unchecked |  |
-| onPaint | 236 | unchecked |  |
-| onPressed | 305 | unchecked |  |
-| onPositionChanged | 317 | unchecked |  |
-| onDoubleClicked | 318 | unchecked |  |
-| onWheel | 326 | unchecked |  |
-| show | 342 | unchecked |  |
-| hide | 343 | unchecked |  |
-| go | 344 | unchecked |  |
-| onEdited | 362 | unchecked |  |
-| onClicked | 382 | unchecked |  |
+| keep | 23 | ok |  |
+| newTab | 47 | ok |  |
+| closeTab | 48 | ok |  |
+| launch | 55 | ok |  |
+| onStreamFinished | 59 | ok |  |
+| Keys.onPressed | 68 | ok |  |
+| type | 161 | ok |  |
+| refresh | 162 | ok |  |
+| scrollBy | 163 | ok |  |
+| clear | 164 | ok |  |
+| selectAll | 165 | ok |  |
+| selected | 166 | ok |  |
+| order | 167 | ok |  |
+| copy | 168 | ok |  |
+| paste | 169 | ok |  |
+| cellAt | 174 | ok |  |
+| keySeq | 176 | ok |  |
+| onTriggered | 212 | ok |  |
+| onRead | 217 | ok |  |
+| onLookChanged | 230 | ok |  |
+| onFontSizeChanged | 230 | ok |  |
+| onPaint | 236 | ok |  |
+| onPressed | 305 | ok |  |
+| onPositionChanged | 317 | ok |  |
+| onDoubleClicked | 318 | ok |  |
+| onWheel | 326 | ok |  |
+| show | 342 | ok |  |
+| hide | 343 | ok |  |
+| go | 344 | ok |  |
+| onEdited | 362 | ok |  |
+| onClicked | 382 | ok |  |
 
 ### shell/app-textedit.qml (32)
 
@@ -3420,37 +3420,37 @@ Emoji.js), docs/design/mockups (frozen copies of web/), artwork and config files
 
 | function | line | mark | note |
 |---|---|---|---|
-| set | 19 | unchecked |  |
-| key | 32 | unchecked |  |
-| feed | 33 | unchecked |  |
-| get | 35 | unchecked |  |
-| put | 40 | unchecked |  |
-| load | 41 | unchecked |  |
-| refresh | 54 | unchecked |  |
-| Component.onCompleted | 56 | unchecked |  |
-| zoneCity | 68 | unchecked |  |
-| share | 72 | unchecked |  |
-| addCity | 78 | unchecked |  |
-| removeCity | 83 | unchecked |  |
-| deg | 86 | unchecked |  |
-| speed | 87 | unchecked |  |
-| kind | 88 | unchecked |  |
-| words | 89 | unchecked |  |
-| hourText | 95 | unchecked |  |
-| timeText | 96 | unchecked |  |
-| localTime | 97 | unchecked |  |
-| compass | 98 | unchecked |  |
-| aqiWord | 99 | unchecked |  |
-| uvWord | 100 | unchecked |  |
-| sky | 102 | unchecked |  |
-| Keys.onPressed | 182 | unchecked |  |
-| onCurrentChanged | 253 | unchecked |  |
-| t | 363 | unchecked |  |
-| onEdited | 439 | unchecked |  |
-| onAccepted | 440 | unchecked |  |
-| onTriggered | 441 | unchecked |  |
-| onClicked | 463 | unchecked |  |
-| onClicked | 477 | unchecked |  |
+| set | 19 | ok |  |
+| key | 32 | ok |  |
+| feed | 33 | ok |  |
+| get | 35 | ok |  |
+| put | 40 | ok |  |
+| load | 41 | ok |  |
+| refresh | 54 | ok |  |
+| Component.onCompleted | 56 | ok |  |
+| zoneCity | 68 | ok |  |
+| share | 72 | ok |  |
+| addCity | 78 | ok |  |
+| removeCity | 83 | ok |  |
+| deg | 86 | ok |  |
+| speed | 87 | ok |  |
+| kind | 88 | ok |  |
+| words | 89 | ok |  |
+| hourText | 95 | ok |  |
+| timeText | 96 | ok |  |
+| localTime | 97 | ok |  |
+| compass | 98 | ok |  |
+| aqiWord | 99 | ok |  |
+| uvWord | 100 | ok |  |
+| sky | 102 | ok |  |
+| Keys.onPressed | 182 | ok |  |
+| onCurrentChanged | 253 | ok |  |
+| t | 363 | ok |  |
+| onEdited | 439 | ok |  |
+| onAccepted | 440 | ok |  |
+| onTriggered | 441 | ok |  |
+| onClicked | 463 | ok |  |
+| onClicked | 477 | ok |  |
 
 ### shell/app-web.qml (16)
 

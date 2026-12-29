@@ -1,3 +1,4 @@
+import "lib/Paths.js" as Paths
 import QtQuick
 import Quickshell
 import Qt.labs.folderlistmodel
@@ -17,15 +18,20 @@ Item {
 	property bool folders: false     // choosing a folder instead of a file
 	function pickFolder(then) { folders = true; saving = false; endings = []; done = then; chosen = ""; sheet.open = true }
 	function open(types, then) { folders = false; saving = false; endings = types || []; done = then; chosen = ""; sheet.open = true }
-	function save(name, types, then) { folders = false; saving = true; endings = types || []; done = then; chosen = ""; nameField.text = name; kind = 0; sheet.open = true; nameField.input.forceActiveFocus(); nameField.input.selectAll() }
+	function save(name, types, then) { clash = ""; folders = false; saving = true; endings = types || []; done = then; chosen = ""; nameField.text = name; kind = 0; sheet.open = true; nameField.input.forceActiveFocus(); nameField.input.selectAll() }
 	property string chosen: ""
 	property int kind: 0
+	// A file that is already there is only written over after a second press, on a button that says so.
+	property string clash: ""
+	onFolderChanged: clash = ""
+	function has(name) { for (let i = 0; i < model.count; i++) if (model.get(i, "fileName") === name) return true; return false }
 	function finish(path) { sheet.open = false; if (done) done(path) }
 	function accept() {
 		if (folders) finish(chosen !== "" ? chosen : folder)
 		else if (saving) {
 			let n = nameField.text.trim(); if (n === "") return
 			if (endings.length > 0 && !new RegExp("\\.(" + endings.join("|") + ")$", "i").test(n)) n += "." + endings[kind]
+			if (has(n) && clash !== n) { clash = n; return }
 			finish(folder + "/" + n)
 		} else if (chosen !== "") finish(chosen)
 	}
@@ -62,9 +68,9 @@ Item {
 			UiButton { round: true; height: 26; icon: "back"; kind: "ghost"; enabled: root.folder !== "/"; onClicked: { root.folder = root.folder.replace(/\/[^/]*$/, "") || "/"; root.chosen = "" } }
 			Text { anchors.verticalCenter: parent.verticalCenter; text: root.folder === root.home ? "Home" : root.folder.split("/").pop() || "/"; color: Theme.text; font { family: Theme.font; pixelSize: 13; weight: Font.Bold } }
 		}
-		FolderListModel {
+		UiFolder {
 			id: model
-			folder: "file://" + root.folder
+			path: root.folder
 			showDirsFirst: true; showHidden: false; sortField: FolderListModel.Name
 			nameFilters: root.endings.length > 0 && !root.saving ? root.endings.map(e => "*." + e).concat(root.endings.map(e => "*." + e.toUpperCase())) : ["*"]
 		}
@@ -91,10 +97,11 @@ Item {
 			}
 			Text { visible: list.count === 0; anchors.centerIn: parent; text: "Nothing here"; color: Theme.text2; font { family: Theme.font; weight: Font.Medium; pixelSize: 12 } }
 		}
+		Text { visible: root.saving && root.clash !== ""; x: 188; anchors { bottom: parent.bottom; bottomMargin: 22 } width: 250; elide: Text.ElideMiddle; text: "“" + root.clash + "” already exists."; color: "#ff453a"; font { family: Theme.font; weight: Font.Medium; pixelSize: 12 } }
 		Row {
 			anchors { right: parent.right; bottom: parent.bottom; margins: 14 } spacing: 8
 			UiButton { text: "Cancel"; onClicked: sheet.open = false }
-			UiButton { text: root.folders ? "Choose" : root.saving ? "Save" : "Open"; kind: "accent"; enabled: root.folders || (root.saving ? nameField.text.trim() !== "" : (root.chosen !== "")); onClicked: { if (!root.folders && !root.saving && root.chosen !== "" && model.isFolder(model.indexOf("file://" + root.chosen))) { root.folder = root.chosen; root.chosen = "" } else root.accept() } }
+			UiButton { text: root.folders ? "Choose" : root.saving ? (root.clash !== "" ? "Replace" : "Save") : "Open"; kind: "accent"; enabled: root.folders || (root.saving ? nameField.text.trim() !== "" : (root.chosen !== "")); onClicked: { if (!root.folders && !root.saving && root.chosen !== "" && model.isFolder(model.indexOf(Paths.folder(root.chosen)))) { root.folder = root.chosen; root.chosen = "" } else root.accept() } }
 		}
 	}
 }

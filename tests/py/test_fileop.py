@@ -38,3 +38,15 @@ class Compress(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class DeleteFromTrash(unittest.TestCase):
+    def test_the_record_of_a_deleted_item_goes_too(self):
+        with tempfile.TemporaryDirectory() as home:
+            trash = Path(home, ".local/share/Trash")
+            for folder in ("files", "info"):
+                (trash / folder).mkdir(parents=True)
+            (trash / "files/a.txt").write_text("a")
+            (trash / "info/a.txt.trashinfo").write_text("[Trash Info]\nPath=/x/a.txt\n")
+            subprocess.run([TOOL, "delete", trash / "files/a.txt"], env=dict(os.environ, HOME=home), check=True)
+            self.assertEqual(list((trash / "info").iterdir()), [])

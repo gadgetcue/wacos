@@ -1,4 +1,5 @@
 pragma Singleton
+import "lib/Paths.js" as Paths
 import Quickshell
 import Quickshell.Io
 import Quickshell.Services.UPower
@@ -65,13 +66,13 @@ Singleton {
 		if (kind === "colour") return { kind: "colour", source: "", still: "", colour: p[2] || "#1f3a5f" }
 		if (kind === "aerial") {
 			const file = clipFile(p[2], p[3])
-			return { kind: aerialWanted ? "video" : "image", source: "file://" + dlRoot + "/aerial/" + file, still: "file://" + dlRoot + "/aerial/" + file.replace(/\.[^.]+$/, ".jpg"), colour: "#0b1020" }
+			return { kind: aerialWanted ? "video" : "image", source: Paths.url(dlRoot + "/aerial/" + file), still: Paths.url(dlRoot + "/aerial/" + file.replace(/\.[^.]+$/, ".jpg")), colour: "#0b1020" }
 		}
 		let ref = p[2]
 		if (kind === "day") ref = p[2 + dayPart] || p[2]
 		else if (kind === "still") ref = darkNow && p[3] ? p[3] : p[2]
 		else if (kind === "online") ref = dlRoot + "/online/" + p[2]
-		const url = "file://" + pathOf(ref)
+		const url = Paths.url(pathOf(ref))
 		return { kind: "image", source: url, still: url, colour: "#0e1c40" }
 	}
 	// The picture on the desktop as a still (a clip's first frame): for the lock screen and previews.
@@ -216,14 +217,14 @@ Singleton {
 	function stillReady(d) { return hasRef(d.light) }
 	function setReady(s) { return s.refs.every(r => hasRef(r)) }
 	function clipReady(c) { return have.aerial[c.file] === true || (c.file2k !== "" && have.aerial[c.file2k] === true) }
-	function previewOf(row) { return have.previews[row.file] === true ? "file://" + dlRoot + "/previews/" + row.file : "" }
+	function previewOf(row) { return have.previews[row.file] === true ? Paths.url(dlRoot + "/previews/" + row.file) : "" }
 	// A tile's picture: the real one once downloaded, else its small preview, else nothing (a plain plate).
 	function tileOf(ref, row) {
-		if (hasRef(ref)) return "file://" + pathOf(ref)
+		if (hasRef(ref)) return Paths.url(pathOf(ref))
 		return row ? previewOf(row) : ""
 	}
 	function clipStill(c) {
-		for (const f of [c.file2k, c.file]) { if (!f) continue; const j = f.replace(/\.[^.]+$/, ".jpg"); if (have.stills[j] === true) return "file://" + dlRoot + "/aerial/" + j }
+		for (const f of [c.file2k, c.file]) { if (!f) continue; const j = f.replace(/\.[^.]+$/, ".jpg"); if (have.stills[j] === true) return Paths.url(dlRoot + "/aerial/" + j) }
 		return ""
 	}
 

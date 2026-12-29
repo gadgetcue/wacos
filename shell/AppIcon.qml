@@ -1,3 +1,4 @@
+import "lib/Paths.js" as Paths
 import QtQuick
 import Quickshell
 import Quickshell.Widgets
@@ -62,7 +63,7 @@ Item {
 		visible: root.mine === "" && !root.theirs
 		anchors.centerIn: parent
 		implicitSize: root.tileShaped ? root.size : root.original ? root.size * 0.86 : root.size * 0.62
-		source: root.icon.startsWith("/") ? "file://" + root.icon
+		source: root.icon.startsWith("/") ? Paths.url(root.icon)
 			: Quickshell.iconPath(root.icon || "application-x-executable", "application-x-executable")
 		asynchronous: true
 		mipmap: true

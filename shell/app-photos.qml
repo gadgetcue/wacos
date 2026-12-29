@@ -1,5 +1,6 @@
 //@ pragma UseQApplication
 //@ pragma AppId org.wacos.Photos
+import "lib/Paths.js" as Paths
 import Quickshell
 import Quickshell.Io
 import QtQuick
@@ -173,7 +174,7 @@ ShellRoot {
 			Image {
 				id: pic
 				anchors.fill: parent
-				source: !th.item || th.item.k === "raw" ? "" : "file://" + (th.item.th || th.item.p)
+				source: !th.item || th.item.k === "raw" ? "" : Paths.url(th.item.th || th.item.p)
 				sourceSize: Qt.size(360, 360)
 				fillMode: th.fill ? Image.PreserveAspectCrop : Image.PreserveAspectFit
 				asynchronous: true; autoTransform: true; clip: true
@@ -473,7 +474,7 @@ ShellRoot {
 							id: big
 							width: pane.contentWidth; height: pane.contentHeight
 							visible: !win.isVideo(viewer.item)
-							source: !viewer.item || win.isVideo(viewer.item) || viewer.item.k === "raw" ? "" : edit.active && edit.shownFile !== "" && !before.pressed ? "file://" + edit.shownFile : "file://" + viewer.item.p
+							source: !viewer.item || win.isVideo(viewer.item) || viewer.item.k === "raw" ? "" : edit.active && edit.shownFile !== "" && !before.pressed ? Paths.url(edit.shownFile) : Paths.url(viewer.item.p)
 							sourceSize: Qt.size(2400, 2400)
 							fillMode: Image.PreserveAspectFit; asynchronous: true; autoTransform: true; cache: false
 							retainWhileLoading: true
@@ -489,7 +490,7 @@ ShellRoot {
 					Item {
 						anchors { fill: parent; margins: 14 }
 						visible: win.isVideo(viewer.item)
-						MediaPlayer { id: player; source: viewer.open && win.isVideo(viewer.item) ? "file://" + viewer.item.p : ""; videoOutput: screen; audioOutput: AudioOutput {} }
+						MediaPlayer { id: player; source: viewer.open && win.isVideo(viewer.item) ? Paths.url(viewer.item.p) : ""; videoOutput: screen; audioOutput: AudioOutput {} }
 						VideoOutput { id: screen; anchors.fill: parent }
 						Thumb { anchors.fill: parent; item: viewer.item; fill: false; visible: player.playbackState === MediaPlayer.StoppedState }
 						MouseArea { anchors.fill: parent; onClicked: viewer.playPause() }
@@ -788,9 +789,9 @@ ShellRoot {
 				visible: opacity > 0.01; opacity: running ? 1 : 0
 				Behavior on opacity { NumberAnimation { duration: Theme.slow; easing.type: Easing.OutCubic } }
 				function pictureFrom(i) { const n = win.shown.length; for (let k = 0; k < n; k++) { const j = (i + k) % n; if (!win.isVideo(win.shown[j]) && win.shown[j].k !== "raw") return j } return -1 }
-				function start(i) { const j = pictureFrom(i); if (j < 0) return; at = j; flip = false; a.source = "file://" + win.shown[j].p; b.source = ""; running = true; a.drift.restart(); root.forceActiveFocus() }
+				function start(i) { const j = pictureFrom(i); if (j < 0) return; at = j; flip = false; a.source = Paths.url(win.shown[j].p); b.source = ""; running = true; a.drift.restart(); root.forceActiveFocus() }
 				function stop() { running = false }
-				function next() { const j = pictureFrom(at + 1); if (j < 0) return; at = j; flip = !flip; const img = flip ? b : a; img.source = "file://" + win.shown[j].p; img.drift.restart() }
+				function next() { const j = pictureFrom(at + 1); if (j < 0) return; at = j; flip = !flip; const img = flip ? b : a; img.source = Paths.url(win.shown[j].p); img.drift.restart() }
 				Timer { interval: 4000; repeat: true; running: show.running; onTriggered: show.next() }
 				component Slide: Image {
 					property alias drift: driftAnim

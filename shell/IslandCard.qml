@@ -1,3 +1,4 @@
+import "lib/Paths.js" as Paths
 import QtQuick
 import Quickshell
 import Quickshell.Widgets
@@ -844,7 +845,7 @@ Item {
 				delegate: ClippingRectangle {
 					required property string modelData
 					width: 96; height: 58; radius: 10; color: "#2c2c2e"
-					Image { anchors.fill: parent; source: "file://" + parent.modelData; fillMode: Image.PreserveAspectCrop; asynchronous: true; sourceSize: Qt.size(192, 116) }
+					Image { anchors.fill: parent; source: Paths.url(parent.modelData); fillMode: Image.PreserveAspectCrop; asynchronous: true; sourceSize: Qt.size(192, 116) }
 					MouseArea { anchors.fill: parent; acceptedButtons: Qt.LeftButton | Qt.RightButton
 						onClicked: e => { if (e.button === Qt.RightButton) Isle.shelve([parent.modelData]); else { Quickshell.execDetached(["wacos-open", parent.modelData]); Isle.close() } } }
 				}
@@ -985,7 +986,7 @@ Item {
 				command: pc.memory ? ["sh", "-c", 'f=$(find "$HOME/Pictures" -maxdepth 2 -type f \\( -iname "*.jpg" -o -iname "*.jpeg" -o -iname "*.png" \\) -not -path "*/Screenshots/*" -size +50k 2>/dev/null | shuf -n 1); [ -n "$f" ] && { echo "$f"; date -r "$f" "+%-d %B %Y"; }'] : ["true"]
 				stdout: StdioCollector { onStreamFinished: { const l = text.trim().split("\n"); if (l.length < 2) return; pc.path = l[0]; pc.taken = l[1] } }
 			}
-			readonly property string source: memory ? (path === "" ? "" : "file://" + path) : String(Shell.wallpaper)
+			readonly property string source: memory ? (path === "" ? "" : Paths.url(path)) : String(Shell.wallpaper)
 			Head { visible: shot.status !== Image.Ready; symbol: "image"; text: pc.memory ? "Memories" : "Wallpaper"; tone: pc.memory ? "#ff9f0a" : "#64d2ff" }
 			IslandText { visible: shot.status !== Image.Ready; x: 18; y: 44; dim: true; text: pc.memory ? "No photos in your Pictures folder" : "No wallpaper picture" }
 			ClippingRectangle {

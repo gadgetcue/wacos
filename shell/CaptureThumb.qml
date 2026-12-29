@@ -1,3 +1,4 @@
+import "lib/Paths.js" as Paths
 import QtQuick
 import Quickshell
 import Quickshell.Io
@@ -51,7 +52,7 @@ PanelWindow {
 		Image {
 			id: pic
 			anchors { fill: parent; margins: 5 }
-			source: th.poster ? "file://" + th.poster : ""
+			source: th.poster ? Paths.url(th.poster) : ""
 			sourceSize.width: 488
 			fillMode: Image.PreserveAspectFit
 			asynchronous: true
@@ -66,7 +67,7 @@ PanelWindow {
 			id: carry
 			Drag.dragType: Drag.Automatic
 			Drag.supportedActions: Qt.CopyAction
-			Drag.mimeData: ({ "text/uri-list": "file://" + encodeURI(th.file) })
+			Drag.mimeData: ({ "text/uri-list": Paths.url(th.file) })
 			Drag.onDragFinished: th.leave()
 		}
 		MouseArea {
@@ -90,7 +91,7 @@ PanelWindow {
 			Repeater {
 				model: [
 					{ text: "Folder", run: () => { Quickshell.execDetached(["wacos-app", "files", th.file.slice(0, th.file.lastIndexOf("/"))]); th.leave() } },
-					{ text: "Copy", run: () => { Quickshell.execDetached(th.video ? ["wl-copy", "--type", "text/uri-list", "file://" + encodeURI(th.file)] : ["sh", "-c", "wl-copy --type image/png < \"$0\"", th.file]); th.leave() } },
+					{ text: "Copy", run: () => { Quickshell.execDetached(th.video ? ["wl-copy", "--type", "text/uri-list", Paths.url(th.file)] : ["sh", "-c", "wl-copy --type image/png < \"$0\"", th.file]); th.leave() } },
 					{ text: th.video ? "Trim" : "Edit", run: () => { if (th.video) { Quickshell.execDetached(["env", "WACOS_CAPTURE=trim", "WACOS_CAPTURE_FILE=" + th.file, "qs", "-p", Quickshell.shellDir + "/app-capture.qml"]); th.leave() } else th.open() } },
 					{ text: th.armed ? "Confirm" : "Delete", run: () => { if (!th.armed) { th.armed = true; return } Quickshell.execDetached(["wacos-capture", "trash", th.file]); th.leave() } }
 				]

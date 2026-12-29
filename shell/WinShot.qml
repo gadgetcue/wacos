@@ -1,3 +1,4 @@
+import "lib/Paths.js" as Paths
 import QtQuick
 
 // The picture of one window (see Thumbs.qml). Until there is one, nothing is drawn.
@@ -11,7 +12,7 @@ Item {
 		if (!winId) return
 		const img = flip ? a : b
 		img.source = ""
-		img.source = "file://" + Thumbs.file(winId)
+		img.source = Paths.url(Thumbs.file(winId))
 	}
 	onWinIdChanged: { a.source = ""; b.source = ""; load() }
 	Component.onCompleted: load()

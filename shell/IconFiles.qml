@@ -1,4 +1,5 @@
 pragma Singleton
+import "lib/Paths.js" as Paths
 import Quickshell
 import Quickshell.Io
 import QtQuick
@@ -20,7 +21,7 @@ Singleton {
 	property var have: ({})
 	function find(name) {
 		const list = names[name] || (name ? [name] : [])
-		for (let i = 0; i < list.length; i++) if (have[list[i]]) return "file://" + encodeURI(dir + "/" + list[i] + ".png")
+		for (let i = 0; i < list.length; i++) if (have[list[i]]) return Paths.url(dir + "/" + list[i] + ".png")
 		return ""
 	}
 	function rescan() { list.running = false; list.running = true }

@@ -1,4 +1,5 @@
 pragma Singleton
+import "lib/Paths.js" as Paths
 import Quickshell
 import Quickshell.Io
 import Quickshell.Services.Mpris
@@ -393,7 +394,7 @@ Singleton {
 			ownCopy = false; break
 		case "shot":
 			shots = [e.path].concat(shots.filter(p => p !== e.path)).slice(0, 12)
-			if (e.fresh && on("island-pop-screenshot")) showPop({ kind: "shot", icon: "image", art: "file://" + e.path, title: "Screenshot Saved", sub: e.path.split("/").pop() }, 3000)
+			if (e.fresh && on("island-pop-screenshot")) showPop({ kind: "shot", icon: "image", art: Paths.url(e.path), title: "Screenshot Saved", sub: e.path.split("/").pop() }, 3000)
 			break
 		case "rec":
 			recording = e.on

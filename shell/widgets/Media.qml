@@ -1,3 +1,4 @@
+import "../lib/Paths.js" as Paths
 import Quickshell.Widgets
 import QtQuick
 import ".."
@@ -106,7 +107,7 @@ Family {
 		Item {
 			id: d
 			// two pictures, one fading over the other when the slide changes
-			readonly property string now: fam.album.length > 0 ? "file://" + fam.album[WidgetData.photoStep % fam.album.length] : ""
+			readonly property string now: fam.album.length > 0 ? Paths.url(fam.album[WidgetData.photoStep % fam.album.length]) : ""
 			property bool second: false
 			onNowChanged: { if (second) one.source = now; else two.source = now; second = !second }
 			ClippingRectangle {
@@ -126,7 +127,7 @@ Family {
 			property int step: 0
 			readonly property string now: fam.album.length > 0 ? fam.album[((step % fam.album.length) + fam.album.length) % fam.album.length] : ""
 			Rectangle { x: 20; y: 20; width: v.width - 40; height: v.height - 20 - 112; radius: 20; color: Qt.rgba(1, 1, 1, 0.07)
-				Image { anchors.fill: parent; anchors.margins: 6; fillMode: Image.PreserveAspectFit; asynchronous: true; sourceSize: Qt.size(1200, 1200); source: v.now === "" ? "" : "file://" + v.now }
+				Image { anchors.fill: parent; anchors.margins: 6; fillMode: Image.PreserveAspectFit; asynchronous: true; sourceSize: Qt.size(1200, 1200); source: v.now === "" ? "" : Paths.url(v.now) }
 				Empty { visible: fam.album.length === 0; y: parent.height / 2 - 27; text: "No pictures in this folder" } }
 			Pill { x: 24; y: v.height - 98; width: 36; height: 30; icon: "back"; onClicked: v.step-- }
 			T { x: 66; y: v.height - 98; width: v.width - 132; height: 30; px: 12.5; align: 1; color: WidgetStore.dim; text: v.now === "" ? "" : v.now.split("/").pop() + "   " + (((v.step % fam.album.length) + fam.album.length) % fam.album.length + 1) + " of " + fam.album.length }
@@ -145,7 +146,7 @@ Family {
 		gradient: path === "" ? dawn : null
 		Gradient { id: dawn; GradientStop { position: 0; color: "#23314f" } GradientStop { position: 0.6; color: "#b0607c" } GradientStop { position: 1; color: "#e9a070" } }
 		ClippingRectangle { visible: th.path !== ""; anchors.fill: parent; radius: parent.radius; color: "transparent"
-			Image { anchors.fill: parent; source: th.path === "" ? "" : "file://" + th.path; fillMode: Image.PreserveAspectCrop; asynchronous: true; sourceSize: Qt.size(400, 260) } }
+			Image { anchors.fill: parent; source: th.path === "" ? "" : Paths.url(th.path); fillMode: Image.PreserveAspectCrop; asynchronous: true; sourceSize: Qt.size(400, 260) } }
 		Rectangle { anchors.fill: parent; radius: parent.radius; color: "transparent"; border.width: th.current ? 2.5 : 0; border.color: "#0a84ff" }
 		MouseArea { anchors.fill: parent; onClicked: Prefs.wallpaper = th.path }
 	}

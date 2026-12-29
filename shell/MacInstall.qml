@@ -1,3 +1,4 @@
+import "lib/Paths.js" as Paths
 import QtQuick
 import Quickshell
 import Quickshell.Io
@@ -101,7 +102,7 @@ LazyLoader {
 						id: pic
 						anchors.horizontalCenter: parent.horizontalCenter
 						width: 112; height: 112
-						source: win.app && win.app.png ? "file://" + win.app.png : ""
+						source: win.app && win.app.png ? Paths.url(win.app.png) : ""
 						sourceSize: Qt.size(224, 224)
 						visible: status === Image.Ready
 					}

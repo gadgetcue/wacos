@@ -1,3 +1,4 @@
+import "../lib/Paths.js" as Paths
 import QtQuick
 import QtQuick.Layouts
 import ".."
@@ -40,7 +41,7 @@ ColumnLayout {
 		if (it.kind === "still") return [Walls.tileOf(it.ref.light, it.ref.files[0])]
 		if (it.kind === "day") return it.ref.refs.map((r, i) => Walls.tileOf(r, it.ref.files[i]))
 		if (it.kind === "clip") return [Walls.clipStill(it.ref)]
-		if (it.kind === "online") return ["file://" + Walls.dlRoot + "/online/" + it.ref.file]
+		if (it.kind === "online") return [Paths.url(Walls.dlRoot + "/online/" + it.ref.file)]
 		return []
 	}
 	function press(it) {

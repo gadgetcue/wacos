@@ -1,3 +1,4 @@
+import "lib/Paths.js" as Paths
 import QtQuick
 import QtMultimedia
 
@@ -11,7 +12,7 @@ Item {
 	function clock(ms) { const s = Math.floor(ms / 1000); return Math.floor(s / 60) + ":" + String(s % 60).padStart(2, "0") }
 	MediaPlayer {
 		id: player
-		source: root.file ? "file://" + root.file : ""
+		source: root.file ? Paths.url(root.file) : ""
 		videoOutput: out
 		audioOutput: AudioOutput { id: sound; volume: 0.8 }
 		onSourceChanged: if (source != "") play()

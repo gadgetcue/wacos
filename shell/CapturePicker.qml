@@ -1,3 +1,4 @@
+import "lib/Paths.js" as Paths
 import QtQuick
 import Quickshell
 import Quickshell.Io
@@ -106,7 +107,7 @@ PanelWindow {
 			e.accepted = true
 		}
 
-		Image { id: still; anchors.fill: parent; source: pick.frozen ? "file://" + pick.frozen : ""; cache: false }
+		Image { id: still; anchors.fill: parent; source: pick.frozen ? Paths.url(pick.frozen) : ""; cache: false }
 
 		// Everything outside the selection is dimmed.
 		Repeater {

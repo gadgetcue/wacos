@@ -1,3 +1,4 @@
+import "lib/Paths.js" as Paths
 import QtQuick
 import Quickshell
 import Quickshell.Io
@@ -142,7 +143,7 @@ AppWindow {
 				anchors.centerIn: parent
 				anchors.horizontalCenterOffset: ql.panX; anchors.verticalCenterOffset: ql.panY
 				width: (ql.turn % 180 ? parent.height : parent.width); height: (ql.turn % 180 ? parent.width : parent.height)
-				source: visible ? "file://" + ql.file : ""
+				source: visible ? Paths.url(ql.file) : ""
 				fillMode: Image.PreserveAspectFit; asynchronous: true; mipmap: true
 				sourceSize: Qt.size(2880, 2880)
 				scale: ql.zoom; rotation: ql.turn
@@ -152,7 +153,7 @@ AppWindow {
 				visible: ql.kind === "gif"
 				anchors.centerIn: parent
 				width: parent.width; height: parent.height
-				source: visible ? "file://" + ql.file : ""
+				source: visible ? Paths.url(ql.file) : ""
 				fillMode: Image.PreserveAspectFit; scale: ql.zoom; playing: visible
 			}
 			MouseArea {

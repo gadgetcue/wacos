@@ -1,5 +1,6 @@
 //@ pragma UseQApplication
 //@ pragma AppId org.wacos.VoiceMemos
+import "lib/Paths.js" as Paths
 import Quickshell
 import Quickshell.Io
 import QtQuick
@@ -152,7 +153,7 @@ ShellRoot {
 
 		MediaPlayer {
 			id: player
-			source: win.memo && !(win.recording && win.recId === win.current) ? "file://" + win.fileOf(win.memo) : ""
+			source: win.memo && !(win.recording && win.recId === win.current) ? Paths.url(win.fileOf(win.memo)) : ""
 			audioOutput: AudioOutput {}
 			playbackRate: win.speed
 			onPositionChanged: {

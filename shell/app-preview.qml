@@ -1,5 +1,6 @@
 //@ pragma UseQApplication
 //@ pragma AppId org.wacos.Preview
+import "lib/Paths.js" as Paths
 import Quickshell
 import Quickshell.Io
 import QtQuick
@@ -49,7 +50,7 @@ ShellRoot {
 					try { info = JSON.parse(text) } catch (e) {}
 					if (!info) { win.say("Can't open " + probe.file.split("/").pop()); return }
 					const added = []
-					for (let i = 0; i < info.pages; i++) added.push(win.blank("file://" + probe.file, i, info.width, info.height))
+					for (let i = 0; i < info.pages; i++) added.push(win.blank(Paths.url(probe.file), i, info.width, info.height))
 					if (probe.replace) { win.pages = added; win.current = 0; win.path = probe.file; win.undoStack = []; win.redoStack = []; win.zoom = 0 }
 					else { win.remember(); win.pages = win.pages.concat(added); win.current = win.pages.length - added.length }
 				}

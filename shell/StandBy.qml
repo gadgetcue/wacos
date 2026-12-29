@@ -1,3 +1,4 @@
+import "lib/Paths.js" as Paths
 import QtQuick
 import QtQuick.Layouts
 import Quickshell
@@ -405,7 +406,7 @@ Item {
 		Image {
 			id: shot
 			anchors.fill: parent
-			source: ph.files.length > 0 ? "file://" + ph.files[ph.n] : (Walls.still !== "" ? Walls.still : Walls.fallback)
+			source: ph.files.length > 0 ? Paths.url(ph.files[ph.n]) : (Walls.still !== "" ? Walls.still : Walls.fallback)
 			fillMode: Image.PreserveAspectCrop
 			sourceSize.width: sb.width; sourceSize.height: sb.height
 			asynchronous: true

@@ -1,5 +1,6 @@
 //@ pragma UseQApplication
 //@ pragma AppId org.wacos.Notes
+import "lib/Paths.js" as Paths
 import Quickshell
 import Quickshell.Io
 import QtQuick
@@ -347,8 +348,8 @@ ShellRoot {
 			let id = Date.now()
 			setItems(l => { for (const t of got) l.push({ id: id++, folder: "Quick Notes", text: t, fmt: "", at: id, pinned: false }) })
 		}
-		FolderListModel {
-			folder: "file://" + win.data + "/notes-inbox"
+		UiFolder {
+			path: win.data + "/notes-inbox"
 			nameFilters: ["*.txt"]; showDirs: false
 			onCountChanged: if (count > 0) inboxTimer.restart()
 		}
@@ -936,7 +937,7 @@ ShellRoot {
 				color: win.popFill
 				border { width: 1; color: win.sep }
 				MouseArea { anchors.fill: parent; acceptedButtons: Qt.AllButtons }
-				FolderListModel { id: entries; folder: "file://" + chooser.dir; showDirsFirst: true; showHidden: false; sortField: FolderListModel.Name }
+				UiFolder { id: entries; path: chooser.dir; showDirsFirst: true; showHidden: false; sortField: FolderListModel.Name }
 				Text { x: 18; y: 16; text: "Attach a picture or file"; color: Theme.text; font { family: Theme.font; pixelSize: 14; weight: Font.ExtraBold } }
 				Row {
 					x: 18; y: 46; spacing: 6

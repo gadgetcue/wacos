@@ -231,9 +231,9 @@ Emoji.js), docs/design/mockups (frozen copies of web/), artwork and config files
 | view | 84 | ok |  |
 | journal | 119 | ok |  |
 | to_trash | 133 | ok |  |
-| from_trash | 137 | unsure | Undo of Trash on another drive (.Trash-uid) finds nothing; not tried |
-| undo | 161 | unsure | a step that fails is still dropped from the undo list |
-| main | 186 | fixed | compress from several folders left items out; rename errors were silent |
+| from_trash | 137 | unsure | items trashed from other drives are not found |
+| undo | 161 | unsure | a step that fails is still dropped from the list |
+| main | 186 | fixed | deleting from the Trash left its record behind |
 
 ### rootfs-overlay/usr/bin/wacos-forcequit (1)
 
@@ -938,26 +938,26 @@ Emoji.js), docs/design/mockups (frozen copies of web/), artwork and config files
 
 | function | line | mark | note |
 |---|---|---|---|
-| fit | 40 | unchecked |  |
-| centred | 44 | unchecked |  |
-| size | 48 | unchecked |  |
-| shape | 49 | unchecked |  |
-| last | 55 | unchecked |  |
-| cancel | 62 | unchecked |  |
-| pixels | 63 | unchecked |  |
-| go | 64 | unchecked |  |
-| finish | 72 | unchecked |  |
-| Keys.onPressed | 100 | unchecked |  |
-| at | 128 | unchecked |  |
-| onPressed | 140 | unchecked |  |
-| onPositionChanged | 147 | unchecked |  |
-| onReleased | 163 | unchecked |  |
-| onDoubleClicked | 167 | unchecked |  |
-| implicit | 209 | unchecked |  |
-| onPicked | 213 | unchecked |  |
+| fit | 41 | unchecked |  |
+| centred | 45 | unchecked |  |
+| size | 49 | unchecked |  |
+| shape | 50 | unchecked |  |
+| last | 56 | unchecked |  |
+| cancel | 63 | unchecked |  |
+| pixels | 64 | unchecked |  |
+| go | 65 | unchecked |  |
+| finish | 73 | unchecked |  |
+| Keys.onPressed | 101 | unchecked |  |
+| at | 129 | unchecked |  |
+| onPressed | 141 | unchecked |  |
+| onPositionChanged | 148 | unchecked |  |
+| onReleased | 164 | unchecked |  |
+| onDoubleClicked | 168 | unchecked |  |
+| implicit | 210 | unchecked |  |
 | onPicked | 214 | unchecked |  |
-| onPicked | 233 | unchecked |  |
-| choose | 251 | unchecked |  |
+| onPicked | 215 | unchecked |  |
+| onPicked | 234 | unchecked |  |
+| choose | 252 | unchecked |  |
 
 ### shell/CaptureStop.qml (1)
 
@@ -969,26 +969,26 @@ Emoji.js), docs/design/mockups (frozen copies of web/), artwork and config files
 
 | function | line | mark | note |
 |---|---|---|---|
-| leave | 27 | unchecked |  |
-| open | 28 | unchecked |  |
-| Component.onCompleted | 36 | unchecked |  |
-| onPressed | 77 | unchecked |  |
-| onPositionChanged | 78 | unchecked |  |
-| onReleased | 84 | unchecked |  |
+| leave | 28 | unchecked |  |
+| open | 29 | unchecked |  |
+| Component.onCompleted | 37 | unchecked |  |
+| onPressed | 78 | unchecked |  |
+| onPositionChanged | 79 | unchecked |  |
+| onReleased | 85 | unchecked |  |
 
 ### shell/CaptureTrim.qml (9)
 
 | function | line | mark | note |
 |---|---|---|---|
-| peek | 34 | unchecked |  |
-| next | 35 | unchecked |  |
-| onExited | 42 | unchecked |  |
-| onStreamFinished | 48 | unchecked |  |
-| time | 54 | unchecked |  |
-| store | 59 | unchecked |  |
-| onPositionChanged | 130 | unchecked |  |
-| onPicked | 147 | unchecked |  |
-| onPicked | 149 | unchecked |  |
+| peek | 35 | unchecked |  |
+| next | 36 | unchecked |  |
+| onExited | 43 | unchecked |  |
+| onStreamFinished | 49 | unchecked |  |
+| time | 55 | unchecked |  |
+| store | 60 | unchecked |  |
+| onPositionChanged | 131 | unchecked |  |
+| onPicked | 148 | unchecked |  |
+| onPicked | 150 | unchecked |  |
 
 ### shell/ControlCentre.qml (16)
 
@@ -1076,10 +1076,10 @@ Emoji.js), docs/design/mockups (frozen copies of web/), artwork and config files
 
 | function | line | mark | note |
 |---|---|---|---|
-| read | 19 | unchecked |  |
-| onStackPathChanged | 25 | unchecked |  |
-| open | 38 | unchecked |  |
-| openFolder | 39 | unchecked |  |
+| read | 20 | unchecked |  |
+| onStackPathChanged | 26 | unchecked |  |
+| open | 39 | unchecked |  |
+| openFolder | 40 | unchecked |  |
 
 ### shell/Extra.qml (15)
 
@@ -1136,9 +1136,9 @@ Emoji.js), docs/design/mockups (frozen copies of web/), artwork and config files
 
 | function | line | mark | note |
 |---|---|---|---|
-| find | 21 | unchecked |  |
-| rescan | 26 | unchecked |  |
-| onStreamFinished | 32 | unchecked |  |
+| find | 22 | unchecked |  |
+| rescan | 27 | unchecked |  |
+| onStreamFinished | 33 | unchecked |  |
 
 ### shell/Island.qml (13)
 
@@ -1180,46 +1180,46 @@ Emoji.js), docs/design/mockups (frozen copies of web/), artwork and config files
 
 | function | line | mark | note |
 |---|---|---|---|
-| onActiveChanged | 43 | unchecked |  |
-| onLoaded | 152 | unchecked |  |
-| onClicked | 181 | unchecked |  |
-| setDone | 230 | unchecked |  |
-| onClicked | 234 | unchecked |  |
-| onClicked | 238 | unchecked |  |
-| onAccepted | 257 | unchecked |  |
-| onStreamFinished | 275 | unchecked |  |
-| onPaint | 280 | unchecked |  |
-| hand | 286 | unchecked |  |
-| run | 315 | unchecked |  |
-| onClicked | 371 | unchecked |  |
+| onActiveChanged | 44 | unchecked |  |
+| onLoaded | 153 | unchecked |  |
+| onClicked | 182 | unchecked |  |
+| setDone | 231 | unchecked |  |
+| onClicked | 235 | unchecked |  |
+| onClicked | 239 | unchecked |  |
+| onAccepted | 258 | unchecked |  |
+| onStreamFinished | 276 | unchecked |  |
+| onPaint | 281 | unchecked |  |
+| hand | 287 | unchecked |  |
+| run | 316 | unchecked |  |
 | onClicked | 372 | unchecked |  |
-| list | 412 | unchecked |  |
-| onClicked | 477 | unchecked |  |
-| onStreamFinished | 491 | unchecked |  |
-| onStreamFinished | 514 | unchecked |  |
-| onAccepted | 543 | unchecked |  |
-| pair | 558 | unchecked |  |
-| mins | 613 | unchecked |  |
-| onPaint | 644 | unchecked |  |
-| onClicked | 673 | unchecked |  |
-| rows | 702 | unchecked |  |
-| days | 735 | unchecked |  |
-| onClicked | 738 | unchecked |  |
-| onClicked | 773 | unchecked |  |
-| onClicked | 790 | unchecked |  |
-| onClicked | 795 | unchecked |  |
-| onClicked | 849 | unchecked |  |
-| refresh | 863 | unchecked |  |
-| onStreamFinished | 868 | unchecked |  |
-| flip | 871 | unchecked |  |
-| onClicked | 909 | unchecked |  |
-| onEdited | 919 | unchecked |  |
-| go | 930 | unchecked |  |
-| onClicked | 953 | unchecked |  |
-| onStreamFinished | 986 | unchecked |  |
-| onClicked | 999 | unchecked |  |
-| item | 1012 | unchecked |  |
-| onClicked | 1046 | unchecked |  |
+| onClicked | 373 | unchecked |  |
+| list | 413 | unchecked |  |
+| onClicked | 478 | unchecked |  |
+| onStreamFinished | 492 | unchecked |  |
+| onStreamFinished | 515 | unchecked |  |
+| onAccepted | 544 | unchecked |  |
+| pair | 559 | unchecked |  |
+| mins | 614 | unchecked |  |
+| onPaint | 645 | unchecked |  |
+| onClicked | 674 | unchecked |  |
+| rows | 703 | unchecked |  |
+| days | 736 | unchecked |  |
+| onClicked | 739 | unchecked |  |
+| onClicked | 774 | unchecked |  |
+| onClicked | 791 | unchecked |  |
+| onClicked | 796 | unchecked |  |
+| onClicked | 850 | unchecked |  |
+| refresh | 864 | unchecked |  |
+| onStreamFinished | 869 | unchecked |  |
+| flip | 872 | unchecked |  |
+| onClicked | 910 | unchecked |  |
+| onEdited | 920 | unchecked |  |
+| go | 931 | unchecked |  |
+| onClicked | 954 | unchecked |  |
+| onStreamFinished | 987 | unchecked |  |
+| onClicked | 1000 | unchecked |  |
+| item | 1013 | unchecked |  |
+| onClicked | 1047 | unchecked |  |
 
 ### shell/IslandChargeFx.qml (1)
 
@@ -1352,139 +1352,139 @@ Emoji.js), docs/design/mockups (frozen copies of web/), artwork and config files
 
 | function | line | mark | note |
 |---|---|---|---|
-| on | 16 | unchecked |  |
-| num | 17 | unchecked |  |
-| str | 18 | unchecked |  |
-| hoverIn | 41 | unchecked |  |
-| onOpenChanged | 48 | unchecked |  |
-| pull | 63 | unchecked |  |
-| tap | 64 | unchecked |  |
-| toggle | 76 | unchecked |  |
-| close | 77 | unchecked |  |
-| openTab | 78 | unchecked |  |
-| show | 83 | unchecked |  |
-| onPanelChanged | 84 | unchecked |  |
-| onLockedChanged | 85 | unchecked |  |
-| tabs | 94 | unchecked |  |
-| tabCards | 102 | unchecked |  |
-| cardDef | 153 | unchecked |  |
-| cardOrder | 155 | unchecked |  |
-| cardShown | 161 | unchecked |  |
-| rowCards | 165 | unchecked |  |
-| placeFirst | 170 | unchecked |  |
-| setCardShown | 171 | unchecked |  |
-| moveCard | 175 | unchecked |  |
-| resetCards | 179 | unchecked |  |
-| cardTint | 181 | unchecked |  |
-| player | 187 | unchecked |  |
-| onTriggered | 200 | unchecked |  |
-| playPause | 203 | unchecked |  |
-| seekTo | 209 | unchecked |  |
-| onTrackKeyChanged | 211 | unchecked |  |
-| lyricIndex | 230 | unchecked |  |
-| fetchLyrics | 237 | unchecked |  |
-| allows | 268 | unchecked |  |
-| placeCard | 277 | unchecked |  |
-| onStreamFinished | 287 | unchecked |  |
-| holdPop | 292 | unchecked |  |
-| showPop | 293 | unchecked |  |
-| sound | 301 | unchecked |  |
-| setVolume | 311 | unchecked |  |
-| volumePop | 312 | unchecked |  |
-| onSinkChanged | 317 | unchecked |  |
-| setBrightness | 325 | unchecked |  |
-| onDoNotDisturbChanged | 328 | unchecked |  |
-| onChargingChanged | 337 | unchecked |  |
-| onBatteryLevelChanged | 343 | unchecked |  |
-| onRead | 365 | unchecked |  |
-| event | 369 | unchecked |  |
-| human | 418 | unchecked |  |
-| setActivity | 423 | unchecked |  |
-| endActivity | 430 | unchecked |  |
-| activityAct | 431 | unchecked |  |
-| timeUp | 445 | unchecked |  |
-| meetingCheck | 450 | unchecked |  |
-| manualActivity | 457 | unchecked |  |
-| timeOf | 467 | unchecked |  |
-| noteGroups | 471 | unchecked |  |
-| onNotificationsChanged | 479 | unchecked |  |
-| holdToast | 496 | unchecked |  |
-| snooze | 497 | unchecked |  |
-| openNote | 498 | unchecked |  |
-| muteToday | 504 | unchecked |  |
-| initials | 505 | unchecked |  |
-| pins | 512 | unchecked |  |
-| addClip | 513 | unchecked |  |
-| copy | 517 | unchecked |  |
-| pinClip | 518 | unchecked |  |
-| shelve | 520 | unchecked |  |
-| unshelve | 525 | unchecked |  |
-| dropAction | 526 | unchecked |  |
-| pomoToggle | 543 | unchecked |  |
-| pomoReset | 544 | unchecked |  |
-| mmss | 545 | unchecked |  |
-| day | 547 | unchecked |  |
-| dayAdd | 552 | unchecked |  |
-| onTriggered | 558 | unchecked |  |
-| onTriggered | 573 | unchecked |  |
-| addTimer | 587 | unchecked |  |
-| toggleTimer | 588 | unchecked |  |
-| removeTimer | 589 | unchecked |  |
-| tickTimers | 590 | unchecked |  |
-| stopwatchToggle | 607 | unchecked |  |
-| stopwatchReset | 608 | unchecked |  |
-| lap | 609 | unchecked |  |
-| pinned | 612 | unchecked |  |
-| pin | 613 | unchecked |  |
-| movePinned | 614 | unchecked |  |
-| unpin | 615 | unchecked |  |
-| zoneCalc | 621 | unchecked |  |
-| showToastLine | 641 | unchecked |  |
-| onStreamFinished | 648 | unchecked |  |
-| wantWeather | 649 | unchecked |  |
-| getJson | 650 | unchecked |  |
-| fetchWeather | 655 | unchecked |  |
-| onWeatherCityChanged | 671 | unchecked |  |
-| weatherWord | 672 | unchecked |  |
-| weatherIcon | 673 | unchecked |  |
-| tidy | 679 | unchecked |  |
-| calc | 680 | unchecked |  |
-| askSiri | 704 | unchecked |  |
-| onWoke | 705 | unchecked |  |
-| onDownloadsChanged | 712 | unchecked |  |
-| onDownloadErrorChanged | 718 | unchecked |  |
-| getModel | 720 | unchecked |  |
-| onRead | 729 | unchecked |  |
-| onStreamFinished | 743 | unchecked |  |
-| toggle | 751 | unchecked |  |
-| tap | 752 | unchecked |  |
-| pull | 753 | unchecked |  |
-| open | 754 | unchecked |  |
-| close | 755 | unchecked |  |
-| note | 756 | unchecked |  |
-| calc | 757 | unchecked |  |
-| search | 758 | unchecked |  |
-| siri | 759 | unchecked |  |
-| ask | 760 | unchecked |  |
-| siriKey | 761 | unchecked |  |
-| siriModel | 762 | unchecked |  |
-| siriVoice | 763 | unchecked |  |
-| siriSample | 764 | unchecked |  |
-| siriModelDelete | 765 | unchecked |  |
-| speechDelete | 766 | unchecked |  |
-| dictationModels | 767 | unchecked |  |
-| siriSpace | 768 | unchecked |  |
-| prompter | 769 | unchecked |  |
-| pickColour | 770 | unchecked |  |
-| dnd | 771 | unchecked |  |
-| dictate | 772 | unchecked |  |
-| pop | 773 | unchecked |  |
-| level | 774 | unchecked |  |
-| activity | 776 | unchecked |  |
-| end | 777 | unchecked |  |
-| event | 778 | unchecked |  |
-| shelve | 779 | unchecked |  |
-| state | 780 | unchecked |  |
+| on | 17 | unchecked |  |
+| num | 18 | unchecked |  |
+| str | 19 | unchecked |  |
+| hoverIn | 42 | unchecked |  |
+| onOpenChanged | 49 | unchecked |  |
+| pull | 64 | unchecked |  |
+| tap | 65 | unchecked |  |
+| toggle | 77 | unchecked |  |
+| close | 78 | unchecked |  |
+| openTab | 79 | unchecked |  |
+| show | 84 | unchecked |  |
+| onPanelChanged | 85 | unchecked |  |
+| onLockedChanged | 86 | unchecked |  |
+| tabs | 95 | unchecked |  |
+| tabCards | 103 | unchecked |  |
+| cardDef | 154 | unchecked |  |
+| cardOrder | 156 | unchecked |  |
+| cardShown | 162 | unchecked |  |
+| rowCards | 166 | unchecked |  |
+| placeFirst | 171 | unchecked |  |
+| setCardShown | 172 | unchecked |  |
+| moveCard | 176 | unchecked |  |
+| resetCards | 180 | unchecked |  |
+| cardTint | 182 | unchecked |  |
+| player | 188 | unchecked |  |
+| onTriggered | 201 | unchecked |  |
+| playPause | 204 | unchecked |  |
+| seekTo | 210 | unchecked |  |
+| onTrackKeyChanged | 212 | unchecked |  |
+| lyricIndex | 231 | unchecked |  |
+| fetchLyrics | 238 | unchecked |  |
+| allows | 269 | unchecked |  |
+| placeCard | 278 | unchecked |  |
+| onStreamFinished | 288 | unchecked |  |
+| holdPop | 293 | unchecked |  |
+| showPop | 294 | unchecked |  |
+| sound | 302 | unchecked |  |
+| setVolume | 312 | unchecked |  |
+| volumePop | 313 | unchecked |  |
+| onSinkChanged | 318 | unchecked |  |
+| setBrightness | 326 | unchecked |  |
+| onDoNotDisturbChanged | 329 | unchecked |  |
+| onChargingChanged | 338 | unchecked |  |
+| onBatteryLevelChanged | 344 | unchecked |  |
+| onRead | 366 | unchecked |  |
+| event | 370 | unchecked |  |
+| human | 419 | unchecked |  |
+| setActivity | 424 | unchecked |  |
+| endActivity | 431 | unchecked |  |
+| activityAct | 432 | unchecked |  |
+| timeUp | 446 | unchecked |  |
+| meetingCheck | 451 | unchecked |  |
+| manualActivity | 458 | unchecked |  |
+| timeOf | 468 | unchecked |  |
+| noteGroups | 472 | unchecked |  |
+| onNotificationsChanged | 480 | unchecked |  |
+| holdToast | 497 | unchecked |  |
+| snooze | 498 | unchecked |  |
+| openNote | 499 | unchecked |  |
+| muteToday | 505 | unchecked |  |
+| initials | 506 | unchecked |  |
+| pins | 513 | unchecked |  |
+| addClip | 514 | unchecked |  |
+| copy | 518 | unchecked |  |
+| pinClip | 519 | unchecked |  |
+| shelve | 521 | unchecked |  |
+| unshelve | 526 | unchecked |  |
+| dropAction | 527 | unchecked |  |
+| pomoToggle | 544 | unchecked |  |
+| pomoReset | 545 | unchecked |  |
+| mmss | 546 | unchecked |  |
+| day | 548 | unchecked |  |
+| dayAdd | 553 | unchecked |  |
+| onTriggered | 559 | unchecked |  |
+| onTriggered | 574 | unchecked |  |
+| addTimer | 588 | unchecked |  |
+| toggleTimer | 589 | unchecked |  |
+| removeTimer | 590 | unchecked |  |
+| tickTimers | 591 | unchecked |  |
+| stopwatchToggle | 608 | unchecked |  |
+| stopwatchReset | 609 | unchecked |  |
+| lap | 610 | unchecked |  |
+| pinned | 613 | unchecked |  |
+| pin | 614 | unchecked |  |
+| movePinned | 615 | unchecked |  |
+| unpin | 616 | unchecked |  |
+| zoneCalc | 622 | unchecked |  |
+| showToastLine | 642 | unchecked |  |
+| onStreamFinished | 649 | unchecked |  |
+| wantWeather | 650 | unchecked |  |
+| getJson | 651 | unchecked |  |
+| fetchWeather | 656 | unchecked |  |
+| onWeatherCityChanged | 672 | unchecked |  |
+| weatherWord | 673 | unchecked |  |
+| weatherIcon | 674 | unchecked |  |
+| tidy | 680 | unchecked |  |
+| calc | 681 | unchecked |  |
+| askSiri | 705 | unchecked |  |
+| onWoke | 706 | unchecked |  |
+| onDownloadsChanged | 713 | unchecked |  |
+| onDownloadErrorChanged | 719 | unchecked |  |
+| getModel | 721 | unchecked |  |
+| onRead | 730 | unchecked |  |
+| onStreamFinished | 744 | unchecked |  |
+| toggle | 752 | unchecked |  |
+| tap | 753 | unchecked |  |
+| pull | 754 | unchecked |  |
+| open | 755 | unchecked |  |
+| close | 756 | unchecked |  |
+| note | 757 | unchecked |  |
+| calc | 758 | unchecked |  |
+| search | 759 | unchecked |  |
+| siri | 760 | unchecked |  |
+| ask | 761 | unchecked |  |
+| siriKey | 762 | unchecked |  |
+| siriModel | 763 | unchecked |  |
+| siriVoice | 764 | unchecked |  |
+| siriSample | 765 | unchecked |  |
+| siriModelDelete | 766 | unchecked |  |
+| speechDelete | 767 | unchecked |  |
+| dictationModels | 768 | unchecked |  |
+| siriSpace | 769 | unchecked |  |
+| prompter | 770 | unchecked |  |
+| pickColour | 771 | unchecked |  |
+| dnd | 772 | unchecked |  |
+| dictate | 773 | unchecked |  |
+| pop | 774 | unchecked |  |
+| level | 775 | unchecked |  |
+| activity | 777 | unchecked |  |
+| end | 778 | unchecked |  |
+| event | 779 | unchecked |  |
+| shelve | 780 | unchecked |  |
+| state | 781 | unchecked |  |
 
 ### shell/Launchpad.qml (13)
 
@@ -1508,19 +1508,19 @@ Emoji.js), docs/design/mockups (frozen copies of web/), artwork and config files
 
 | function | line | mark | note |
 |---|---|---|---|
-| onCompleted | 17 | unchecked |  |
-| onError | 23 | unchecked |  |
-| submit | 25 | unchecked |  |
-| onAccepted | 103 | unchecked |  |
+| onCompleted | 18 | unchecked |  |
+| onError | 24 | unchecked |  |
+| submit | 26 | unchecked |  |
+| onAccepted | 104 | unchecked |  |
 
 ### shell/MacInstall.qml (4)
 
 | function | line | mark | note |
 |---|---|---|---|
-| onExited | 34 | unchecked |  |
-| onExited | 44 | unchecked |  |
-| install | 50 | unchecked |  |
-| onReleased | 125 | unchecked |  |
+| onExited | 35 | unchecked |  |
+| onExited | 45 | unchecked |  |
+| install | 51 | unchecked |  |
+| onReleased | 126 | unchecked |  |
 
 ### shell/MenuBar.qml (18)
 
@@ -1584,33 +1584,33 @@ Emoji.js), docs/design/mockups (frozen copies of web/), artwork and config files
 
 | function | line | mark | note |
 |---|---|---|---|
-| kind | 19 | unchecked |  |
-| show | 32 | unchecked |  |
-| hide | 33 | unchecked |  |
-| step | 34 | unchecked |  |
-| size | 39 | unchecked |  |
-| onFileChanged | 49 | unchecked |  |
-| read | 59 | unchecked |  |
-| onStreamFinished | 65 | unchecked |  |
-| onActivated | 89 | unchecked |  |
-| onActivated | 92 | unchecked |  |
-| onClicked | 120 | unchecked |  |
-| onPressed | 163 | unchecked |  |
-| onPositionChanged | 164 | unchecked |  |
-| onDoubleClicked | 165 | unchecked |  |
-| onWheel | 166 | unchecked |  |
-| onLoaded | 192 | unchecked |  |
+| kind | 20 | unchecked |  |
+| show | 33 | unchecked |  |
+| hide | 34 | unchecked |  |
+| step | 35 | unchecked |  |
+| size | 40 | unchecked |  |
+| onFileChanged | 50 | unchecked |  |
+| read | 60 | unchecked |  |
+| onStreamFinished | 66 | unchecked |  |
+| onActivated | 90 | unchecked |  |
+| onActivated | 93 | unchecked |  |
+| onClicked | 121 | unchecked |  |
+| onPressed | 164 | unchecked |  |
+| onPositionChanged | 165 | unchecked |  |
+| onDoubleClicked | 166 | unchecked |  |
+| onWheel | 167 | unchecked |  |
+| onLoaded | 193 | unchecked |  |
 
 ### shell/QuickLookMedia.qml (6)
 
 | function | line | mark | note |
 |---|---|---|---|
-| toggle | 9 | unchecked |  |
-| stop | 10 | unchecked |  |
-| clock | 11 | unchecked |  |
-| seek | 41 | unchecked |  |
-| onPositionChanged | 43 | unchecked |  |
-| onPositionChanged | 55 | unchecked |  |
+| toggle | 10 | unchecked |  |
+| stop | 11 | unchecked |  |
+| clock | 12 | unchecked |  |
+| seek | 42 | unchecked |  |
+| onPositionChanged | 44 | unchecked |  |
+| onPositionChanged | 56 | unchecked |  |
 
 ### shell/QuickLookPdf.qml (1)
 
@@ -1633,12 +1633,12 @@ Emoji.js), docs/design/mockups (frozen copies of web/), artwork and config files
 
 | function | line | mark | note |
 |---|---|---|---|
-| onPaint | 27 | unchecked |  |
-| onPaint | 75 | unchecked |  |
-| onFinished | 158 | unchecked |  |
-| onStreamFinished | 172 | unchecked |  |
-| step | 180 | unchecked |  |
-| onStreamFinished | 213 | unchecked |  |
+| onPaint | 28 | unchecked |  |
+| onPaint | 76 | unchecked |  |
+| onFinished | 159 | unchecked |  |
+| onStreamFinished | 173 | unchecked |  |
+| step | 181 | unchecked |  |
+| onStreamFinished | 214 | unchecked |  |
 
 ### shell/Screensaver.qml (11)
 
@@ -1862,21 +1862,21 @@ Emoji.js), docs/design/mockups (frozen copies of web/), artwork and config files
 
 | function | line | mark | note |
 |---|---|---|---|
-| night | 26 | unchecked |  |
-| hm | 35 | unchecked |  |
-| go | 37 | unchecked |  |
-| nextFace | 38 | unchecked |  |
-| key | 44 | unchecked |  |
-| tap | 51 | unchecked |  |
-| wheel | 52 | unchecked |  |
-| onNowChanged | 76 | unchecked |  |
-| onLoaded | 147 | unchecked |  |
-| onDigitChanged | 179 | unchecked |  |
-| part | 259 | unchecked |  |
-| onPaint | 266 | unchecked |  |
-| onPaint | 300 | unchecked |  |
-| player | 375 | unchecked |  |
-| onPaint | 437 | unchecked |  |
+| night | 27 | unchecked |  |
+| hm | 36 | unchecked |  |
+| go | 38 | unchecked |  |
+| nextFace | 39 | unchecked |  |
+| key | 45 | unchecked |  |
+| tap | 52 | unchecked |  |
+| wheel | 53 | unchecked |  |
+| onNowChanged | 77 | unchecked |  |
+| onLoaded | 148 | unchecked |  |
+| onDigitChanged | 180 | unchecked |  |
+| part | 260 | unchecked |  |
+| onPaint | 267 | unchecked |  |
+| onPaint | 301 | unchecked |  |
+| player | 376 | unchecked |  |
+| onPaint | 438 | unchecked |  |
 
 ### shell/StatusGlyph.qml (1)
 
@@ -1940,20 +1940,27 @@ Emoji.js), docs/design/mockups (frozen copies of web/), artwork and config files
 |---|---|---|---|
 | (whole file) | 1 | unchecked |  |
 
-### shell/UiFilePanel.qml (10)
+### shell/UiFilePanel.qml (11)
 
 | function | line | mark | note |
 |---|---|---|---|
-| pickFolder | 18 | unchecked |  |
-| open | 19 | unchecked |  |
-| save | 20 | unchecked |  |
-| finish | 23 | unchecked |  |
-| accept | 24 | unchecked |  |
-| onClicked | 54 | unchecked |  |
-| onClicked | 62 | unchecked |  |
-| onClicked | 88 | unchecked |  |
-| onDoubleClicked | 89 | unchecked |  |
-| onClicked | 97 | unchecked |  |
+| pickFolder | 19 | ok |  |
+| open | 20 | ok |  |
+| save | 21 | ok |  |
+| has | 27 | ok |  |
+| finish | 28 | ok |  |
+| accept | 29 | fixed | saving over an existing file did not ask |
+| onClicked | 60 | ok |  |
+| onClicked | 68 | ok |  |
+| onClicked | 94 | ok |  |
+| onDoubleClicked | 95 | ok |  |
+| onClicked | 104 | ok |  |
+
+### shell/UiFolder.qml (1)
+
+| function | line | mark | note |
+|---|---|---|---|
+| (whole file) | 1 | ok |  |
 
 ### shell/UiGroup.qml (1)
 
@@ -2064,63 +2071,63 @@ Emoji.js), docs/design/mockups (frozen copies of web/), artwork and config files
 
 | function | line | mark | note |
 |---|---|---|---|
-| dlRoot | 26 | unchecked |  |
-| pathOf | 27 | unchecked |  |
-| design | 36 | unchecked |  |
-| mode | 45 | unchecked |  |
-| dayPart | 54 | unchecked |  |
-| previewDay | 58 | unchecked |  |
-| onTriggered | 60 | unchecked |  |
-| now | 63 | unchecked |  |
-| clipFile | 82 | unchecked |  |
-| use | 90 | unchecked |  |
-| useStill | 96 | unchecked |  |
-| useDaySet | 97 | unchecked |  |
-| useClip | 98 | unchecked |  |
-| useOnline | 99 | unchecked |  |
-| useFile | 100 | unchecked |  |
-| useColour | 101 | unchecked |  |
-| setMode | 102 | unchecked |  |
-| themeOf | 152 | unchecked |  |
-| load | 156 | unchecked |  |
-| set | 196 | unchecked |  |
-| onStreamFinished | 201 | unchecked |  |
-| scan | 212 | unchecked |  |
-| hasRef | 215 | unchecked |  |
-| stillReady | 216 | unchecked |  |
-| setReady | 217 | unchecked |  |
-| clipReady | 218 | unchecked |  |
-| previewOf | 219 | unchecked |  |
-| tileOf | 221 | unchecked |  |
-| clipStill | 225 | unchecked |  |
-| jobOf | 234 | unchecked |  |
-| fileState | 236 | unchecked |  |
-| percent | 242 | unchecked |  |
-| groupState | 248 | unchecked |  |
-| groupPercent | 254 | unchecked |  |
-| setJob | 256 | unchecked |  |
-| fetchRows | 257 | unchecked |  |
-| fetchClip | 265 | unchecked |  |
-| clipState | 273 | unchecked |  |
-| clipPercent | 278 | unchecked |  |
-| clipError | 279 | unchecked |  |
-| cancel | 281 | unchecked |  |
-| cancelClip | 288 | unchecked |  |
-| pump | 290 | unchecked |  |
-| onRead | 310 | unchecked |  |
-| onExited | 316 | unchecked |  |
-| removeRows | 324 | unchecked |  |
-| removeClip | 330 | unchecked |  |
-| removeOnline | 336 | unchecked |  |
-| wantPreview | 342 | unchecked |  |
-| flushPreviews | 350 | unchecked |  |
-| onRead | 357 | unchecked |  |
-| onTriggered | 364 | unchecked |  |
-| stamp | 373 | unchecked |  |
-| onStreamFinished | 377 | unchecked |  |
-| pool | 381 | unchecked |  |
-| next | 398 | unchecked |  |
-| autoTick | 409 | unchecked |  |
+| dlRoot | 27 | unchecked |  |
+| pathOf | 28 | unchecked |  |
+| design | 37 | unchecked |  |
+| mode | 46 | unchecked |  |
+| dayPart | 55 | unchecked |  |
+| previewDay | 59 | unchecked |  |
+| onTriggered | 61 | unchecked |  |
+| now | 64 | unchecked |  |
+| clipFile | 83 | unchecked |  |
+| use | 91 | unchecked |  |
+| useStill | 97 | unchecked |  |
+| useDaySet | 98 | unchecked |  |
+| useClip | 99 | unchecked |  |
+| useOnline | 100 | unchecked |  |
+| useFile | 101 | unchecked |  |
+| useColour | 102 | unchecked |  |
+| setMode | 103 | unchecked |  |
+| themeOf | 153 | unchecked |  |
+| load | 157 | unchecked |  |
+| set | 197 | unchecked |  |
+| onStreamFinished | 202 | unchecked |  |
+| scan | 213 | unchecked |  |
+| hasRef | 216 | unchecked |  |
+| stillReady | 217 | unchecked |  |
+| setReady | 218 | unchecked |  |
+| clipReady | 219 | unchecked |  |
+| previewOf | 220 | unchecked |  |
+| tileOf | 222 | unchecked |  |
+| clipStill | 226 | unchecked |  |
+| jobOf | 235 | unchecked |  |
+| fileState | 237 | unchecked |  |
+| percent | 243 | unchecked |  |
+| groupState | 249 | unchecked |  |
+| groupPercent | 255 | unchecked |  |
+| setJob | 257 | unchecked |  |
+| fetchRows | 258 | unchecked |  |
+| fetchClip | 266 | unchecked |  |
+| clipState | 274 | unchecked |  |
+| clipPercent | 279 | unchecked |  |
+| clipError | 280 | unchecked |  |
+| cancel | 282 | unchecked |  |
+| cancelClip | 289 | unchecked |  |
+| pump | 291 | unchecked |  |
+| onRead | 311 | unchecked |  |
+| onExited | 317 | unchecked |  |
+| removeRows | 325 | unchecked |  |
+| removeClip | 331 | unchecked |  |
+| removeOnline | 337 | unchecked |  |
+| wantPreview | 343 | unchecked |  |
+| flushPreviews | 351 | unchecked |  |
+| onRead | 358 | unchecked |  |
+| onTriggered | 365 | unchecked |  |
+| stamp | 374 | unchecked |  |
+| onStreamFinished | 378 | unchecked |  |
+| pool | 382 | unchecked |  |
+| next | 399 | unchecked |  |
+| autoTick | 410 | unchecked |  |
 
 ### shell/WeatherFeed.qml (5)
 
@@ -2601,9 +2608,9 @@ Emoji.js), docs/design/mockups (frozen copies of web/), artwork and config files
 
 | function | line | mark | note |
 |---|---|---|---|
-| load | 10 | unchecked |  |
-| onWinIdChanged | 16 | unchecked |  |
-| onStampChanged | 18 | unchecked |  |
+| load | 11 | unchecked |  |
+| onWinIdChanged | 17 | unchecked |  |
+| onStampChanged | 19 | unchecked |  |
 
 ### shell/app-about.qml (5)
 
@@ -2775,85 +2782,86 @@ Emoji.js), docs/design/mockups (frozen copies of web/), artwork and config files
 | onClicked | 136 | unchecked |  |
 | onClicked | 185 | unchecked |  |
 
-### shell/app-files.qml (75)
+### shell/app-files.qml (76)
 
 | function | line | mark | note |
 |---|---|---|---|
-| remember | 39 | unchecked |  |
-| tagColor | 47 | unchecked |  |
-| setTag | 48 | unchecked |  |
-| showView | 49 | unchecked |  |
-| saveSearch | 51 | unchecked |  |
-| name | 54 | unchecked |  |
-| dirOf | 55 | unchecked |  |
-| setTab | 56 | unchecked |  |
-| go | 57 | unchecked |  |
-| goBack | 63 | unchecked |  |
-| goFwd | 64 | unchecked |  |
-| newTab | 65 | unchecked |  |
-| closeTab | 66 | unchecked |  |
-| isApp | 67 | unchecked |  |
-| shown | 71 | unchecked |  |
-| emptyTrash | 73 | unchecked |  |
-| isArchive | 74 | unchecked |  |
-| open | 76 | unchecked |  |
-| undo | 81 | unchecked |  |
-| invert | 82 | unchecked |  |
-| openSel | 83 | unchecked |  |
-| isDirPath | 84 | unchecked |  |
-| op | 85 | unchecked |  |
-| newFolder | 86 | unchecked |  |
-| toTrash | 91 | unchecked |  |
-| deleteNow | 92 | unchecked |  |
-| copy | 93 | unchecked |  |
-| paste | 94 | unchecked |  |
-| rename | 95 | unchecked |  |
-| pin | 100 | unchecked |  |
-| unpin | 101 | unchecked |  |
-| pick | 102 | unchecked |  |
-| step | 111 | unchecked |  |
-| size | 118 | unchecked |  |
-| ext | 119 | unchecked |  |
-| kind | 120 | unchecked |  |
-| isImage | 125 | unchecked |  |
-| isText | 126 | unchecked |  |
-| itemMenu | 127 | unchecked |  |
-| spaceMenu | 151 | unchecked |  |
-| names | 170 | unchecked |  |
-| paths | 171 | unchecked |  |
-| onStreamFinished | 190 | unchecked |  |
-| onActivated | 236 | unchecked |  |
-| onActivated | 238 | unchecked |  |
-| onActivated | 239 | unchecked |  |
-| onActivated | 240 | unchecked |  |
-| onActivated | 241 | unchecked |  |
-| onActivated | 244 | unchecked |  |
-| onClicked | 349 | unchecked |  |
-| onClicked | 404 | unchecked |  |
-| onClicked | 413 | unchecked |  |
-| Keys.onEscapePressed | 426 | unchecked |  |
-| onPathChanged | 427 | unchecked |  |
-| onClicked | 452 | unchecked |  |
-| onClicked | 471 | unchecked |  |
-| onClicked | 481 | unchecked |  |
-| onDoubleClicked | 487 | unchecked |  |
-| Component.onCompleted | 497 | unchecked |  |
-| onAccepted | 498 | unchecked |  |
-| Keys.onEscapePressed | 499 | unchecked |  |
-| onClicked | 560 | unchecked |  |
-| chain | 593 | unchecked |  |
-| onClicked | 627 | unchecked |  |
-| onClicked | 691 | unchecked |  |
-| Component.onCompleted | 706 | unchecked |  |
-| onAccepted | 707 | unchecked |  |
-| onStreamFinished | 717 | unchecked |  |
-| onLookChanged | 729 | unchecked |  |
-| onMoved | 738 | unchecked |  |
-| onClicked | 746 | unchecked |  |
-| onStreamFinished | 763 | unchecked |  |
-| onClicked | 828 | unchecked |  |
-| onClicked | 833 | unchecked |  |
-| onClicked | 863 | unchecked |  |
+| remember | 40 | ok |  |
+| tagColor | 48 | ok |  |
+| setTag | 49 | ok |  |
+| showView | 50 | ok |  |
+| saveSearch | 52 | ok |  |
+| name | 55 | ok |  |
+| dirOf | 56 | ok |  |
+| setTab | 57 | ok |  |
+| go | 58 | ok |  |
+| goBack | 64 | ok |  |
+| goFwd | 65 | ok |  |
+| newTab | 66 | ok |  |
+| closeTab | 67 | ok |  |
+| isApp | 68 | ok |  |
+| shown | 72 | ok |  |
+| emptyTrash | 74 | ok |  |
+| isArchive | 75 | ok |  |
+| open | 77 | ok |  |
+| undo | 82 | ok |  |
+| invert | 83 | ok |  |
+| openSel | 84 | ok |  |
+| isDirPath | 85 | ok |  |
+| op | 86 | ok |  |
+| newFolder | 87 | fixed | made folders inside Recents and search lists |
+| toTrash | 93 | ok |  |
+| deleteNow | 94 | unsure | Shift+Delete erases without asking; may be intended |
+| copy | 95 | ok |  |
+| paste | 96 | fixed | pasted into list views, moving files into a cache folder |
+| rename | 97 | unsure | Rename in Recents or search results does nothing; helper supports it |
+| pin | 102 | ok |  |
+| unpin | 103 | ok |  |
+| pick | 104 | ok |  |
+| step | 113 | fixed | Up/Down in icon view moved one item sideways |
+| size | 120 | ok |  |
+| ext | 121 | ok |  |
+| kind | 122 | ok |  |
+| isImage | 127 | ok |  |
+| isText | 128 | ok |  |
+| itemMenu | 129 | fixed | hidden entries left stray dividing lines; duplicate shortcuts did nothing (Ctrl+L, Ctrl+Shift+A); Ctrl+Shift+Delete skipped the warning; #?% folders showed the disk root |
+| spaceMenu | 153 | fixed | stray dividing lines |
+| names | 172 | ok |  |
+| paths | 173 | ok |  |
+| onStreamFinished | 192 | ok |  |
+| onActivated | 236 | ok |  |
+| onActivated | 238 | ok |  |
+| onActivated | 239 | ok |  |
+| onActivated | 240 | ok |  |
+| onActivated | 241 | ok |  |
+| onActivated | 242 | ok |  |
+| onActivated | 248 | ok |  |
+| onClicked | 353 | ok |  |
+| onClicked | 408 | ok |  |
+| onClicked | 417 | ok |  |
+| Keys.onEscapePressed | 430 | ok |  |
+| onPathChanged | 431 | ok |  |
+| onClicked | 456 | ok |  |
+| onClicked | 475 | ok |  |
+| onClicked | 485 | ok |  |
+| onDoubleClicked | 491 | ok |  |
+| Component.onCompleted | 501 | ok |  |
+| onAccepted | 502 | ok |  |
+| Keys.onEscapePressed | 503 | ok |  |
+| onClicked | 564 | ok |  |
+| chain | 597 | ok |  |
+| onClicked | 631 | ok |  |
+| onClicked | 695 | ok |  |
+| Component.onCompleted | 710 | ok |  |
+| onAccepted | 711 | ok |  |
+| onStreamFinished | 721 | ok |  |
+| onLookChanged | 733 | ok |  |
+| onMoved | 742 | ok |  |
+| onClicked | 750 | ok |  |
+| onStreamFinished | 769 | ok |  |
+| onClicked | 834 | ok |  |
+| onClicked | 839 | ok |  |
+| onClicked | 869 | ok |  |
 
 ### shell/app-fileshare.qml (9)
 
@@ -2889,97 +2897,97 @@ Emoji.js), docs/design/mockups (frozen copies of web/), artwork and config files
 
 | function | line | mark | note |
 |---|---|---|---|
-| tags | 54 | unchecked |  |
-| matches | 74 | unchecked |  |
-| group | 83 | unchecked |  |
-| rows | 91 | unchecked |  |
-| lines | 99 | unchecked |  |
-| titleOf | 100 | unchecked |  |
-| restOf | 101 | unchecked |  |
-| when | 102 | unchecked |  |
-| count | 106 | unchecked |  |
-| setItems | 111 | unchecked |  |
-| setExtra | 112 | unchecked |  |
-| patch | 113 | unchecked |  |
-| flush | 116 | unchecked |  |
-| open | 131 | unchecked |  |
-| openFirst | 149 | unchecked |  |
-| pick | 150 | unchecked |  |
-| add | 154 | unchecked |  |
-| remove | 165 | unchecked |  |
-| recover | 173 | unchecked |  |
-| forget | 182 | unchecked |  |
-| purge | 186 | unchecked |  |
-| togglePin | 187 | unchecked |  |
-| move | 188 | unchecked |  |
-| duplicate | 189 | unchecked |  |
-| okName | 195 | unchecked |  |
-| newFolder | 196 | unchecked |  |
-| renameFolder | 199 | unchecked |  |
-| removeFolder | 207 | unchecked |  |
-| tell | 212 | unchecked |  |
-| moveMenu | 215 | unchecked |  |
-| noteMenu | 219 | unchecked |  |
-| folderMenu | 246 | unchecked |  |
-| trashMenu | 249 | unchecked |  |
-| fileName | 254 | unchecked |  |
-| shareMenu | 259 | unchecked |  |
-| mail | 277 | unchecked |  |
-| shareFile | 285 | unchecked |  |
-| exportAs | 290 | unchecked |  |
-| printNote | 302 | unchecked |  |
-| onExited | 311 | unchecked |  |
-| on | 315 | unchecked |  |
-| table | 317 | unchecked |  |
-| tableItems | 323 | unchecked |  |
-| attach | 327 | unchecked |  |
-| pageMenu | 332 | unchecked |  |
-| launch | 340 | unchecked |  |
-| takeInbox | 342 | unchecked |  |
-| format | 357 | unchecked |  |
-| onStateChanged | 364 | unchecked |  |
-| onEdited | 365 | unchecked |  |
-| load | 371 | unchecked |  |
-| onItemsChanged | 382 | unchecked |  |
-| onExtraChanged | 383 | unchecked |  |
-| onTriggered | 388 | unchecked |  |
-| onActivated | 394 | unchecked |  |
+| tags | 55 | unchecked |  |
+| matches | 75 | unchecked |  |
+| group | 84 | unchecked |  |
+| rows | 92 | unchecked |  |
+| lines | 100 | unchecked |  |
+| titleOf | 101 | unchecked |  |
+| restOf | 102 | unchecked |  |
+| when | 103 | unchecked |  |
+| count | 107 | unchecked |  |
+| setItems | 112 | unchecked |  |
+| setExtra | 113 | unchecked |  |
+| patch | 114 | unchecked |  |
+| flush | 117 | unchecked |  |
+| open | 132 | unchecked |  |
+| openFirst | 150 | unchecked |  |
+| pick | 151 | unchecked |  |
+| add | 155 | unchecked |  |
+| remove | 166 | unchecked |  |
+| recover | 174 | unchecked |  |
+| forget | 183 | unchecked |  |
+| purge | 187 | unchecked |  |
+| togglePin | 188 | unchecked |  |
+| move | 189 | unchecked |  |
+| duplicate | 190 | unchecked |  |
+| okName | 196 | unchecked |  |
+| newFolder | 197 | unchecked |  |
+| renameFolder | 200 | unchecked |  |
+| removeFolder | 208 | unchecked |  |
+| tell | 213 | unchecked |  |
+| moveMenu | 216 | unchecked |  |
+| noteMenu | 220 | unchecked |  |
+| folderMenu | 247 | unchecked |  |
+| trashMenu | 250 | unchecked |  |
+| fileName | 255 | unchecked |  |
+| shareMenu | 260 | unchecked |  |
+| mail | 278 | unchecked |  |
+| shareFile | 286 | unchecked |  |
+| exportAs | 291 | unchecked |  |
+| printNote | 303 | unchecked |  |
+| onExited | 312 | unchecked |  |
+| on | 316 | unchecked |  |
+| table | 318 | unchecked |  |
+| tableItems | 324 | unchecked |  |
+| attach | 328 | unchecked |  |
+| pageMenu | 333 | unchecked |  |
+| launch | 341 | unchecked |  |
+| takeInbox | 343 | unchecked |  |
+| format | 358 | unchecked |  |
+| onStateChanged | 365 | unchecked |  |
+| onEdited | 366 | unchecked |  |
+| load | 372 | unchecked |  |
+| onItemsChanged | 383 | unchecked |  |
+| onExtraChanged | 384 | unchecked |  |
+| onTriggered | 389 | unchecked |  |
 | onActivated | 395 | unchecked |  |
-| onActivated | 414 | unchecked |  |
-| onClicked | 455 | unchecked |  |
-| onPressed | 519 | unchecked |  |
-| onPositionChanged | 520 | unchecked |  |
-| onReleased | 528 | unchecked |  |
-| onClicked | 533 | unchecked |  |
-| onClicked | 600 | unchecked |  |
-| onClicked | 611 | unchecked |  |
-| onClicked | 613 | unchecked |  |
-| onTextChanged | 629 | unchecked |  |
-| onDropped | 647 | unchecked |  |
-| reveal | 662 | unchecked |  |
-| onWheel | 669 | unchecked |  |
-| onClicked | 682 | unchecked |  |
-| onCursorPositionChanged | 694 | unchecked |  |
-| land | 698 | unchecked |  |
-| charAt | 700 | unchecked |  |
-| onPointChanged | 712 | unchecked |  |
-| onTapped | 717 | unchecked |  |
-| onDoubleTapped | 718 | unchecked |  |
-| onTapped | 722 | unchecked |  |
-| Keys.onPressed | 727 | unchecked |  |
-| first | 744 | unchecked |  |
-| last | 745 | unchecked |  |
-| onPressed | 779 | unchecked |  |
-| onClicked | 822 | unchecked |  |
-| onClicked | 899 | unchecked |  |
-| go | 927 | unchecked |  |
-| accept | 928 | unchecked |  |
-| onClicked | 961 | unchecked |  |
-| onClicked | 985 | unchecked |  |
-| onSheetChanged | 1010 | unchecked |  |
-| accept | 1021 | unchecked |  |
-| dismiss | 1022 | unchecked |  |
-| onClicked | 1081 | unchecked |  |
+| onActivated | 396 | unchecked |  |
+| onActivated | 415 | unchecked |  |
+| onClicked | 456 | unchecked |  |
+| onPressed | 520 | unchecked |  |
+| onPositionChanged | 521 | unchecked |  |
+| onReleased | 529 | unchecked |  |
+| onClicked | 534 | unchecked |  |
+| onClicked | 601 | unchecked |  |
+| onClicked | 612 | unchecked |  |
+| onClicked | 614 | unchecked |  |
+| onTextChanged | 630 | unchecked |  |
+| onDropped | 648 | unchecked |  |
+| reveal | 663 | unchecked |  |
+| onWheel | 670 | unchecked |  |
+| onClicked | 683 | unchecked |  |
+| onCursorPositionChanged | 695 | unchecked |  |
+| land | 699 | unchecked |  |
+| charAt | 701 | unchecked |  |
+| onPointChanged | 713 | unchecked |  |
+| onTapped | 718 | unchecked |  |
+| onDoubleTapped | 719 | unchecked |  |
+| onTapped | 723 | unchecked |  |
+| Keys.onPressed | 728 | unchecked |  |
+| first | 745 | unchecked |  |
+| last | 746 | unchecked |  |
+| onPressed | 780 | unchecked |  |
+| onClicked | 823 | unchecked |  |
+| onClicked | 900 | unchecked |  |
+| go | 928 | unchecked |  |
+| accept | 929 | unchecked |  |
+| onClicked | 962 | unchecked |  |
+| onClicked | 986 | unchecked |  |
+| onSheetChanged | 1011 | unchecked |  |
+| accept | 1022 | unchecked |  |
+| dismiss | 1023 | unchecked |  |
+| onClicked | 1082 | unchecked |  |
 
 ### shell/app-pcmanager.qml (23)
 
@@ -3022,129 +3030,129 @@ Emoji.js), docs/design/mockups (frozen copies of web/), artwork and config files
 
 | function | line | mark | note |
 |---|---|---|---|
-| say | 43 | unchecked |  |
-| keep | 46 | unchecked |  |
-| Component.onCompleted | 50 | unchecked |  |
-| onStreamFinished | 64 | unchecked |  |
-| scan | 71 | unchecked |  |
-| onExited | 73 | unchecked |  |
-| onExited | 81 | unchecked |  |
-| run | 83 | unchecked |  |
-| launch | 85 | unchecked |  |
-| count | 89 | unchecked |  |
-| inSection | 90 | unchecked |  |
-| monthOf | 98 | unchecked |  |
-| shown | 99 | unchecked |  |
-| isFav | 110 | unchecked |  |
-| isVideo | 111 | unchecked |  |
-| size | 112 | unchecked |  |
-| pick | 113 | unchecked |  |
-| toggleFav | 120 | unchecked |  |
-| addToAlbum | 125 | unchecked |  |
-| removeFromAlbum | 129 | unchecked |  |
-| newAlbum | 130 | unchecked |  |
-| remove | 134 | unchecked |  |
-| askRemove | 143 | unchecked |  |
-| bring | 144 | unchecked |  |
-| exportTo | 145 | unchecked |  |
-| menuFor | 146 | unchecked |  |
-| onActivated | 190 | unchecked |  |
+| say | 44 | unchecked |  |
+| keep | 47 | unchecked |  |
+| Component.onCompleted | 51 | unchecked |  |
+| onStreamFinished | 65 | unchecked |  |
+| scan | 72 | unchecked |  |
+| onExited | 74 | unchecked |  |
+| onExited | 82 | unchecked |  |
+| run | 84 | unchecked |  |
+| launch | 86 | unchecked |  |
+| count | 90 | unchecked |  |
+| inSection | 91 | unchecked |  |
+| monthOf | 99 | unchecked |  |
+| shown | 100 | unchecked |  |
+| isFav | 111 | unchecked |  |
+| isVideo | 112 | unchecked |  |
+| size | 113 | unchecked |  |
+| pick | 114 | unchecked |  |
+| toggleFav | 121 | unchecked |  |
+| addToAlbum | 126 | unchecked |  |
+| removeFromAlbum | 130 | unchecked |  |
+| newAlbum | 131 | unchecked |  |
+| remove | 135 | unchecked |  |
+| askRemove | 144 | unchecked |  |
+| bring | 145 | unchecked |  |
+| exportTo | 146 | unchecked |  |
+| menuFor | 147 | unchecked |  |
 | onActivated | 191 | unchecked |  |
-| Keys.onPressed | 196 | unchecked |  |
-| onClicked | 234 | unchecked |  |
-| onClicked | 260 | unchecked |  |
-| onPicked | 285 | unchecked |  |
-| onClicked | 288 | unchecked |  |
+| onActivated | 192 | unchecked |  |
+| Keys.onPressed | 197 | unchecked |  |
+| onClicked | 235 | unchecked |  |
+| onClicked | 261 | unchecked |  |
+| onPicked | 286 | unchecked |  |
 | onClicked | 289 | unchecked |  |
-| onClicked | 312 | unchecked |  |
-| rows | 331 | unchecked |  |
-| onClicked | 381 | unchecked |  |
-| onPressed | 412 | unchecked |  |
-| show | 443 | unchecked |  |
-| shut | 450 | unchecked |  |
-| step | 451 | unchecked |  |
-| playPause | 452 | unchecked |  |
-| onWheel | 485 | unchecked |  |
-| set | 511 | unchecked |  |
-| onPositionChanged | 524 | unchecked |  |
-| onPositionChanged | 542 | unchecked |  |
-| onPositionChanged | 555 | unchecked |  |
-| begin | 635 | unchecked |  |
-| change | 636 | unchecked |  |
-| draw | 638 | unchecked |  |
-| finish | 648 | unchecked |  |
-| cancel | 653 | unchecked |  |
-| done | 654 | unchecked |  |
-| onExited | 664 | unchecked |  |
-| onClicked | 673 | unchecked |  |
-| onClicked | 756 | unchecked |  |
-| onClicked | 773 | unchecked |  |
-| pictureFrom | 790 | unchecked |  |
-| start | 791 | unchecked |  |
-| stop | 792 | unchecked |  |
-| next | 793 | unchecked |  |
-| onDropped | 809 | unchecked |  |
-| onClicked | 825 | unchecked |  |
-| onClicked | 835 | unchecked |  |
-| make | 843 | unchecked |  |
+| onClicked | 290 | unchecked |  |
+| onClicked | 313 | unchecked |  |
+| rows | 332 | unchecked |  |
+| onClicked | 382 | unchecked |  |
+| onPressed | 413 | unchecked |  |
+| show | 444 | unchecked |  |
+| shut | 451 | unchecked |  |
+| step | 452 | unchecked |  |
+| playPause | 453 | unchecked |  |
+| onWheel | 486 | unchecked |  |
+| set | 512 | unchecked |  |
+| onPositionChanged | 525 | unchecked |  |
+| onPositionChanged | 543 | unchecked |  |
+| onPositionChanged | 556 | unchecked |  |
+| begin | 636 | unchecked |  |
+| change | 637 | unchecked |  |
+| draw | 639 | unchecked |  |
+| finish | 649 | unchecked |  |
+| cancel | 654 | unchecked |  |
+| done | 655 | unchecked |  |
+| onExited | 665 | unchecked |  |
+| onClicked | 674 | unchecked |  |
+| onClicked | 757 | unchecked |  |
+| onClicked | 774 | unchecked |  |
+| pictureFrom | 791 | unchecked |  |
+| start | 792 | unchecked |  |
+| stop | 793 | unchecked |  |
+| next | 794 | unchecked |  |
+| onDropped | 810 | unchecked |  |
+| onClicked | 826 | unchecked |  |
+| onClicked | 836 | unchecked |  |
+| make | 844 | unchecked |  |
 
 ### shell/app-preview.qml (53)
 
 | function | line | mark | note |
 |---|---|---|---|
-| say | 36 | unchecked |  |
-| isPdf | 39 | unchecked |  |
-| blank | 40 | unchecked |  |
-| onStreamFinished | 47 | unchecked |  |
-| load | 58 | unchecked |  |
-| Component.onCompleted | 66 | unchecked |  |
-| remember | 69 | unchecked |  |
-| undo | 70 | unchecked |  |
-| redo | 71 | unchecked |  |
-| patch | 72 | unchecked |  |
-| rotate | 73 | unchecked |  |
-| flip | 74 | unchecked |  |
-| addMark | 75 | unchecked |  |
-| applyCrop | 76 | unchecked |  |
-| movePage | 83 | unchecked |  |
-| dropPage | 84 | unchecked |  |
-| shownW | 86 | unchecked |  |
-| shownH | 87 | unchecked |  |
-| render | 92 | unchecked |  |
-| renderNext | 93 | unchecked |  |
-| onTriggered | 100 | unchecked |  |
-| onExited | 107 | unchecked |  |
-| run | 108 | unchecked |  |
-| exportTo | 109 | unchecked |  |
-| reduceTo | 114 | unchecked |  |
-| printAll | 118 | unchecked |  |
-| paintMarks | 122 | unchecked |  |
-| onPaint | 190 | unchecked |  |
-| Keys.onPressed | 211 | unchecked |  |
-| onClicked | 247 | unchecked |  |
-| onClicked | 273 | unchecked |  |
-| onClicked | 313 | unchecked |  |
-| zoomBy | 351 | unchecked |  |
-| at | 376 | unchecked |  |
-| onPressed | 377 | unchecked |  |
-| onPositionChanged | 388 | unchecked |  |
-| onReleased | 393 | unchecked |  |
-| reset | 403 | unchecked |  |
-| commit | 404 | unchecked |  |
-| onPressed | 431 | unchecked |  |
-| onPositionChanged | 432 | unchecked |  |
-| onPositionChanged | 447 | unchecked |  |
-| place | 475 | unchecked |  |
-| commit | 476 | unchecked |  |
-| onMoved | 502 | unchecked |  |
-| onDropped | 521 | unchecked |  |
-| onClicked | 536 | unchecked |  |
-| onClicked | 550 | unchecked |  |
-| onPaint | 567 | unchecked |  |
-| onPressed | 570 | unchecked |  |
-| onPositionChanged | 571 | unchecked |  |
-| onClicked | 575 | unchecked |  |
-| onClicked | 581 | unchecked |  |
+| say | 37 | unchecked |  |
+| isPdf | 40 | unchecked |  |
+| blank | 41 | unchecked |  |
+| onStreamFinished | 48 | unchecked |  |
+| load | 59 | unchecked |  |
+| Component.onCompleted | 67 | unchecked |  |
+| remember | 70 | unchecked |  |
+| undo | 71 | unchecked |  |
+| redo | 72 | unchecked |  |
+| patch | 73 | unchecked |  |
+| rotate | 74 | unchecked |  |
+| flip | 75 | unchecked |  |
+| addMark | 76 | unchecked |  |
+| applyCrop | 77 | unchecked |  |
+| movePage | 84 | unchecked |  |
+| dropPage | 85 | unchecked |  |
+| shownW | 87 | unchecked |  |
+| shownH | 88 | unchecked |  |
+| render | 93 | unchecked |  |
+| renderNext | 94 | unchecked |  |
+| onTriggered | 101 | unchecked |  |
+| onExited | 108 | unchecked |  |
+| run | 109 | unchecked |  |
+| exportTo | 110 | unchecked |  |
+| reduceTo | 115 | unchecked |  |
+| printAll | 119 | unchecked |  |
+| paintMarks | 123 | unchecked |  |
+| onPaint | 191 | unchecked |  |
+| Keys.onPressed | 212 | unchecked |  |
+| onClicked | 248 | unchecked |  |
+| onClicked | 274 | unchecked |  |
+| onClicked | 314 | unchecked |  |
+| zoomBy | 352 | unchecked |  |
+| at | 377 | unchecked |  |
+| onPressed | 378 | unchecked |  |
+| onPositionChanged | 389 | unchecked |  |
+| onReleased | 394 | unchecked |  |
+| reset | 404 | unchecked |  |
+| commit | 405 | unchecked |  |
+| onPressed | 432 | unchecked |  |
+| onPositionChanged | 433 | unchecked |  |
+| onPositionChanged | 448 | unchecked |  |
+| place | 476 | unchecked |  |
+| commit | 477 | unchecked |  |
+| onMoved | 503 | unchecked |  |
+| onDropped | 522 | unchecked |  |
+| onClicked | 537 | unchecked |  |
+| onClicked | 551 | unchecked |  |
+| onPaint | 568 | unchecked |  |
+| onPressed | 571 | unchecked |  |
+| onPositionChanged | 572 | unchecked |  |
+| onClicked | 576 | unchecked |  |
+| onClicked | 582 | unchecked |  |
 
 ### shell/app-reminders.qml (21)
 
@@ -3325,80 +3333,80 @@ Emoji.js), docs/design/mockups (frozen copies of web/), artwork and config files
 
 | function | line | mark | note |
 |---|---|---|---|
-| isPlain | 32 | ok |  |
-| openPath | 33 | ok |  |
-| save | 38 | fixed | after cancelling the save panel on close, a later save quit the app |
-| saveAs | 42 | ok |  |
-| saveTo | 45 | ok |  |
-| makePlain | 50 | ok |  |
-| say | 62 | ok |  |
-| sel | 66 | ok |  |
-| toggle | 67 | ok |  |
-| setSize | 75 | ok |  |
-| setFamily | 76 | ok |  |
-| setInk | 77 | ok |  |
-| setAlign | 78 | ok |  |
-| bullets | 79 | ok |  |
-| find | 92 | ok |  |
-| replaceOne | 103 | ok |  |
-| replaceAll | 107 | fixed | overlapping matches |
-| words | 114 | ok |  |
-| onActivated | 145 | ok |  |
-| onActivated | 156 | ok |  |
-| onClicked | 166 | ok |  |
-| onClicked | 186 | ok |  |
-| onClicked | 190 | ok |  |
-| onClicked | 233 | ok |  |
-| onCursorRectangleChanged | 270 | ok |  |
-| onClicked | 277 | ok |  |
-| onClicked | 281 | ok |  |
-| onClicked | 324 | ok |  |
-| run | 342 | ok |  |
-| next | 347 | ok |  |
-| onExited | 354 | ok |  |
-| onClicked | 385 | ok |  |
+| isPlain | 33 | ok |  |
+| openPath | 34 | ok |  |
+| save | 39 | fixed | after cancelling the save panel on close, a later save quit the app |
+| saveAs | 43 | ok |  |
+| saveTo | 46 | ok |  |
+| makePlain | 51 | ok |  |
+| say | 63 | ok |  |
+| sel | 67 | ok |  |
+| toggle | 68 | ok |  |
+| setSize | 76 | ok |  |
+| setFamily | 77 | ok |  |
+| setInk | 78 | ok |  |
+| setAlign | 79 | ok |  |
+| bullets | 80 | ok |  |
+| find | 93 | ok |  |
+| replaceOne | 104 | ok |  |
+| replaceAll | 108 | fixed | overlapping matches |
+| words | 115 | ok |  |
+| onActivated | 146 | ok |  |
+| onActivated | 157 | ok |  |
+| onClicked | 167 | ok |  |
+| onClicked | 187 | ok |  |
+| onClicked | 191 | ok |  |
+| onClicked | 234 | ok |  |
+| onCursorRectangleChanged | 271 | ok |  |
+| onClicked | 278 | ok |  |
+| onClicked | 282 | ok |  |
+| onClicked | 325 | ok |  |
+| run | 343 | ok |  |
+| next | 348 | ok |  |
+| onExited | 355 | ok |  |
+| onClicked | 386 | ok |  |
 
 ### shell/app-voicememos.qml (37)
 
 | function | line | mark | note |
 |---|---|---|---|
-| say | 36 | unchecked |  |
-| put | 39 | unchecked |  |
-| fileOf | 40 | unchecked |  |
-| clock | 41 | unchecked |  |
-| stamp | 42 | unchecked |  |
-| onExited | 48 | unchecked |  |
-| run | 50 | unchecked |  |
-| launch | 52 | unchecked |  |
-| onStreamFinished | 59 | unchecked |  |
-| readWave | 67 | unchecked |  |
-| onCurrentChanged | 68 | unchecked |  |
-| onRead | 80 | unchecked |  |
-| onExited | 86 | unchecked |  |
-| record | 89 | unchecked |  |
-| pauseRecording | 107 | unchecked |  |
-| finishRecording | 108 | unchecked |  |
-| remove | 110 | unchecked |  |
-| duplicate | 115 | unchecked |  |
-| enhance | 119 | unchecked |  |
-| transcribe | 124 | unchecked |  |
-| applyTrim | 132 | unchecked |  |
-| menuFor | 136 | unchecked |  |
-| onPositionChanged | 158 | unchecked |  |
-| Keys.onPressed | 170 | unchecked |  |
-| onClicked | 189 | unchecked |  |
-| onClicked | 209 | unchecked |  |
-| onClicked | 238 | unchecked |  |
-| onClicked | 257 | unchecked |  |
-| onClicked | 274 | unchecked |  |
-| onEditingFinished | 290 | unchecked |  |
-| Keys.onEscapePressed | 291 | unchecked |  |
-| seek | 320 | unchecked |  |
-| onPositionChanged | 334 | unchecked |  |
-| onClicked | 364 | unchecked |  |
-| onClicked | 374 | unchecked |  |
-| onClicked | 378 | unchecked |  |
-| make | 416 | unchecked |  |
+| say | 37 | unchecked |  |
+| put | 40 | unchecked |  |
+| fileOf | 41 | unchecked |  |
+| clock | 42 | unchecked |  |
+| stamp | 43 | unchecked |  |
+| onExited | 49 | unchecked |  |
+| run | 51 | unchecked |  |
+| launch | 53 | unchecked |  |
+| onStreamFinished | 60 | unchecked |  |
+| readWave | 68 | unchecked |  |
+| onCurrentChanged | 69 | unchecked |  |
+| onRead | 81 | unchecked |  |
+| onExited | 87 | unchecked |  |
+| record | 90 | unchecked |  |
+| pauseRecording | 108 | unchecked |  |
+| finishRecording | 109 | unchecked |  |
+| remove | 111 | unchecked |  |
+| duplicate | 116 | unchecked |  |
+| enhance | 120 | unchecked |  |
+| transcribe | 125 | unchecked |  |
+| applyTrim | 133 | unchecked |  |
+| menuFor | 137 | unchecked |  |
+| onPositionChanged | 159 | unchecked |  |
+| Keys.onPressed | 171 | unchecked |  |
+| onClicked | 190 | unchecked |  |
+| onClicked | 210 | unchecked |  |
+| onClicked | 239 | unchecked |  |
+| onClicked | 258 | unchecked |  |
+| onClicked | 275 | unchecked |  |
+| onEditingFinished | 291 | unchecked |  |
+| Keys.onEscapePressed | 292 | unchecked |  |
+| seek | 321 | unchecked |  |
+| onPositionChanged | 335 | unchecked |  |
+| onClicked | 365 | unchecked |  |
+| onClicked | 375 | unchecked |  |
+| onClicked | 379 | unchecked |  |
+| make | 417 | unchecked |  |
 
 ### shell/app-weather.qml (31)
 
@@ -3690,6 +3698,13 @@ Emoji.js), docs/design/mockups (frozen copies of web/), artwork and config files
 | function | line | mark | note |
 |---|---|---|---|
 | parse | 4 | unchecked |  |
+
+### shell/lib/Paths.js (2)
+
+| function | line | mark | note |
+|---|---|---|---|
+| url | 5 | ok |  |
+| folder | 8 | ok |  |
 
 ### shell/lib/Round.js (4)
 
@@ -4067,39 +4082,39 @@ Emoji.js), docs/design/mockups (frozen copies of web/), artwork and config files
 
 | function | line | mark | note |
 |---|---|---|---|
-| Component.onCompleted | 16 | unchecked |  |
-| isSelected | 21 | unchecked |  |
-| stateOf | 29 | unchecked |  |
-| percentOf | 35 | unchecked |  |
-| picturesOf | 39 | unchecked |  |
-| press | 46 | unchecked |  |
-| menuFor | 62 | unchecked |  |
-| onPicked | 85 | unchecked |  |
-| firstError | 93 | unchecked |  |
-| megabytes | 100 | unchecked |  |
-| missingRows | 101 | unchecked |  |
-| onClicked | 129 | unchecked |  |
-| onClicked | 135 | unchecked |  |
-| asItems | 179 | unchecked |  |
-| categories | 180 | unchecked |  |
-| open | 185 | unchecked |  |
-| onClicked | 292 | unchecked |  |
-| onDone | 307 | unchecked |  |
-| onToggled | 343 | unchecked |  |
-| onToggled | 383 | unchecked |  |
-| onPicked | 387 | unchecked |  |
-| onPicked | 394 | unchecked |  |
-| onDone | 400 | unchecked |  |
-| browse | 435 | unchecked |  |
-| onStreamFinished | 439 | unchecked |  |
-| onRead | 449 | unchecked |  |
-| select | 456 | unchecked |  |
-| onPicked | 471 | unchecked |  |
-| size | 515 | unchecked |  |
-| onToggled | 520 | unchecked |  |
-| onPicked | 524 | unchecked |  |
-| onPicked | 528 | unchecked |  |
-| groups | 590 | unchecked |  |
+| Component.onCompleted | 17 | unchecked |  |
+| isSelected | 22 | unchecked |  |
+| stateOf | 30 | unchecked |  |
+| percentOf | 36 | unchecked |  |
+| picturesOf | 40 | unchecked |  |
+| press | 47 | unchecked |  |
+| menuFor | 63 | unchecked |  |
+| onPicked | 86 | unchecked |  |
+| firstError | 94 | unchecked |  |
+| megabytes | 101 | unchecked |  |
+| missingRows | 102 | unchecked |  |
+| onClicked | 130 | unchecked |  |
+| onClicked | 136 | unchecked |  |
+| asItems | 180 | unchecked |  |
+| categories | 181 | unchecked |  |
+| open | 186 | unchecked |  |
+| onClicked | 293 | unchecked |  |
+| onDone | 308 | unchecked |  |
+| onToggled | 344 | unchecked |  |
+| onToggled | 384 | unchecked |  |
+| onPicked | 388 | unchecked |  |
+| onPicked | 395 | unchecked |  |
+| onDone | 401 | unchecked |  |
+| browse | 436 | unchecked |  |
+| onStreamFinished | 440 | unchecked |  |
+| onRead | 450 | unchecked |  |
+| select | 457 | unchecked |  |
+| onPicked | 472 | unchecked |  |
+| size | 516 | unchecked |  |
+| onToggled | 521 | unchecked |  |
+| onPicked | 525 | unchecked |  |
+| onPicked | 529 | unchecked |  |
+| groups | 591 | unchecked |  |
 
 ### shell/settings/PageWeather.qml (3)
 
@@ -4361,13 +4376,13 @@ Emoji.js), docs/design/mockups (frozen copies of web/), artwork and config files
 
 | function | line | mark | note |
 |---|---|---|---|
-| toggle | 20 | unchecked |  |
-| next | 21 | unchecked |  |
-| prev | 22 | unchecked |  |
-| skip | 23 | unchecked |  |
-| onNowChanged | 111 | unchecked |  |
-| onAccepted | 134 | unchecked |  |
-| onClicked | 135 | unchecked |  |
+| toggle | 21 | unchecked |  |
+| next | 22 | unchecked |  |
+| prev | 23 | unchecked |  |
+| skip | 24 | unchecked |  |
+| onNowChanged | 112 | unchecked |  |
+| onAccepted | 135 | unchecked |  |
+| onClicked | 136 | unchecked |  |
 
 ### shell/widgets/Online.qml (6)
 
@@ -4463,15 +4478,15 @@ Emoji.js), docs/design/mockups (frozen copies of web/), artwork and config files
 
 | function | line | mark | note |
 |---|---|---|---|
-| shown | 40 | unchecked |  |
-| press | 41 | unchecked |  |
-| Keys.onPressed | 96 | unchecked |  |
-| Component.onCompleted | 129 | unchecked |  |
-| onClicked | 134 | unchecked |  |
-| onTriggered | 146 | unchecked |  |
-| fileName | 246 | unchecked |  |
-| fileKind | 247 | unchecked |  |
-| onClicked | 254 | unchecked |  |
+| shown | 41 | unchecked |  |
+| press | 42 | unchecked |  |
+| Keys.onPressed | 97 | unchecked |  |
+| Component.onCompleted | 130 | unchecked |  |
+| onClicked | 135 | unchecked |  |
+| onTriggered | 147 | unchecked |  |
+| fileName | 247 | unchecked |  |
+| fileKind | 248 | unchecked |  |
+| onClicked | 255 | unchecked |  |
 
 ### shell/widgets/Usage.qml (2)
 
@@ -4528,7 +4543,7 @@ Emoji.js), docs/design/mockups (frozen copies of web/), artwork and config files
 | test_new_document_starts_an_empty_window | 21 | unchecked |  |
 | test_plain_launch_keeps_the_running_copy | 24 | unchecked |  |
 
-### tests/py/test_fileop.py (6)
+### tests/py/test_fileop.py (7)
 
 | function | line | mark | note |
 |---|---|---|---|
@@ -4538,6 +4553,7 @@ Emoji.js), docs/design/mockups (frozen copies of web/), artwork and config files
 | run_tool | 19 | unchecked |  |
 | test_items_from_different_folders | 22 | unchecked |  |
 | test_name_that_starts_with_a_dash | 31 | unchecked |  |
+| test_the_record_of_a_deleted_item_goes_too | 44 | unchecked |  |
 
 ### tests/py/test_sheet.py (9)
 
@@ -4562,6 +4578,12 @@ Emoji.js), docs/design/mockups (frozen copies of web/), artwork and config files
 | onTriggered | 15 | unchecked |  |
 | onTriggered | 16 | unchecked |  |
 | onTriggered | 17 | unchecked |  |
+
+### tests/qml/paths.qml (1)
+
+| function | line | mark | note |
+|---|---|---|---|
+| onTriggered | 23 | unchecked |  |
 
 ### tests/run.sh (1)
 

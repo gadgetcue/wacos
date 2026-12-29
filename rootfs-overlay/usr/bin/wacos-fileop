@@ -295,6 +295,8 @@ def main() -> int:
         for item in args:
             try:
                 shutil.rmtree(item) if item.is_dir() and not item.is_symlink() else item.unlink()
+                if item.parent == Path.home() / ".local" / "share" / "Trash" / "files":
+                    (item.parent.parent / "info" / f"{item.name}.trashinfo").unlink(missing_ok=True)
             except OSError as e:
                 print(f"{item}: {e}", file=sys.stderr)
                 failed += 1

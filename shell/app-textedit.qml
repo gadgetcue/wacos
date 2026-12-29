@@ -1,5 +1,6 @@
 //@ pragma UseQApplication
 //@ pragma AppId org.wacos.TextEdit
+import "lib/Paths.js" as Paths
 import Quickshell
 import Quickshell.Io
 import QtQuick
@@ -33,7 +34,7 @@ ShellRoot {
 		function openPath(p) {
 			if (p === "") return
 			path = p; rich = !isPlain(p)
-			edit.textDocument.source = "file://" + p
+			edit.textDocument.source = Paths.url(p)
 		}
 		function save() {
 			if (path === "") { saveAs(); return }
@@ -45,7 +46,7 @@ ShellRoot {
 		function saveTo(p) {
 			if (!/\.[A-Za-z0-9]+$/.test(p)) p += rich ? ".html" : ".txt"
 			path = p
-			edit.textDocument.saveAs("file://" + p)
+			edit.textDocument.saveAs(Paths.url(p))
 		}
 		function makePlain(v) {
 			if (v === rich) return

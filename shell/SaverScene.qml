@@ -1,3 +1,4 @@
+import "lib/Paths.js" as Paths
 import QtQuick
 import Quickshell.Io
 
@@ -180,7 +181,7 @@ Item {
 		function step() {
 			at = (at + 1) % files.length
 			const next = front === 0 ? p1 : p0
-			next.source = "file://" + files[at]
+			next.source = Paths.url(files[at])
 		}
 		Timer { interval: 9000; repeat: true; running: show.files.length > 1; onTriggered: show.step() }
 		Notice { anchors.fill: parent; visible: show.files.length === 0; text: Saver.photoFolder === "" ? "Choose a photo folder in Settings > Wallpaper > Screen Saver." : show.listed ? "That folder has no pictures." : "" }
@@ -213,11 +214,11 @@ Item {
 				onStreamFinished: {
 					const l = text.split("\n").filter(f => /\.(mp4|mov|m4v|mkv|webm)$/i.test(f))
 					mine.looked = true
-					if (l.length > 0) mine.file = "file://" + l[Math.floor(Math.random() * l.length)]
+					if (l.length > 0) mine.file = Paths.url(l[Math.floor(Math.random() * l.length)])
 				}
 			}
 		}
-		Component.onCompleted: if (isFile) file = "file://" + Saver.videoPath
+		Component.onCompleted: if (isFile) file = Paths.url(Saver.videoPath)
 		Notice { anchors.fill: parent; visible: mine.file === ""; text: Saver.videoPath === "" ? "Choose a video in Settings > Wallpaper > Screen Saver." : mine.looked ? "That folder has no videos." : "" }
 		Clip { anchors.fill: parent; visible: mine.file !== ""; file: mine.file }
 	}

@@ -1,3 +1,4 @@
+import "lib/Paths.js" as Paths
 import QtQuick
 import QtQuick.Pdf
 
@@ -6,7 +7,7 @@ Item {
 	id: root
 	property string file: ""
 	readonly property int pages: doc.pageCount
-	PdfDocument { id: doc; source: root.file ? "file://" + root.file : "" }
+	PdfDocument { id: doc; source: root.file ? Paths.url(root.file) : "" }
 	PdfMultiPageView {
 		id: view
 		anchors.fill: parent

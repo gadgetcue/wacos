@@ -79,9 +79,16 @@ ShellRoot {
 			id: helper
 			property var then: null
 			stdout: StdioCollector { id: helperOut }
-			onExited: code => { const f = then; then = null; if (f) f(code, helperOut.text) }
+			onExited: code => { const f = then; then = null; if (f) f(code, helperOut.text); Qt.callLater(win.runNext) }
 		}
-		function run(cmd, then) { helper.then = then; helper.command = cmd; helper.running = true }
+		// A second request waits its turn: a running Process ignores a new command, and its answer would go to the wrong caller.
+		property var waiting: []
+		function run(cmd, then) { waiting.push([cmd, then]); runNext() }
+		function runNext() {
+			if (helper.running || helper.then || waiting.length === 0) return
+			const job = waiting.shift()
+			helper.then = job[1] || (() => {}); helper.command = job[0]; helper.running = true
+		}
 		Process { id: spawn }
 		function launch(cmd) { spawn.command = cmd; spawn.startDetached() }
 
@@ -137,13 +144,14 @@ ShellRoot {
 			const paths = list.map(i => i.p)
 			run((forever ? ["rm", "-f", "--"] : ["wacos-fileop", "trash"]).concat(paths), code => {
 				all = all.filter(i => paths.indexOf(i.p) < 0); sel = {}
+				if (code !== 0) scan()     // bring back whatever is still there
 				if (viewer.open && shown.length === 0) viewer.shut()
 				say(code !== 0 ? "Some items could not be deleted" : paths.length === 1 ? (forever ? "1 item deleted" : "1 item moved to the Trash") : paths.length + (forever ? " items deleted" : " items moved to the Trash"))
 			})
 		}
 		function askRemove(list, forever) { if (list.length === 0) return; if (askDelete || forever) { confirm.list = list; confirm.forever = !!forever; confirm.open = true } else remove(list, false) }
 		function bring(paths) { run(["wacos-photos", "import", pictures + "/Imported"].concat(paths), (c, out) => { say(c === 0 ? "Imported " + out.trim() + (out.trim() === "1" ? " item" : " items") : "Couldn't import"); scan() }) }
-		function exportTo(list, folder) { run(["cp", "-n", "--"].concat(list.map(i => i.p)).concat([folder + "/"]), c => say(c === 0 ? "Exported " + list.length + (list.length === 1 ? " item" : " items") : "Couldn't export")) }
+		function exportTo(list, folder) { run(["wacos-fileop", "copy", folder].concat(list.map(i => i.p)), c => say(c === 0 ? "Exported " + list.length + (list.length === 1 ? " item" : " items") : "Couldn't export")) }
 		function menuFor(list) {
 			if (list.length === 0) return []
 			const one = list.length === 1, m = []

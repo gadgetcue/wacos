@@ -451,7 +451,7 @@ Emoji.js), docs/design/mockups (frozen copies of web/), artwork and config files
 | taken | 33 | ok |  |
 | video_thumb | 46 | ok |  |
 | video_info | 59 | ok |  |
-| index | 69 | ok |  |
+| index | 69 | unsure | HEIC pictures are left out: no decoder is installed |
 | curve | 126 | ok |  |
 | apply | 130 | ok |  |
 | tone | 157 | ok |  |
@@ -3030,75 +3030,76 @@ Emoji.js), docs/design/mockups (frozen copies of web/), artwork and config files
 | act | 24 | unchecked |  |
 | onStreamFinished | 31 | unchecked |  |
 
-### shell/app-photos.qml (65)
+### shell/app-photos.qml (66)
 
 | function | line | mark | note |
 |---|---|---|---|
-| say | 44 | unchecked |  |
-| keep | 47 | unchecked |  |
-| Component.onCompleted | 51 | unchecked |  |
-| onStreamFinished | 65 | unchecked |  |
-| scan | 72 | unchecked |  |
-| onExited | 74 | unchecked |  |
-| onExited | 82 | unchecked |  |
-| run | 84 | unchecked |  |
-| launch | 86 | unchecked |  |
-| count | 90 | unchecked |  |
-| inSection | 91 | unchecked |  |
-| monthOf | 99 | unchecked |  |
-| shown | 100 | unchecked |  |
-| isFav | 111 | unchecked |  |
-| isVideo | 112 | unchecked |  |
-| size | 113 | unchecked |  |
-| pick | 114 | unchecked |  |
-| toggleFav | 121 | unchecked |  |
-| addToAlbum | 126 | unchecked |  |
-| removeFromAlbum | 130 | unchecked |  |
-| newAlbum | 131 | unchecked |  |
-| remove | 135 | unchecked |  |
-| askRemove | 144 | unchecked |  |
-| bring | 145 | unchecked |  |
-| exportTo | 146 | unchecked |  |
-| menuFor | 147 | unchecked |  |
-| onActivated | 191 | unchecked |  |
-| onActivated | 192 | unchecked |  |
-| Keys.onPressed | 197 | unchecked |  |
-| onClicked | 235 | unchecked |  |
-| onClicked | 261 | unchecked |  |
-| onPicked | 286 | unchecked |  |
-| onClicked | 289 | unchecked |  |
-| onClicked | 290 | unchecked |  |
-| onClicked | 313 | unchecked |  |
-| rows | 332 | unchecked |  |
-| onClicked | 382 | unchecked |  |
-| onPressed | 413 | unchecked |  |
-| show | 444 | unchecked |  |
-| shut | 451 | unchecked |  |
-| step | 452 | unchecked |  |
-| playPause | 453 | unchecked |  |
-| onWheel | 486 | unchecked |  |
-| set | 512 | unchecked |  |
-| onPositionChanged | 525 | unchecked |  |
-| onPositionChanged | 543 | unchecked |  |
-| onPositionChanged | 556 | unchecked |  |
-| begin | 636 | unchecked |  |
-| change | 637 | unchecked |  |
-| draw | 639 | unchecked |  |
-| finish | 649 | unchecked |  |
-| cancel | 654 | unchecked |  |
-| done | 655 | unchecked |  |
-| onExited | 665 | unchecked |  |
-| onClicked | 674 | unchecked |  |
-| onClicked | 757 | unchecked |  |
-| onClicked | 774 | unchecked |  |
-| pictureFrom | 791 | unchecked |  |
-| start | 792 | unchecked |  |
-| stop | 793 | unchecked |  |
-| next | 794 | unchecked |  |
-| onDropped | 810 | unchecked |  |
-| onClicked | 826 | unchecked |  |
-| onClicked | 836 | unchecked |  |
-| make | 844 | unchecked |  |
+| say | 44 | ok |  |
+| keep | 47 | ok |  |
+| Component.onCompleted | 51 | ok |  |
+| onStreamFinished | 65 | ok |  |
+| scan | 72 | ok |  |
+| onExited | 74 | ok |  |
+| onExited | 82 | ok |  |
+| run | 86 | fixed | a second request while one ran was dropped, or reported as done |
+| runNext | 87 | ok |  |
+| launch | 93 | ok |  |
+| count | 97 | ok |  |
+| inSection | 98 | ok |  |
+| monthOf | 106 | ok |  |
+| shown | 107 | ok |  |
+| isFav | 118 | ok |  |
+| isVideo | 119 | ok |  |
+| size | 120 | ok |  |
+| pick | 121 | ok |  |
+| toggleFav | 128 | ok |  |
+| addToAlbum | 133 | ok |  |
+| removeFromAlbum | 137 | ok |  |
+| newAlbum | 138 | ok |  |
+| remove | 142 | fixed | items that failed to delete vanished from the grid |
+| askRemove | 152 | ok |  |
+| bring | 153 | ok |  |
+| exportTo | 154 | fixed | same-named items skipped silently on export |
+| menuFor | 155 | ok |  |
+| onActivated | 199 | ok |  |
+| onActivated | 200 | ok |  |
+| Keys.onPressed | 205 | ok |  |
+| onClicked | 243 | ok |  |
+| onClicked | 269 | ok |  |
+| onPicked | 294 | ok |  |
+| onClicked | 297 | ok |  |
+| onClicked | 298 | ok |  |
+| onClicked | 321 | ok |  |
+| rows | 340 | ok |  |
+| onClicked | 390 | ok |  |
+| onPressed | 421 | ok |  |
+| show | 452 | ok |  |
+| shut | 459 | ok |  |
+| step | 460 | ok |  |
+| playPause | 461 | ok |  |
+| onWheel | 494 | ok |  |
+| set | 520 | ok |  |
+| onPositionChanged | 533 | ok |  |
+| onPositionChanged | 551 | ok |  |
+| onPositionChanged | 564 | ok |  |
+| begin | 644 | ok |  |
+| change | 645 | ok |  |
+| draw | 647 | ok |  |
+| finish | 657 | ok |  |
+| cancel | 662 | ok |  |
+| done | 663 | ok |  |
+| onExited | 673 | ok |  |
+| onClicked | 682 | ok |  |
+| onClicked | 765 | ok |  |
+| onClicked | 782 | ok |  |
+| pictureFrom | 799 | ok |  |
+| start | 800 | ok |  |
+| stop | 801 | ok |  |
+| next | 802 | ok |  |
+| onDropped | 818 | ok |  |
+| onClicked | 834 | ok |  |
+| onClicked | 844 | ok |  |
+| make | 852 | ok |  |
 
 ### shell/app-preview.qml (53)
 

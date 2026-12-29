@@ -150,6 +150,8 @@ AppWindow {
 	function closeOthers(t) { const gone = tabs.filter(x => x !== t && !x.pinned); setState(tabs.filter(x => x === t || x.pinned), 0); setState(tabs, tabs.indexOf(t)); gone.forEach(drop) }
 	function reopen() { const c = store.takeClosed(); if (c) newTab(c.u) }
 	function moveTab(from, to) {
+		// Pinned tabs stay ahead of the others, wherever one is dragged.
+		if (tabs[from]) to = tabs[from].pinned ? Math.min(to, pinCount - 1) : Math.max(to, pinCount)
 		if (from === to || from < 0 || to < 0 || from >= tabs.length || to >= tabs.length) return
 		const l = tabs.slice(), c = cur, t = l.splice(from, 1)[0]
 		l.splice(to, 0, t); setState(l, l.indexOf(c))
@@ -249,9 +251,10 @@ AppWindow {
 	property string pdfFor: ""
 	function exportPdf(p, printing) {
 		const name = (p.tab.title || "Page").replace(/[\/\\:*?"<>|]/g, " ").trim().substring(0, 80) || "Page"
-		const path = printing ? "/tmp/wacos-print-" + Date.now() + ".pdf" : store.home + "/Downloads/" + name + ".pdf"
 		pdfFor = printing ? "print" : "save"
-		p.view.printToPdf(path)
+		if (printing) { p.view.printToPdf("/tmp/wacos-print-" + Date.now() + ".pdf"); return }
+		// A second page with the same title gets "name (2).pdf", as a download does.
+		store.run(["sh", "-c", 'f="$1.pdf"; n=2; while [ -e "$f" ]; do f="$1 ($n).pdf"; n=$((n+1)); done; printf %s "$f"', "sh", store.home + "/Downloads/" + name], "", null, (code, out) => { if (code === 0) p.view.printToPdf(out) })
 	}
 	function pdfDone(path, ok) {
 		if (!ok) { say("The page could not be made into a PDF"); return }
@@ -264,7 +267,7 @@ AppWindow {
 		if (!cur || !/^https?:/.test(cur.url)) return
 		const name = (cur.title || store.host(cur.url)).replace(/[\n\r]/g, " ").substring(0, 40), id = "wacos-webapp-" + store.host(cur.url).replace(/[^a-z0-9]+/gi, "-")
 		const dir = store.home + "/.local/share", icon = dir + "/icons/" + id + ".png", url = cur.url
-		const write = () => Quickshell.execDetached(["sh", "-c", "mkdir -p \"$1/applications\" && printf '[Desktop Entry]\\nType=Application\\nName=%s\\nExec=wacos-app web --app %s\\nIcon=%s\\nCategories=Network;\\nStartupWMClass=org.wacos.Web\\n' \"$2\" \"$3\" \"$4\" > \"$1/applications/$5.desktop\"", "sh", dir, name, url, dockIcon.status === Image.Ready ? icon : "wacos-web", id])
+		const write = () => Quickshell.execDetached(["sh", "-c", "mkdir -p \"$1/applications\" && printf '[Desktop Entry]\\nType=Application\\nName=%s\\nExec=wacos-app web --app %s\\nIcon=%s\\nCategories=Network;\\nStartupWMClass=org.wacos.Web\\n' \"$2\" \"$3\" \"$4\" > \"$1/applications/$5.desktop\"", "sh", dir, name, url.replace(/%/g, "%%"), dockIcon.status === Image.Ready ? icon : "wacos-web", id])
 		Quickshell.execDetached(["mkdir", "-p", dir + "/icons"])
 		if (dockIcon.status === Image.Ready) dockIcon.grabToImage(r => { r.saveToFile(icon); write() }); else write()
 		if (Prefs.pinned.indexOf(id) < 0) Prefs.pinned = Prefs.pinned.concat([id])

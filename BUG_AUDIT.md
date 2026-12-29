@@ -612,28 +612,28 @@ Emoji.js), docs/design/mockups (frozen copies of web/), artwork and config files
 
 | function | line | mark | note |
 |---|---|---|---|
-| (top level) | 1 | unchecked |  |
-| emit | 61 | unchecked |  |
-| keys | 66 | unchecked |  |
-| set_key | 73 | unchecked |  |
-| __init__ | 87 | unchecked |  |
-| headers | 92 | unchecked |  |
-| request | 104 | unchecked |  |
-| list_models | 134 | unchecked |  |
-| choose_model | 143 | unchecked |  |
-| sse | 159 | unchecked |  |
-| answer | 173 | unchecked |  |
-| model_dir | 240 | unchecked |  |
-| model_file | 249 | unchecked |  |
-| server_binary | 253 | unchecked |  |
-| device_status | 257 | unchecked |  |
-| fetch | 262 | unchecked |  |
-| get_device | 277 | unchecked |  |
-| server_up | 288 | unchecked |  |
-| stop_device | 296 | unchecked |  |
-| ensure_device | 303 | unchecked |  |
-| cloud_voice | 332 | unchecked |  |
-| main | 366 | unchecked |  |
+| (top level) | 1 | ok |  |
+| emit | 61 | ok |  |
+| keys | 66 | ok |  |
+| set_key | 73 | ok |  |
+| __init__ | 87 | ok |  |
+| headers | 92 | ok |  |
+| request | 104 | ok |  |
+| list_models | 134 | ok |  |
+| choose_model | 143 | ok |  |
+| sse | 159 | ok |  |
+| answer | 173 | ok |  |
+| model_dir | 240 | ok |  |
+| model_file | 249 | ok |  |
+| server_binary | 253 | ok |  |
+| device_status | 257 | ok |  |
+| fetch | 262 | fixed | a download cut short was kept as a whole model |
+| get_device | 279 | ok |  |
+| server_up | 290 | ok |  |
+| stop_device | 298 | ok |  |
+| ensure_device | 305 | ok |  |
+| cloud_voice | 334 | ok |  |
+| main | 368 | ok |  |
 
 ### rootfs-overlay/usr/bin/wacos-store (1)
 
@@ -4557,7 +4557,7 @@ Emoji.js), docs/design/mockups (frozen copies of web/), artwork and config files
 | test_name_that_starts_with_a_dash | 31 | unchecked |  |
 | test_the_record_of_a_deleted_item_goes_too | 44 | unchecked |  |
 
-### tests/py/test_helpers.py (12)
+### tests/py/test_helpers.py (14)
 
 | function | line | mark | note |
 |---|---|---|---|
@@ -4573,6 +4573,8 @@ Emoji.js), docs/design/mockups (frozen copies of web/), artwork and config files
 | module | 88 | unchecked |  |
 | test_a_failed_reinstall_keeps_the_old_app | 94 | unchecked |  |
 | test_a_name_cannot_add_lines_to_the_launcher | 106 | unchecked |  |
+| test_a_download_cut_short_is_not_kept | 115 | unchecked |  |
+| __exit__ | 122 | unchecked |  |
 
 ### tests/py/test_sheet.py (9)
 

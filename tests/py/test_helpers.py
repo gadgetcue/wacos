@@ -109,3 +109,22 @@ class MacApps(unittest.TestCase):
             app = self.app(d, "B.app", {"CFBundleName": "Nice\nExec=evil", "CFBundleIdentifier": "x.y"})
             text = mac.write_launcher(mac.read_app(app)).read_text()
             self.assertEqual([l for l in text.split("\n") if l.startswith("Exec=")], ['Exec=wacos-mac run "%s"' % app])
+
+
+class SiriDownload(unittest.TestCase):
+    def test_a_download_cut_short_is_not_kept(self):
+        import io
+        siri = load("wacos-siri")
+
+        class Short(io.BytesIO):
+            headers = {"Content-Length": "100"}
+
+            def __exit__(self, *a):
+                pass
+
+        siri.urllib.request.urlopen = lambda *a, **k: Short(b"only this")
+        siri.emit = lambda **e: None
+        with tempfile.TemporaryDirectory() as d:
+            with self.assertRaises(OSError):
+                siri.fetch("https://example.invalid/m", Path(d, "m.gguf"), "m")
+            self.assertFalse(Path(d, "m.gguf").exists())

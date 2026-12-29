@@ -128,3 +128,21 @@ class SiriDownload(unittest.TestCase):
             with self.assertRaises(OSError):
                 siri.fetch("https://example.invalid/m", Path(d, "m.gguf"), "m")
             self.assertFalse(Path(d, "m.gguf").exists())
+
+
+class SpeechDownload(unittest.TestCase):
+    def test_a_download_cut_short_is_an_error(self):
+        import io
+        speech = load("../libexec/wacos-speechd")
+
+        class Short(io.BytesIO):
+            headers = {"Content-Length": "100"}
+
+            def __exit__(self, *a):
+                pass
+
+        speech.urllib.request.urlopen = lambda *a, **k: Short(b"only this")
+        speech.emit = lambda **e: None
+        with tempfile.TemporaryDirectory() as d:
+            with self.assertRaises(OSError):
+                speech.fetch("https://example.invalid/m", Path(d, "m.onnx"), "vad")

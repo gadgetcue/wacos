@@ -702,24 +702,24 @@ Emoji.js), docs/design/mockups (frozen copies of web/), artwork and config files
 
 | function | line | mark | note |
 |---|---|---|---|
-| (top level) | 1 | unchecked |  |
-| allowed | 47 | unchecked |  |
-| redirect_request | 55 | unchecked |  |
-| open_url | 63 | unchecked |  |
-| say | 82 | unchecked |  |
-| first_frame | 86 | unchecked |  |
-| finish_picture | 95 | unchecked |  |
-| get | 120 | unchecked |  |
-| previews | 199 | unchecked |  |
-| used | 224 | unchecked |  |
-| names | 235 | unchecked |  |
-| scan | 242 | unchecked |  |
-| api | 265 | unchecked |  |
-| plain | 270 | unchecked |  |
-| commons | 274 | unchecked |  |
-| commons_name | 308 | unchecked |  |
-| commons_get | 313 | unchecked |  |
-| main | 346 | unchecked |  |
+| (top level) | 1 | ok |  |
+| allowed | 47 | ok |  |
+| redirect_request | 55 | ok |  |
+| open_url | 63 | ok |  |
+| say | 82 | ok |  |
+| first_frame | 86 | ok |  |
+| finish_picture | 95 | ok |  |
+| get | 120 | ok |  |
+| previews | 199 | ok |  |
+| used | 224 | ok |  |
+| names | 235 | ok |  |
+| scan | 242 | ok |  |
+| api | 265 | ok |  |
+| plain | 270 | ok |  |
+| commons | 274 | ok |  |
+| commons_name | 308 | ok |  |
+| commons_get | 313 | ok |  |
+| main | 346 | ok |  |
 
 ### rootfs-overlay/usr/bin/wacos-webext (6)
 
@@ -790,28 +790,28 @@ Emoji.js), docs/design/mockups (frozen copies of web/), artwork and config files
 
 | function | line | mark | note |
 |---|---|---|---|
-| (top level) | 1 | unchecked |  |
-| emit | 23 | unchecked |  |
-| run | 29 | unchecked |  |
-| recording | 36 | unchecked |  |
-| read | 43 | unchecked |  |
-| lines_of | 51 | unchecked |  |
-| thread | 61 | unchecked |  |
-| guarded | 62 | unchecked |  |
-| led | 72 | unchecked |  |
-| airplane | 78 | unchecked |  |
-| cpu_times | 83 | unchecked |  |
-| fast | 89 | unchecked |  |
-| net_state | 141 | unchecked |  |
-| network | 152 | unchecked |  |
-| devices | 171 | unchecked |  |
-| bluetooth | 195 | unchecked |  |
-| clipboard | 225 | unchecked |  |
-| layout | 244 | unchecked |  |
-| folders | 261 | unchecked |  |
-| privacy | 309 | unchecked |  |
-| copy_job | 350 | unchecked |  |
-| copies | 374 | unchecked |  |
+| (top level) | 1 | ok |  |
+| emit | 23 | ok |  |
+| run | 29 | ok |  |
+| recording | 36 | ok |  |
+| read | 43 | ok |  |
+| lines_of | 51 | ok |  |
+| thread | 61 | ok |  |
+| guarded | 62 | ok |  |
+| led | 72 | ok |  |
+| airplane | 78 | ok |  |
+| cpu_times | 83 | ok |  |
+| fast | 89 | ok |  |
+| net_state | 141 | ok |  |
+| network | 152 | ok |  |
+| devices | 171 | ok |  |
+| bluetooth | 195 | ok |  |
+| clipboard | 225 | ok |  |
+| layout | 244 | ok |  |
+| folders | 261 | ok |  |
+| privacy | 309 | ok |  |
+| copy_job | 350 | ok |  |
+| copies | 374 | ok |  |
 
 ### rootfs-overlay/usr/libexec/wacos-nvidia-setup (1)
 
@@ -838,35 +838,35 @@ Emoji.js), docs/design/mockups (frozen copies of web/), artwork and config files
 
 | function | line | mark | note |
 |---|---|---|---|
-| (top level) | 1 | unchecked |  |
-| emit | 67 | unchecked |  |
-| place | 73 | unchecked |  |
-| have | 78 | unchecked |  |
-| status | 82 | unchecked |  |
-| fetch | 89 | unchecked |  |
-| wheel_for | 104 | unchecked |  |
-| download | 122 | unchecked |  |
-| friendly | 162 | unchecked |  |
-| sherpa | 173 | unchecked |  |
-| pick | 180 | unchecked |  |
-| streaming | 191 | unchecked |  |
-| own_model | 203 | unchecked |  |
-| whisper_part | 213 | unchecked |  |
-| whisper | 219 | unchecked |  |
-| vad | 230 | unchecked |  |
-| tidy | 247 | unchecked |  |
-| __init__ | 268 | unchecked |  |
-| read | 279 | unchecked |  |
-| close | 290 | unchecked |  |
-| __init__ | 298 | unchecked |  |
-| final | 308 | unchecked |  |
-| run | 314 | unchecked |  |
-| offline | 397 | unchecked |  |
-| shutup | 409 | unchecked |  |
-| speak | 416 | unchecked |  |
-| __init__ | 459 | unchecked |  |
-| run | 465 | unchecked |  |
-| main | 505 | unchecked |  |
+| (top level) | 1 | ok |  |
+| emit | 67 | ok |  |
+| place | 73 | ok |  |
+| have | 78 | ok |  |
+| status | 82 | ok |  |
+| fetch | 89 | fixed | a download cut short could be kept as installed |
+| wheel_for | 107 | ok |  |
+| download | 125 | ok |  |
+| friendly | 165 | ok |  |
+| sherpa | 176 | ok |  |
+| pick | 183 | ok |  |
+| streaming | 194 | ok |  |
+| own_model | 206 | ok |  |
+| whisper_part | 216 | ok |  |
+| whisper | 222 | ok |  |
+| vad | 233 | ok |  |
+| tidy | 250 | ok |  |
+| __init__ | 271 | ok |  |
+| read | 282 | ok |  |
+| close | 293 | ok |  |
+| __init__ | 301 | ok |  |
+| final | 311 | ok |  |
+| run | 317 | ok |  |
+| offline | 400 | ok |  |
+| shutup | 412 | ok |  |
+| speak | 419 | ok |  |
+| __init__ | 462 | ok |  |
+| run | 468 | ok |  |
+| main | 508 | ok |  |
 
 ### rootfs-overlay/usr/share/kwin-wayland/effects/wacoszoom/contents/code/main.js (2)
 
@@ -4557,7 +4557,7 @@ Emoji.js), docs/design/mockups (frozen copies of web/), artwork and config files
 | test_name_that_starts_with_a_dash | 31 | unchecked |  |
 | test_the_record_of_a_deleted_item_goes_too | 44 | unchecked |  |
 
-### tests/py/test_helpers.py (14)
+### tests/py/test_helpers.py (16)
 
 | function | line | mark | note |
 |---|---|---|---|
@@ -4575,6 +4575,8 @@ Emoji.js), docs/design/mockups (frozen copies of web/), artwork and config files
 | test_a_name_cannot_add_lines_to_the_launcher | 106 | unchecked |  |
 | test_a_download_cut_short_is_not_kept | 115 | unchecked |  |
 | __exit__ | 122 | unchecked |  |
+| test_a_download_cut_short_is_an_error | 134 | unchecked |  |
+| __exit__ | 141 | unchecked |  |
 
 ### tests/py/test_sheet.py (9)
 

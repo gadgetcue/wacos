@@ -135,7 +135,7 @@ const Shell = (() => {
   const btPanel = (o) => listPanel(o, 'bt', 'Bluetooth', [['Keyboard', 'Not connected'], ['Headphones', 'Not connected'], ['Mouse', 'Not connected']], 'btdev', 'Bluetooth');
   function soundPanel(owner) {
     const p = panel(owner, []);
-    const draw = () => put(p, head('Sound'), h('div', { style: 'display:flex;align-items:center;gap:8px;padding:0 8px 6px' }, svg('vol'), range(0, 100, state.volume, 'Volume', (v) => { state.volume = v; state.mute = false; save(); })),
+    const draw = () => put(p, head('Sound'), h('div', { style: 'display:flex;align-items:center;gap:8px;padding:0 8px 6px' }, svg('vol'), range(0, 100, state.volume, 'Volume', (v) => { state.volume = v; if (state.mute) { state.mute = false; applyLook(); } else save(); })),
       lab('Output'), ['Speakers', 'Headphones'].map((n) => pick(n, '', pref('out', 'Speakers') === n, () => { setPref('out', n); draw(); })), h('hr'),
       pick('Mute', '', state.mute, () => { state.mute = !state.mute; applyLook(); draw(); }), link('Sound Settings…', settings('Sound')), h('div', { class: 'xs mut', style: 'padding:2px 8px' }, 'The preview does not play sound.'));
     draw(); showPop(p, owner);
@@ -204,10 +204,11 @@ const Shell = (() => {
     if (/timer/.test(q) && m) { Timer.set(+m[1] * (m[2] === 'min' ? 60 : 1)); Timer.start(); return 'Timer started for ' + fmtClock(Timer.total) + '.'; }
     if (/dark/.test(q)) { state.theme = 'dark'; applyLook(); return 'Dark appearance is on.'; }
     if (/light/.test(q)) { state.theme = 'light'; applyLook(); return 'Light appearance is on.'; }
-    if (/pause|play|music/.test(q)) { Media.toggle(); return Media.on ? 'Playing.' : 'Paused.'; }
-    if (/next|skip/.test(q)) { Media.skip(1); return 'Skipped to ' + Media.cur[0] + '.'; }
-    if (/lock/.test(q)) { setTimeout(lock, 300); return 'Locking the screen.'; }
-    if (/time|date/.test(q)) return 'It is ' + time(new Date()) + ' on ' + new Date().toLocaleDateString('en', { weekday: 'long', day: 'numeric', month: 'long' }) + '.';
+    // Whole words only: "display" is not "play", and "clock" is not "lock".
+    if (/\b(pause|play|music)\b/.test(q)) { const want = /\bpause\b/.test(q) ? false : /\bplay\b/.test(q) ? true : !Media.on; if (want !== Media.on) Media.toggle(); return Media.on ? 'Playing.' : 'Paused.'; }
+    if (/\b(next|skip)\b/.test(q)) { Media.skip(1); return 'Skipped to ' + Media.cur[0] + '.'; }
+    if (/\block\b/.test(q)) { setTimeout(lock, 300); return 'Locking the screen.'; }
+    if (/\b(time|date)\b/.test(q)) return 'It is ' + time(new Date()) + ' on ' + new Date().toLocaleDateString('en', { weekday: 'long', day: 'numeric', month: 'long' }) + '.';
     if (a) { setTimeout(() => { closePop(); WM.open(a.id); }, 300); return 'Opening ' + a.name + '.'; }
     return 'Try "open Notes", "timer 2 minutes", "dark mode", "pause" or "what time is it".';
   }
@@ -534,7 +535,9 @@ const Shell = (() => {
     reminders: ['Reminders', 'Your open reminders.', 'sml', (z, sc) => { const box = h('div', Object.assign({ }, wopen('reminders')));
       const u = () => { const open = state.reminders.filter((r) => !r.done); put(box, h('div', { style: 'display:flex' }, h('span', { class: 'hd org' }, 'Reminders'), h('span', { class: 'sp' }), h('span', { class: 'b' }, open.length)), ...open.slice(0, z === 's' ? 3 : z === 'm' ? 4 : 10).map((r) => h('div', { class: 'sm', style: 'display:flex;gap:6px;margin-top:6px;align-items:flex-start' }, h('span', { style: 'width:12px;height:12px;border-radius:50%;box-shadow:inset 0 0 0 1.5px currentColor;flex:none;margin-top:2px;opacity:.7' }), h('span', { style: 'overflow:hidden;text-overflow:ellipsis;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical' }, r.t))), open.length ? null : h('div', { class: 'sm', style: 'opacity:.7;margin-top:8px' }, 'All done')); };
       sc.on('reminders', u); u(); box.style.cssText = 'cursor:pointer;flex:1'; return box; }],
-    notes: ['Notes', 'The start of your note.', 'sm', (z) => h('div', Object.assign({}, wopen('notes')), h('div', { class: 'hd', style: 'color:#ffd60a' }, 'Notes'), h('div', { class: 'sm', style: 'margin-top:6px;white-space:pre-wrap;overflow:hidden;max-height:96px' }, state.notes.slice(0, 160)))],
+    notes: ['Notes', 'The start of your note.', 'sm', (z, sc) => { const text = h('div', { class: 'sm', style: 'margin-top:6px;white-space:pre-wrap;overflow:hidden;max-height:96px' });
+      const u = () => { text.textContent = state.notes.slice(0, 160); }; sc.on('notetext', u); u();
+      return h('div', Object.assign({}, wopen('notes')), h('div', { class: 'hd', style: 'color:#ffd60a' }, 'Notes'), text); }],
     battery: ['Battery', 'Battery level. A sample figure in this preview.', 's', () => [h('div', { class: 'hd', style: 'color:#30d158' }, 'Battery'), h('span', { class: 'sp' }), h('div', { class: 'ring', style: `--p:${BATT}%;width:64px;height:64px;align-self:center` }, h('span', { style: 'width:54px;height:54px;background:#2a2a2e;color:#fff' }, svg('mac'))), h('span', { class: 'sp' }), h('div', { class: 'b', style: 'text-align:center' }, BATT + '%')]],
     world: ['World Clock', 'The time in other cities.', 'sm', (z, sc) => { const zones = [['London', 'Europe/London'], ['New York', 'America/New_York'], ['Tokyo', 'Asia/Tokyo'], ['Sydney', 'Australia/Sydney']].slice(0, z === 'm' ? 4 : 3), box = h('div', { style: z === 'm' ? 'display:grid;grid-template-columns:1fr 1fr;gap:8px 16px' : 'display:flex;flex-direction:column;gap:6px' });
       const u = () => put(box, ...zones.map(([n, tz]) => h('div', { style: 'display:flex' }, h('span', { class: 'sm' }, n), h('span', { class: 'sp' }), h('span', { class: 'b sm' }, time(new Date(), { timeZone: tz }))))); sc.on('tick', u); u();

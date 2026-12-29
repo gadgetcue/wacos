@@ -42,17 +42,7 @@ ShellRoot {
 		function update(fn) { const l = db.items.slice(); fn(l); db.items = l }
 		function change(id, patch) { update(l => { const i = l.findIndex(r => r.id === id); if (i >= 0) l[i] = Object.assign({}, l[i], patch) }) }
 		function remove(id) { update(l => { const i = l.findIndex(r => r.id === id); if (i >= 0) l.splice(i, 1) }) }
-		// Completing a repeating reminder leaves a finished copy and moves it to its next day.
-		function tick(r) {
-			if (r.done) { change(r.id, { done: false }); return }
-			if (r.repeat && r.due) {
-				update(l => {
-					const i = l.findIndex(x => x.id === r.id); if (i < 0) return
-					l.push(Object.assign({}, r, { id: Date.now(), done: true, repeat: 0 }))
-					l[i] = Object.assign({}, r, { due: Dates.next(r.due, r.repeat, today > r.due ? today : r.due), anchor: r.anchor || r.due })
-				})
-			} else change(r.id, { done: true })
-		}
+		function tick(r) { db.items = Dates.tick(db.items, r.id, today, Date.now()) }
 		// "Call Sam tomorrow 5pm" sets the day and the time.
 		function add(text) {
 			if (text.trim() === "") return
@@ -202,12 +192,16 @@ ShellRoot {
 
 		UiSheet {
 			id: sheet
-			cardWidth: 400; cardHeight: 372
+			cardWidth: 400; cardHeight: 390
 			property var draft: ({})
-			function edit(r) { draft = Object.assign({}, r); title.text = r.text; notes.text = r.notes || ""; day.text = r.due || ""; at.text = r.time || ""; prio.current = r.priority || 0; every.current = r.repeat || 0; open = true; title.input.forceActiveFocus() }
+			property string wrong: ""
+			function edit(r) { draft = Object.assign({}, r); wrong = ""; title.text = r.text; notes.text = r.notes || ""; day.text = r.due || ""; at.text = r.time || ""; prio.current = r.priority || 0; every.current = r.repeat || 0; open = true; title.input.forceActiveFocus() }
 			function done() {
-				const d = /^\d{4}-\d\d-\d\d$/.test(day.text) ? day.text : ""
-				const t = /^([01]?\d|2[0-3]):[0-5]\d$/.test(at.text) ? at.text.padStart(5, "0") : ""
+				// What cannot be read is pointed out, not dropped: the reminder would lose its date without a word.
+				const d = day.text.trim(), time = at.text.trim()
+				if (d !== "" && !Dates.valid(d)) { wrong = "Write the date like 2026-12-31."; return }
+				if (time !== "" && !/^([01]?\d|2[0-3]):[0-5]\d$/.test(time)) { wrong = "Write the time like 18:00."; return }
+				const t = time === "" ? "" : time.padStart(5, "0")
 				win.change(draft.id, { text: title.text.trim() || draft.text, notes: notes.text.trim(), due: d || (t ? win.today : ""), time: t, priority: prio.current, repeat: d || t ? every.current : 0 })
 				close()
 			}
@@ -225,6 +219,7 @@ ShellRoot {
 				UiSeg { id: every; model: ["Never", "Daily", "Weekly", "Monthly", "Yearly"]; fontSize: 11; pad: 13 }
 				Text { text: "Priority"; color: Theme.text2; font { family: Theme.font; weight: Font.Medium; pixelSize: 11 } }
 				UiSeg { id: prio; model: ["None", "Low", "Medium", "High"]; fontSize: 11; pad: 16 }
+				Text { width: parent.width; visible: sheet.wrong !== ""; text: sheet.wrong; color: "#ff453a"; font { family: Theme.font; weight: Font.Medium; pixelSize: 11 } }
 			}
 			Row {
 				anchors { right: parent.right; bottom: parent.bottom; margins: 16 } spacing: 8

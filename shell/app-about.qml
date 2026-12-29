@@ -52,7 +52,7 @@ ShellRoot {
 			["Processor", processor], ["Graphics", graphics],
 			["Memory", facts.memkb ? Math.ceil(Number(facts.memkb) / 1048576) + " GB" : ""],
 			["Name", facts.host || ""],
-			["WacOS", facts.level ? "0.5, update " + facts.level : (facts.os || "").replace(/^WacOS /, "")]
+			["WacOS", (facts.os || "").replace(/^WacOS /, "") + (facts.level ? ", update " + facts.level : "")]
 		].filter(r => r[1] !== "")
 
 		Process {

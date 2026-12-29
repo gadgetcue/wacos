@@ -25,7 +25,8 @@ ShellRoot {
 	function read(text) {
 		if (text === lastWritten) return
 		let d = null; try { d = JSON.parse(text) } catch (e) {}
-		notes = d && Array.isArray(d.items) ? d.items : []
+		// The sticky-note widget numbered its notes; windows here look them up by text.
+		notes = d && Array.isArray(d.items) ? d.items.map(n => typeof n.id === "string" ? n : Object.assign({}, n, { id: String(n.id) })) : []
 		extra = d && d.extra ? d.extra : {}
 		sync()
 	}

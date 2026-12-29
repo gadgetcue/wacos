@@ -1,3 +1,4 @@
+import "lib/Paths.js" as Paths
 import QtQuick
 import Quickshell
 import Quickshell.Io
@@ -86,7 +87,7 @@ AppWindow {
 				readonly property bool side: win.turn % 180 !== 0
 				anchors.centerIn: parent
 				width: side ? parent.height : parent.width; height: side ? parent.width : parent.height
-				source: win.peekFile ? "file://" + win.peekFile : ""
+				source: win.peekFile ? Paths.url(win.peekFile) : ""
 				cache: false
 				fillMode: Image.PreserveAspectFit
 				mirror: win.flip
@@ -110,7 +111,7 @@ AppWindow {
 				anchors.fill: parent
 				Repeater {
 					model: 10
-					Image { required property int index; width: strip.width / 10; height: 46; clip: true; cache: false; fillMode: Image.PreserveAspectCrop; source: win.ready ? "file://" + win.work + "/strip" + index + ".jpg" : "" }
+					Image { required property int index; width: strip.width / 10; height: 46; clip: true; cache: false; fillMode: Image.PreserveAspectCrop; source: win.ready ? Paths.url(win.work + "/strip" + index + ".jpg") : "" }
 				}
 			}
 			Rectangle { width: win.from * parent.width; height: parent.height; color: Qt.rgba(0, 0, 0, 0.6) }

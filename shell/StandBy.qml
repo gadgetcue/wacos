@@ -1,3 +1,5 @@
+import "lib/Paths.js" as Paths
+import "lib/Widgets.js" as W
 import QtQuick
 import QtQuick.Layouts
 import Quickshell
@@ -32,7 +34,9 @@ Item {
 	readonly property color plain: night ? "#ff3b30" : "#ffffff"
 	readonly property real u: height / 100   // one hundredth of the height: every size is given in these
 	readonly property bool h24: Prefs.opt("clock-24h", false) === true
-	function hm(d) { return Qt.formatTime(d, h24 ? "HH:mm" : "h:mm") }
+	function hm(d) { return W.clock(d, h24) }
+	// The hour alone. (Qt's "h" counts to 23 unless the same text also asks for AM or PM.)
+	function hh(padded) { const h = h24 ? now.getHours() : now.getHours() % 12 || 12; return padded ? W.pad(h) : String(h) }
 
 	function go(by) { at = (at + by + pages.length) % pages.length; dots.restart() }
 	function nextFace(by) {
@@ -235,7 +239,7 @@ Item {
 		Text { anchors { horizontalCenter: parent.horizontalCenter; bottom: parent.bottom; bottomMargin: sb.u * 12 } text: Qt.formatDate(sb.now, "dddd, d MMMM"); color: sb.soft; font { family: Theme.font; pixelSize: sb.u * 6; weight: Font.DemiBold } }
 	} }
 	Component { id: fRolling; Item {
-		readonly property string t: Qt.formatTime(sb.now, sb.h24 ? "HHmmss" : "hhmmss")
+		readonly property string t: sb.hh(true) + Qt.formatTime(sb.now, "mmss")
 		Row {
 			anchors.centerIn: parent
 			Repeater {
@@ -283,7 +287,7 @@ Item {
 		Text { anchors { right: parent.right; rightMargin: parent.width * 0.1; bottom: parent.bottom; bottomMargin: sb.u * 14 } text: "Sunset " + sb.hm(solar.t.set); color: sb.soft; font { family: Theme.font; weight: Font.Medium; pixelSize: sb.u * 5 } }
 	} }
 	Component { id: fNumeral; Item {
-		Text { anchors { verticalCenter: parent.verticalCenter; left: parent.left; leftMargin: parent.width * 0.08 } text: Qt.formatTime(sb.now, sb.h24 ? "HH" : "h"); color: sb.ink; font { family: Theme.font; pixelSize: sb.u * 78; weight: Font.ExtraBold } }
+		Text { anchors { verticalCenter: parent.verticalCenter; left: parent.left; leftMargin: parent.width * 0.08 } text: sb.hh(sb.h24); color: sb.ink; font { family: Theme.font; pixelSize: sb.u * 78; weight: Font.ExtraBold } }
 		Column {
 			anchors { verticalCenter: parent.verticalCenter; right: parent.right; rightMargin: parent.width * 0.1 }
 			Text { anchors.right: parent.right; text: Qt.formatTime(sb.now, "mm"); color: sb.plain; font { family: Theme.font; pixelSize: sb.u * 34; weight: Font.Bold } }
@@ -334,7 +338,7 @@ Item {
 	} }
 	Component { id: fFloat; Item {
 		Text {
-			id: h; text: Qt.formatTime(sb.now, sb.h24 ? "HH" : "h"); color: sb.ink
+			id: h; text: sb.hh(sb.h24); color: sb.ink
 			x: parent.width * 0.22; y: parent.height * 0.06
 			font { family: Theme.font; pixelSize: sb.u * 56; weight: Font.Black }
 			SequentialAnimation on y { running: sb.anim; loops: Animation.Infinite; NumberAnimation { to: sb.height * 0.1; duration: 5000; easing.type: Easing.InOutSine } NumberAnimation { to: sb.height * 0.04; duration: 5000; easing.type: Easing.InOutSine } }
@@ -353,7 +357,7 @@ Item {
 		Column {
 			anchors.centerIn: parent
 			spacing: -sb.u * 9
-			Text { anchors.horizontalCenter: parent.horizontalCenter; text: Qt.formatTime(sb.now, sb.h24 ? "HH" : "hh"); color: sb.ink; font { family: Theme.font; pixelSize: sb.u * 52; weight: Font.ExtraBold } }
+			Text { anchors.horizontalCenter: parent.horizontalCenter; text: sb.hh(true); color: sb.ink; font { family: Theme.font; pixelSize: sb.u * 52; weight: Font.ExtraBold } }
 			Text { anchors.horizontalCenter: parent.horizontalCenter; text: Qt.formatTime(sb.now, "mm"); color: sb.plain; font { family: Theme.font; pixelSize: sb.u * 52; weight: Font.ExtraBold } }
 		}
 	} }
@@ -405,7 +409,7 @@ Item {
 		Image {
 			id: shot
 			anchors.fill: parent
-			source: ph.files.length > 0 ? "file://" + ph.files[ph.n] : (Walls.still !== "" ? Walls.still : Walls.fallback)
+			source: ph.files.length > 0 ? Paths.url(ph.files[ph.n]) : (Walls.still !== "" ? Walls.still : Walls.fallback)
 			fillMode: Image.PreserveAspectCrop
 			sourceSize.width: sb.width; sourceSize.height: sb.height
 			asynchronous: true

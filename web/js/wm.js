@@ -2,6 +2,7 @@
 const WM = (() => {
   const wins = [];
   let z = 10, seq = 0, overview = false;
+  const starting = new Set();
   const TOP = 30;
   const area = () => $('#windows');
   const list = () => wins.slice();
@@ -110,7 +111,9 @@ const WM = (() => {
     }
     const existing = wins.find((w) => w.app === appId);
     if (existing && !app.multi) { focus(existing); existing.onargs && existing.onargs(args); return; }
-    wakeLayer(app.platform, () => create(appId, app, args));
+    // A layer takes a moment to start: a second click meanwhile must not make a second window of a one-window app.
+    if (!app.multi) { if (starting.has(appId)) return; starting.add(appId); }
+    wakeLayer(app.platform, () => { starting.delete(appId); create(appId, app, args); });
   }
   function create(appId, app, args) {
     const small = innerWidth < 700;

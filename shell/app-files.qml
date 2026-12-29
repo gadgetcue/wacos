@@ -1,5 +1,6 @@
 //@ pragma UseQApplication
 //@ pragma AppId org.wacos.Files
+import "lib/Paths.js" as Paths
 import Quickshell
 import Quickshell.Io
 import QtQuick
@@ -84,6 +85,7 @@ ShellRoot {
 		function isDirPath(p) { for (let i = 0; i < model.count; i++) if (model.get(i, "filePath") === p) return model.get(i, "fileIsDir"); return false }
 		function op(args) { Quickshell.execDetached(["wacos-fileop"].concat(args)) }
 		function newFolder() {
+			if (virtual) return   // a list such as Recents is not a folder to put things in
 			let n = "untitled folder", i = 1
 			while (names.indexOf(n) >= 0) n = "untitled folder " + (++i)
 			Quickshell.execDetached(["mkdir", path + "/" + n])
@@ -91,7 +93,7 @@ ShellRoot {
 		function toTrash() { if (sel.length === 0) return; op([path === trash ? "delete" : "trash"].concat(sel)); sel = [] }
 		function deleteNow() { if (sel.length === 0) return; op(["delete"].concat(sel)); sel = [] }
 		function copy(cut) { if (sel.length > 0) clip = { paths: sel.slice(), cut: cut } }
-		function paste() { if (clip.paths.length === 0) return; op([clip.cut ? "move" : "copy", path].concat(clip.paths)); if (clip.cut) clip = { paths: [], cut: false } }
+		function paste() { if (virtual || clip.paths.length === 0) return; op([clip.cut ? "move" : "copy", path].concat(clip.paths)); if (clip.cut) clip = { paths: [], cut: false } }
 		function rename(to) {
 			to = to.trim()
 			if (!virtual && renaming !== "" && to !== "" && to.indexOf("/") < 0 && to !== name(renaming)) op(["rename", renaming, to])
@@ -129,34 +131,34 @@ ShellRoot {
 			const many = sel.length > 1
 			menu = { x: x, y: y, items: [
 				["Open", () => openSel()],
-				isDir && !many ? ["Open in New Tab", () => newTab(p)] : null,
-				!many ? ["Quick Look", () => { look = p }] : null,
-				!many ? ["Get Info", () => { info = p }] : null,
+				isDir && !many ? ["Open in New Tab", () => newTab(p)] : false,
+				!many ? ["Quick Look", () => { look = p }] : false,
+				!many ? ["Get Info", () => { info = p }] : false,
 				null,
-				!many ? ["Rename", () => { renaming = p }] : null,
+				!many ? ["Rename", () => { renaming = p }] : false,
 				["Duplicate", () => op(["duplicate"].concat(sel))],
 				["Make Alias", () => op(["alias"].concat(sel))],
 				["Compress", () => op(["compress"].concat(sel))],
-				!many && !isDir && isArchive(p) ? ["Expand", () => op(["expand", p])] : null,
+				!many && !isDir && isArchive(p) ? ["Expand", () => op(["expand", p])] : false,
 				null,
 				["Tags", null, sel.slice()],
 				null,
 				["Copy", () => copy(false)], ["Cut", () => copy(true)],
 				["Copy as Pathname", () => Quickshell.execDetached(["wl-copy", sel.join("\n")])],
-				isDir && !many ? [pinned.indexOf(p) >= 0 ? "Remove from Sidebar" : "Add to Sidebar", () => { if (pinned.indexOf(p) >= 0) unpin(p); else pin(p) }] : null,
+				isDir && !many ? [pinned.indexOf(p) >= 0 ? "Remove from Sidebar" : "Add to Sidebar", () => { if (pinned.indexOf(p) >= 0) unpin(p); else pin(p) }] : false,
 				null,
 				[path === trash ? "Delete Immediately" : "Move to Trash", () => toTrash()]
-			].filter((it, i, l) => it !== null || (i > 0 && l[i - 1] !== null && l.slice(i).some(x => x !== null))) }
+			].filter(it => it !== false).filter((it, i, l) => it !== null || (i > 0 && l[i - 1] !== null && l.slice(i).some(x => x !== null))) }
 		}
 		function spaceMenu(x, y) {
 			menu = { x: x, y: y, items: [
-				!virtual ? ["New Folder", () => newFolder()] : null,
-				!virtual ? ["New File", () => op(["newfile", path])] : null,
+				!virtual ? ["New Folder", () => newFolder()] : false,
+				!virtual ? ["New File", () => op(["newfile", path])] : false,
 				["Undo", () => undo()],
 				["Select All", () => { sel = paths }], ["Invert Selection", () => invert()],
 				["Copy Path", () => Quickshell.execDetached(["wl-copy", path])],
-				path === virt + "/Search" && lastSearch ? ["Save Search as Smart Folder", () => saveSearch()] : null,
-				clip.paths.length > 0 ? ["Paste " + (clip.paths.length === 1 ? "Item" : clip.paths.length + " Items"), () => paste()] : null,
+				path === virt + "/Search" && lastSearch ? ["Save Search as Smart Folder", () => saveSearch()] : false,
+				clip.paths.length > 0 ? ["Paste " + (clip.paths.length === 1 ? "Item" : clip.paths.length + " Items"), () => paste()] : false,
 				null,
 				["Sort by Name", () => { sortBy = "name"; remember("sortBy", "name") }], ["Sort by Kind", () => { sortBy = "kind"; remember("sortBy", "kind") }],
 				["Sort by Date Modified", () => { sortBy = "date"; remember("sortBy", "date") }], ["Sort by Size", () => { sortBy = "size"; remember("sortBy", "size") }],
@@ -164,15 +166,15 @@ ShellRoot {
 				[hidden ? "Hide Hidden Files" : "Show Hidden Files", () => { hidden = !hidden; remember("hidden", hidden) }],
 				["Open in Terminal", () => Quickshell.execDetached(["wacos-app", "terminal", path])],
 				["Get Info", () => { info = path }],
-				path === trash ? ["Empty Trash…", () => emptyTrash()] : null
-			].filter((it, i, l) => it !== null || (i > 0 && l[i - 1] !== null && l.slice(i).some(x => x !== null))) }
+				path === trash ? ["Empty Trash…", () => emptyTrash()] : false
+			].filter(it => it !== false).filter((it, i, l) => it !== null || (i > 0 && l[i - 1] !== null && l.slice(i).some(x => x !== null))) }
 		}
 		readonly property var names: { const l = []; for (let i = 0; i < model.count; i++) l.push(model.get(i, "fileName")); return l }
 		readonly property var paths: { const l = []; for (let i = 0; i < model.count; i++) l.push(model.get(i, "filePath")); return l }
 
-		FolderListModel {
+		UiFolder {
 			id: model
-			folder: "file://" + win.path
+			path: win.path
 			showDirsFirst: Prefs.opt("finder-folders-first", true) !== false
 			showHidden: win.hidden
 			nameFilters: win.query === "" ? [] : ["*" + win.query + "*"]
@@ -214,12 +216,10 @@ ShellRoot {
 		Key { sequence: "Ctrl+V"; onActivated: win.paste() }
 		Key { sequences: ["Delete", "Ctrl+Backspace"]; onActivated: win.toTrash() }
 		Key { sequence: "Shift+Delete"; onActivated: win.deleteNow() }
-		Key { sequence: "Ctrl+Shift+Delete"; onActivated: win.op(["emptytrash"]) }
+		Key { sequence: "Ctrl+Shift+Delete"; onActivated: win.emptyTrash() }
 		Key { sequence: "Ctrl+A"; onActivated: win.sel = win.paths }
-		Key { sequence: "Ctrl+Shift+A"; onActivated: win.invert() }
 		Key { sequence: "Ctrl+Z"; onActivated: win.undo() }
-		Key { sequence: "Ctrl+L"; onActivated: win.typing = true }
-		Key { sequence: "Ctrl+Alt+N"; onActivated: win.op(["newfile", win.path]) }
+		Key { sequence: "Ctrl+Alt+N"; onActivated: if (!win.virtual) win.op(["newfile", win.path]) }
 		Key { sequence: "Ctrl+Alt+C"; onActivated: Quickshell.execDetached(["wl-copy", win.sel.length ? win.sel.join("\n") : win.path]) }
 		Key { sequence: "Ctrl+F"; onActivated: search.forceActiveFocus() }
 		Key { sequences: ["Ctrl+[", "Alt+Left"]; onActivated: win.goBack() }
@@ -237,10 +237,14 @@ ShellRoot {
 		Key { sequence: "Ctrl+Shift+T"; onActivated: win.tabBar = !win.tabBar }
 		Key { sequence: "Ctrl+1"; onActivated: { win.view = "icons"; win.remember("view", "icons") } }
 		Key { sequence: "Ctrl+2"; onActivated: { win.view = "list"; win.remember("view", "list") } }
+		Key { sequence: "Ctrl+3"; onActivated: { win.view = "columns"; win.remember("view", "columns") } }
 		Key { sequence: "Ctrl+4"; onActivated: { win.view = "gallery"; win.remember("view", "gallery") } }
 		Key { sequence: "Ctrl+Shift+."; onActivated: { win.hidden = !win.hidden; win.remember("hidden", win.hidden) } }
-		Key { sequences: ["Right", "Down"]; onActivated: win.step(1) }
-		Key { sequences: ["Left", "Up"]; onActivated: win.step(-1) }
+		// In the icon view Up and Down go to the item above or below, a row's worth away.
+		Key { sequence: "Right"; onActivated: win.step(1) }
+		Key { sequence: "Left"; onActivated: win.step(-1) }
+		Key { sequence: "Down"; onActivated: win.step(win.view === "icons" ? Math.floor(grid.width / grid.cellWidth) : 1) }
+		Key { sequence: "Up"; onActivated: win.step(win.view === "icons" ? -Math.floor(grid.width / grid.cellWidth) : -1) }
 		Shortcut { sequence: "Escape"; onActivated: { if (win.menu) win.menu = null; else if (win.look !== "") win.look = ""; else if (win.info !== "") win.info = ""; else if (win.typing) win.typing = false; else { win.renaming = ""; win.sel = [] } } }
 
 		// ---------- pictures for folders, documents and images ----------
@@ -280,7 +284,7 @@ ShellRoot {
 			Component { id: folderArt; FolderArt { s: art.s } }
 			Component { id: appArt; AppIcon { size: art.s * 0.9; icon: "wacos-apps" } }
 			Component { id: sheetArt; SheetArt { s: art.s; label: win.ext(art.file).toUpperCase().substring(0, 4) } }
-			Component { id: imageArt; Item { Image { anchors { fill: parent; margins: art.s * 0.08 } source: "file://" + art.full; sourceSize: Qt.size(Math.max(128, art.s * 2), Math.max(128, art.s * 2)); fillMode: Image.PreserveAspectFit; asynchronous: true } } }
+			Component { id: imageArt; Item { Image { anchors { fill: parent; margins: art.s * 0.08 } source: Paths.url(art.full); sourceSize: Qt.size(Math.max(128, art.s * 2), Math.max(128, art.s * 2)); fillMode: Image.PreserveAspectFit; asynchronous: true } } }
 		}
 		// A round toolbar button.
 		component Tool: Rectangle {
@@ -606,7 +610,7 @@ ShellRoot {
 						readonly property bool last: index === cols.chain.length - 1
 						width: Math.floor(cols.width / Math.max(2, cols.chain.length)); height: cols.height
 						Rectangle { anchors.right: parent.right; width: 1; height: parent.height; color: win.sep }
-						FolderListModel { id: cm; folder: "file://" + col.modelData; showDirsFirst: true; showHidden: win.hidden; nameFilters: col.last && win.query !== "" ? ["*" + win.query + "*"] : []; caseSensitive: false }
+						UiFolder { id: cm; path: col.modelData; showDirsFirst: true; showHidden: win.hidden; nameFilters: col.last && win.query !== "" ? ["*" + win.query + "*"] : []; caseSensitive: false }
 						ListView {
 							anchors { fill: parent; margins: 6; rightMargin: 7 }
 							clip: true; model: cm
@@ -755,7 +759,9 @@ ShellRoot {
 				border { width: 1; color: win.sep }
 				property var facts: ({})
 				MouseArea { anchors.fill: parent }
-				onVisibleChanged: if (visible) { facts = ({}); Qt.callLater(() => { giProc.running = true }) }
+				// Asked again when the panel turns to another item while it is open.
+				property string item: win.info
+				onItemChanged: if (item !== "") { facts = ({}); giProc.running = false; Qt.callLater(() => { giProc.running = true }) }
 				Process {
 					id: giProc
 					command: ["sh", "-c", "stat -L -c '%F|%s|%y|%w|%A|%U' -- \"$1\"; du -sbL -- \"$1\" 2>/dev/null | cut -f1; [ -d \"$1\" ] && find \"$1\" -mindepth 1 -maxdepth 1 2>/dev/null | wc -l", "sh", win.info]
@@ -781,7 +787,7 @@ ShellRoot {
 					Rectangle { width: parent.width; height: 1; color: win.sep }
 					Repeater {
 						model: [["Kind", win.kind(win.name(win.info), gi.facts.dir === true)], ["Where", win.dirOf(win.info).replace(win.home, "Home")],
-							["Contains", gi.facts.dir ? gi.facts.count + " items" : ""], ["Created", gi.facts.created || ""], ["Modified", gi.facts.modified || ""],
+							["Contains", gi.facts.dir ? gi.facts.count + (String(gi.facts.count) === "1" ? " item" : " items") : ""], ["Created", gi.facts.created || ""], ["Modified", gi.facts.modified || ""],
 							["Owner", gi.facts.owner || ""], ["Permissions", gi.facts.mode || ""]].filter(r => r[1] !== "")
 						Item {
 							required property var modelData

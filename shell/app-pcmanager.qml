@@ -34,6 +34,7 @@ ShellRoot {
 		function say(t) { flash = t; flashOff.restart() }
 		Timer { id: flashOff; interval: 4500; onTriggered: win.flash = "" }
 		function setBusy(k, v) { const b = Object.assign({}, busy); b[k] = v; busy = b }
+		function count(n, unit) { return n + " " + unit + (n === 1 ? "" : "s") }
 		function size(b) { if (b >= 1073741824) return (b / 1073741824).toFixed(1) + " GB"; if (b >= 1048576) return (b / 1048576).toFixed(0) + " MB"; return Math.ceil(b / 1024) + " KB" }
 
 		component Job: Process {
@@ -53,7 +54,8 @@ ShellRoot {
 		Job { id: largeJob; key: "large"; got: v => win.large = v }
 		Job { id: appsJob; key: "apps"; got: v => win.apps = v }
 		Job { id: secJob; key: "security"; got: v => win.security = v }
-		Job { id: mapJob; key: "map"; got: v => win.map = v }
+		// a folder clicked while the last one was still being measured is read as soon as that is done
+		Job { id: mapJob; key: "map"; got: v => win.map = v; onExited: Qt.callLater(() => { if (mapJob.command[2] !== win.mapAt) win.read("map") }) }
 		Job {
 			id: cleanJob; key: "clean"
 			got: v => { win.working = ""; win.say("Freed " + win.size(v.freed)); win.read("junk"); win.read("status") }
@@ -96,7 +98,7 @@ ShellRoot {
 		property string procQuery: ""
 		Process {
 			id: ps
-			command: ["ps", "-eo", "pid=,user=,pcpu=,rss=,comm=", "--sort=-pcpu"]
+			command: ["ps", "-eo", "pid=,user:32=,pcpu=,rss=,comm=", "--sort=-pcpu"]
 			stdout: StdioCollector {
 				onStreamFinished: {
 					const me = Quickshell.env("USER"), out = []
@@ -221,7 +223,7 @@ ShellRoot {
 								spacing: 8
 								Text { text: win.status ? win.status.health : "Checking your PC…"; color: win.status && win.status.issues.length > 0 ? "#ff9f0a" : Theme.text; font { family: Theme.font; pixelSize: 24; weight: Font.ExtraBold } }
 								Text { width: parent.width; wrapMode: Text.WordWrap; visible: !!win.status; text: win.status ? win.size(win.status.memUsed) + " of " + win.size(win.status.memTotal) + " memory in use  ·  " + win.size(win.status.junk) + " of temporary files" : ""; color: Theme.text2; font { family: Theme.font; weight: Font.Medium; pixelSize: 12 } }
-								Text { visible: !!win.status; text: win.status ? "On for " + (win.status.uptime >= 86400 ? Math.floor(win.status.uptime / 86400) + " days" : win.status.uptime >= 3600 ? Math.floor(win.status.uptime / 3600) + " hours" : Math.max(1, Math.floor(win.status.uptime / 60)) + " minutes") + (win.status.battery ? "  ·  Battery " + win.status.battery.percent + "%" + (win.status.battery.health ? ", health " + win.status.battery.health + "%" : "") : "") : ""; color: Theme.text2; font { family: Theme.font; weight: Font.Medium; pixelSize: 12 } }
+								Text { visible: !!win.status; text: win.status ? "On for " + (win.status.uptime >= 86400 ? win.count(Math.floor(win.status.uptime / 86400), "day") : win.status.uptime >= 3600 ? win.count(Math.floor(win.status.uptime / 3600), "hour") : win.count(Math.max(1, Math.floor(win.status.uptime / 60)), "minute")) + (win.status.battery ? "  ·  Battery " + win.status.battery.percent + "%" + (win.status.battery.health ? ", health " + win.status.battery.health + "%" : "") : "") : ""; color: Theme.text2; font { family: Theme.font; weight: Font.Medium; pixelSize: 12 } }
 								Item { width: 1; height: 4 }
 								Row {
 									spacing: 8
@@ -357,7 +359,7 @@ ShellRoot {
 										Ico { anchors.verticalCenter: parent.verticalCenter; name: "apps"; size: 18; color: Theme.accent }
 										Text { x: 30; anchors.verticalCenter: parent.verticalCenter; width: parent.width - 220; elide: Text.ElideRight; text: ar.modelData.name; color: Theme.text; font { family: Theme.font; weight: Font.Medium; pixelSize: 13 } }
 										Text { anchors { right: rm.left; rightMargin: 12; verticalCenter: parent.verticalCenter } text: ar.modelData.bytes > 0 ? win.size(ar.modelData.bytes) : "Size unknown"; color: Theme.text2; font { family: Theme.font; weight: Font.Medium; pixelSize: 12 } }
-										UiButton { id: rm; anchors { right: parent.right; verticalCenter: parent.verticalCenter } text: "Uninstall"; height: 28; fontSize: 12; onClicked: win.ask("Uninstall “" + ar.modelData.name + "”?", "The package " + ar.modelData.package + " is removed. Your files and settings stay.", "Uninstall", () => win.run(["pkexec", "apt-get", "remove", "-y", ar.modelData.package], "Removing…", c => { win.say(c === 0 ? "Removed " + ar.modelData.name : "Not removed"); win.read("apps") })) }
+										UiButton { id: rm; anchors { right: parent.right; verticalCenter: parent.verticalCenter } text: "Uninstall"; height: 28; fontSize: 12; onClicked: win.ask("Uninstall “" + ar.modelData.name + "”?", "The package " + ar.modelData.package + " is removed. Your files and settings stay.", "Uninstall", () => win.run(["pkexec", "/usr/libexec/wacos-admin", "remove-package", ar.modelData.package], "Removing…", c => { win.say(c === 0 ? "Removed " + ar.modelData.name : "Not removed"); win.read("apps") })) }
 									}
 								}
 							}
@@ -405,7 +407,7 @@ ShellRoot {
 								Text { text: win.gameOn ? "Game Boost is on" : "Game Boost is off."; color: Theme.text; font { family: Theme.font; pixelSize: 17; weight: Font.Bold } }
 								Text { width: parent.width; wrapMode: Text.WordWrap; text: "Best performance power mode, and free memory before you play. Stop to go back to your usual power mode."; color: Theme.text2; font { family: Theme.font; weight: Font.Medium; pixelSize: 12 } }
 							}
-							UiSwitch { anchors { right: parent.right; rightMargin: 24; verticalCenter: parent.verticalCenter } on: win.gameOn; onToggled: { gameJob.want = !win.gameOn; win.working = "Working…"; win.start(gameJob, ["game", gameJob.want ? "on" : "off"]); if (gameJob.want) win.start(boostJob, ["boost"]) } }
+							UiSwitch { anchors { right: parent.right; rightMargin: 24; verticalCenter: parent.verticalCenter } on: win.gameOn; onToggled: { gameJob.want = !win.gameOn; win.working = "Working…"; win.start(gameJob, ["game", gameJob.want ? "on" : "off"]); if (gameJob.want) win.start(boostJob, ["boost"]); on = Qt.binding(() => gameJob.running ? gameJob.want : win.gameOn) } }
 						}
 						Text { width: parent.width; wrapMode: Text.WordWrap; text: "Nothing is closed for you. Use the Processes page to quit apps you don't need."; color: Theme.text2; font { family: Theme.font; weight: Font.Medium; pixelSize: 12 } }
 					}

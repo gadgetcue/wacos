@@ -60,8 +60,9 @@ ShellRoot {
 			if (sortKey[tab] === k) ascending = !ascending
 			else { const s = sortKey.slice(); s[tab] = k; sortKey = s; ascending = k === "name" || k === "user" || k === "pid" }
 		}
-		function end(force) {
-			const r = chosen
+		// The process the question named, not whatever is selected by the time it is answered.
+		function end(force, pid) {
+			const r = sample ? sample.rows.find(x => x.pid === pid) : null
 			if (!r) return
 			Quickshell.execDetached(["kill", force ? "-KILL" : "-TERM", String(r.pid)])
 			selected = -1
@@ -232,7 +233,8 @@ ShellRoot {
 				cardWidth: 340; cardHeight: 150
 				property bool force: false
 				property string who: ""
-				function ask(f) { if (!win.chosen) return; force = f; who = win.chosen.name; open = true }
+				property real pid: -1
+				function ask(f) { if (!win.chosen) return; force = f; who = win.chosen.name; pid = win.chosen.pid; open = true }
 				Column {
 					x: 20; y: 18; width: parent.width - 40; spacing: 8
 					Text { width: parent.width; wrapMode: Text.WordWrap; text: (confirm.force ? "Force quit “" : "Quit “") + confirm.who + "”?"; color: Theme.text; font { family: Theme.font; pixelSize: 14; weight: Font.ExtraBold } }
@@ -241,8 +243,8 @@ ShellRoot {
 				Row {
 					anchors { right: parent.right; bottom: parent.bottom; margins: 14 } spacing: 8
 					UiButton { text: "Cancel"; onClicked: confirm.close() }
-					UiButton { visible: !confirm.force; text: "Force Quit"; onClicked: { win.end(true); confirm.close() } }
-					UiButton { text: confirm.force ? "Force Quit" : "Quit"; kind: "accent"; onClicked: { win.end(confirm.force); confirm.close() } }
+					UiButton { visible: !confirm.force; text: "Force Quit"; onClicked: { win.end(true, confirm.pid); confirm.close() } }
+					UiButton { text: confirm.force ? "Force Quit" : "Quit"; kind: "accent"; onClicked: { win.end(confirm.force, confirm.pid); confirm.close() } }
 				}
 			}
 			UiSheet {

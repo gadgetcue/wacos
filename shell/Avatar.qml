@@ -1,3 +1,4 @@
+import "lib/Paths.js" as Paths
 import QtQuick
 import Quickshell
 
@@ -26,7 +27,7 @@ Item {
 		id: pic
 		anchors.fill: parent
 		visible: av.face.kind === "photo"
-		source: av.face.kind === "photo" ? "file://" + Quickshell.env("HOME") + "/.face.png?" + (av.face.stamp || 0) : ""
+		source: av.face.kind === "photo" ? Paths.url(Quickshell.env("HOME") + "/.face.png") + "?" + (av.face.stamp || 0) : ""
 		cache: false; smooth: true; mipmap: true; fillMode: Image.PreserveAspectCrop
 	}
 }

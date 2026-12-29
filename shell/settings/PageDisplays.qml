@@ -58,7 +58,7 @@ ColumnLayout {
 		title: "Brightness"
 		SetRow {
 			first: true; label: "Brightness"
-			WSlider { value: dp.win.brightness; onMoved: v => { dp.win.brightness = v; Shell.run(["brightnessctl", "-q", "set", Math.max(2, Math.round(v * 100)) + "%"]) } }
+			WSlider { value: Isle.brightness >= 0 ? Isle.brightness : dp.win.brightness; onMoved: v => { dp.win.brightness = v; Isle.setBrightness(v) } }
 		}
 	}
 	// Choices that only some screens have: HDR, wide colour, their own brightness, a colour profile.

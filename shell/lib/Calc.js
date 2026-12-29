@@ -8,7 +8,8 @@ function factorial(n) {
 	return r
 }
 
-// "2+3×sin(30)^2" and so on. deg: whether trigonometry takes degrees.
+// "2+3×sin(30)^2" and so on. deg: whether trigonometry takes degrees. The Calculator writes the constant
+// as "ℯ", so that "2e+5" can only be a number with an exponent (a large result used again).
 function evaluate(text, deg) {
 	const tokens = String(text).match(/(\d+\.?\d*(e[+-]?\d+)?|\.\d+)|10\^|[a-z]+|\S/gi) || []
 	let at = 0
@@ -38,7 +39,7 @@ function evaluate(text, deg) {
 			if (take("×") || take("*")) v *= unary()
 			else if (take("÷") || take("/")) v /= unary()
 			else if (take("mod")) v %= unary()
-			else if (peek() === "(" || peek() === "π" || peek() === "√" || /^[a-z]/i.test(peek() || "") && peek() !== "mod") v *= unary()
+			else if (peek() === "(" || peek() === "π" || peek() === "ℯ" || peek() === "√" || /^[a-z]/i.test(peek() || "") && peek() !== "mod") v *= unary()
 			else return v
 		}
 	}
@@ -65,7 +66,7 @@ function evaluate(text, deg) {
 		if (/^[\d.]/.test(t) && t !== "10^") return Number(t)
 		if (t === "10^") return Math.pow(10, unary())
 		if (t === "π") return Math.PI
-		if (t === "e") return Math.E
+		if (t === "e" || t === "ℯ") return Math.E
 		if (t === "(") { const v = sum(); take(")"); return v }
 		if (t === "√") return Math.sqrt(atom())
 		if (fns[t]) return fns[t](atom())
@@ -79,6 +80,16 @@ function format(v) {
 	if (typeof v !== "number" || !isFinite(v)) return "Error"
 	const r = Number(v.toPrecision(12))
 	return Math.abs(r) >= 1e15 || (Math.abs(r) < 1e-9 && r !== 0) ? r.toExponential(6) : String(r)
+}
+
+// ---- Typing: what a key does to the sum being written ----
+// ± changes the sign of the number being typed (or of the next one, after an operator).
+function negate(expr) {
+	const m = expr.match(/^(.*?)(\d+\.?\d*(?:e[+-]?\d+)?|\.\d+)?$/)
+	let head = m[1], num = m[2] || ""
+	if (num === "" && /[)!%πℯ]$/.test(head)) return head.startsWith("−(") && head.endsWith(")") ? head.slice(2, -1) : "−(" + head + ")"
+	if (head.endsWith("−") && /(^|[+−×÷^(]|mod)$/.test(head.slice(0, -1))) return head.slice(0, -1) + num
+	return head + "−" + num
 }
 
 // ---- Programmer mode: 32-bit whole numbers ----

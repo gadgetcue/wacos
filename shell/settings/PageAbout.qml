@@ -11,7 +11,7 @@ ColumnLayout {
 	property var win
 	spacing: 0
 	SetData { id: box; topic: "machine" }
-	function since(s) { return s > 172800 ? Math.floor(s / 86400) + " days" : s > 7200 ? Math.floor(s / 3600) + " hours" : Math.max(1, Math.round(s / 60)) + " minutes" }
+	function since(s) { const m = Math.max(1, Math.round(s / 60)); return s > 172800 ? Math.floor(s / 86400) + " days" : s > 7200 ? Math.floor(s / 3600) + " hours" : m + (m === 1 ? " minute" : " minutes") }
 	Item {
 		Layout.fillWidth: true
 		implicitHeight: 120

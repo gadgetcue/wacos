@@ -11,7 +11,7 @@ plays the chosen sound until it is stopped, for at most a minute.
   wacos-clockd --snooze         stop it and ring again in 9 minutes
   wacos-clockd --preview NAME   play a sound once (Radar, Chime, Bells, Pulse)
 """
-import calendar, datetime, fcntl, json, math, os, shutil, struct, subprocess, sys, time, wave
+import calendar, datetime, fcntl, json, math, os, shutil, struct, subprocess, sys, threading, time, wave
 
 HOME = os.path.expanduser("~")
 DATA = os.path.join(os.environ.get("XDG_DATA_HOME", HOME + "/.local/share"), "wacos", "clock.json")
@@ -93,14 +93,29 @@ def ring(kind, label, sound, snooze=True, when=""):
         pass
 
 
+ringing = threading.Lock()
+waiting = []
+
+
+def ring_later(*what):
+    """Ring without stopping the clock: what comes due meanwhile is still noticed, and rings in turn."""
+    def turn():
+        with ringing:
+            ring(*waiting.pop(0))
+    waiting.append(what)
+    threading.Thread(target=turn).start()
+
+
 REPEAT_DAYS = {1: 1, 2: 7}
 
 
 def falls_on(start, repeat, day, skip=()):
     """Whether something starting on `start` (a date) with this repeat comes round on `day`."""
+    if day.isoformat() in skip:
+        return False
     if day == start:
         return True
-    if not repeat or day < start or day.isoformat() in skip:
+    if not repeat or day < start:
         return False
     if repeat in REPEAT_DAYS:
         return (day - start).days % REPEAT_DAYS[repeat] == 0
@@ -168,18 +183,18 @@ def loop():
             if not days and now - a.get("armed", 0) / 1000 > 86400 + 90:
                 continue
             fired.add(key)
-            ring("alarm", a.get("label", ""), a.get("sound", "Radar"), a.get("snooze", True), time.strftime("%H:%M", lt))
+            ring_later("alarm", a.get("label", ""), a.get("sound", "Radar"), a.get("snooze", True), time.strftime("%H:%M", lt))
         for t in extra.get("timers", []):
             end = t.get("end", 0) / 1000
             key = ("timer", t.get("id"), t.get("end"))
             if end and end <= now and key not in fired:
                 fired.add(key)
                 if end > started - 5:      # not the ones that ran out while the computer was off
-                    ring("timer", t.get("label", ""), t.get("sound", "Radar"), False)
+                    ring_later("timer", t.get("label", ""), t.get("sound", "Radar"), False)
         s = read(SNOOZE, None)
         if s and s.get("at", 0) <= now:
             os.remove(SNOOZE)
-            ring("alarm", s.get("label", ""), s.get("sound", "Radar"), True, time.strftime("%H:%M", lt))
+            ring_later("alarm", s.get("label", ""), s.get("sound", "Radar"), True, time.strftime("%H:%M", lt))
 
 
 def main():

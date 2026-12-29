@@ -190,7 +190,7 @@ Item {
 		onJavaScriptDialogRequested: request => { request.accepted = true; page.dialog = { kind: "script", request: request } }
 		onAuthenticationDialogRequested: request => { request.accepted = true; page.dialog = { kind: "auth", request: request } }
 		onRenderProcessTerminated: (status, code) => { page.failed = "This page stopped working and was closed. Reload to open it again." }
-		onPrintRequested: page.win.exportPdf(page)
+		onPrintRequested: page.win.exportPdf(page, true)
 		onPdfPrintingFinished: (path, ok) => page.win.pdfDone(path, ok)
 	}
 }

@@ -1,7 +1,7 @@
 #!/bin/sh
 # Open one of the apps that come with WacOS (shell/app-<name>.qml: files, web, calculator, notes, clock, ...).
-# A second launch brings no second copy: the running one keeps its window. Files is the
-# exception: each launch is a new window, opened at the folder given.
+# A second launch brings no second copy: the running one keeps its window. The exceptions: Files and
+# Terminal open a new window every time, and a document app does for a file or an empty name (New).
 dir="${WACOS_SHELL_DIR:-/usr/share/wacos/shell}"
 file="$dir/app-$1.qml"
 [ -f "$file" ] || { echo "wacos-app: no app called '$1'" >&2; exit 1; }
@@ -23,6 +23,7 @@ if [ "$1" = web ]; then
 	export LD_PRELOAD="/usr/lib/wacos/libwacosweb.so${LD_PRELOAD:+:$LD_PRELOAD}"
 	exec qs -p "$file"
 fi
+unset WACOS_OPEN   # an app started from another app must not open that app's file
 case "$1" in
 	files)
 		[ -n "$2" ] && { p="${2#file://}"; [ -d "$p" ] || p="$(dirname "$p")"; export WACOS_OPEN="$(cd "$p" 2>/dev/null && pwd)"; } ;;
@@ -32,7 +33,14 @@ case "$1" in
 	textedit|preview|sheets)
 		# Document apps: with a file, a new window for that file; without one, the running copy keeps its window.
 		if [ -n "$2" ]; then export WACOS_OPEN="$(realpath -- "${2#file://}")"
-		else pgrep -u "$(id -u)" -f "qs -p $file" >/dev/null && exit 0; fi ;;
+		elif [ $# -lt 2 ]; then pgrep -u "$(id -u)" -f "qs -p $file" >/dev/null && exit 0; fi ;;   # "" is File, New
+	fileshare)
+		# With files (one per line), they are offered: in the window that is open, or in a new one.
+		shift
+		if [ $# -gt 0 ]; then
+			export WACOS_ARGS="$(printf '%s\n' "$@")"
+			pgrep -u "$(id -u)" -f "qs -p $file" >/dev/null && exec qs -p "$file" ipc call share add "$WACOS_ARGS"
+		elif pgrep -u "$(id -u)" -f "qs -p $file" >/dev/null; then exit 0; fi ;;
 	*)
 		pgrep -u "$(id -u)" -f "qs -p $file" >/dev/null && exit 0 ;;
 esac

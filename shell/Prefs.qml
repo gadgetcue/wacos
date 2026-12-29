@@ -39,6 +39,7 @@ Singleton {
 		watchChanges: true
 		onFileChanged: reload()
 		onAdapterUpdated: writeAdapter()
+		Component.onCompleted: waitForJob()   // so nothing is read or set before the saved choices are in
 		// Apps that WacOS has since replaced with its own move over in the Dock.
 		onLoaded: {
 			const now = { "org.kde.kwrite": "org.wacos.TextEdit", "org.kde.gwenview": "org.wacos.Photos" }

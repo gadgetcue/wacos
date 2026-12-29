@@ -19,6 +19,8 @@ Item {
 	property double last: 0
 	property var others: []           // other computers: [{ name, at, tabs: [{ t, u }] }]
 	property string davPassword: ""
+	property string davFor: ""        // the server and user that password belongs to
+	function davWho() { return store.opt("syncUser") + " " + store.opt("syncUrl") }
 
 	function soon() { if (on) later.restart() }
 	Timer { id: later; interval: 15000; onTriggered: sync.now() }
@@ -29,14 +31,15 @@ Item {
 	function place() { return mode === "folder" ? ["folder", store.opt("syncFolder")] : ["dav", store.opt("syncUrl")] }
 	function env(done) {
 		if (mode !== "dav" || store.opt("syncUser") === "") { done(null); return }
-		if (davPassword !== "") { done({ WACOS_SYNC_AUTH: store.opt("syncUser") + ":" + davPassword }); return }
+		if (davPassword !== "" && davFor === davWho()) { done({ WACOS_SYNC_AUTH: store.opt("syncUser") + ":" + davPassword }); return }
 		store.run(["wacos-keyring", "get", "sync", store.host(store.opt("syncUrl")), store.opt("syncUser")], "", null, (code, out) => {
 			davPassword = code === 0 ? out.replace(/\n$/, "") : ""
+			davFor = davWho()
 			done({ WACOS_SYNC_AUTH: store.opt("syncUser") + ":" + davPassword })
 		})
 	}
 	function setDavPassword(p) {
-		davPassword = p
+		davPassword = p; davFor = davWho()
 		store.run(["wacos-keyring", "store", "sync", store.host(store.opt("syncUrl")), store.opt("syncUser")], p, null, null)
 	}
 	function now() {

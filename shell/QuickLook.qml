@@ -1,3 +1,4 @@
+import "lib/Paths.js" as Paths
 import QtQuick
 import Quickshell
 import Quickshell.Io
@@ -75,7 +76,11 @@ AppWindow {
 			: ["sh", "-c", '(bsdtar -tf "$1" 2>/dev/null || unzip -Z1 "$1" 2>/dev/null) | head -400', "sh", ql.file]
 		stdout: StdioCollector { onStreamFinished: info.listing = text }
 	}
-	FileView { id: textFile; path: ql.visible && ql.kind === "text" ? ql.file : ""; printErrors: false }
+	// Only the start of a text is read: a log of several gigabytes must not be taken into memory.
+	property string textShown: ""
+	readonly property string textPath: visible && kind === "text" ? file : ""
+	onTextPathChanged: { textShown = ""; head.running = false; if (textPath !== "") { head.command = ["head", "-c", "200000", "--", textPath]; head.running = true } }
+	Process { id: head; stdout: StdioCollector { onStreamFinished: ql.textShown = text } }
 
 	// Picture state
 	property real zoom: 1
@@ -142,7 +147,7 @@ AppWindow {
 				anchors.centerIn: parent
 				anchors.horizontalCenterOffset: ql.panX; anchors.verticalCenterOffset: ql.panY
 				width: (ql.turn % 180 ? parent.height : parent.width); height: (ql.turn % 180 ? parent.width : parent.height)
-				source: visible ? "file://" + ql.file : ""
+				source: visible ? Paths.url(ql.file) : ""
 				fillMode: Image.PreserveAspectFit; asynchronous: true; mipmap: true
 				sourceSize: Qt.size(2880, 2880)
 				scale: ql.zoom; rotation: ql.turn
@@ -152,7 +157,7 @@ AppWindow {
 				visible: ql.kind === "gif"
 				anchors.centerIn: parent
 				width: parent.width; height: parent.height
-				source: visible ? "file://" + ql.file : ""
+				source: visible ? Paths.url(ql.file) : ""
 				fillMode: Image.PreserveAspectFit; scale: ql.zoom; playing: visible
 			}
 			MouseArea {
@@ -202,7 +207,7 @@ AppWindow {
 				id: body
 				x: 6; y: 6; width: parent.width - 12
 				wrapMode: Text.WrapAnywhere
-				text: ql.kind === "text" ? textFile.text().substring(0, 200000) : ""
+				text: ql.kind === "text" ? ql.textShown : ""; textFormat: Text.PlainText
 				color: Theme.text; font { family: "monospace"; pixelSize: 13 }
 			}
 		}
@@ -218,7 +223,7 @@ AppWindow {
 				AppIcon { size: 96; icon: ql.kind === "folder" ? "wacos-files" : ql.kind === "archive" ? "ark" : "wacos-plain" }
 				Column {
 					anchors.verticalCenter: parent.verticalCenter; spacing: 4
-					Text { text: ql.name; color: Theme.text; font { family: Theme.font; pixelSize: 17; weight: Font.Bold } }
+					Text { text: ql.name; textFormat: Text.PlainText; color: Theme.text; font { family: Theme.font; pixelSize: 17; weight: Font.Bold } }
 					Text { text: (ql.kind === "folder" ? "Folder" : ql.kind === "archive" ? ql.ext.toUpperCase() + " archive" : ql.ext ? ql.ext.toUpperCase() + " file" : "Document") + " · " + ql.size(info.bytes); color: Theme.text2; font { family: Theme.font; weight: Font.Medium; pixelSize: 13 } }
 					Text { text: "Modified " + info.date; color: Theme.text2; font { family: Theme.font; weight: Font.Medium; pixelSize: 13 } }
 				}
@@ -227,7 +232,7 @@ AppWindow {
 				visible: info.listing !== ""
 				anchors { left: parent.left; right: parent.right; top: facts.bottom; bottom: parent.bottom; margins: 14 }
 				clip: true; contentHeight: names.implicitHeight; boundsBehavior: Flickable.StopAtBounds
-				Text { id: names; width: parent.width; text: info.listing; color: Theme.text; lineHeight: 1.25; elide: Text.ElideRight; font { family: Theme.font; weight: Font.Medium; pixelSize: 13 } }
+				Text { id: names; width: parent.width; textFormat: Text.PlainText; text: info.listing; color: Theme.text; lineHeight: 1.25; elide: Text.ElideRight; font { family: Theme.font; weight: Font.Medium; pixelSize: 13 } }
 			}
 		}
 	}

@@ -30,6 +30,8 @@ UBUNTU_CODENAME=stonking
 VERSION_CODENAME=stonking
 HOME_URL="https://github.com/gadgetcue/wacos"
 EOF
+# The installer names the version being installed.
+sed -i -E "s/^(  (shortVersion|version)): .*/\1: \"${VERSION:-0.5}\"/; s/^(  (shortVersionedName|versionedName)): .*/\1: WacOS ${VERSION:-0.5}/" "$ROOT/etc/calamares/branding/wacos/branding.desc"
 in_chroot locale-gen en_US.UTF-8 >/dev/null
 echo 'LANG=en_US.UTF-8' > "$ROOT/etc/default/locale"
 in_chroot id wacos >/dev/null 2>&1 || in_chroot useradd -m -s /bin/bash wacos

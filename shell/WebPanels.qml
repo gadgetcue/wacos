@@ -13,7 +13,13 @@ Item {
 	anchors.fill: parent
 	property string markWhere: "Favourites"
 	property string markFolder: ""
-	function beginMark(title) { markName.text = title; markWhere = store.isFav(cur.url) ? "Favourites" : store.isMarked(cur.url) ? "Bookmarks" : "Favourites"; markFolder = "" }
+	// Editing a saved bookmark starts from what was saved, so Save alone keeps its name and folder.
+	function beginMark(title) {
+		const fav = store.favs.find(b => b.u === cur.url), mark = store.marks.find(b => b.u === cur.url), had = fav || mark
+		markName.text = had ? had.t : title
+		markWhere = fav || !mark ? "Favourites" : "Bookmarks"
+		markFolder = mark ? mark.f || "" : ""
+	}
 	property int clearRange: 0
 
 	// a line of a panel: icon, words, and something on the right

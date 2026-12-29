@@ -16,6 +16,7 @@ Item {
 		open = true
 	}
 	function close() { open = false }
+	Shortcut { sequence: "Escape"; enabled: root.open; onActivated: root.close() }
 	MouseArea { anchors.fill: parent; enabled: root.open; acceptedButtons: Qt.AllButtons; onPressed: root.close() }
 	Rectangle {
 		id: card

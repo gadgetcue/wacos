@@ -10,6 +10,7 @@ Family {
 	views: ({ battery: batteryView, system: systemView })
 
 	function level(v) { return v <= 20 ? W.red : v <= 40 ? W.yellow : W.green }
+	readonly property real netPeak: Math.max.apply(null, WidgetData.histDown.concat(WidgetData.histUp, [1]))    // one scale for both lines
 	function load(v) { return v >= 90 ? W.red : v >= 70 ? W.orange : W.green }
 	readonly property var kindIcon: ({ laptop: "laptop", earbuds: "headphones", headphones: "headphones", mouse: "mouse", keyboard: "keyboard", phone: "phone", gamepad: "games", watch: "clock", speaker: "vol", device: "bt" })
 
@@ -139,8 +140,8 @@ Family {
 			T { visible: fam.sz === 0; x: 14; y: 118; width: d.width - 28; height: 34; px: 12; align: 1; wrapMode: Text.Wrap; text: "↓ " + W.speed(WidgetData.down) + "\n↑ " + W.speed(WidgetData.up) }
 			T { visible: fam.sz === 1; x: 14; y: 136; width: d.width - 28; height: 17; px: 11.5; align: 1; text: "↓ " + W.speed(WidgetData.down) + "     ↑ " + W.speed(WidgetData.up) }
 			// large: network graph and figures
-			Graph { visible: fam.sz === 2; x: 18; y: 144; width: d.width - 36; height: 104; values: WidgetData.histDown; tint: W.green }
-			Graph { visible: fam.sz === 2; x: 18; y: 144; width: d.width - 36; height: 104; values: WidgetData.histUp; tint: W.orange; cap: Math.max.apply(null, WidgetData.histDown.concat([1])) }
+			Graph { visible: fam.sz === 2; x: 18; y: 144; width: d.width - 36; height: 104; values: WidgetData.histDown; tint: W.green; cap: fam.netPeak }
+			Graph { visible: fam.sz === 2; x: 18; y: 144; width: d.width - 36; height: 104; values: WidgetData.histUp; tint: W.orange; cap: fam.netPeak }
 			Row {
 				visible: fam.sz === 2; x: 18; y: 262; spacing: 8
 				Stat { width: 96; name: "Download"; value: W.speed(WidgetData.down); px: 14; tint: W.green }
@@ -199,8 +200,8 @@ Family {
 			Head { text: fam.sz === 0 ? "Network" : "Network, Disk" }
 			Stat { x: 16; y: 36; width: fam.sz === 0 ? d.width - 32 : 150; name: "Download"; value: "↓ " + W.speed(WidgetData.down); tint: W.green; px: fam.sz === 0 ? 15 : 17 }
 			Stat { x: fam.sz === 0 ? 16 : 180; y: fam.sz === 0 ? 74 : 36; width: 150; name: "Upload"; value: "↑ " + W.speed(WidgetData.up); tint: W.orange; px: fam.sz === 0 ? 15 : 17 }
-			Graph { visible: fam.sz === 2; x: 16; y: 84; width: d.width - 32; height: 80; values: WidgetData.histDown; tint: W.green }
-			Graph { visible: fam.sz === 2; x: 16; y: 84; width: d.width - 32; height: 80; values: WidgetData.histUp; tint: W.orange; cap: Math.max.apply(null, WidgetData.histDown.concat([1])) }
+			Graph { visible: fam.sz === 2; x: 16; y: 84; width: d.width - 32; height: 80; values: WidgetData.histDown; tint: W.green; cap: fam.netPeak }
+			Graph { visible: fam.sz === 2; x: 16; y: 84; width: d.width - 32; height: 80; values: WidgetData.histUp; tint: W.orange; cap: fam.netPeak }
 			// disk
 			Item {
 				x: 16; y: fam.sz === 2 ? 184 : fam.sz === 1 ? 92 : 116; width: d.width - 32; height: 40

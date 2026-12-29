@@ -77,8 +77,8 @@ def convert(src, out):
     ims = frames(src)
     ext = os.path.splitext(out)[1].lower().lstrip(".")
     kind = {"jpg": "JPEG", "jpeg": "JPEG", "png": "PNG", "webp": "WEBP", "bmp": "BMP", "tif": "TIFF", "tiff": "TIFF", "gif": "GIF", "pdf": "PDF"}[ext]
-    if kind == "PNG":
-        ImageOps.exif_transpose(Image.open(src)).save(out, "PNG")
+    if kind == "PNG" or (kind == "WEBP" and len(ims) == 1):      # these can stay see-through
+        ImageOps.exif_transpose(Image.open(src)).save(out, kind, **({"quality": 92} if kind == "WEBP" else {}))
     elif kind in ("PDF", "TIFF", "GIF") and len(ims) > 1:
         ims[0].save(out, kind, save_all=True, append_images=ims[1:])
     else:

@@ -71,7 +71,7 @@ PanelWindow {
 		Text {
 			anchors { right: parent.right; rightMargin: 8; verticalCenter: parent.verticalCenter }
 			width: Math.min(implicitWidth, inf.width - 110); elide: Text.ElideRight
-			text: inf.value; color: Theme.text; font { family: Theme.font; weight: Font.Medium; pixelSize: 13 }
+			textFormat: Text.PlainText; text: inf.value; color: Theme.text; font { family: Theme.font; weight: Font.Medium; pixelSize: 13 }
 		}
 	}
 	// A row that does something. With an icon it wears a round badge that fills with the accent when on.
@@ -102,7 +102,7 @@ PanelWindow {
 		Text {
 			x: rw.icon !== "" ? 40 : 24; anchors.verticalCenter: parent.verticalCenter
 			width: rw.width - x - (det.visible ? det.width + 14 : 8); elide: Text.ElideRight
-			text: rw.text; color: Theme.text; font { family: Theme.font; weight: Font.Medium; pixelSize: 13 }
+			textFormat: Text.PlainText; text: rw.text; color: Theme.text; font { family: Theme.font; weight: Font.Medium; pixelSize: 13 }
 		}
 		Text {
 			id: det; visible: rw.detail !== ""
@@ -464,7 +464,7 @@ PanelWindow {
 			Process {
 				id: ask
 				command: ["sh", "-c", "for z in \"$@\"; do TZ=\"$z\" date \"+$z|%H:%M|%I:%M %p|%a %z\"; done", "sh"].concat(wc.zones)
-				stdout: StdioCollector { onStreamFinished: wc.times = text.trim().split("\n").map(l => l.split("|")) }
+				stdout: StdioCollector { onStreamFinished: wc.times = text.trim().split("\n").filter(l => l !== "").map(l => l.split("|")) }
 			}
 			Timer { interval: 5000; repeat: true; running: true; triggeredOnStart: true; onTriggered: ask.running = true }
 			Title { text: "World Clock" }

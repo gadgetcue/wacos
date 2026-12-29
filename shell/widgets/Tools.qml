@@ -1,3 +1,4 @@
+import "../lib/Paths.js" as Paths
 import Quickshell
 import QtQuick
 import ".."
@@ -253,7 +254,7 @@ Family {
 		height: 30
 		Hit { anchors.fill: parent; radius: 8; onClicked: { WidgetData.open(fr.path); fr.opened() } }
 		Rectangle { x: 4; y: (parent.height - 22) / 2; width: 22; height: 22; radius: 6; color: Qt.rgba(1, 1, 1, 0.12)
-			Image { visible: fam.fileKind(fr.path) === "image"; anchors.fill: parent; source: fam.fileKind(fr.path) === "image" ? "file://" + fr.path : ""; sourceSize: Qt.size(64, 64); fillMode: Image.PreserveAspectCrop; asynchronous: true }
+			Image { visible: fam.fileKind(fr.path) === "image"; anchors.fill: parent; source: fam.fileKind(fr.path) === "image" ? Paths.url(fr.path) : ""; sourceSize: Qt.size(64, 64); fillMode: Image.PreserveAspectCrop; asynchronous: true }
 			Ico { visible: fam.fileKind(fr.path) !== "image"; anchors.centerIn: parent; name: fam.fileKind(fr.path); size: 13; color: WidgetStore.ink } }
 		T { x: 34; width: parent.width - 40; height: parent.height; px: fr.px; text: fam.fileName(fr.path) }
 	}

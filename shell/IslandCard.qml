@@ -1,6 +1,9 @@
+import "lib/Paths.js" as Paths
+import "lib/Widgets.js" as W
 import QtQuick
 import Quickshell
 import Quickshell.Widgets
+import "lib/Dates.js" as Dates
 import "lib/IslandLines.js" as Lines
 import Quickshell.Io
 import Quickshell.Services.UPower
@@ -149,16 +152,7 @@ Item {
 			SystemClock { id: now; precision: SystemClock.Minutes }
 			FileView {
 				path: cal.ics
-				onLoaded: {
-					const out = [], t0 = new Date(); t0.setHours(0, 0, 0, 0)
-					for (const block of text().split("BEGIN:VEVENT").slice(1)) {
-						const s = /\nSUMMARY[^:\n]*:(.*)/.exec(block), d = /\nDTSTART[^:\n]*:(\d{4})(\d\d)(\d\d)(?:T(\d\d)(\d\d))?/.exec(block)
-						if (!s || !d) continue
-						const at = new Date(Number(d[1]), Number(d[2]) - 1, Number(d[3]), Number(d[4] || 0), Number(d[5] || 0))
-						if (at >= t0) out.push({ at: at, allDay: d[4] === undefined, text: s[1].trim().replace(/\\,/g, ",") })
-					}
-					out.sort((a, b) => a.at - b.at); cal.events = out.slice(0, 3)
-				}
+				onLoaded: cal.events = Dates.upcoming(Dates.fromIcs(text()), Dates.key(new Date()), 3)
 			}
 			Head { symbol: "cal"; text: Qt.formatDate(now.date, "MMMM"); tone: "#ff453a" }
 			IslandText { x: 18; y: 28; text: Qt.formatDate(now.date, "d"); size: 27; bold: true }
@@ -174,7 +168,7 @@ Item {
 						spacing: 7
 						Rectangle { width: 3; height: 18; radius: 1.5; color: "#ff453a" }
 						IslandText { width: card.w - 160; size: 12
-							text: (Qt.formatDate(modelData.at, "yyyyMMdd") === Qt.formatDate(now.date, "yyyyMMdd") ? "" : Qt.formatDate(modelData.at, "ddd") + " ") + (modelData.allDay ? "" : Qt.formatTime(modelData.at, "h:mm") + "  ") + modelData.text }
+							text: (modelData.day === Dates.key(now.date) ? "" : Qt.formatDate(Dates.date(modelData.day), "ddd") + " ") + (modelData.start === "" ? "" : W.clock(new Date("2000-01-01T" + modelData.start + ":00"), false) + "  ") + modelData.text }
 					}
 				}
 			}
@@ -227,7 +221,7 @@ Item {
 			AppStore { id: db; name: "reminders" }
 			readonly property var all: db.items.filter(r => !r.done)
 			property bool adding: false
-			function setDone(id) { db.items = db.items.map(r => r.id === id ? Object.assign({}, r, { done: true }) : r); db.save() }
+			function setDone(id) { db.items = Dates.tick(db.items, id, Dates.key(new Date()), Date.now()); db.save() }
 			Rectangle {
 				x: 18; y: 8; width: 28; height: 28; radius: 14; color: pa.containsMouse ? "#0a84ff" : "#dc0a84ff"
 				Ico { anchors.centerIn: parent; name: "plus"; size: 16; color: "#ffffff" }
@@ -653,7 +647,7 @@ Item {
 			}
 			IslandText { x: 88; y: 31; text: mn.name; bold: true; size: 14 }
 			IslandText { x: 88; y: 51; text: Math.round(mn.lit * 100) + "% lit"; dim: true; size: 12 }
-			IslandText { x: 88; y: 68; text: mn.toFull < 1 || mn.toFull > 28.5 ? "Full moon now" : "Full moon in " + Math.round(mn.toFull) + " days"; dim: true; size: 12 }
+			IslandText { x: 88; y: 68; text: mn.toFull < 1 || mn.toFull > 28.5 ? "Full moon now" : "Full moon in " + Math.round(mn.toFull) + (Math.round(mn.toFull) === 1 ? " day" : " days"); dim: true; size: 12 }
 		}
 	}
 
@@ -730,12 +724,12 @@ Item {
 			implicitHeight: 96
 			property bool editing: false
 			readonly property string saved: Isle.str("island-countdown-date", "")
-			readonly property string day: /^\d{4}-\d\d-\d\d$/.test(saved) ? saved : (new Date().getFullYear() + 1) + "-01-01"
+			readonly property string day: Dates.valid(saved) ? saved : (new Date().getFullYear() + 1) + "-01-01"
 			readonly property string title: saved === "" ? "New Year" : Isle.str("island-countdown-title", "the day")
 			readonly property int days: { const t = new Date(); t.setHours(0, 0, 0, 0); return Math.round((new Date(day + "T00:00:00") - t) / 86400000) }
 			Head { symbol: "cal"; text: "Countdown"; tone: "#ff375f" }
 			IslandButton { anchors { right: parent.right; rightMargin: 18 } y: 5; width: 58; size: 24; label: cd.editing ? "Done" : "Edit"
-				onClicked: { if (cd.editing && /^\d{4}-\d\d-\d\d$/.test(cdt.text)) { Prefs.setOpt("island-countdown-title", ct.text || "the day"); Prefs.setOpt("island-countdown-date", cdt.text) } cd.editing = !cd.editing } }
+				onClicked: { if (cd.editing && Dates.valid(cdt.text)) { Prefs.setOpt("island-countdown-title", ct.text || "the day"); Prefs.setOpt("island-countdown-date", cdt.text) } cd.editing = !cd.editing } }
 			IslandText { visible: !cd.editing; x: 18; y: 29; text: Math.abs(cd.days); size: 27; bold: true }
 			IslandText { visible: !cd.editing; x: 18; y: 68; width: parent.width - 36
 				text: cd.days === 0 ? "Today: " + cd.title : (Math.abs(cd.days) === 1 ? "day " : "days ") + (cd.days > 0 ? "until " : "since ") + cd.title }
@@ -844,7 +838,7 @@ Item {
 				delegate: ClippingRectangle {
 					required property string modelData
 					width: 96; height: 58; radius: 10; color: "#2c2c2e"
-					Image { anchors.fill: parent; source: "file://" + parent.modelData; fillMode: Image.PreserveAspectCrop; asynchronous: true; sourceSize: Qt.size(192, 116) }
+					Image { anchors.fill: parent; source: Paths.url(parent.modelData); fillMode: Image.PreserveAspectCrop; asynchronous: true; sourceSize: Qt.size(192, 116) }
 					MouseArea { anchors.fill: parent; acceptedButtons: Qt.LeftButton | Qt.RightButton
 						onClicked: e => { if (e.button === Qt.RightButton) Isle.shelve([parent.modelData]); else { Quickshell.execDetached(["wacos-open", parent.modelData]); Isle.close() } } }
 				}
@@ -927,16 +921,18 @@ Item {
 			id: tr
 			implicitHeight: 110
 			property string out: ""
+			property int asked: 0                  // only the answer to the last question is shown
 			function go(t) {
+				const mine = ++asked
 				t = t.trim(); if (t === "") { out = ""; return }
 				if (!Isle.net) { out = "Turn on internet features in Settings to use this."; return }
 				const m = /^([\d.,]+)\s*([a-z]{3})\s+(?:to|in)\s+([a-z]{3})$/i.exec(t)
-				const url = m ? "https://api.frankfurter.dev/v1/latest?amount=" + m[1].replace(",", "") + "&base=" + m[2].toUpperCase() + "&symbols=" + m[3].toUpperCase()
+				const url = m ? "https://api.frankfurter.dev/v1/latest?amount=" + m[1].replace(/,/g, "") + "&base=" + m[2].toUpperCase() + "&symbols=" + m[3].toUpperCase()
 					: "https://api.mymemory.translated.net/get?q=" + encodeURIComponent(t) + "&langpair=" + encodeURIComponent(Isle.str("island-translate-from", "en") + "|" + Isle.str("island-translate-to", "es"))
 				out = "…"
 				const x = new XMLHttpRequest()
 				x.onreadystatechange = () => {
-					if (x.readyState !== XMLHttpRequest.DONE) return
+					if (x.readyState !== XMLHttpRequest.DONE || mine !== tr.asked) return
 					try {
 						const j = JSON.parse(x.responseText)
 						tr.out = m ? Object.values(j.rates)[0].toFixed(2) + " " + m[3].toUpperCase() : j.responseData.translatedText
@@ -985,7 +981,7 @@ Item {
 				command: pc.memory ? ["sh", "-c", 'f=$(find "$HOME/Pictures" -maxdepth 2 -type f \\( -iname "*.jpg" -o -iname "*.jpeg" -o -iname "*.png" \\) -not -path "*/Screenshots/*" -size +50k 2>/dev/null | shuf -n 1); [ -n "$f" ] && { echo "$f"; date -r "$f" "+%-d %B %Y"; }'] : ["true"]
 				stdout: StdioCollector { onStreamFinished: { const l = text.trim().split("\n"); if (l.length < 2) return; pc.path = l[0]; pc.taken = l[1] } }
 			}
-			readonly property string source: memory ? (path === "" ? "" : "file://" + path) : String(Shell.wallpaper)
+			readonly property string source: memory ? (path === "" ? "" : Paths.url(path)) : String(Shell.wallpaper)
 			Head { visible: shot.status !== Image.Ready; symbol: "image"; text: pc.memory ? "Memories" : "Wallpaper"; tone: pc.memory ? "#ff9f0a" : "#64d2ff" }
 			IslandText { visible: shot.status !== Image.Ready; x: 18; y: 44; dim: true; text: pc.memory ? "No photos in your Pictures folder" : "No wallpaper picture" }
 			ClippingRectangle {

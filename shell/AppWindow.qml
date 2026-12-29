@@ -30,6 +30,8 @@ FloatingWindow {
 	signal shut()
 	function closeNow() { if (quitOnClose) Qt.quit(); else shut() }
 	onClosed: closeNow()
+	// Shows the window again after the compositor closed it, to ask about unsaved work. Later, not during the close.
+	function reopen() { Qt.callLater(() => { visible = false; visible = true }) }
 	BackgroundEffect.blurRegion: Region { item: frame }
 	Rectangle {
 		id: frame

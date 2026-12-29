@@ -5,6 +5,8 @@ import Quickshell.Services.Mpris
 import Quickshell.Services.UPower
 import QtQuick
 import "lib/Widgets.js" as W
+import "lib/Paths.js" as Paths
+import "lib/Dates.js" as Dates
 
 // What the desktop widgets show. Each feed runs only while a widget that needs it is on the desktop (or the
 // gallery is open), and the online ones only after they have been turned on. The built-in apps' own saved files
@@ -65,6 +67,8 @@ Singleton {
 		blockLoading: true; printErrors: false; watchChanges: true
 		onFileChanged: reload()
 		onAdapterUpdated: writeAdapter()
+		// Read now: blockLoading alone does not, and a change made before the file is in would be saved over it.
+		Component.onCompleted: sf.waitForJob()
 		JsonAdapter { id: sa; property var items: []; property var extra: ({}) }
 	}
 	Store { id: remindersStore; name: "reminders" }
@@ -79,7 +83,7 @@ Singleton {
 	readonly property var openReminders: reminders.filter(r => !r.done)
 	readonly property string todayKey: W.dayKey(now)
 	function reminderWhen(r) { return !r.due ? "" : r.due === todayKey ? "Today" : r.due < todayKey ? "Overdue" : Qt.formatDate(new Date(r.due), "ddd d MMM") }
-	function toggleReminder(id) { remindersStore.items = reminders.map(r => r.id === id ? Object.assign({}, r, { done: !r.done, doneAt: Date.now() }) : r) }
+	function toggleReminder(id) { remindersStore.items = Dates.tick(reminders, id, todayKey, Date.now()) }
 	function addReminder(text) { text = text.trim(); if (text === "") return; const lists = remindersStore.extra.lists; remindersStore.items = reminders.concat([{ id: Date.now(), text: text, done: false, flag: false, due: "", list: lists && lists.length > 0 ? lists[0].name : "Reminders" }]) }
 	function removeReminder(id) { remindersStore.items = reminders.filter(r => r.id !== id) }
 	readonly property int doneToday: reminders.filter(r => r.done && r.doneAt && W.dayKey(new Date(r.doneAt)) === todayKey).length
@@ -119,7 +123,7 @@ Singleton {
 	// Stickies: { id, text, tint, at }; a Stickies widget keeps the id of its note.
 	readonly property var stickies: stickiesStore.items
 	function sticky(id) { return stickies.find(s => String(s.id) === String(id)) || null }
-	function newSticky(tint) { const id = Date.now(); stickiesStore.items = stickies.concat([{ id: id, text: "", tint: tint || W.papers[0], at: id }]); return String(id) }
+	function newSticky(tint) { const id = "s" + Date.now(); stickiesStore.items = stickies.concat([{ id: id, text: "", tint: tint || W.papers[0], at: Date.now() }]); return id }
 	function setSticky(id, patch) { stickiesStore.items = stickies.map(s => String(s.id) === String(id) ? Object.assign({}, s, patch, { at: Date.now() }) : s) }
 
 	// The Clock app's timers: { id, label, total, end (ms, 0 when paused), left }
@@ -128,8 +132,8 @@ Singleton {
 
 	// The Web app's bookmarks and Reading List.
 	function marks(l) { return (l || []).map(b => ({ name: b.t || b.title || b.name || "", url: b.u || b.url || "" })).filter(b => b.url !== "") }
-	readonly property var bookmarks: marks(webStore.extra.bookmarks || webStore.extra.favourites || webStore.extra.favorites)
-	readonly property var readingList: marks(webStore.extra.reading || webStore.extra.readingList)
+	readonly property var bookmarks: marks(W.webBookmarks(webStore.extra))
+	readonly property var readingList: marks(webStore.extra.reading)
 
 	// ---- the stopwatch (the timer itself is Shell's, shared with Control Centre and the Island) ----
 	property bool showWatch: false       // which of the two the Timer widget shows: the last one started or picked
@@ -224,11 +228,25 @@ Singleton {
 	// ---- screen time: counted here, on this computer, from the window in front ----
 	readonly property bool screenOn: Prefs.opt("screen-time", true) !== false
 	property var screen: ({})            // "yyyy-MM-dd" -> { apps: { name: seconds }, hours: [24 x seconds] }
+	// The widgets' own count. screentime.json is Settings' Screen Time record (SettingsAgent.qml), in another
+	// form: sharing it, each saved over the other's history.
 	FileView {
 		id: screenFile
-		path: root.dataDir + "screentime.json"
+		path: root.dataDir + "screentime-widgets.json"
 		blockLoading: true; printErrors: false
 		onLoaded: { try { root.screen = JSON.parse(text()) || {} } catch (e) { root.screen = {} } }
+		onLoadFailed: oldScreen.path = root.dataDir + "screentime.json"   // take over what was counted before
+	}
+	FileView {
+		id: oldScreen
+		printErrors: false
+		onLoaded: {
+			try {
+				const old = JSON.parse(text()), days = {}
+				for (const k in old) if (/^\d{4}-\d\d-\d\d$/.test(k)) days[k] = old[k]
+				root.screen = Object.assign(days, root.screen)
+			} catch (e) {}
+		}
 	}
 	Timer {
 		interval: 10000; repeat: true; running: root.screenOn && !Shell.locked
@@ -280,7 +298,7 @@ Singleton {
 		command: ["sh", "-c", "grep -o 'href=\"file://[^\"]*\"' ~/.local/share/recently-used.xbel 2>/dev/null | tail -40"]
 		stdout: StdioCollector { onStreamFinished: {
 			const out = []
-			for (const l of text.split("\n").reverse()) { const m = l.match(/href="file:\/\/(.*)"/); if (m) { try { const p = decodeURIComponent(m[1]); if (out.indexOf(p) < 0) out.push(p) } catch (e) {} } }
+			for (const l of text.split("\n").reverse()) { const m = l.match(/href="(file:\/\/.*)"/); if (m) { try { const p = Paths.fromXbel(m[1]); if (out.indexOf(p) < 0) out.push(p) } catch (e) {} } }
 			root.recentFiles = out.slice(0, 12)
 		} }
 	}
@@ -398,12 +416,12 @@ Singleton {
 		property bool failed: false
 		readonly property bool live: root.netAllowed && on
 		readonly property string stamp: fetched > 0 ? root.time(new Date(fetched)) : ""
-		readonly property string state: !root.netAllowed ? "Internet is off" : !on ? "Off" : failed ? "Offline" : rows.length === 0 ? "Loading..." : ""
+		readonly property string state: !root.netAllowed ? "Internet is off" : !on ? "Off" : failed ? "Offline" : rows.length === 0 ? (fetched > 0 ? "Nothing to show" : "Loading...") : ""
 		property var fetch: null
 		function turnOn() { Prefs.setOpt("net-" + name, true) }
 		function turnOff() { Prefs.setOpt("net-" + name, false) }
 		function refresh(force) { if (live && fetch && (force || Date.now() - fetched > minutes * 60000 - 5000)) fetch(feed) }
-		function done(r) { if (r && r.length > 0) { rows = r; failed = false } else failed = true; fetched = Date.now() }
+		function done(r) { if (r) { rows = r; failed = false } else failed = true; fetched = Date.now() }   // null: the fetch failed
 		onLiveChanged: if (live && root.want(name)) refresh(true)
 	}
 	readonly property var feeds: [stocks, gold, cricket, funds, news]
@@ -423,7 +441,7 @@ Singleton {
 			const want = root.stockSymbols, got = new Array(want.length); let left = want.length
 			want.forEach((s, k) => root.quote(s, q => {
 				if (q) got[k] = { name: s.replace("^NSEI", "NIFTY 50").replace("^BSESN", "SENSEX").replace("^", ""), value: root.money(q.price), change: q.prev ? (q.price - q.prev) / q.prev * 100 : 0, sub: q.currency || "", url: "https://finance.yahoo.com/quote/" + encodeURIComponent(s) }
-				if (--left === 0) f.done(got.filter(r => !!r))
+				if (--left === 0) { const rows = got.filter(r => !!r); f.done(rows.length > 0 || want.length === 0 ? rows : null) }
 			}))
 		}
 	}
@@ -443,6 +461,7 @@ Singleton {
 	Feed {
 		id: cricket; name: "cricket"; title: "Cricket"; source: "ESPN"; choices: [2, 5, 15]
 		fetch: f => root.getJson("https://site.api.espn.com/apis/personalized/v2/scoreboard/header?sport=cricket", j => {
+			if (!j) { f.done(null); return }
 			const out = []
 			try {
 				for (const lg of j.sports[0].leagues) for (const e of lg.events || []) {
@@ -484,7 +503,7 @@ Singleton {
 					out.push({ name: title, value: "", change: 0, sub: src, url: pick("link") })
 				}
 			}
-			f.done(out)
+			f.done(t && out.length > 0 ? out : null)
 		})
 	}
 }

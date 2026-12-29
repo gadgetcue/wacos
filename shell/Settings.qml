@@ -265,10 +265,11 @@ LazyLoader {
 				old.z = 1
 				if (Theme.motion && old.item) leave.restart(); else old.source = ""
 			}
-			Component.onCompleted: fill(slotA)
+			// onPageChanged can swap before this runs; filling the other slot then would leave a greyed copy on top.
+			Component.onCompleted: if (!now.item) fill(now)
 			visible: win.query === ""
-			Loader { id: slotA; property real shift: 0; x: shift; width: parent.width; height: parent.height; enabled: stage.now === this }
-			Loader { id: slotB; property real shift: 0; x: shift; width: parent.width; height: parent.height; enabled: stage.now === this }
+			Loader { id: slotA; property real shift: 0; x: shift; width: parent.width; height: parent.height; enabled: stage.now === slotA }
+			Loader { id: slotB; property real shift: 0; x: shift; width: parent.width; height: parent.height; enabled: stage.now === slotB }
 			ParallelAnimation {
 				id: leave
 				NumberAnimation { target: stage.old; property: "opacity"; from: 1; to: 0; duration: stage.pushed ? 90 : 100; easing.type: Easing.OutCubic }

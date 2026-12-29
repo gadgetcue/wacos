@@ -87,7 +87,7 @@ Item {
 		anchors { right: parent.right; rightMargin: 8; verticalCenter: parent.verticalCenter }
 		spacing: 4
 		IslandButton { visible: dict.needs && !dict.downloading; size: 26; label: Speech.downloadError !== "" ? "Try again" : "Download"; onClicked: Speech.downloadAll(dict.parts) }
-		IslandButton { size: 26; quiet: true; icon: "x"; onClicked: { dict.closing = true; Speech.cancel(); Isle.view = "" } }
+		IslandButton { size: 26; quiet: true; icon: "x"; onClicked: { dict.closing = true; dict.said = ""; Speech.cancel(); Isle.view = "" } }
 	}
 	// A click on the words finishes.
 	MouseArea { anchors.fill: label; onClicked: Isle.view = "" }

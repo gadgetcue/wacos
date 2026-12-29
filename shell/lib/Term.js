@@ -44,7 +44,13 @@ Term.prototype.resize = function (cols, rows) {
 	for (const set of [this.main, this.alt, this.back]) if (set) set.forEach(fit)
 	for (const set of [this.main, this.alt]) {
 		if (!set) continue
-		while (set.length > rows) { const gone = set.shift(); if (set === this.main) { this.back.push(gone); if (set === this.screen) this.y = Math.max(0, this.y - 1) } }
+		while (set.length > rows) {
+			// empty lines under the cursor go first; only then does text scroll off the top
+			if (set === this.screen && set.length - 1 > this.y && set[set.length - 1].t.every(c => c === " ")) { set.pop(); continue }
+			const gone = set.shift()
+			if (set === this.screen) this.y = Math.max(0, this.y - 1)
+			if (set === this.main) this.back.push(gone)
+		}
 		while (set.length < rows) {
 			if (set === this.main && this.back.length > 0) { set.unshift(this.back.pop()); if (set === this.screen) this.y++ }
 			else { const t = new Array(cols).fill(" "), s = new Array(cols).fill(0); set.push({ t: t, s: s, wrapped: false }) }
@@ -119,10 +125,12 @@ Term.prototype.write = function (data) {
 }
 
 Term.prototype.csi = function (buf, fin) {
-	const priv = buf[0] === "?" || buf[0] === ">" || buf[0] === "=" ? buf[0] : ""
+	const priv = buf[0] === "?" || buf[0] === ">" || buf[0] === "<" || buf[0] === "=" ? buf[0] : ""
 	const args = (priv ? buf.slice(1) : buf).replace(/[ !"$']/g, "").split(";").map(v => v === "" ? -1 : parseInt(v, 10))
 	const n = (i, d) => args[i] === undefined || args[i] < 0 || isNaN(args[i]) ? d : args[i]
 	const clampY = () => { this.y = Math.max(0, Math.min(this.rows - 1, this.y)) }, clampX = () => { this.x = Math.max(0, Math.min(this.cols - 1, this.x)) }
+	// with "?", ">" and the like a letter means something else (keyboard modes and so on): not ours
+	if (priv && "hlcJKn".indexOf(fin) < 0) return
 	this.wrapNext = false
 	switch (fin) {
 	case "A": this.y -= Math.max(1, n(0, 1)); if (this.y < this.top) this.y = Math.max(this.y, this.top); clampY(); break

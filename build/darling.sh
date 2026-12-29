@@ -15,7 +15,7 @@ if [ -f "$DARLING_BUILD/.wacos-built" ]; then
 	sed -i 's/$/ (WacOS build, with Apple-silicon translator)/' "$ROOT/opt/darling/VERSION"
 	# The source tree does not build every Swift runtime library (they are prebuilt files on a server
 	# we cannot reach) or every framework. Take the files it lacks from the nightly package; those are Intel only.
-	NIGHTLY="$(ls "${DARLING_DIR:-/mnt/project-files/wacos/vendor}"/darling-*-macho.tar.xz /home/user/dl/darling/darling-*-macho.tar.xz 2>/dev/null | head -1)"
+	NIGHTLY="$(ls "${DARLING_DIR:-/mnt/project-files/wacos/vendor}"/darling-*-macho.tar.xz /home/user/dl/darling/darling-*-macho.tar.xz 2>/dev/null | head -1 || true)"
 	[ -n "$NIGHTLY" ] && tar -xJf "$NIGHTLY" -C "$ROOT" --no-same-owner --skip-old-files
 else
 	SRC="${DARLING_DIR:-/mnt/project-files/wacos/vendor}"

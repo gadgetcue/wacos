@@ -1,5 +1,6 @@
 //@ pragma UseQApplication
 //@ pragma AppId org.wacos.Photos
+import "lib/Paths.js" as Paths
 import Quickshell
 import Quickshell.Io
 import QtQuick
@@ -78,9 +79,16 @@ ShellRoot {
 			id: helper
 			property var then: null
 			stdout: StdioCollector { id: helperOut }
-			onExited: code => { const f = then; then = null; if (f) f(code, helperOut.text) }
+			onExited: code => { const f = then; then = null; if (f) f(code, helperOut.text); Qt.callLater(win.runNext) }
 		}
-		function run(cmd, then) { helper.then = then; helper.command = cmd; helper.running = true }
+		// A second request waits its turn: a running Process ignores a new command, and its answer would go to the wrong caller.
+		property var waiting: []
+		function run(cmd, then) { waiting.push([cmd, then]); runNext() }
+		function runNext() {
+			if (helper.running || helper.then || waiting.length === 0) return
+			const job = waiting.shift()
+			helper.then = job[1] || (() => {}); helper.command = job[0]; helper.running = true
+		}
 		Process { id: spawn }
 		function launch(cmd) { spawn.command = cmd; spawn.startDetached() }
 
@@ -136,13 +144,14 @@ ShellRoot {
 			const paths = list.map(i => i.p)
 			run((forever ? ["rm", "-f", "--"] : ["wacos-fileop", "trash"]).concat(paths), code => {
 				all = all.filter(i => paths.indexOf(i.p) < 0); sel = {}
+				if (code !== 0) scan()     // bring back whatever is still there
 				if (viewer.open && shown.length === 0) viewer.shut()
 				say(code !== 0 ? "Some items could not be deleted" : paths.length === 1 ? (forever ? "1 item deleted" : "1 item moved to the Trash") : paths.length + (forever ? " items deleted" : " items moved to the Trash"))
 			})
 		}
 		function askRemove(list, forever) { if (list.length === 0) return; if (askDelete || forever) { confirm.list = list; confirm.forever = !!forever; confirm.open = true } else remove(list, false) }
 		function bring(paths) { run(["wacos-photos", "import", pictures + "/Imported"].concat(paths), (c, out) => { say(c === 0 ? "Imported " + out.trim() + (out.trim() === "1" ? " item" : " items") : "Couldn't import"); scan() }) }
-		function exportTo(list, folder) { run(["cp", "-n", "--"].concat(list.map(i => i.p)).concat([folder + "/"]), c => say(c === 0 ? "Exported " + list.length + (list.length === 1 ? " item" : " items") : "Couldn't export")) }
+		function exportTo(list, folder) { run(["wacos-fileop", "copy", folder].concat(list.map(i => i.p)), c => say(c === 0 ? "Exported " + list.length + (list.length === 1 ? " item" : " items") : "Couldn't export")) }
 		function menuFor(list) {
 			if (list.length === 0) return []
 			const one = list.length === 1, m = []
@@ -173,7 +182,7 @@ ShellRoot {
 			Image {
 				id: pic
 				anchors.fill: parent
-				source: !th.item || th.item.k === "raw" ? "" : "file://" + (th.item.th || th.item.p)
+				source: !th.item || th.item.k === "raw" ? "" : Paths.url(th.item.th || th.item.p)
 				sourceSize: Qt.size(360, 360)
 				fillMode: th.fill ? Image.PreserveAspectCrop : Image.PreserveAspectFit
 				asynchronous: true; autoTransform: true; clip: true
@@ -473,7 +482,7 @@ ShellRoot {
 							id: big
 							width: pane.contentWidth; height: pane.contentHeight
 							visible: !win.isVideo(viewer.item)
-							source: !viewer.item || win.isVideo(viewer.item) || viewer.item.k === "raw" ? "" : edit.active && edit.shownFile !== "" && !before.pressed ? "file://" + edit.shownFile : "file://" + viewer.item.p
+							source: !viewer.item || win.isVideo(viewer.item) || viewer.item.k === "raw" ? "" : edit.active && edit.shownFile !== "" && !before.pressed ? Paths.url(edit.shownFile) : Paths.url(viewer.item.p)
 							sourceSize: Qt.size(2400, 2400)
 							fillMode: Image.PreserveAspectFit; asynchronous: true; autoTransform: true; cache: false
 							retainWhileLoading: true
@@ -489,7 +498,7 @@ ShellRoot {
 					Item {
 						anchors { fill: parent; margins: 14 }
 						visible: win.isVideo(viewer.item)
-						MediaPlayer { id: player; source: viewer.open && win.isVideo(viewer.item) ? "file://" + viewer.item.p : ""; videoOutput: screen; audioOutput: AudioOutput {} }
+						MediaPlayer { id: player; source: viewer.open && win.isVideo(viewer.item) ? Paths.url(viewer.item.p) : ""; videoOutput: screen; audioOutput: AudioOutput {} }
 						VideoOutput { id: screen; anchors.fill: parent }
 						Thumb { anchors.fill: parent; item: viewer.item; fill: false; visible: player.playbackState === MediaPlayer.StoppedState }
 						MouseArea { anchors.fill: parent; onClicked: viewer.playPause() }
@@ -788,9 +797,9 @@ ShellRoot {
 				visible: opacity > 0.01; opacity: running ? 1 : 0
 				Behavior on opacity { NumberAnimation { duration: Theme.slow; easing.type: Easing.OutCubic } }
 				function pictureFrom(i) { const n = win.shown.length; for (let k = 0; k < n; k++) { const j = (i + k) % n; if (!win.isVideo(win.shown[j]) && win.shown[j].k !== "raw") return j } return -1 }
-				function start(i) { const j = pictureFrom(i); if (j < 0) return; at = j; flip = false; a.source = "file://" + win.shown[j].p; b.source = ""; running = true; a.drift.restart(); root.forceActiveFocus() }
+				function start(i) { const j = pictureFrom(i); if (j < 0) return; at = j; flip = false; a.source = Paths.url(win.shown[j].p); b.source = ""; running = true; a.drift.restart(); root.forceActiveFocus() }
 				function stop() { running = false }
-				function next() { const j = pictureFrom(at + 1); if (j < 0) return; at = j; flip = !flip; const img = flip ? b : a; img.source = "file://" + win.shown[j].p; img.drift.restart() }
+				function next() { const j = pictureFrom(at + 1); if (j < 0) return; at = j; flip = !flip; const img = flip ? b : a; img.source = Paths.url(win.shown[j].p); img.drift.restart() }
 				Timer { interval: 4000; repeat: true; running: show.running; onTriggered: show.next() }
 				component Slide: Image {
 					property alias drift: driftAnim

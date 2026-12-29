@@ -150,6 +150,8 @@ AppWindow {
 	function closeOthers(t) { const gone = tabs.filter(x => x !== t && !x.pinned); setState(tabs.filter(x => x === t || x.pinned), 0); setState(tabs, tabs.indexOf(t)); gone.forEach(drop) }
 	function reopen() { const c = store.takeClosed(); if (c) newTab(c.u) }
 	function moveTab(from, to) {
+		// Pinned tabs stay ahead of the others, wherever one is dragged.
+		if (tabs[from]) to = tabs[from].pinned ? Math.min(to, pinCount - 1) : Math.max(to, pinCount)
 		if (from === to || from < 0 || to < 0 || from >= tabs.length || to >= tabs.length) return
 		const l = tabs.slice(), c = cur, t = l.splice(from, 1)[0]
 		l.splice(to, 0, t); setState(l, l.indexOf(c))
@@ -249,9 +251,10 @@ AppWindow {
 	property string pdfFor: ""
 	function exportPdf(p, printing) {
 		const name = (p.tab.title || "Page").replace(/[\/\\:*?"<>|]/g, " ").trim().substring(0, 80) || "Page"
-		const path = printing ? "/tmp/wacos-print-" + Date.now() + ".pdf" : store.home + "/Downloads/" + name + ".pdf"
 		pdfFor = printing ? "print" : "save"
-		p.view.printToPdf(path)
+		if (printing) { p.view.printToPdf("/tmp/wacos-print-" + Date.now() + ".pdf"); return }
+		// A second page with the same title gets "name (2).pdf", as a download does.
+		store.run(["sh", "-c", 'f="$1.pdf"; n=2; while [ -e "$f" ]; do f="$1 ($n).pdf"; n=$((n+1)); done; printf %s "$f"', "sh", store.home + "/Downloads/" + name], "", null, (code, out) => { if (code === 0) p.view.printToPdf(out) })
 	}
 	function pdfDone(path, ok) {
 		if (!ok) { say("The page could not be made into a PDF"); return }
@@ -264,7 +267,7 @@ AppWindow {
 		if (!cur || !/^https?:/.test(cur.url)) return
 		const name = (cur.title || store.host(cur.url)).replace(/[\n\r]/g, " ").substring(0, 40), id = "wacos-webapp-" + store.host(cur.url).replace(/[^a-z0-9]+/gi, "-")
 		const dir = store.home + "/.local/share", icon = dir + "/icons/" + id + ".png", url = cur.url
-		const write = () => Quickshell.execDetached(["sh", "-c", "mkdir -p \"$1/applications\" && printf '[Desktop Entry]\\nType=Application\\nName=%s\\nExec=wacos-app web --app %s\\nIcon=%s\\nCategories=Network;\\nStartupWMClass=org.wacos.Web\\n' \"$2\" \"$3\" \"$4\" > \"$1/applications/$5.desktop\"", "sh", dir, name, url, dockIcon.status === Image.Ready ? icon : "wacos-web", id])
+		const write = () => Quickshell.execDetached(["sh", "-c", "mkdir -p \"$1/applications\" && printf '[Desktop Entry]\\nType=Application\\nName=%s\\nExec=wacos-app web --app %s\\nIcon=%s\\nCategories=Network;\\nStartupWMClass=org.wacos.Web\\n' \"$2\" \"$3\" \"$4\" > \"$1/applications/$5.desktop\"", "sh", dir, name, url.replace(/%/g, "%%"), dockIcon.status === Image.Ready ? icon : "wacos-web", id])
 		Quickshell.execDetached(["mkdir", "-p", dir + "/icons"])
 		if (dockIcon.status === Image.Ready) dockIcon.grabToImage(r => { r.saveToFile(icon); write() }); else write()
 		if (Prefs.pinned.indexOf(id) < 0) Prefs.pinned = Prefs.pinned.concat([id])
@@ -287,7 +290,7 @@ AppWindow {
 			l.push(["Cut", act(WebEngineView.Cut), { dim: text === "" }], ["Copy", act(WebEngineView.Copy), { dim: text === "" }], ["Paste", act(WebEngineView.Paste)], ["Select All", act(WebEngineView.SelectAll)], null)
 		} else if (text !== "") {
 			const short = text.length > 24 ? text.substring(0, 24) + "…" : text
-			l.push(["Copy", act(WebEngineView.Copy)], ["Search with " + store.opt("engine") + " for “" + short + "”", () => newTab(store.resolve(text.indexOf(".") >= 0 ? text + " " : text), { next: true })], null)
+			l.push(["Copy", act(WebEngineView.Copy)], ["Search with " + store.opt("engine") + " for “" + short + "”", () => newTab(store.search(text), { next: true })], null)
 		}
 		if (link === "" && media === "" && text === "" && !r.isContentEditable) l.push(["Back", () => v.goBack(), { dim: !v.canGoBack }], ["Forward", () => v.goForward(), { dim: !v.canGoForward }], ["Reload Page", () => v.reload()], null,
 			["Show Reader", () => p.toggleReader(), { dim: !p.readerAvailable, check: p.readerOn }], ["Add Page to Reading List", () => addReading()], ["Add Bookmark…", () => addBookmark()], null,
@@ -324,7 +327,7 @@ AppWindow {
 		const q = text.trim(), lq = q.toLowerCase(), l = [], seen = {}
 		suggIndex = -1
 		if (q === "") { sugg = []; return }
-		const u = store.resolve(q), isSearch = u.indexOf(encodeURIComponent(q)) >= 0 && !/^[a-z]+:\/\/[^\/]*$/i.test(q) && u !== "https://" + q
+		const u = store.resolve(q), isSearch = u === store.search(q)
 		l.push(isSearch ? { k: "search", t: q, u: u } : { k: "go", t: q, u: u })
 		const hit = (t, uu) => (t || "").toLowerCase().indexOf(lq) >= 0 || (uu || "").toLowerCase().indexOf(lq) >= 0
 		let n = 0
@@ -337,7 +340,7 @@ AppWindow {
 		if (!priv) store.suggest(q, list => {
 			if (addrInput.text.trim() !== q || !typing) return
 			const have = sugg.filter(s => s.k !== "more")
-			sugg = have.concat(list.filter(s => s !== "" && s.toLowerCase() !== lq).map(s => ({ k: "more", t: s, u: store.resolve(s + " ") })))
+			sugg = have.concat(list.filter(s => s !== "" && s.toLowerCase() !== lq).map(s => ({ k: "more", t: s, u: store.search(s) })))
 		})
 	}
 	function pickSugg(s) {

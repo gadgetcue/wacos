@@ -97,6 +97,9 @@ def fetch(url, dest, what, done_before=0, total_all=0):
             if time.monotonic() - last > 0.25:
                 last = time.monotonic()
                 emit(e="download", what=what, done=done, total=total)
+        here, expected = done - done_before, int(r.headers.get("Content-Length") or 0)
+        if expected and here != expected:      # a broken connection can simply end early
+            raise OSError("the download was cut short")
         emit(e="download", what=what, done=done, total=total)
         return done
 

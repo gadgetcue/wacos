@@ -6,6 +6,8 @@ const pad = n => (n < 10 ? "0" : "") + n
 function key(d) { return d.getFullYear() + "-" + pad(d.getMonth() + 1) + "-" + pad(d.getDate()) }
 // Noon, so that adding days is not upset by clock changes.
 function date(k) { const p = String(k).split("-"); return new Date(+p[0], +p[1] - 1, +p[2], 12) }
+// Whether k is a day that exists, written the way days are kept.
+function valid(k) { return /^\d{4}-\d\d-\d\d$/.test(k) && key(date(k)) === k }
 function addDays(k, n) { const d = date(k); d.setDate(d.getDate() + n); return key(d) }
 function between(a, b) { return Math.round((date(b) - date(a)) / 86400000) }
 // The same day of a later month; the 31st becomes the last day of a shorter one.
@@ -24,19 +26,36 @@ function next(from, repeat, after) {
 	}
 	return ""
 }
-// Whether an event starting on e.day (lasting to e.endDay) is on the day k.
-function occurs(e, k) {
+// A repeating reminder's next day after `after`. It counts from `anchor`, the first day of the series, so
+// that "the 31st" comes back after a shorter month; a due day that was since moved off the series counts from itself.
+function nextDue(due, anchor, repeat, after) {
+	let from = due
+	if (anchor && anchor < due && next(anchor, repeat, addDays(due, -1)) === due) from = anchor
+	return next(from, repeat, due > after ? due : after)
+}
+// The day the occurrence that covers k began (k itself when there is none).
+function startOf(e, k) {
 	const length = e.endDay && e.endDay > e.day ? between(e.day, e.endDay) : 0
 	for (let back = 0; back <= length; back++) {
 		const s = addDays(k, -back)
-		if (s === e.day) return true
-		if (!e.repeat || s < e.day || (e.skip || []).indexOf(s) >= 0) continue
-		if (e.repeat === 1) return true
-		if (e.repeat === 2 && between(e.day, s) % 7 === 0) return true
-		const a = date(e.day), b = date(s), months = (b.getFullYear() - a.getFullYear()) * 12 + b.getMonth() - a.getMonth()
-		if (e.repeat === 3 && addMonths(e.day, months) === s) return true
-		if (e.repeat === 4 && months % 12 === 0 && addMonths(e.day, months) === s) return true
+		if (begins(e, s)) return s
 	}
+	return k
+}
+// Whether an occurrence of the event starts on the day s.
+function begins(e, s) {
+	if ((e.skip || []).indexOf(s) >= 0) return false
+	if (s === e.day) return true
+	if (!e.repeat || s < e.day) return false
+	if (e.repeat === 1) return true
+	if (e.repeat === 2) return between(e.day, s) % 7 === 0
+	const a = date(e.day), b = date(s), months = (b.getFullYear() - a.getFullYear()) * 12 + b.getMonth() - a.getMonth()
+	return (e.repeat === 3 || months % 12 === 0) && addMonths(e.day, months) === s
+}
+// Whether an event starting on e.day (lasting to e.endDay) is on the day k.
+function occurs(e, k) {
+	const length = e.endDay && e.endDay > e.day ? between(e.day, e.endDay) : 0
+	for (let back = 0; back <= length; back++) if (begins(e, addDays(k, -back))) return true
 	return false
 }
 function time(h, m, half) {
@@ -106,9 +125,25 @@ function fromIcs(text) {
 			const s = stamp(v)
 			if (s) { e.end = s.time; e.endDay = s.time ? s.day : addDays(s.day, -1) }   // an all-day end is the day after
 		}
+		else if (name === "EXDATE") { for (const x of v.split(",")) { const s = stamp(x); if (s) e.skip = (e.skip || []).concat([s.day]) } }
 		else if (name === "RRULE") e.repeat = ["DAILY", "WEEKLY", "MONTHLY", "YEARLY"].indexOf((v.match(/FREQ=(\w+)/) || [])[1]) + 1
 	}
 	return out
+}
+// The next n things from the day `from` on, each on its next day: [{ day, start, text }].
+function upcoming(events, from, n) {
+	const out = []
+	for (const e of events) {
+		for (let i = 0; i < (e.repeat ? 400 : 1); i++) {
+			const k = e.repeat ? addDays(from, i) : e.day
+			if (e.repeat ? begins(e, k) : (e.endDay && e.endDay > e.day ? e.endDay : e.day) >= from) {
+				out.push({ day: k < from ? from : k, start: e.start || "", text: e.text })
+				break
+			}
+		}
+	}
+	const when = o => o.day + " " + o.start
+	return out.sort((a, b) => when(a) < when(b) ? -1 : when(a) > when(b) ? 1 : 0).slice(0, n)
 }
 function toIcs(events) {
 	const out = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//WacOS//Calendar//EN"]
@@ -118,10 +153,27 @@ function toIcs(events) {
 		if (e.start) out.push("DTSTART:" + day(e.day) + t(e.start), "DTEND:" + day(e.endDay || e.day) + t(e.end || e.start))
 		else out.push("DTSTART;VALUE=DATE:" + day(e.day), "DTEND;VALUE=DATE:" + day(addDays(e.endDay || e.day, 1)))
 		if (e.repeat) out.push("RRULE:FREQ=" + ["DAILY", "WEEKLY", "MONTHLY", "YEARLY"][e.repeat - 1])
+		// Days deleted from a repeating event.
+		for (const k of e.repeat ? e.skip || [] : []) out.push(e.start ? "EXDATE:" + day(k) + t(e.start) : "EXDATE;VALUE=DATE:" + day(k))
 		if (e.loc) out.push("LOCATION:" + escape(e.loc))
 		if (e.notes) out.push("DESCRIPTION:" + escape(e.notes))
 		out.push("END:VEVENT")
 	}
 	out.push("END:VCALENDAR")
 	return out.join("\r\n") + "\r\n"
+}
+
+// The reminders after one is ticked or unticked, wherever that is done (Reminders, the widgets, the Island).
+// Completing a repeating one leaves a finished copy and moves it to its next day.
+function tick(items, id, today, now) {
+	const i = items.findIndex(x => x.id === id)
+	if (i < 0) return items
+	const l = items.slice(), r = l[i]
+	if (r.done) l[i] = Object.assign({}, r, { done: false })
+	else if (r.repeat && r.due) {
+		l.push(Object.assign({}, r, { id: now, done: true, doneAt: now, repeat: 0 }))
+		const onSeries = r.anchor && r.anchor < r.due && next(r.anchor, r.repeat, addDays(r.due, -1)) === r.due
+		l[i] = Object.assign({}, r, { due: nextDue(r.due, r.anchor, r.repeat, today), anchor: onSeries ? r.anchor : r.due })
+	} else l[i] = Object.assign({}, r, { done: true, doneAt: now })
+	return l
 }

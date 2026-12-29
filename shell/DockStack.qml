@@ -1,3 +1,4 @@
+import "lib/Paths.js" as Paths
 import QtQuick
 import Quickshell
 import Quickshell.Io
@@ -42,7 +43,7 @@ Item {
 		property var file
 		property int size: 60
 		AppIcon { anchors.fill: parent; visible: !pic.visible; size: parent.size; icon: parent.file.icon }
-		Image { id: pic; anchors.fill: parent; visible: parent.file.picture && status === Image.Ready; source: parent.file.picture ? "file://" + parent.file.path : ""; sourceSize: Qt.size(160, 160); fillMode: Image.PreserveAspectFit; asynchronous: true }
+		Image { id: pic; anchors.fill: parent; visible: parent.file.picture && status === Image.Ready; source: parent.file.picture ? Paths.url(parent.file.path) : ""; sourceSize: Qt.size(160, 160); fillMode: Image.PreserveAspectFit; asynchronous: true }
 	}
 	component Tag: Rectangle {
 		property alias text: tx.text

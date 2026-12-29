@@ -34,6 +34,8 @@ def header(f, frames):
 def load(path):
     """Any sound file as samples at our rate."""
     r = subprocess.run(["ffmpeg", "-v", "quiet", "-i", path, "-ac", "1", "-ar", str(RATE), "-f", "s16le", "-"], capture_output=True)
+    if r.returncode != 0:      # never go on with nothing: trimming would then empty the recording
+        sys.exit("could not read " + path)
     a = array.array("h")
     a.frombytes(r.stdout[:len(r.stdout) // 2 * 2])
     return a

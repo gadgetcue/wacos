@@ -212,6 +212,7 @@ void NoteDoc::load(const QString &text, const QString &format, bool fresh)
 	m_pendingAt = -1;
 	const QList<Block> list = parse(text, format);
 	QTextCursor c(doc());
+	QTextCursor group(doc()); group.beginEditBlock();
 	// Start from nothing, in no format (the TextEdit's cursor carries its last one along).
 	c.select(QTextCursor::Document);
 	c.removeSelectedText();
@@ -262,6 +263,7 @@ void NoteDoc::load(const QString &text, const QString &format, bool fresh)
 		fill(c, b, fresh && i == 0, qMax(60, m_pageWidth));
 	}
 	for (QTextBlock b = doc()->begin(); b.isValid(); b = b.next()) relink(b);
+	group.endEditBlock();
 	doc()->clearUndoRedoStacks();
 	doc()->setModified(false);
 	m_loading = false; emit loadingChanged();

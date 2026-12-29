@@ -1679,7 +1679,7 @@ Emoji.js), docs/design/mockups (frozen copies of web/), artwork and config files
 | show | 167 | ok |  |
 | onClicked | 186 | ok |  |
 | fill | 258 | ok |  |
-| swap | 259 | ok |  |
+| swap | 259 | fixed | first swap ran before the stage loaded; a disabled copy of the page stayed on top |
 | onFinished | 278 | ok |  |
 
 ### shell/SettingsAgent.qml (16)

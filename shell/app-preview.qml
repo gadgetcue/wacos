@@ -5,6 +5,7 @@ import Quickshell
 import Quickshell.Io
 import QtQuick
 import QtQuick.Effects
+import QtQuick.Pdf
 
 // Preview: pictures and PDFs with a thumbnail sidebar, zoom, rotate, flip, crop, colour adjustment, markup
 // (pen, highlighter, shapes, text, signature), reordering and combining pages, export, print and undo.
@@ -44,25 +45,47 @@ ShellRoot {
 			id: probe
 			property string file: ""
 			property bool replace: true
+			onExited: Qt.callLater(win.loadNext)
 			stdout: StdioCollector {
 				onStreamFinished: {
 					let info = null
 					try { info = JSON.parse(text) } catch (e) {}
 					if (!info) { win.say("Can't open " + probe.file.split("/").pop()); return }
-					const added = []
-					for (let i = 0; i < info.pages; i++) added.push(win.blank(Paths.url(probe.file), i, info.width, info.height))
-					if (probe.replace) { win.pages = added; win.current = 0; win.path = probe.file; win.undoStack = []; win.redoStack = []; win.zoom = 0 }
-					else { win.remember(); win.pages = win.pages.concat(added); win.current = win.pages.length - added.length }
+					const sizes = []
+					for (let i = 0; i < info.pages; i++) sizes.push({ width: info.width, height: info.height })
+					win.addPages(probe.file, probe.replace, sizes)
 				}
 			}
 		}
-		function load(p, replace) {
+		// One file is read at a time; several dropped together wait their turn.
+		property var waiting: []
+		property bool reading: false
+		function load(p, replace) { waiting.push([p, replace]); if (!reading) loadNext() }
+		function loadNext() {
+			reading = waiting.length > 0
+			if (!reading) return
+			const [p, replace] = waiting.shift()
 			probe.file = p; probe.replace = replace
 			// PDF pages: count and size through the PDF reader; pictures through the picture library.
-			probe.command = isPdf(p)
-				? ["python3", "-c", "import sys,re,json\nd=open(sys.argv[1],'rb').read()\nn=len(re.findall(rb'/Type\\s*/Page[^s]',d))\nm=re.search(rb'/MediaBox\\s*\\[\\s*([\\d.\\-]+)\\s+([\\d.\\-]+)\\s+([\\d.]+)\\s+([\\d.]+)',d)\nw,h=(float(m.group(3))-float(m.group(1)),float(m.group(4))-float(m.group(2))) if m else (612,792)\nprint(json.dumps({'width':w*2,'height':h*2,'pages':max(1,n)}))", p]
-				: ["wacos-pdf", "info", p]
+			if (isPdf(p)) { reader.source = ""; reader.source = Paths.url(p); return }
+			probe.command = ["wacos-pdf", "info", p]
 			probe.running = true
+		}
+		function addPages(file, replace, sizes) {
+			const added = sizes.map((z, i) => blank(Paths.url(file), i, z.width, z.height))
+			if (replace) { pages = added; current = 0; path = file; undoStack = []; redoStack = []; zoom = 0 }
+			else { remember(); pages = pages.concat(added); current = pages.length - added.length }
+		}
+		PdfDocument {
+			id: reader
+			onStatusChanged: {
+				if (status === PdfDocument.Error) { win.say("Can't open " + probe.file.split("/").pop()); Qt.callLater(win.loadNext) }
+				if (status !== PdfDocument.Ready) return
+				Qt.callLater(win.loadNext)
+				const sizes = []
+				for (let i = 0; i < pageCount; i++) { const z = pagePointSize(i); sizes.push({ width: z.width * 2, height: z.height * 2 }) }
+				win.addPages(probe.file, probe.replace, sizes)
+			}
 		}
 		Component.onCompleted: { const p = Quickshell.env("WACOS_OPEN") || ""; if (p !== "") load(p, true) }
 
@@ -99,14 +122,23 @@ ShellRoot {
 		Timer {
 			id: grabLater; interval: 120
 			onTriggered: {
+				if (outPage.status === Image.Error) { win.job = null; outPage.pg = null; win.say("That didn't work"); return }
 				if (outPage.status !== Image.Ready) { restart(); return }
 				const f = "/tmp/wacos-preview-" + Date.now() + "-" + win.job.files.length + ".png"
 				const w = Math.min(4000, Math.round(win.shownW(outPage.pg))), h = Math.round(w * win.shownH(outPage.pg) / win.shownW(outPage.pg))
 				outPage.grabToImage(r => { r.saveToFile(f); win.job.files.push(f); win.renderNext() }, Qt.size(w, h))
 			}
 		}
-		Process { id: tool; property var temp: []; property string done: ""; onExited: code => { Quickshell.execDetached(["rm", "-f"].concat(temp)); win.say(code === 0 ? done : "That didn't work") } }
-		function run(cmd, temp, done) { tool.command = cmd; tool.temp = temp; tool.done = done; tool.running = true }
+		Process {
+			id: tool
+			property var temp: []; property string done: ""; property var then: null
+			onExited: code => {
+				Quickshell.execDetached(["rm", "-f"].concat(temp))
+				const next = then; then = null
+				if (code === 0 && next) next(); else win.say(code === 0 ? done : "That didn't work")
+			}
+		}
+		function run(cmd, temp, done, then) { tool.command = cmd; tool.temp = temp; tool.done = done; tool.then = then || null; tool.running = true }
 		function exportTo(out) {
 			const all = pages.map((p, i) => i)
 			if (/\.pdf$/i.test(out)) render(all, f => run(["wacos-pdf", "join", out].concat(f), f, "Saved " + out.split("/").pop()))
@@ -116,8 +148,11 @@ ShellRoot {
 			if (/\.pdf$/i.test(out)) render(pages.map((p, i) => i), f => run(["wacos-pdf", "reducepdf", out, String(kb)].concat(f), f, "Saved a smaller copy"))
 			else render([current], f => run(["wacos-pdf", "reduce", f[0], out, String(kb)], f, "Saved a smaller copy"))
 		}
-		function printAll() { const out = "/tmp/wacos-preview-print.pdf"; render(pages.map((p, i) => i), f => { run(["wacos-pdf", "join", out].concat(f), f, "Sent to the printer"); printLater.restart() }) }
-		Timer { id: printLater; interval: 1500; onTriggered: Quickshell.execDetached(["lp", "/tmp/wacos-preview-print.pdf"]) }
+		// The printer gets the file only when it is complete.
+		function printAll() {
+			const out = "/tmp/wacos-preview-print-" + Date.now() + ".pdf"
+			render(pages.map((p, i) => i), f => run(["wacos-pdf", "join", out].concat(f), f, "", () => Qt.callLater(run, ["lp", out], [], "Sent to the printer")))
+		}
 
 		// Draws a list of marks on a canvas of the given size.
 		function paintMarks(g, marks, W, H) {

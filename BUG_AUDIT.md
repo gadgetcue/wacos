@@ -3101,63 +3101,66 @@ Emoji.js), docs/design/mockups (frozen copies of web/), artwork and config files
 | onClicked | 844 | ok |  |
 | make | 852 | ok |  |
 
-### shell/app-preview.qml (53)
+### shell/app-preview.qml (56)
 
 | function | line | mark | note |
 |---|---|---|---|
-| say | 37 | unchecked |  |
-| isPdf | 40 | unchecked |  |
-| blank | 41 | unchecked |  |
-| onStreamFinished | 48 | unchecked |  |
-| load | 59 | unchecked |  |
-| Component.onCompleted | 67 | unchecked |  |
-| remember | 70 | unchecked |  |
-| undo | 71 | unchecked |  |
-| redo | 72 | unchecked |  |
-| patch | 73 | unchecked |  |
-| rotate | 74 | unchecked |  |
-| flip | 75 | unchecked |  |
-| addMark | 76 | unchecked |  |
-| applyCrop | 77 | unchecked |  |
-| movePage | 84 | unchecked |  |
-| dropPage | 85 | unchecked |  |
-| shownW | 87 | unchecked |  |
-| shownH | 88 | unchecked |  |
-| render | 93 | unchecked |  |
-| renderNext | 94 | unchecked |  |
-| onTriggered | 101 | unchecked |  |
-| onExited | 108 | unchecked |  |
-| run | 109 | unchecked |  |
-| exportTo | 110 | unchecked |  |
-| reduceTo | 115 | unchecked |  |
-| printAll | 119 | unchecked |  |
-| paintMarks | 123 | unchecked |  |
-| onPaint | 191 | unchecked |  |
-| Keys.onPressed | 212 | unchecked |  |
-| onClicked | 248 | unchecked |  |
-| onClicked | 274 | unchecked |  |
-| onClicked | 314 | unchecked |  |
-| zoomBy | 352 | unchecked |  |
-| at | 377 | unchecked |  |
-| onPressed | 378 | unchecked |  |
-| onPositionChanged | 389 | unchecked |  |
-| onReleased | 394 | unchecked |  |
-| reset | 404 | unchecked |  |
-| commit | 405 | unchecked |  |
-| onPressed | 432 | unchecked |  |
-| onPositionChanged | 433 | unchecked |  |
-| onPositionChanged | 448 | unchecked |  |
-| place | 476 | unchecked |  |
-| commit | 477 | unchecked |  |
-| onMoved | 503 | unchecked |  |
-| onDropped | 522 | unchecked |  |
-| onClicked | 537 | unchecked |  |
-| onClicked | 551 | unchecked |  |
-| onPaint | 568 | unchecked |  |
-| onPressed | 571 | unchecked |  |
-| onPositionChanged | 572 | unchecked |  |
-| onClicked | 576 | unchecked |  |
-| onClicked | 582 | unchecked |  |
+| say | 38 | ok |  |
+| isPdf | 41 | ok |  |
+| blank | 42 | ok |  |
+| onStreamFinished | 50 | ok |  |
+| load | 63 | fixed | many PDFs showed only page 1; several dropped files opened only one |
+| loadNext | 64 | ok |  |
+| addPages | 74 | ok |  |
+| onStatusChanged | 81 | ok |  |
+| Component.onCompleted | 90 | ok |  |
+| remember | 93 | ok |  |
+| undo | 94 | ok |  |
+| redo | 95 | ok |  |
+| patch | 96 | ok |  |
+| rotate | 97 | ok |  |
+| flip | 98 | ok |  |
+| addMark | 99 | ok |  |
+| applyCrop | 100 | ok |  |
+| movePage | 107 | ok |  |
+| dropPage | 108 | ok |  |
+| shownW | 110 | ok |  |
+| shownH | 111 | ok |  |
+| render | 116 | ok |  |
+| renderNext | 117 | ok |  |
+| onTriggered | 124 | ok |  |
+| onExited | 135 | ok |  |
+| run | 141 | ok |  |
+| exportTo | 142 | ok |  |
+| reduceTo | 147 | ok |  |
+| printAll | 152 | fixed | printed before the file was written |
+| paintMarks | 158 | ok |  |
+| onPaint | 226 | ok |  |
+| Keys.onPressed | 247 | ok |  |
+| onClicked | 283 | ok |  |
+| onClicked | 309 | ok |  |
+| onClicked | 349 | ok |  |
+| zoomBy | 387 | ok |  |
+| at | 412 | ok |  |
+| onPressed | 413 | ok |  |
+| onPositionChanged | 424 | ok |  |
+| onReleased | 429 | ok |  |
+| reset | 439 | ok |  |
+| commit | 440 | ok |  |
+| onPressed | 467 | ok |  |
+| onPositionChanged | 468 | ok |  |
+| onPositionChanged | 483 | ok |  |
+| place | 511 | ok |  |
+| commit | 512 | ok |  |
+| onMoved | 538 | ok |  |
+| onDropped | 557 | ok |  |
+| onClicked | 572 | ok |  |
+| onClicked | 586 | ok |  |
+| onPaint | 603 | ok |  |
+| onPressed | 606 | ok |  |
+| onPositionChanged | 607 | ok |  |
+| onClicked | 611 | ok |  |
+| onClicked | 617 | ok |  |
 
 ### shell/app-reminders.qml (21)
 

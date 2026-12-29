@@ -1350,143 +1350,144 @@ Emoji.js), docs/design/mockups (frozen copies of web/), artwork and config files
 | onReleased | 35 | unchecked |  |
 | onTapped | 99 | unchecked |  |
 
-### shell/Isle.qml (133)
+### shell/Isle.qml (134)
 
 | function | line | mark | note |
 |---|---|---|---|
-| on | 17 | unchecked |  |
-| num | 18 | unchecked |  |
-| str | 19 | unchecked |  |
-| hoverIn | 42 | unchecked |  |
-| onOpenChanged | 49 | unchecked |  |
-| pull | 64 | unchecked |  |
-| tap | 65 | unchecked |  |
-| toggle | 77 | unchecked |  |
-| close | 78 | unchecked |  |
-| openTab | 79 | unchecked |  |
-| show | 84 | unchecked |  |
-| onPanelChanged | 85 | unchecked |  |
-| onLockedChanged | 86 | unchecked |  |
-| tabs | 95 | unchecked |  |
-| tabCards | 103 | unchecked |  |
-| cardDef | 154 | unchecked |  |
-| cardOrder | 156 | unchecked |  |
-| cardShown | 162 | unchecked |  |
-| rowCards | 166 | unchecked |  |
-| placeFirst | 171 | unchecked |  |
-| setCardShown | 172 | unchecked |  |
-| moveCard | 176 | unchecked |  |
-| resetCards | 180 | unchecked |  |
-| cardTint | 182 | unchecked |  |
-| player | 188 | unchecked |  |
-| onTriggered | 201 | unchecked |  |
-| playPause | 204 | unchecked |  |
-| seekTo | 210 | unchecked |  |
-| onTrackKeyChanged | 212 | unchecked |  |
-| lyricIndex | 231 | unchecked |  |
-| fetchLyrics | 238 | unchecked |  |
-| allows | 269 | unchecked |  |
-| placeCard | 278 | unchecked |  |
-| onStreamFinished | 288 | unchecked |  |
-| holdPop | 293 | unchecked |  |
-| showPop | 294 | unchecked |  |
-| sound | 302 | unchecked |  |
-| setVolume | 312 | unchecked |  |
-| volumePop | 313 | unchecked |  |
-| onSinkChanged | 318 | unchecked |  |
-| setBrightness | 326 | unchecked |  |
-| onDoNotDisturbChanged | 329 | unchecked |  |
-| onChargingChanged | 338 | unchecked |  |
-| onBatteryLevelChanged | 344 | unchecked |  |
-| onRead | 366 | unchecked |  |
-| event | 370 | unchecked |  |
-| human | 419 | unchecked |  |
-| setActivity | 424 | unchecked |  |
-| endActivity | 431 | unchecked |  |
-| activityAct | 432 | unchecked |  |
-| timeUp | 446 | unchecked |  |
-| meetingCheck | 451 | unchecked |  |
-| manualActivity | 458 | unchecked |  |
-| timeOf | 468 | unchecked |  |
-| noteGroups | 472 | unchecked |  |
-| onNotificationsChanged | 480 | unchecked |  |
-| holdToast | 497 | unchecked |  |
-| snooze | 498 | unchecked |  |
-| openNote | 499 | unchecked |  |
-| muteToday | 505 | unchecked |  |
-| initials | 506 | unchecked |  |
-| pins | 513 | unchecked |  |
-| addClip | 514 | unchecked |  |
-| copy | 518 | unchecked |  |
-| pinClip | 519 | unchecked |  |
-| shelve | 521 | unchecked |  |
-| unshelve | 526 | unchecked |  |
-| dropAction | 527 | unchecked |  |
-| pomoToggle | 544 | unchecked |  |
-| pomoReset | 545 | unchecked |  |
-| mmss | 546 | unchecked |  |
-| day | 548 | unchecked |  |
-| dayAdd | 553 | unchecked |  |
-| onTriggered | 559 | unchecked |  |
-| onTriggered | 574 | unchecked |  |
-| addTimer | 588 | unchecked |  |
-| toggleTimer | 589 | unchecked |  |
-| removeTimer | 590 | unchecked |  |
-| tickTimers | 591 | unchecked |  |
-| stopwatchToggle | 608 | unchecked |  |
-| stopwatchReset | 609 | unchecked |  |
-| lap | 610 | unchecked |  |
-| pinned | 613 | unchecked |  |
-| pin | 614 | unchecked |  |
-| movePinned | 615 | unchecked |  |
-| unpin | 616 | unchecked |  |
-| zoneCalc | 622 | unchecked |  |
-| showToastLine | 642 | unchecked |  |
-| onStreamFinished | 649 | unchecked |  |
-| wantWeather | 650 | unchecked |  |
-| getJson | 651 | unchecked |  |
-| fetchWeather | 656 | unchecked |  |
-| onWeatherCityChanged | 672 | unchecked |  |
-| weatherWord | 673 | unchecked |  |
-| weatherIcon | 674 | unchecked |  |
-| tidy | 680 | unchecked |  |
-| calc | 681 | unchecked |  |
-| askSiri | 705 | unchecked |  |
-| onWoke | 706 | unchecked |  |
-| onDownloadsChanged | 713 | unchecked |  |
-| onDownloadErrorChanged | 719 | unchecked |  |
-| getModel | 721 | unchecked |  |
-| onRead | 730 | unchecked |  |
-| onStreamFinished | 744 | unchecked |  |
-| toggle | 752 | unchecked |  |
-| tap | 753 | unchecked |  |
-| pull | 754 | unchecked |  |
-| open | 755 | unchecked |  |
-| close | 756 | unchecked |  |
-| note | 757 | unchecked |  |
-| calc | 758 | unchecked |  |
-| search | 759 | unchecked |  |
-| siri | 760 | unchecked |  |
-| ask | 761 | unchecked |  |
-| siriKey | 762 | unchecked |  |
-| siriModel | 763 | unchecked |  |
-| siriVoice | 764 | unchecked |  |
-| siriSample | 765 | unchecked |  |
-| siriModelDelete | 766 | unchecked |  |
-| speechDelete | 767 | unchecked |  |
-| dictationModels | 768 | unchecked |  |
-| siriSpace | 769 | unchecked |  |
-| prompter | 770 | unchecked |  |
-| pickColour | 771 | unchecked |  |
-| dnd | 772 | unchecked |  |
-| dictate | 773 | unchecked |  |
-| pop | 774 | unchecked |  |
-| level | 775 | unchecked |  |
-| activity | 777 | unchecked |  |
-| end | 778 | unchecked |  |
-| event | 779 | unchecked |  |
-| shelve | 780 | unchecked |  |
-| state | 781 | unchecked |  |
+| on | 17 | ok |  |
+| num | 18 | ok |  |
+| str | 19 | ok |  |
+| hoverIn | 42 | ok |  |
+| onOpenChanged | 49 | ok |  |
+| pull | 64 | ok |  |
+| tap | 65 | ok |  |
+| toggle | 77 | ok |  |
+| close | 78 | ok |  |
+| openTab | 79 | ok |  |
+| show | 84 | ok |  |
+| onPanelChanged | 85 | ok |  |
+| onLockedChanged | 86 | ok |  |
+| tabs | 95 | ok |  |
+| tabCards | 103 | ok |  |
+| cardDef | 154 | ok |  |
+| cardOrder | 156 | ok |  |
+| cardShown | 162 | ok |  |
+| rowCards | 166 | ok |  |
+| placeFirst | 171 | ok |  |
+| setCardShown | 172 | ok |  |
+| moveCard | 176 | ok |  |
+| resetCards | 180 | ok |  |
+| cardTint | 182 | ok |  |
+| player | 188 | ok |  |
+| onTriggered | 201 | ok |  |
+| playPause | 204 | ok |  |
+| seekTo | 210 | ok |  |
+| onTrackKeyChanged | 212 | ok |  |
+| lyricIndex | 231 | ok |  |
+| fetchLyrics | 238 | ok |  |
+| allows | 269 | ok |  |
+| placeCard | 278 | ok |  |
+| onStreamFinished | 288 | ok |  |
+| holdPop | 293 | ok |  |
+| showPop | 294 | ok |  |
+| sound | 302 | ok |  |
+| setVolume | 312 | ok |  |
+| volumePop | 313 | ok |  |
+| onMicMutedChanged | 316 | ok |  |
+| onSinkChanged | 321 | ok |  |
+| setBrightness | 329 | ok |  |
+| onDoNotDisturbChanged | 332 | ok |  |
+| onChargingChanged | 341 | ok |  |
+| onBatteryLevelChanged | 347 | ok |  |
+| onRead | 369 | ok |  |
+| event | 373 | ok |  |
+| human | 422 | ok |  |
+| setActivity | 427 | ok |  |
+| endActivity | 434 | ok |  |
+| activityAct | 435 | ok |  |
+| timeUp | 449 | ok |  |
+| meetingCheck | 454 | fixed | The meeting's Mute button did not change after muting |
+| manualActivity | 461 | ok |  |
+| timeOf | 471 | ok |  |
+| noteGroups | 475 | ok |  |
+| onNotificationsChanged | 483 | ok |  |
+| holdToast | 500 | ok |  |
+| snooze | 501 | ok |  |
+| openNote | 502 | ok |  |
+| muteToday | 508 | ok |  |
+| initials | 509 | ok |  |
+| pins | 516 | ok |  |
+| addClip | 517 | ok |  |
+| copy | 521 | ok |  |
+| pinClip | 522 | ok |  |
+| shelve | 524 | ok |  |
+| unshelve | 529 | ok |  |
+| dropAction | 530 | fixed | The shelf's Share opened a Files window instead of sharing |
+| pomoToggle | 547 | ok |  |
+| pomoReset | 548 | ok |  |
+| mmss | 549 | ok |  |
+| day | 552 | fixed | Water, stand and focus counts did not start over after midnight |
+| dayAdd | 556 | ok |  |
+| onTriggered | 562 | ok |  |
+| onTriggered | 577 | ok |  |
+| addTimer | 592 | ok |  |
+| toggleTimer | 593 | ok |  |
+| removeTimer | 594 | ok |  |
+| tickTimers | 595 | ok |  |
+| stopwatchToggle | 612 | ok |  |
+| stopwatchReset | 613 | ok |  |
+| lap | 614 | ok |  |
+| pinned | 617 | ok |  |
+| pin | 618 | ok |  |
+| movePinned | 619 | ok |  |
+| unpin | 620 | ok |  |
+| zoneCalc | 626 | ok |  |
+| showToastLine | 646 | ok |  |
+| onStreamFinished | 653 | ok |  |
+| wantWeather | 654 | ok |  |
+| getJson | 655 | ok |  |
+| fetchWeather | 660 | ok |  |
+| onWeatherCityChanged | 676 | ok |  |
+| weatherWord | 677 | ok |  |
+| weatherIcon | 678 | ok |  |
+| tidy | 684 | ok |  |
+| calc | 685 | ok |  |
+| askSiri | 709 | ok |  |
+| onWoke | 710 | ok |  |
+| onDownloadsChanged | 717 | ok |  |
+| onDownloadErrorChanged | 723 | ok |  |
+| getModel | 725 | ok |  |
+| onRead | 734 | ok |  |
+| onStreamFinished | 748 | ok |  |
+| toggle | 756 | ok |  |
+| tap | 757 | ok |  |
+| pull | 758 | ok |  |
+| open | 759 | ok |  |
+| close | 760 | ok |  |
+| note | 761 | ok |  |
+| calc | 762 | ok |  |
+| search | 763 | ok |  |
+| siri | 764 | ok |  |
+| ask | 765 | ok |  |
+| siriKey | 766 | ok |  |
+| siriModel | 767 | ok |  |
+| siriVoice | 768 | ok |  |
+| siriSample | 769 | ok |  |
+| siriModelDelete | 770 | ok |  |
+| speechDelete | 771 | ok |  |
+| dictationModels | 772 | ok |  |
+| siriSpace | 773 | ok |  |
+| prompter | 774 | ok |  |
+| pickColour | 775 | ok |  |
+| dnd | 776 | ok |  |
+| dictate | 777 | ok |  |
+| pop | 778 | ok |  |
+| level | 779 | ok |  |
+| activity | 781 | ok |  |
+| end | 782 | ok |  |
+| event | 783 | ok |  |
+| shelve | 784 | ok |  |
+| state | 785 | ok |  |
 
 ### shell/Launchpad.qml (13)
 
@@ -2868,7 +2869,7 @@ Emoji.js), docs/design/mockups (frozen copies of web/), artwork and config files
 | onClicked | 839 | ok |  |
 | onClicked | 869 | ok |  |
 
-### shell/app-fileshare.qml (9)
+### shell/app-fileshare.qml (11)
 
 | function | line | mark | note |
 |---|---|---|---|
@@ -2876,11 +2877,13 @@ Emoji.js), docs/design/mockups (frozen copies of web/), artwork and config files
 | send | 25 | ok |  |
 | add | 26 | ok |  |
 | drop | 27 | ok |  |
-| launch | 29 | ok |  |
-| onRead | 36 | ok |  |
-| onPaint | 71 | ok |  |
-| onQrChanged | 78 | ok |  |
-| onDropped | 109 | ok |  |
+| offer | 29 | unchecked |  |
+| add | 31 | unchecked |  |
+| launch | 33 | ok |  |
+| onRead | 40 | ok |  |
+| onPaint | 75 | ok |  |
+| onQrChanged | 82 | ok |  |
+| onDropped | 113 | ok |  |
 
 ### shell/app-localsend.qml (11)
 
@@ -3708,7 +3711,7 @@ Emoji.js), docs/design/mockups (frozen copies of web/), artwork and config files
 
 | function | line | mark | note |
 |---|---|---|---|
-| parse | 4 | unchecked |  |
+| parse | 4 | ok |  |
 
 ### shell/lib/Paths.js (4)
 

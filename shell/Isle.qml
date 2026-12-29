@@ -313,7 +313,10 @@ Singleton {
 	function volumePop() { if (on("island-volume") && !ownVolume) showPop({ kind: "volume", icon: muted || volume < 0.005 ? "mute" : "vol", title: "Volume", level: muted ? 0 : volume, sound: false }, 1600) }
 	onVolumeChanged: volumePop()
 	onMutedChanged: volumePop()
-	onMicMutedChanged: if (on("island-pop-micmute")) showPop({ kind: "mic", icon: micMuted ? "micoff" : "mic", title: micMuted ? "Microphone Muted" : "Microphone On", tint: micMuted ? "#ff453a" : "#30d158" })
+	onMicMutedChanged: {
+		meetingCheck()   // the meeting's button and line say which way it is
+		if (on("island-pop-micmute")) showPop({ kind: "mic", icon: micMuted ? "micoff" : "mic", title: micMuted ? "Microphone Muted" : "Microphone On", tint: micMuted ? "#ff453a" : "#30d158" })
+	}
 	property string sinkName: ""
 	onSinkChanged: {
 		const n = sink ? (sink.description || sink.nickname || sink.name || "") : ""
@@ -531,7 +534,7 @@ Singleton {
 		else if (name === "open") for (const p of shelf) Quickshell.execDetached(["wacos-open", p])
 		else if (name === "reveal") Quickshell.execDetached(["wacos-app", "files", shelf[0].replace(/\/[^/]*$/, "")])
 		else if (name === "trash") { Quickshell.execDetached(["wacos-fileop", "trash"].concat(shelf)); shelf = [] }
-		else if (name === "share") Quickshell.execDetached(["wacos-app", "files", "--share"].concat(shelf))
+		else if (name === "share") Quickshell.execDetached(["wacos-app", "fileshare"].concat(shelf))
 		else if (name === "clear") shelf = []
 	}
 
@@ -545,9 +548,9 @@ Singleton {
 	function pomoReset() { pomoRunning = false; pomoBreak = false; pomoLeft = num("island-pomo-focus", 25) * 60; endActivity("pomodoro") }
 	function mmss(s) { s = Math.max(0, Math.round(s)); return String(Math.floor(s / 60)).padStart(2, "0") + ":" + String(s % 60).padStart(2, "0") }
 	// Today's counts, kept across restarts: { day, water, stand, focus (minutes) }
+	property string today: Qt.formatDate(new Date(), "yyyyMMdd")   // moved on by the minute timer, so the counts start over after midnight
 	readonly property var day: {
 		let d = {}; try { d = JSON.parse(str("island-day", "{}")) } catch (e) {}
-		const today = Qt.formatDate(new Date(), "yyyyMMdd")
 		return d.day === today ? d : { day: today, water: 0, stand: 0, focus: 0 }
 	}
 	function dayAdd(what, by) { const d = Object.assign({}, day); d[what] = Math.max(0, (d[what] || 0) + by); Prefs.setOpt("island-day", JSON.stringify(d)) }
@@ -573,6 +576,7 @@ Singleton {
 		interval: 60000; repeat: true; running: Prefs.showIsland
 		onTriggered: {
 			const now = Date.now()
+			root.today = Qt.formatDate(new Date(), "yyyyMMdd")
 			if (root.on("island-water") && now - root.lastWater >= root.num("island-water-every", 60) * 60000 && root.day.water < root.num("island-water-goal", 8)) {
 				root.lastWater = now; root.showPop({ kind: "water", icon: "drop", title: "Time for Water", sub: root.day.water + " of " + root.num("island-water-goal", 8) + " glasses", tint: "#40c8e0" }, 5000)
 			}

@@ -25,6 +25,10 @@ ShellRoot {
 		function send() { if (server.running) server.write(JSON.stringify({ files: files }) + "\n") }
 		function add(paths) { files = files.concat(paths.filter(p => files.indexOf(p) < 0)); send() }
 		function drop(p) { files = files.filter(x => x !== p); send() }
+		// Files handed over at the start or later (the Island's shelf, Share), one path a line.
+		function offer(lines) { add(String(lines || "").split("\n").filter(p => p.startsWith("/"))) }
+		Component.onCompleted: offer(Quickshell.env("WACOS_ARGS"))
+		IpcHandler { target: "share"; function add(paths: string): void { win.offer(paths) } }
 		Process { id: spawn }
 		function launch(cmd) { spawn.command = cmd; spawn.startDetached() }
 		Process {

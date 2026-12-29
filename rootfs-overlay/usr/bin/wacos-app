@@ -34,6 +34,13 @@ case "$1" in
 		# Document apps: with a file, a new window for that file; without one, the running copy keeps its window.
 		if [ -n "$2" ]; then export WACOS_OPEN="$(realpath -- "${2#file://}")"
 		elif [ $# -lt 2 ]; then pgrep -u "$(id -u)" -f "qs -p $file" >/dev/null && exit 0; fi ;;   # "" is File, New
+	fileshare)
+		# With files (one per line), they are offered: in the window that is open, or in a new one.
+		shift
+		if [ $# -gt 0 ]; then
+			export WACOS_ARGS="$(printf '%s\n' "$@")"
+			pgrep -u "$(id -u)" -f "qs -p $file" >/dev/null && exec qs -p "$file" ipc call share add "$WACOS_ARGS"
+		elif pgrep -u "$(id -u)" -f "qs -p $file" >/dev/null; then exit 0; fi ;;
 	*)
 		pgrep -u "$(id -u)" -f "qs -p $file" >/dev/null && exit 0 ;;
 esac

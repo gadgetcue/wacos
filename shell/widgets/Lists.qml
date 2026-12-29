@@ -20,9 +20,8 @@ Family {
 	readonly property var kind: kinds[type] || kinds.contacts
 	readonly property var rows: WidgetStore.list(type).map(l => { const p = String(l).split("|"); return { a: p[0] || "", b: p[1] || "", c: p[2] || "", raw: l } })
 	function addRow(t) {
-		const p = t.split(",").map(s => s.trim()); if (p[0] === "") return
-		if (type === "home" && p[1] && !/^https?:\/\//.test(p[1])) p[1] = "http://" + p[1]
-		WidgetStore.setList(type, WidgetStore.list(type).concat([p.slice(0, 3).join("|")]))
+		const row = W.newRow(type, t)
+		if (row !== "") WidgetStore.setList(type, WidgetStore.list(type).concat([row]))
 	}
 	function dropRow(raw) { WidgetStore.setList(type, WidgetStore.list(type).filter(l => l !== raw)) }
 	function swapRow(raw, to) { WidgetStore.setList(type, WidgetStore.list(type).map(l => l === raw ? to : l)) }

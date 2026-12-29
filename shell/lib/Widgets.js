@@ -97,6 +97,19 @@ function clock(d, h24, seconds) {
 function ampm(d) { return d.getHours() < 12 ? "AM" : "PM" }
 var days = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"]
 var months = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"]
+// Whole days from one date to another, by the calendar: a day the clocks change is not 24 hours long.
+function daysBetween(a, b) { return Math.round((new Date(b.getFullYear(), b.getMonth(), b.getDate(), 12) - new Date(a.getFullYear(), a.getMonth(), a.getDate(), 12)) / 86400000) }
+// "yyyy-MM-dd" (with or without a time) as local noon. new Date() reads a bare date as UTC, a day early west of London.
+function localDay(k) { var p = String(k).slice(0, 10).split("-"); return new Date(+p[0], +p[1] - 1, +p[2], 12) }
+// A new line of a list widget. Fields are kept joined by "|". Only Contacts and Home have several, typed with
+// commas; a place or a film title keeps its commas.
+function newRow(type, text) {
+	var t = String(text).replace(/\|/g, "/")
+	var p = (type === "contacts" || type === "home" ? t.split(",") : [t]).map(function (s) { return s.trim() })
+	if (p[0] === "") return ""
+	if (type === "home" && p[1] && !/^https?:\/\//.test(p[1])) p[1] = "http://" + p[1]
+	return p.slice(0, 3).join("|")
+}
 function dayKey(d) { return d.getFullYear() + "-" + pad(d.getMonth() + 1) + "-" + pad(d.getDate()) }
 
 // Weather codes (WMO, as Open-Meteo gives them) to a word and a picture.

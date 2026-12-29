@@ -69,7 +69,7 @@ Family {
 		const p = conf.split("|"), t = p[1] ? new Date(p[1] + "T00:00:00") : null
 		return t && !isNaN(t.getTime()) ? { name: p[0] || "Countdown", at: t } : { name: "New Year", at: new Date(now.getFullYear() + 1, 0, 1) }
 	}
-	readonly property int daysLeft: Math.ceil((target.at.getTime() - new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime()) / 86400000)
+	readonly property int daysLeft: W.daysBetween(now, target.at)
 	Component {
 		id: countdown
 		Item {
@@ -82,8 +82,8 @@ Family {
 	}
 
 	// ---------- Year: how much of it has passed ----------
-	readonly property int yearDays: (new Date(now.getFullYear() + 1, 0, 1) - new Date(now.getFullYear(), 0, 1)) / 86400000
-	readonly property int yearDay: Math.floor((now - new Date(now.getFullYear(), 0, 1)) / 86400000) + 1
+	readonly property int yearDays: W.daysBetween(new Date(now.getFullYear(), 0, 1), new Date(now.getFullYear() + 1, 0, 1))
+	readonly property int yearDay: W.daysBetween(new Date(now.getFullYear(), 0, 1), now) + 1
 	Component {
 		id: year
 		Item {

@@ -12,7 +12,7 @@ Family {
 	readonly property int hour0: WidgetData.weatherHour
 	function temp(c) { return c === undefined || c === null ? "" : WidgetData.deg(c) + "°" }
 	function hourWord(k) { const h = parseInt(String(fam.w.hourly.time[k]).slice(11, 13)); return k === fam.hour0 ? "Now" : WidgetData.h24 ? W.pad(h) : (h % 12 === 0 ? 12 : h % 12) + (h < 12 ? "AM" : "PM") }
-	function dayWord(k) { return k === 0 ? "Today" : W.days[new Date(fam.w.daily.time[k]).getDay()].slice(0, 3) }
+	function dayWord(k) { return k === 0 ? "Today" : W.days[W.localDay(fam.w.daily.time[k]).getDay()].slice(0, 3) }
 	readonly property real weekLow: have ? Math.min.apply(null, w.daily.temperature_2m_min) : 0
 	readonly property real weekHigh: have ? Math.max.apply(null, w.daily.temperature_2m_max) : 1
 	function clockOf(iso) { const h = parseInt(String(iso).slice(11, 13)), m = String(iso).slice(14, 16); return WidgetData.h24 ? W.pad(h) + ":" + m : (h % 12 === 0 ? 12 : h % 12) + ":" + m + (h < 12 ? " AM" : " PM") }

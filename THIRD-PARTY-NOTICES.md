@@ -30,6 +30,7 @@ The ISO is assembled at build time from other projects' packages. None of them i
 | Quickshell | LGPL-3.0 | https://quickshell.org |
 | Darling (Mac app layer), with the open-source Darwin components, Swift runtime and ICU it carries | GPL-3.0-or-later; parts under APSL 2.0, Apache-2.0, BSD, Unicode licence | https://www.darlinghq.org |
 | Wine | LGPL-2.1-or-later | https://www.winehq.org |
+| NVIDIA graphics driver (the unmodified Ubuntu packages, installed at start only on NVIDIA machines) | NVIDIA driver licence (proprietary); its kernel modules are MIT / GPL-2.0 | https://www.nvidia.com |
 | Waydroid | GPL-3.0 | https://waydro.id |
 | Calamares installer | GPL-3.0-or-later | https://calamares.io |
 | Papirus icon theme | GPL-3.0 | https://github.com/PapirusDevelopmentTeam/papirus-icon-theme |

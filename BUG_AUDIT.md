@@ -19,13 +19,13 @@ Emoji.js), docs/design/mockups (frozen copies of web/), artwork and config files
 
 | function | line | mark | note |
 |---|---|---|---|
-| (top level) | 1 | unchecked |  |
+| (top level) | 1 | ok |  |
 
 ### build/build.sh (1)
 
 | function | line | mark | note |
 |---|---|---|---|
-| (top level) | 1 | unchecked |  |
+| (top level) | 1 | ok |  |
 
 ### build/configure.sh (2)
 
@@ -38,77 +38,77 @@ Emoji.js), docs/design/mockups (frozen copies of web/), artwork and config files
 
 | function | line | mark | note |
 |---|---|---|---|
-| (top level) | 1 | unchecked |  |
-| run | 16 | unchecked |  |
+| (top level) | 1 | ok |  |
+| run | 16 | ok |  |
 
 ### build/darling.sh (1)
 
 | function | line | mark | note |
 |---|---|---|---|
-| (top level) | 1 | unchecked |  |
+| (top level) | 1 | fixed | stopped without a message when the Intel package was in only one of two places |
 
 ### build/decoration.sh (1)
 
 | function | line | mark | note |
 |---|---|---|---|
-| (top level) | 1 | unchecked |  |
+| (top level) | 1 | ok |  |
 
 ### build/genie.sh (1)
 
 | function | line | mark | note |
 |---|---|---|---|
-| (top level) | 1 | unchecked |  |
+| (top level) | 1 | ok |  |
 
 ### build/glass.sh (1)
 
 | function | line | mark | note |
 |---|---|---|---|
-| (top level) | 1 | unchecked |  |
+| (top level) | 1 | ok |  |
 
 ### build/lib.sh (4)
 
 | function | line | mark | note |
 |---|---|---|---|
-| (top level) | 1 | unchecked |  |
-| mount_chroot | 7 | unchecked |  |
-| umount_chroot | 19 | unchecked |  |
-| in_chroot | 25 | unchecked |  |
+| (top level) | 1 | ok |  |
+| mount_chroot | 7 | ok |  |
+| umount_chroot | 19 | ok |  |
+| in_chroot | 25 | ok |  |
 
 ### build/mkimage.sh (1)
 
 | function | line | mark | note |
 |---|---|---|---|
-| (top level) | 1 | unchecked |  |
+| (top level) | 1 | ok |  |
 
 ### build/mkiso.sh (1)
 
 | function | line | mark | note |
 |---|---|---|---|
-| (top level) | 1 | unchecked |  |
+| (top level) | 1 | ok |  |
 
 ### build/notesdoc.sh (1)
 
 | function | line | mark | note |
 |---|---|---|---|
-| (top level) | 1 | unchecked |  |
+| (top level) | 1 | ok |  |
 
 ### build/nvidia.sh (1)
 
 | function | line | mark | note |
 |---|---|---|---|
-| (top level) | 1 | unchecked |  |
+| (top level) | 1 | ok |  |
 
 ### build/web.sh (1)
 
 | function | line | mark | note |
 |---|---|---|---|
-| (top level) | 1 | unchecked |  |
+| (top level) | 1 | ok |  |
 
 ### build/wine.sh (1)
 
 | function | line | mark | note |
 |---|---|---|---|
-| (top level) | 1 | unchecked |  |
+| (top level) | 1 | fixed | a failed step left /dev and /proc mounted in the image folder |
 
 ### greeter/shell.qml (9)
 
@@ -4613,38 +4613,38 @@ Emoji.js), docs/design/mockups (frozen copies of web/), artwork and config files
 
 | function | line | mark | note |
 |---|---|---|---|
-| value | 4 | unchecked |  |
+| value | 4 | ok |  |
 
 ### tests/js/dates.test.js (1)
 
 | function | line | mark | note |
 |---|---|---|---|
-| (whole file) | 1 | unchecked |  |
+| (whole file) | 1 | ok |  |
 
 ### tests/js/formula.test.js (2)
 
 | function | line | mark | note |
 |---|---|---|---|
-| grid | 4 | unchecked |  |
-| run | 5 | unchecked |  |
+| grid | 4 | ok |  |
+| run | 5 | ok |  |
 
 ### tests/js/load.js (1)
 
 | function | line | mark | note |
 |---|---|---|---|
-| (whole file) | 1 | unchecked |  |
+| (whole file) | 1 | ok |  |
 
 ### tests/js/paths.test.js (1)
 
 | function | line | mark | note |
 |---|---|---|---|
-| (whole file) | 1 | unchecked |  |
+| (whole file) | 1 | ok |  |
 
 ### tests/js/siri.test.js (1)
 
 | function | line | mark | note |
 |---|---|---|---|
-| (whole file) | 1 | unchecked |  |
+| (whole file) | 1 | ok |  |
 
 ### tests/js/tags.test.js (1)
 
@@ -4656,69 +4656,69 @@ Emoji.js), docs/design/mockups (frozen copies of web/), artwork and config files
 
 | function | line | mark | note |
 |---|---|---|---|
-| rows | 3 | unchecked |  |
+| rows | 3 | ok |  |
 
 ### tests/js/widgets.test.js (1)
 
 | function | line | mark | note |
 |---|---|---|---|
-| (whole file) | 1 | unchecked |  |
+| (whole file) | 1 | ok |  |
 
 ### tests/py/test_app.py (3)
 
 | function | line | mark | note |
 |---|---|---|---|
-| launch | 13 | unchecked |  |
-| test_new_document_starts_an_empty_window | 21 | unchecked |  |
-| test_plain_launch_keeps_the_running_copy | 24 | unchecked |  |
+| launch | 13 | ok |  |
+| test_new_document_starts_an_empty_window | 21 | ok |  |
+| test_plain_launch_keeps_the_running_copy | 24 | ok |  |
 
 ### tests/py/test_fileop.py (7)
 
 | function | line | mark | note |
 |---|---|---|---|
-| (top level) | 1 | unchecked |  |
-| setUp | 12 | unchecked |  |
-| tearDown | 16 | unchecked |  |
-| run_tool | 19 | unchecked |  |
-| test_items_from_different_folders | 22 | unchecked |  |
-| test_name_that_starts_with_a_dash | 31 | unchecked |  |
-| test_the_record_of_a_deleted_item_goes_too | 44 | unchecked |  |
+| (top level) | 1 | ok |  |
+| setUp | 12 | ok |  |
+| tearDown | 16 | ok |  |
+| run_tool | 19 | ok |  |
+| test_items_from_different_folders | 22 | ok |  |
+| test_name_that_starts_with_a_dash | 31 | ok |  |
+| test_the_record_of_a_deleted_item_goes_too | 44 | ok |  |
 
 ### tests/py/test_helpers.py (17)
 
 | function | line | mark | note |
 |---|---|---|---|
-| load | 14 | unchecked |  |
-| test_a_deleted_first_day_does_not_alert | 23 | unchecked |  |
-| test_ringing_does_not_hold_up_what_is_due_next | 27 | unchecked |  |
-| test_trim_leaves_a_file_it_cannot_read | 41 | unchecked |  |
-| test_convert_keeps_transparency | 50 | unchecked |  |
-| set_host | 62 | unchecked |  |
-| test_an_address_typed_with_http_and_a_port | 72 | unchecked |  |
-| test_a_plain_name | 75 | unchecked |  |
-| app | 80 | unchecked |  |
-| module | 88 | unchecked |  |
-| test_a_failed_reinstall_keeps_the_old_app | 94 | unchecked |  |
-| test_a_name_cannot_add_lines_to_the_launcher | 106 | unchecked |  |
-| test_a_download_cut_short_is_not_kept | 115 | unchecked |  |
-| __exit__ | 122 | unchecked |  |
-| test_a_download_cut_short_is_an_error | 134 | unchecked |  |
-| __exit__ | 141 | unchecked |  |
-| test_turning_it_on_twice_still_goes_back | 152 | unchecked |  |
+| load | 14 | ok |  |
+| test_a_deleted_first_day_does_not_alert | 23 | ok |  |
+| test_ringing_does_not_hold_up_what_is_due_next | 27 | ok |  |
+| test_trim_leaves_a_file_it_cannot_read | 41 | ok |  |
+| test_convert_keeps_transparency | 50 | ok |  |
+| set_host | 62 | ok |  |
+| test_an_address_typed_with_http_and_a_port | 72 | ok |  |
+| test_a_plain_name | 75 | ok |  |
+| app | 80 | ok |  |
+| module | 88 | ok |  |
+| test_a_failed_reinstall_keeps_the_old_app | 94 | ok |  |
+| test_a_name_cannot_add_lines_to_the_launcher | 106 | ok |  |
+| test_a_download_cut_short_is_not_kept | 115 | ok |  |
+| __exit__ | 122 | ok |  |
+| test_a_download_cut_short_is_an_error | 134 | ok |  |
+| __exit__ | 141 | ok |  |
+| test_turning_it_on_twice_still_goes_back | 152 | ok |  |
 
 ### tests/py/test_sheet.py (9)
 
 | function | line | mark | note |
 |---|---|---|---|
-| test_tsv_saved_as_csv_uses_commas | 13 | unchecked |  |
-| tool | 21 | unchecked |  |
-| cells | 26 | unchecked |  |
-| with_sheet | 30 | unchecked |  |
-| setUp | 46 | unchecked |  |
-| tearDown | 51 | unchecked |  |
-| test_save_as_over_another_file_replaces_it | 54 | unchecked |  |
-| test_cells_sharing_a_formula_are_read_with_their_own | 59 | unchecked |  |
-| test_replacing_the_first_cell_of_a_shared_formula_keeps_the_others | 63 | unchecked |  |
+| test_tsv_saved_as_csv_uses_commas | 13 | ok |  |
+| tool | 21 | ok |  |
+| cells | 26 | ok |  |
+| with_sheet | 30 | ok |  |
+| setUp | 46 | ok |  |
+| tearDown | 51 | ok |  |
+| test_save_as_over_another_file_replaces_it | 54 | ok |  |
+| test_cells_sharing_a_formula_are_read_with_their_own | 59 | ok |  |
+| test_replacing_the_first_cell_of_a_shared_formula_keeps_the_others | 63 | ok |  |
 
 ### tests/qml/appstore-ready.qml (1)
 
@@ -4730,368 +4730,368 @@ Emoji.js), docs/design/mockups (frozen copies of web/), artwork and config files
 
 | function | line | mark | note |
 |---|---|---|---|
-| add | 10 | unchecked |  |
-| check | 11 | unchecked |  |
-| onTriggered | 15 | unchecked |  |
-| onTriggered | 16 | unchecked |  |
-| onTriggered | 17 | unchecked |  |
+| add | 10 | ok |  |
+| check | 11 | ok |  |
+| onTriggered | 15 | ok |  |
+| onTriggered | 16 | ok |  |
+| onTriggered | 17 | ok |  |
 
 ### tests/qml/paths.qml (1)
 
 | function | line | mark | note |
 |---|---|---|---|
-| onTriggered | 23 | unchecked |  |
+| onTriggered | 23 | ok |  |
 
 ### tests/qml/screentime-files.qml (2)
 
 | function | line | mark | note |
 |---|---|---|---|
-| onExited | 13 | unchecked |  |
-| onTriggered | 17 | unchecked |  |
+| onExited | 13 | ok |  |
+| onTriggered | 17 | ok |  |
 
 ### tests/qml/widgetdata-ready.qml (1)
 
 | function | line | mark | note |
 |---|---|---|---|
-| onExited | 12 | unchecked |  |
+| onExited | 12 | ok |  |
 
 ### tests/run.sh (1)
 
 | function | line | mark | note |
 |---|---|---|---|
-| (top level) | 1 | unchecked |  |
+| (top level) | 1 | ok |  |
 
 ### tools/decoration/decoration.cpp (5)
 
 | function | line | mark | note |
 |---|---|---|---|
-| isDark | 42 | unchecked |  |
-| glassPrefs | 53 | unchecked |  |
-| makeShadow | 75 | unchecked |  |
-| WacosButton::WacosButton | 303 | unchecked |  |
-| WacosButton::paint | 309 | unchecked |  |
+| isDark | 42 | ok |  |
+| glassPrefs | 53 | ok |  |
+| makeShadow | 75 | ok |  |
+| WacosButton::WacosButton | 303 | ok |  |
+| WacosButton::paint | 309 | ok |  |
 
 ### tools/dev/appshot.sh (13)
 
 | function | line | mark | note |
 |---|---|---|---|
-| (top level) | 1 | unchecked |  |
-| app | 37 | unchecked |  |
-| shot | 38 | unchecked |  |
-| ptr | 40 | unchecked |  |
-| move | 41 | unchecked |  |
-| click | 42 | unchecked |  |
-| rclick | 43 | unchecked |  |
-| dclick | 44 | unchecked |  |
-| drag | 45 | unchecked |  |
-| scroll | 46 | unchecked |  |
-| key | 47 | unchecked |  |
-| keys | 48 | unchecked |  |
-| type | 49 | unchecked |  |
+| (top level) | 1 | ok |  |
+| app | 37 | ok |  |
+| shot | 38 | ok |  |
+| ptr | 40 | ok |  |
+| move | 41 | ok |  |
+| click | 42 | ok |  |
+| rclick | 43 | ok |  |
+| dclick | 44 | ok |  |
+| drag | 45 | ok |  |
+| scroll | 46 | ok |  |
+| key | 47 | ok |  |
+| keys | 48 | ok |  |
+| type | 49 | ok |  |
 
 ### tools/dev/bisect.sh (1)
 
 | function | line | mark | note |
 |---|---|---|---|
-| (top level) | 1 | unchecked |  |
+| (top level) | 1 | fixed | failed in a fresh checkout, .bisect folder missing |
 
 ### tools/dev/fakeweather.py (3)
 
 | function | line | mark | note |
 |---|---|---|---|
-| (top level) | 1 | unchecked |  |
-| log_message | 12 | unchecked |  |
-| do_GET | 13 | unchecked |  |
+| (top level) | 1 | ok |  |
+| log_message | 12 | ok |  |
+| do_GET | 13 | ok |  |
 
 ### tools/dev/headless/do.sh (1)
 
 | function | line | mark | note |
 |---|---|---|---|
-| (top level) | 1 | unchecked |  |
+| (top level) | 1 | ok |  |
 
 ### tools/dev/headless/session.sh (1)
 
 | function | line | mark | note |
 |---|---|---|---|
-| (top level) | 1 | unchecked |  |
+| (top level) | 1 | ok |  |
 
 ### tools/dev/headless/up.sh (1)
 
 | function | line | mark | note |
 |---|---|---|---|
-| (top level) | 1 | unchecked |  |
+| (top level) | 1 | ok |  |
 
 ### tools/dev/headless/vp.c (3)
 
 | function | line | mark | note |
 |---|---|---|---|
-| add | 11 | unchecked |  |
-| rem | 15 | unchecked |  |
-| main | 18 | unchecked |  |
+| add | 11 | ok |  |
+| rem | 15 | ok |  |
+| main | 18 | ok |  |
 
 ### tools/dev/headless/x.sh (1)
 
 | function | line | mark | note |
 |---|---|---|---|
-| (top level) | 1 | unchecked |  |
+| (top level) | 1 | ok |  |
 
 ### tools/dev/inroot.sh (1)
 
 | function | line | mark | note |
 |---|---|---|---|
-| (top level) | 1 | unchecked |  |
+| (top level) | 1 | ok |  |
 
 ### tools/dev/kwin-shot.py (2)
 
 | function | line | mark | note |
 |---|---|---|---|
-| (top level) | 1 | unchecked |  |
-| read | 13 | unchecked |  |
+| (top level) | 1 | ok |  |
+| read | 13 | ok |  |
 
 ### tools/dev/native.sh (1)
 
 | function | line | mark | note |
 |---|---|---|---|
-| (top level) | 1 | unchecked |  |
+| (top level) | 1 | ok |  |
 
 ### tools/dev/qemu.sh (1)
 
 | function | line | mark | note |
 |---|---|---|---|
-| (top level) | 1 | unchecked |  |
+| (top level) | 1 | ok |  |
 
 ### tools/dev/shellsession.sh (4)
 
 | function | line | mark | note |
 |---|---|---|---|
-| (top level) | 1 | unchecked |  |
-| inr | 20 | unchecked |  |
-| copy | 21 | unchecked |  |
-| shell | 22 | unchecked |  |
+| (top level) | 1 | ok |  |
+| inr | 20 | ok |  |
+| copy | 21 | ok |  |
+| shell | 22 | ok |  |
 
 ### tools/dev/vm.sh (1)
 
 | function | line | mark | note |
 |---|---|---|---|
-| (top level) | 1 | unchecked |  |
+| (top level) | 1 | ok |  |
 
 ### tools/dev/vmdisk.sh (1)
 
 | function | line | mark | note |
 |---|---|---|---|
-| (top level) | 1 | unchecked |  |
+| (top level) | 1 | ok |  |
 
 ### tools/dev/vmiso.sh (1)
 
 | function | line | mark | note |
 |---|---|---|---|
-| (top level) | 1 | unchecked |  |
+| (top level) | 1 | ok |  |
 
 ### tools/dev/vmopt.py (1)
 
 | function | line | mark | note |
 |---|---|---|---|
-| (top level) | 1 | unchecked |  |
+| (top level) | 1 | ok |  |
 
 ### tools/dev/vmrun.py (1)
 
 | function | line | mark | note |
 |---|---|---|---|
-| (top level) | 1 | unchecked |  |
+| (top level) | 1 | ok |  |
 
 ### tools/dev/vmsettest.sh (2)
 
 | function | line | mark | note |
 |---|---|---|---|
-| (top level) | 1 | unchecked |  |
-| t | 4 | unchecked |  |
+| (top level) | 1 | ok |  |
+| t | 4 | ok |  |
 
 ### tools/dev/vmshot.py (2)
 
 | function | line | mark | note |
 |---|---|---|---|
-| (top level) | 1 | unchecked |  |
-| qmp | 5 | unchecked |  |
+| (top level) | 1 | ok |  |
+| qmp | 5 | ok |  |
 
 ### tools/dev/vmsync.sh (1)
 
 | function | line | mark | note |
 |---|---|---|---|
-| (top level) | 1 | unchecked |  |
+| (top level) | 1 | ok |  |
 
 ### tools/dev/vptr.py (3)
 
 | function | line | mark | note |
 |---|---|---|---|
-| (top level) | 1 | unchecked |  |
-| send | 11 | unchecked |  |
-| string | 14 | unchecked |  |
+| (top level) | 1 | ok |  |
+| send | 11 | ok |  |
+| string | 14 | ok |  |
 
 ### tools/dev/wacos-devsession (1)
 
 | function | line | mark | note |
 |---|---|---|---|
-| (top level) | 1 | unchecked |  |
+| (top level) | 1 | ok |  |
 
 ### tools/dev/webinput/pointer.py (4)
 
 | function | line | mark | note |
 |---|---|---|---|
-| (top level) | 1 | unchecked |  |
-| now | 25 | unchecked |  |
-| move | 26 | unchecked |  |
-| button | 27 | unchecked |  |
+| (top level) | 1 | ok |  |
+| now | 25 | ok |  |
+| move | 26 | ok |  |
+| button | 27 | ok |  |
 
 ### tools/dev/webrun.sh (1)
 
 | function | line | mark | note |
 |---|---|---|---|
-| (top level) | 1 | unchecked |  |
+| (top level) | 1 | ok |  |
 
 ### tools/dev/websession.sh (2)
 
 | function | line | mark | note |
 |---|---|---|---|
-| (top level) | 1 | unchecked |  |
-| inr | 17 | unchecked |  |
+| (top level) | 1 | ok |  |
+| inr | 17 | ok |  |
 
 ### tools/emoji.py (2)
 
 | function | line | mark | note |
 |---|---|---|---|
-| (top level) | 1 | unchecked |  |
-| span | 5 | unchecked |  |
+| (top level) | 1 | ok |  |
+| span | 5 | ok |  |
 
 ### tools/genie/genie.cpp (14)
 
 | function | line | mark | note |
 |---|---|---|---|
-| plainId | 28 | unchecked |  |
-| parseRect | 33 | unchecked |  |
-| smooth | 43 | unchecked |  |
-| GenieEffect::GenieEffect | 49 | unchecked |  |
-| GenieEffect::supported | 66 | unchecked |  |
-| GenieEffect::reconfigure | 71 | unchecked |  |
-| GenieEffect::targetFor | 102 | unchecked |  |
-| GenieEffect::prePaintScreen | 126 | unchecked |  |
-| GenieEffect::prePaintWindow | 133 | unchecked |  |
-| GenieEffect::apply | 143 | unchecked |  |
-| GenieEffect::postPaintScreen | 180 | unchecked |  |
-| GenieEffect::windowAdded | 196 | unchecked |  |
-| GenieEffect::start | 203 | unchecked |  |
-| GenieEffect::isActive | 231 | unchecked |  |
+| plainId | 28 | ok |  |
+| parseRect | 33 | ok |  |
+| smooth | 43 | ok |  |
+| GenieEffect::GenieEffect | 49 | ok |  |
+| GenieEffect::supported | 66 | ok |  |
+| GenieEffect::reconfigure | 71 | ok |  |
+| GenieEffect::targetFor | 102 | ok |  |
+| GenieEffect::prePaintScreen | 126 | ok |  |
+| GenieEffect::prePaintWindow | 133 | ok |  |
+| GenieEffect::apply | 143 | ok |  |
+| GenieEffect::postPaintScreen | 180 | ok |  |
+| GenieEffect::windowAdded | 196 | ok |  |
+| GenieEffect::start | 203 | ok |  |
+| GenieEffect::isActive | 231 | ok |  |
 
 ### tools/genie/genie.h (1)
 
 | function | line | mark | note |
 |---|---|---|---|
-| (whole file) | 1 | unchecked |  |
+| (whole file) | 1 | ok |  |
 
 ### tools/genie/main.cpp (1)
 
 | function | line | mark | note |
 |---|---|---|---|
-| KWIN_EFFECT_FACTORY_SUPPORTED | 9 | unchecked |  |
+| KWIN_EFFECT_FACTORY_SUPPORTED | 9 | ok |  |
 
 ### tools/glass/blur.cpp (26)
 
 | function | line | mark | note |
 |---|---|---|---|
-| Q_LOGGING_CATEGORY | 43 | unchecked |  |
-| ensureResources | 45 | unchecked |  |
-| colorTransformMatrix | 56 | unchecked |  |
-| BlurEffect::BlurEffect | 84 | unchecked |  |
-| BlurEffect::~BlurEffect | 167 | unchecked |  |
-| BlurEffect::initBlurStrengthValues | 172 | unchecked |  |
-| BlurEffect::reconfigure | 230 | unchecked |  |
-| BlurEffect::updateBlurRegion | 252 | unchecked |  |
-| BlurEffect::glassShapes | 326 | unchecked |  |
-| BlurEffect::slotWindowAdded | 376 | unchecked |  |
-| BlurEffect::slotWindowDeleted | 400 | unchecked |  |
-| BlurEffect::slotViewRemoved | 412 | unchecked |  |
-| BlurEffect::setupDecorationConnections | 423 | unchecked |  |
-| BlurEffect::eventFilter | 434 | unchecked |  |
-| BlurEffect::enabledByDefault | 448 | unchecked |  |
-| BlurEffect::supported | 469 | unchecked |  |
-| BlurEffect::decorationSupportsBlurBehind | 474 | unchecked |  |
-| BlurEffect::decorationBlurRegion | 479 | unchecked |  |
-| BlurEffect::blurRegion | 490 | unchecked |  |
-| BlurEffect::prePaintScreen | 516 | unchecked |  |
-| BlurEffect::shouldBlur | 523 | unchecked |  |
-| BlurEffect::drawWindow | 543 | unchecked |  |
-| BlurEffect::ensureNoiseTexture | 551 | unchecked |  |
-| BlurEffect::blur | 587 | unchecked |  |
-| BlurEffect::isActive | 972 | unchecked |  |
-| BlurEffect::blocksDirectScanout | 977 | unchecked |  |
+| Q_LOGGING_CATEGORY | 43 | ok |  |
+| ensureResources | 45 | ok |  |
+| colorTransformMatrix | 56 | ok |  |
+| BlurEffect::BlurEffect | 84 | ok |  |
+| BlurEffect::~BlurEffect | 167 | ok |  |
+| BlurEffect::initBlurStrengthValues | 172 | ok |  |
+| BlurEffect::reconfigure | 230 | ok |  |
+| BlurEffect::updateBlurRegion | 252 | ok |  |
+| BlurEffect::glassShapes | 326 | ok |  |
+| BlurEffect::slotWindowAdded | 376 | ok |  |
+| BlurEffect::slotWindowDeleted | 400 | ok |  |
+| BlurEffect::slotViewRemoved | 412 | ok |  |
+| BlurEffect::setupDecorationConnections | 423 | ok |  |
+| BlurEffect::eventFilter | 434 | ok |  |
+| BlurEffect::enabledByDefault | 448 | ok |  |
+| BlurEffect::supported | 469 | ok |  |
+| BlurEffect::decorationSupportsBlurBehind | 474 | ok |  |
+| BlurEffect::decorationBlurRegion | 479 | ok |  |
+| BlurEffect::blurRegion | 490 | ok |  |
+| BlurEffect::prePaintScreen | 516 | ok |  |
+| BlurEffect::shouldBlur | 523 | ok |  |
+| BlurEffect::drawWindow | 543 | ok |  |
+| BlurEffect::ensureNoiseTexture | 551 | ok |  |
+| BlurEffect::blur | 587 | ok |  |
+| BlurEffect::isActive | 972 | ok |  |
+| BlurEffect::blocksDirectScanout | 977 | ok |  |
 
 ### tools/glass/blur.h (1)
 
 | function | line | mark | note |
 |---|---|---|---|
-| BlurEffect::provides | 190 | unchecked |  |
+| BlurEffect::provides | 190 | ok |  |
 
 ### tools/glass/main.cpp (1)
 
 | function | line | mark | note |
 |---|---|---|---|
-| KWIN_EFFECT_FACTORY_SUPPORTED_ENABLED | 9 | unchecked |  |
+| KWIN_EFFECT_FACTORY_SUPPORTED_ENABLED | 9 | ok |  |
 
 ### tools/icons/boot.py (3)
 
 | function | line | mark | note |
 |---|---|---|---|
-| (top level) | 1 | unchecked |  |
-| vee | 15 | unchecked |  |
-| pill | 30 | unchecked |  |
+| (top level) | 1 | ok |  |
+| vee | 15 | ok |  |
+| pill | 30 | ok |  |
 
 ### tools/icons/cursors.py (22)
 
 | function | line | mark | note |
 |---|---|---|---|
-| (top level) | 1 | unchecked |  |
-| __init__ | 23 | unchecked |  |
-| poly | 28 | unchecked |  |
-| line | 31 | unchecked |  |
-| rrect | 38 | unchecked |  |
-| disc | 41 | unchecked |  |
-| ring | 44 | unchecked |  |
-| rot | 48 | unchecked |  |
-| arrow | 56 | unchecked |  |
-| two_way | 59 | unchecked |  |
-| bar | 67 | unchecked |  |
-| hand | 71 | unchecked |  |
-| ibeam | 80 | unchecked |  |
-| seams | 86 | unchecked |  |
-| draw | 88 | unchecked |  |
-| cross | 100 | unchecked |  |
-| badge | 105 | unchecked |  |
-| spinner | 130 | unchecked |  |
-| soften | 155 | unchecked |  |
-| render | 160 | unchecked |  |
-| xcursor | 182 | unchecked |  |
-| main | 232 | unchecked |  |
+| (top level) | 1 | ok |  |
+| __init__ | 23 | ok |  |
+| poly | 28 | ok |  |
+| line | 31 | ok |  |
+| rrect | 38 | ok |  |
+| disc | 41 | ok |  |
+| ring | 44 | ok |  |
+| rot | 48 | ok |  |
+| arrow | 56 | ok |  |
+| two_way | 59 | ok |  |
+| bar | 67 | ok |  |
+| hand | 71 | ok |  |
+| ibeam | 80 | ok |  |
+| seams | 86 | ok |  |
+| draw | 88 | ok |  |
+| cross | 100 | ok |  |
+| badge | 105 | ok |  |
+| spinner | 130 | ok |  |
+| soften | 155 | ok |  |
+| render | 160 | ok |  |
+| xcursor | 182 | ok |  |
+| main | 232 | ok |  |
 
 ### tools/icons/gen.py (17)
 
 | function | line | mark | note |
 |---|---|---|---|
-| (top level) | 1 | unchecked |  |
-| squircle | 19 | unchecked |  |
-| rect | 28 | unchecked |  |
-| circle | 32 | unchecked |  |
-| poly | 36 | unchecked |  |
-| line | 43 | unchecked |  |
-| icon | 49 | unchecked |  |
-| lift | 72 | unchecked |  |
-| glint | 78 | unchecked |  |
-| path | 85 | unchecked |  |
-| text | 89 | unchecked |  |
-| fade | 94 | unchecked |  |
-| two | 99 | unchecked |  |
-| band | 103 | unchecked |  |
-| cog | 133 | unchecked |  |
-| ring | 142 | unchecked |  |
-| main | 346 | unchecked |  |
+| (top level) | 1 | ok |  |
+| squircle | 19 | ok |  |
+| rect | 28 | ok |  |
+| circle | 32 | ok |  |
+| poly | 36 | ok |  |
+| line | 43 | ok |  |
+| icon | 49 | ok |  |
+| lift | 72 | ok |  |
+| glint | 78 | ok |  |
+| path | 85 | ok |  |
+| text | 89 | ok |  |
+| fade | 94 | ok |  |
+| two | 99 | ok |  |
+| band | 103 | ok |  |
+| cog | 133 | ok |  |
+| ring | 142 | ok |  |
+| main | 346 | ok |  |
 
 ### tools/notesdoc/notedoc.cpp (42)
 
@@ -5150,49 +5150,49 @@ Emoji.js), docs/design/mockups (frozen copies of web/), artwork and config files
 
 | function | line | mark | note |
 |---|---|---|---|
-| (top level) | 1 | unchecked |  |
-| hide | 23 | unchecked |  |
+| (top level) | 1 | ok |  |
+| hide | 23 | ok |  |
 
 ### tools/update/mkupdate.sh (1)
 
 | function | line | mark | note |
 |---|---|---|---|
-| (top level) | 1 | unchecked |  |
+| (top level) | 1 | ok |  |
 
 ### tools/update/test-ssh.sh (1)
 
 | function | line | mark | note |
 |---|---|---|---|
-| (top level) | 1 | unchecked |  |
+| (top level) | 1 | ok |  |
 
 ### tools/wallpapers/catalog.py (3)
 
 | function | line | mark | note |
 |---|---|---|---|
-| (top level) | 1 | unchecked |  |
-| preview | 22 | unchecked |  |
-| main | 36 | unchecked |  |
+| (top level) | 1 | ok |  |
+| preview | 22 | ok |  |
+| main | 36 | ok |  |
 
 ### tools/wallpapers/gen.py (8)
 
 | function | line | mark | note |
 |---|---|---|---|
-| (top level) | 1 | unchecked |  |
-| rgb | 20 | unchecked |  |
-| smooth | 24 | unchecked |  |
-| save | 29 | unchecked |  |
-| field | 35 | unchecked |  |
-| ridge | 52 | unchecked |  |
-| hills | 63 | unchecked |  |
-| main | 128 | unchecked |  |
+| (top level) | 1 | ok |  |
+| rgb | 20 | ok |  |
+| smooth | 24 | ok |  |
+| save | 29 | ok |  |
+| field | 35 | ok |  |
+| ridge | 52 | ok |  |
+| hills | 63 | ok |  |
+| main | 128 | ok |  |
 
 ### tools/webengine/shim.cpp (3)
 
 | function | line | mark | note |
 |---|---|---|---|
-| siteOf | 20 | unchecked |  |
-| _ZN12QApplicationC1ERiPPci | 154 | unchecked |  |
-| _ZN15QGuiApplicationC1ERiPPci | 159 | unchecked |  |
+| siteOf | 20 | ok |  |
+| _ZN12QApplicationC1ERiPPci | 154 | ok |  |
+| _ZN15QGuiApplicationC1ERiPPci | 159 | ok |  |
 
 ### web/js/apps.js (43)
 

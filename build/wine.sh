@@ -4,6 +4,7 @@
 . "$(dirname "$0")/lib.sh"
 VER="${WINE_VER:-11.23~stonking-1}"
 mount_chroot
+trap umount_chroot EXIT   # a failed step must not leave /dev and /proc mounted in the image folder
 in_chroot bash -c "
 set -e
 dpkg --add-architecture i386
@@ -20,6 +21,3 @@ apt-mark hold winehq-staging wine-staging >/dev/null
 for b in /opt/wine-staging/bin/*; do [ -e /usr/bin/\$(basename \$b) ] || ln -s \$b /usr/bin/\$(basename \$b); done
 wine --version
 "
-rc=$?
-umount_chroot
-exit $rc

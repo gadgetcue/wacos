@@ -289,6 +289,12 @@ Variants {
 					}
 				}
 			}
+			// Orange while something records from a microphone, as on the Mac.
+			Rectangle {
+				visible: Prefs.opt("cc-privacy", true) !== false && Pipewire.nodes.values.some(n => n.isStream && n.audio && !n.isSink && n.properties["stream.capture.sink"] !== "true" && n.properties["stream.monitor"] !== "true")
+				Layout.alignment: Qt.AlignVCenter; Layout.leftMargin: 6
+				width: 7; height: 7; radius: 4; color: "#ff9f0a"
+			}
 			// The date and the time open their own things when Settings > Menu Bar says so.
 			BarButton {
 				visible: bar.dateApart && bar.dateText !== ""

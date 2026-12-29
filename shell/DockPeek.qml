@@ -9,11 +9,13 @@ PanelWindow {
 	property var item: null          // the Dock item being pointed at
 	property real anchorX: 0
 	property real dockHeight: 100
+	property string side: "bottom"
+	readonly property bool vert: side !== "bottom"
 	readonly property alias hovered: over.hovered
 	signal done()
 
 	readonly property var wins: item && item.app ? item.app.windows.slice(0, 6) : []
-	readonly property int tileW: Math.min(240, Math.floor((width - 40) / Math.max(1, wins.length)) - 8)
+	readonly property int tileW: vert ? Math.min(200, Math.floor((screen.height - 120) / Math.max(1, wins.length) * 1.3)) : Math.min(240, Math.floor((width - 40) / Math.max(1, wins.length)) - 8)
 	readonly property int shotH: Math.round(tileW * 0.6)
 
 	visible: wins.length > 0 && Shell.panel === ""
@@ -22,10 +24,11 @@ PanelWindow {
 	// A minimised window keeps the picture taken while it was on screen.
 	function grab() { Thumbs.take(wins.filter(w => !w.minimized).map(w => w.id)) }
 
-	anchors { bottom: true; left: true; right: true }
-	margins.bottom: dockHeight
+	anchors { bottom: true; left: peek.side !== "right"; right: peek.side !== "left"; top: peek.vert }
+	margins { bottom: peek.vert ? 0 : peek.dockHeight; left: peek.side === "left" ? peek.dockHeight : 0; right: peek.side === "right" ? peek.dockHeight : 0 }
 	exclusionMode: ExclusionMode.Ignore
 	implicitHeight: shotH + 50
+	implicitWidth: vert ? tileW + 16 : 100
 	color: "transparent"
 	WlrLayershell.layer: WlrLayer.Overlay
 	WlrLayershell.namespace: "wacos-peek"
@@ -37,13 +40,15 @@ PanelWindow {
 		strong: true
 		radius: 16
 		width: row.width + 12
-		height: peek.shotH + 46
-		x: Math.round(Math.max(8, Math.min(peek.width - width - 8, peek.anchorX - width / 2)))
-		anchors.bottom: parent.bottom
+		height: row.height + 12
+		x: peek.vert ? (peek.width - width) / 2 : Math.round(Math.max(8, Math.min(peek.width - width - 8, peek.anchorX - width / 2)))
+		// anchorX is measured along the Dock, in the Dock's own window, which covers the same height as this one.
+		y: peek.vert ? Math.round(Math.max(8, Math.min(peek.height - height - 8, peek.anchorX - height / 2))) : peek.height - height
 		HoverHandler { id: over }
-		Row {
+		Grid {
 			id: row
 			x: 6; y: 6
+			columns: peek.vert ? 1 : 6
 			spacing: 8
 			Repeater {
 				model: peek.wins

@@ -248,7 +248,7 @@ def audio_sources():
         if sink:
             out.append(sink + ".monitor")
     if o.get("capture-mic", False) is True:
-        out.append("")  # the default source
+        out.append(str(o.get("capture-mic-device", "") or ""))  # empty: the default source
     return out
 
 

@@ -622,7 +622,19 @@ def fonts():
     return [["Inter Variable", "Inter (standard)"]] + [[n, n] for n in sorted(names)]
 
 
+def microphones():
+    out, name = [["", "The system's choice"]], ""
+    for line in run("pactl", "list", "sources").splitlines():
+        line = line.strip()
+        if line.startswith("Name: "):
+            name = line[6:]
+        elif line.startswith("Description: ") and name and not name.endswith(".monitor"):
+            out.append([name, line[13:]])
+    return out
+
+
 OPTIONS = {
+    "capture-mic-device": microphones,
     "ui-font": fonts,
     "default-browser": browsers,
     "resolution": res_options,

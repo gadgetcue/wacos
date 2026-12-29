@@ -32,9 +32,12 @@ Scope {
 
 		Item {
 			id: area
-			x: 0; y: Theme.barHeight
-			width: parent.width
-			height: parent.height - Theme.barHeight - (Prefs.opt("dock-autohide", false) === true ? 10 : Prefs.dockIcon + 30)
+			// The room left beside the Dock, on whichever edge it stands.
+			readonly property string dockSide: Prefs.opt("dock-position", "bottom")
+			readonly property int dockRoom: Prefs.opt("dock-autohide", false) === true || Prefs.opt("dock-show", true) === false ? 10 : Prefs.dockIcon + 30
+			x: dockSide === "left" ? dockRoom : 0; y: Theme.barHeight
+			width: parent.width - (dockSide === "bottom" ? 0 : dockRoom)
+			height: parent.height - Theme.barHeight - (dockSide === "bottom" ? dockRoom : 10)
 			onWidthChanged: { WidgetStore.areaW = width; arrangeSoon.restart() }
 			onHeightChanged: { WidgetStore.areaH = height; arrangeSoon.restart() }
 			Timer { id: arrangeSoon; interval: 400; onTriggered: WidgetStore.arrange() }

@@ -38,7 +38,7 @@ Singleton {
 	// Menu shown by the menu bar: { x, items: [{ text, action } | { separator: true }] }
 	property var menu: null
 	// up: the menu grows upward from the Dock; centre: x is the middle of the thing clicked
-	function openMenu(x, items, up) { menu = { x: x, items: items, up: up === true }; panel = "menu" }
+	function openMenu(x, items, up, side) { menu = { x: x, items: items, up: up === true, side: side || "" }; panel = "menu" }
 	readonly property var minimisedWindows: windows.filter(w => w.minimized)
 	// Sign-in items are plain autostart files, as on any Linux desktop.
 	function loginFile(id) { return Quickshell.env("HOME") + "/.config/autostart/" + id + ".desktop" }
@@ -67,7 +67,8 @@ Singleton {
 	// A folder in the Dock, opened as a fan, grid or list above its icon.
 	property string stackPath: ""
 	property real stackX: 0
-	function openStack(path, x) { if (panel === "stack" && stackPath === path) { close(); return } stackPath = path; stackX = x; panel = "stack" }
+	property string stackSide: "bottom"      // where the Dock that opened the folder is
+	function openStack(path, x, side) { if (panel === "stack" && stackPath === path) { close(); return } stackPath = path; stackX = x; stackSide = side || "bottom"; panel = "stack" }
 
 	// ---- windows -------------------------------------------------------
 	property var windows: []

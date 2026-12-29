@@ -154,6 +154,7 @@ var pages = {
 		] },
 		{ title: "Screen Recording", rows: [
 			{ t: "toggle", k: "capture-mic", d: false, label: "Record the microphone" },
+			{ t: "pick", k: "capture-mic-device", d: "", dyn: true, label: "Microphone", needs: ["capture-mic", true, false] },
 			{ t: "toggle", k: "capture-audio", d: false, label: "Record the system's sound" },
 			{ t: "pick", k: "capture-quality", d: 1, label: "Quality", opts: [[0, "Low"], [1, "Medium"], [2, "High"]] },
 			{ t: "pick", k: "capture-fps", d: 30, label: "Frame rate (up to)", opts: [[15, "15 per second"], [24, "24 per second"], [30, "30 per second"], [60, "60 per second"]] },
@@ -258,7 +259,9 @@ var pages = {
 		{ title: "Dock", rows: [
 			{ t: "slider", k: "dock-mag", d: 1.6, min: 1.15, max: 2.2, label: "Magnification size" },
 			{ t: "slider", k: "dock-radius", d: 24, min: 6, max: 34, label: "Corner rounding" },
+			{ t: "pick", k: "dock-position", d: "bottom", label: "Position on screen", opts: [["left", "Left"], ["bottom", "Bottom"], ["right", "Right"]] },
 			{ t: "toggle", k: "dock-show", d: true, label: "Show Dock" },
+			{ t: "pick", k: "dock-screens", d: "all", label: "Show the Dock on", opts: [["all", "All displays"], ["main", "The main display only"]] },
 			{ t: "toggle", k: "dock-autohide", d: false, label: "Automatically hide and show the Dock" },
 			{ t: "toggle", k: "dock-launchpad", d: true, label: "Show Launchpad button in Dock" },
 			{ t: "toggle", k: "dock-trash", d: true, label: "Show Trash in Dock" },
@@ -410,6 +413,7 @@ var pages = {
 		] },
 		{ rows: [ { t: "link", label: "Weather & World Clock", page: "weather" } ] },
 		{ title: "Control Centre", rows: [
+			{ t: "toggle", k: "cc-privacy", d: true, label: "Show when an app uses the microphone", detail: "An orange dot in the menu bar." },
 			{ t: "button", label: "Put the tiles back as they were", text: "Reset Control Centre", act: "resetControlCentre" },
 			{ t: "toggle", k: "cc-icon-anim", d: true, label: "Animate icons", detail: "Icons move when their button is clicked." }
 		] }

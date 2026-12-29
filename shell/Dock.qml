@@ -6,12 +6,20 @@ import Quickshell.Wayland
 // them, magnification that follows the pointer directly, a ball-like launch bounce, name labels with a pointer,
 // menus on right-click, dragging to reorder or remove, a Downloads folder, minimised windows and the Trash.
 Variants {
-	model: Quickshell.screens
+	model: Prefs.opt("dock-screens", "all") === "main" ? Quickshell.screens.slice(0, 1) : Quickshell.screens
 	PanelWindow {
 		id: win
 		required property var modelData
 		screen: modelData
-		anchors { bottom: true; left: true; right: true }
+		// Bottom, or down the left or right edge (Settings > Desktop & Dock). On a side the same layout runs top to
+		// bottom: "along" is the direction the icons follow one another, "away" is out from the screen edge.
+		readonly property string side: Prefs.opt("dock-position", "bottom")
+		readonly property bool vert: side === "left" || side === "right"
+		readonly property real alongSize: vert ? height : width
+		function along(p) { return vert ? p.y : p.x }
+		// Where this window starts on the screen.
+		function origin() { return Qt.point(side === "right" ? screen.width - width : 0, screen.height - height) }
+		anchors { bottom: true; left: win.side !== "right"; right: win.side !== "left"; top: win.vert }
 		readonly property int icon: Theme.dockIcon                 // 32 to 96, Settings > Desktop & Dock > Size
 		readonly property int gap: 8                               // between icons
 		readonly property int pad: 8                               // shelf around the icons
@@ -41,13 +49,18 @@ Variants {
 		property real drop: tucked ? icon + pad * 2 + lift + 8 : 0
 		Behavior on drop { NumberAnimation { duration: Theme.motion ? 240 : 0; easing.type: Easing.OutCubic } }
 		implicitHeight: Math.round(icon * maxScale) + 64
+		implicitWidth: Math.round(icon * maxScale) + 360      // room for the name labels beside the icons
 		exclusiveZone: autoHide ? 0 : icon + pad * 2 + lift + 3
 		color: "transparent"
 		WlrLayershell.layer: WlrLayer.Top
 		WlrLayershell.namespace: "wacos-dock"
 		BackgroundEffect.blurRegion: Region { item: win.drop > win.icon ? null : shelf; radius: shelf.radius }
 		mask: Region { item: hit; Region { item: edge } }
-		MouseArea { id: edge; anchors { left: parent.left; right: parent.right; bottom: parent.bottom } height: 3; hoverEnabled: true; acceptedButtons: Qt.NoButton }
+		MouseArea {
+			id: edge
+			x: win.side === "right" ? parent.width - 3 : 0; y: win.vert ? 0 : parent.height - 3
+			width: win.vert ? 3 : parent.width; height: win.vert ? parent.height : 3
+			 hoverEnabled: true; acceptedButtons: Qt.NoButton }
 
 		// Magnification, as MacDock does it (MacDock.cs): each icon's size is aimed from its distance to the
 		// pointer measured where the icon rests, never where it is now, and follows that aim on a nearly
@@ -79,11 +92,11 @@ Variants {
 		// Dragging a pinned icon: sideways to reorder, up and away to remove.
 		property string dragKey: ""
 		property int dragFrom: -1
-		property real dragDx: 0
-		property real dragDy: 0
+		property real dragAlong: 0
+		property real dragAway: 0
 		readonly property real slotW: icon + gap
-		readonly property bool dragOut: dragKey !== "" && dragDy < -(icon * 1.4)
-		readonly property int dragTo: dragKey === "" ? -1 : Math.max(0, Math.min(Prefs.pinned.length - 1, dragFrom + Math.round(dragDx / slotW)))
+		readonly property bool dragOut: dragKey !== "" && dragAway > icon * 1.4
+		readonly property int dragTo: dragKey === "" ? -1 : Math.max(0, Math.min(Prefs.pinned.length - 1, dragFrom + Math.round(dragAlong / slotW)))
 		function endDrag() {
 			if (dragKey === "") return
 			const l = []
@@ -98,60 +111,66 @@ Variants {
 				for (const p of held) free.splice(Math.min(p[1], free.length), 0, p[0])
 				Prefs.pinned = free
 			}
-			dragKey = ""; dragDx = 0; dragDy = 0; dragFrom = -1
+			dragKey = ""; dragAlong = 0; dragAway = 0; dragFrom = -1
 		}
 
+		// x is the place along the Dock, in screen coordinates.
 		function dockMenu(x) {
 			Shell.openMenu(x, [
 				{ text: autoHide ? "Turn Hiding Off" : "Turn Hiding On", action: () => Prefs.setOpt("dock-autohide", !autoHide) },
 				{ text: Prefs.magnify ? "Turn Magnification Off" : "Turn Magnification On", action: () => Prefs.magnify = !Prefs.magnify },
 				{ text: lockAll ? "Unlock Icon Positions" : "Lock Icon Positions", action: () => Prefs.setOpt("dock-lock-all", !lockAll) },
 				{ separator: true },
+				{ text: "Position on Screen: Left", check: side === "left", action: () => Prefs.setOpt("dock-position", "left") },
+				{ text: "Position on Screen: Bottom", check: !vert, action: () => Prefs.setOpt("dock-position", "bottom") },
+				{ text: "Position on Screen: Right", check: side === "right", action: () => Prefs.setOpt("dock-position", "right") },
+				{ separator: true },
 				{ text: "Dock Settings…", action: () => Shell.run(["wacos-settings", "dock"]) }
-			], true)
+			], true, side)
 		}
 
 		// Input area: the shelf plus the room icons grow into.
 		Item {
 			id: hit
 			z: 1
-			anchors.horizontalCenter: parent.horizontalCenter
-			anchors.alignWhenCentered: false
-			anchors.bottom: parent.bottom
-			anchors.bottomMargin: -win.drop
-			width: shelf.width + 40
-			height: win.hovering || win.dragKey !== "" ? parent.height : win.icon + win.pad * 2 + win.lift + 3
+			readonly property bool wide: win.hovering || win.dragKey !== ""
+			readonly property real rest: win.icon + win.pad * 2 + win.lift + 3
+			width: !win.vert ? shelf.width + 40 : wide ? parent.width : rest
+			height: win.vert ? shelf.height + 40 : wide ? parent.height : rest
+			x: !win.vert ? (parent.width - width) / 2 : win.side === "left" ? -win.drop : parent.width - width + win.drop
+			y: win.vert ? (parent.height - height) / 2 : parent.height - height + win.drop
 			HoverHandler {
 				id: hover
-				onPointChanged: if (hovered) { win.pointerX = point.scenePosition.x; motion.start() }
-				onHoveredChanged: { if (hovered) win.pointerX = point.scenePosition.x; win.hovering = hovered }
+				onPointChanged: if (hovered) { win.pointerX = win.along(point.scenePosition); motion.start() }
+				onHoveredChanged: { if (hovered) win.pointerX = win.along(point.scenePosition); win.hovering = hovered }
 			}
 			MouseArea {
 				anchors.fill: parent; z: -1
 				acceptedButtons: Qt.RightButton
-				onClicked: e => win.dockMenu(mapToItem(null, e.x, 0).x)
+				onClicked: e => win.dockMenu(win.along(mapToItem(null, e.x, e.y)) + win.along(win.origin()))
 			}
 		}
 
 		Glass {
 			id: shelf
-			anchors.horizontalCenter: parent.horizontalCenter
-			anchors.alignWhenCentered: false
-			anchors.bottom: parent.bottom
-			anchors.bottomMargin: win.lift - win.drop
-			height: win.icon + win.pad * 2
-			width: row.width + win.pad * 2 - win.gap
+			readonly property real thick: win.icon + win.pad * 2
+			readonly property real run: (win.vert ? row.height : row.width) + win.pad * 2 - win.gap
+			width: win.vert ? thick : run
+			height: win.vert ? run : thick
+			x: !win.vert ? (parent.width - width) / 2 : win.side === "left" ? win.lift - win.drop : parent.width - width - win.lift + win.drop
+			y: win.vert ? (parent.height - height) / 2 : parent.height - height - win.lift + win.drop
 			// 50 on the Settings slider is the macOS shelf (a little over a third of its height); 100 is a full pill.
-			radius: Math.min(height / 2, Number(Prefs.opt("dock-radius", Math.round(height * 0.36))))
+			radius: Math.min(thick / 2, Number(Prefs.opt("dock-radius", Math.round(thick * 0.36))))
 		}
 
-		Row {
+		Grid {
 			id: row
 			parent: hit
-			anchors.horizontalCenter: parent.horizontalCenter
-			anchors.alignWhenCentered: false
-			anchors.bottom: parent.bottom
-			anchors.bottomMargin: win.lift + win.pad
+			columns: win.vert ? 1 : 1000
+			verticalItemAlignment: Grid.AlignBottom
+			horizontalItemAlignment: win.side === "right" ? Grid.AlignRight : Grid.AlignLeft
+			x: !win.vert ? (parent.width - width) / 2 : win.side === "left" ? win.lift + win.pad : parent.width - width - win.lift - win.pad
+			y: win.vert ? (parent.height - height) / 2 : parent.height - height - win.lift - win.pad
 			spacing: 0
 
 			DockItem { special: "launchpad"; label: "Applications"; visible: Prefs.opt("dock-launchpad", true) !== false }
@@ -181,9 +200,9 @@ Variants {
 			const part = (k, r) => k + "=" + Math.round(r.x) + "," + Math.round(r.y) + "," + Math.round(r.width) + "," + Math.round(r.height)
 			const out = []
 			for (let i = 0; i < mins.count; i++) { const d = mins.itemAt(i); if (d && d.win_) out.push(part(d.win_.id, d.spot())) }
-			const p = row.mapToItem(null, row.width, 0), top = win.screen.height - win.height + p.y
-			const edge = tail.visible ? p.x - win.icon - win.gap : p.x
-			out.push(part("next", Qt.rect(edge - (win.icon + win.gap) / 2, top, win.icon, win.icon)))
+			const o = win.origin(), p = row.mapToItem(null, win.vert ? 0 : row.width, win.vert ? row.height : 0)
+			const end = win.along(p) + win.along(o) - (tail.visible ? win.icon + win.gap : 0) - (win.icon + win.gap) / 2
+			out.push(part("next", win.vert ? Qt.rect(p.x + o.x, end, win.icon, win.icon) : Qt.rect(end, p.y + o.y, win.icon, win.icon)))
 			// With Stage Manager on, windows leave the stage for their cards at the left instead.
 			for (const t of Stage.targets) out.push(part(t.id, t))
 			return out.join(";")
@@ -192,7 +211,7 @@ Variants {
 			id: genieTimer; interval: 180
 			onTriggered: { if (win.hovering) { restart(); return } const t = win.genieTargets(); if (t !== win.genieSent) { win.genieSent = t; Shell.run(["wacos-genie", t]) } }
 		}
-		Connections { target: row; function onWidthChanged() { genieTimer.restart() } function onXChanged() { genieTimer.restart() } }
+		Connections { target: row; function onWidthChanged() { genieTimer.restart() } function onXChanged() { genieTimer.restart() } function onHeightChanged() { genieTimer.restart() } function onYChanged() { genieTimer.restart() } }
 		Connections { target: mins; function onCountChanged() { genieTimer.restart() } }
 		Connections { target: Stage; function onTargetsChanged() { genieTimer.restart() } }
 		Connections { target: win; function onIconChanged() { genieTimer.restart() } function onHeightChanged() { genieTimer.restart() } }
@@ -204,15 +223,15 @@ Variants {
 			item: win.peekItem
 			anchorX: win.peekItem ? win.peekItem.restCentre : 0
 			dockHeight: win.icon * win.maxScale + win.pad + win.lift + 40
+			side: win.side
 			onHoveredChanged: if (!hovered) peekClose.restart(); else peekClose.stop()
 			onDone: { win.peekItem = null; win.peekNext = null }
 		}
 
 		component Divider: Item {
 			readonly property real restW: visible ? 9 + win.gap : 0
-			width: 9 + win.gap; height: win.icon
-			anchors.bottom: parent ? parent.bottom : undefined
-			Rectangle { anchors.centerIn: parent; width: 1; height: win.icon - 8; color: Theme.line }
+			width: win.vert ? win.icon : 9 + win.gap; height: win.vert ? 9 + win.gap : win.icon
+			Rectangle { anchors.centerIn: parent; width: win.vert ? win.icon - 8 : 1; height: win.vert ? 1 : win.icon - 8; color: Theme.line }
 		}
 
 		component DockItem: Item {
@@ -241,7 +260,7 @@ Variants {
 					if (c === it) before = total
 					total += c.restW
 				}
-				return (win.width - total) / 2 + before + (restW - sepW) / 2
+				return (win.alongSize - total) / 2 + before + (restW - sepW) / 2
 			}
 			// Cosine-squared falloff, reaching a little over two icons to each side.
 			readonly property real goal: {
@@ -268,9 +287,9 @@ Variants {
 				scaleV = done ? 0 : v
 				return !done
 			}
-			width: win.icon * scaleNow + win.gap + sepW
-			height: win.icon * scaleNow
-			anchors.bottom: parent ? parent.bottom : undefined
+			readonly property real size: win.icon * scaleNow
+			width: win.vert ? size : size + win.gap + sepW
+			height: win.vert ? size + win.gap + sepW : size
 
 			// Icons glide aside while another one is dragged over them.
 			readonly property real shift: {
@@ -319,9 +338,11 @@ Variants {
 
 			Item {
 				id: face
-				width: parent.height; height: parent.height
-				x: (parent.width - it.sepW - width) / 2 + it.shiftNow + (it.dragged ? win.dragDx : 0)
-				y: -it.hop + (it.dragged ? Math.min(0, win.dragDy) : 0)
+				width: it.size; height: it.size
+				readonly property real slid: it.shiftNow + (it.dragged ? win.dragAlong : 0)
+				readonly property real out: it.hop + (it.dragged ? Math.max(0, win.dragAway) : 0)
+				x: win.vert ? (win.side === "left" ? out : -out) : (parent.width - it.sepW - width) / 2 + slid
+				y: win.vert ? (parent.height - it.sepW - height) / 2 + slid : -out
 				z: it.dragged ? 10 : 0
 				opacity: it.dragged && win.dragOut ? 0.55 : 1
 				scale: ma.pressed && !it.dragged ? 0.88 : dropArea.containsDrag && dropArea.ok ? 1.12 : 1
@@ -339,9 +360,8 @@ Variants {
 
 			Rectangle {
 				visible: it.running && Prefs.opt("dock-dots", true) !== false
-				x: face.x + (face.width - width) / 2
-				anchors.top: parent.bottom
-				anchors.topMargin: 2
+				x: win.side === "left" ? -width - 2 : win.side === "right" ? it.width + 2 : face.x + (face.width - width) / 2
+				y: win.vert ? face.y + (face.height - height) / 2 : it.height + 2
 				width: 4; height: 4; radius: 2
 				color: Theme.text
 				opacity: 0.8
@@ -354,13 +374,13 @@ Variants {
 				visible: opacity > 0.01
 				opacity: show ? 1 : 0
 				Behavior on opacity { NumberAnimation { duration: tipBox.show ? 0 : Theme.fast; easing.type: Easing.OutCubic } }
-				x: face.x + (face.width - width) / 2
-				anchors.bottom: parent.top
-				anchors.bottomMargin: 12 + it.hop
+				x: win.side === "left" ? it.width + 12 + it.hop : win.side === "right" ? -width - 12 - it.hop : face.x + (face.width - width) / 2
+				y: win.vert ? face.y + (face.height - height) / 2 : -height - 12 - it.hop
 				width: Math.min(260, tip.implicitWidth + 24); height: 28
 				Rectangle {
 					width: 11; height: 11; rotation: 45; radius: 2
-					anchors.horizontalCenter: parent.horizontalCenter; anchors.verticalCenter: parent.bottom; anchors.verticalCenterOffset: -2
+					x: win.side === "left" ? -width / 2 + 2 : win.side === "right" ? parent.width - width / 2 - 2 : (parent.width - width) / 2
+					y: win.vert ? (parent.height - height) / 2 : parent.height - height / 2 - 2
 					color: bubble.color
 				}
 				Rectangle {
@@ -373,8 +393,9 @@ Variants {
 			}
 			Rectangle {
 				visible: it.sepW > 0
-				x: parent.width - it.sepW / 2 - 1; anchors.bottom: parent.bottom; anchors.bottomMargin: 4
-				width: 1; height: win.icon - 8; color: Theme.line
+				x: win.vert ? (parent.width - width) / 2 : parent.width - it.sepW / 2 - 1
+				y: win.vert ? parent.height - it.sepW / 2 - 1 : parent.height - height - 4
+				width: win.vert ? win.icon - 8 : 1; height: win.vert ? 1 : win.icon - 8; color: Theme.line
 			}
 
 			// Files dropped on an icon: an app opens them, a folder takes them, the Trash throws them away.
@@ -450,11 +471,11 @@ Variants {
 				return m
 			}
 			// This icon's place on the screen.
-			function spot() { const p = face.mapToItem(null, 0, 0); return Qt.rect(p.x, win.screen.height - win.height + p.y, face.width, face.height) }
+			function spot() { const p = face.mapToItem(null, 0, 0), o = win.origin(); return Qt.rect(p.x + o.x, p.y + o.y, face.width, face.height) }
 			function open() {
 				if (special === "launchpad") { Shell.toggle("launchpad"); return }
 				if (special === "trash") { Shell.run(["wacos-app", "files", Quickshell.env("HOME") + "/.local/share/Trash/files"]); return }
-				if (folderPath !== "") { Shell.openStack(folderPath, it.mapToItem(null, (it.width - it.sepW) / 2, 0).x); return }
+				if (folderPath !== "") { Shell.openStack(folderPath, win.along(face.mapToItem(null, face.width / 2, face.height / 2)) + win.along(win.origin()), win.side); return }
 				if (special === "window") { Shell.wm("activate " + win_.id); return }
 				if (!running) Shell.start(app.entry, it.spot())
 				else Shell.activateApp(app)
@@ -488,7 +509,10 @@ Variants {
 					const p = mapToItem(null, e.x, e.y)
 					if (it.locked) return
 					if (win.dragKey === "" && Math.abs(p.x - downX) + Math.abs(p.y - downY) > 8) { win.dragFrom = Prefs.pinned.indexOf(it.app.entry.id); win.dragKey = it.app.key }
-					if (it.dragged) { win.dragDx = p.x - downX; win.dragDy = p.y - downY }
+					if (it.dragged) {
+						win.dragAlong = win.vert ? p.y - downY : p.x - downX
+						win.dragAway = win.side === "left" ? p.x - downX : win.side === "right" ? downX - p.x : downY - p.y
+					}
 				}
 				onReleased: e => { if (win.dragKey !== "") { win.endDrag(); moved = true } }
 				onCanceled: win.endDrag()
@@ -496,7 +520,7 @@ Variants {
 				onClicked: e => {
 					if (moved) { moved = false; return }
 					win.peekItem = null; win.peekNext = null; peekOpen.stop()
-					if (e.button === Qt.RightButton) { Shell.openMenu(it.mapToItem(null, it.width / 2, 0).x, it.menuItems(), true); return }
+					if (e.button === Qt.RightButton) { Shell.openMenu(win.along(face.mapToItem(null, face.width / 2, face.height / 2)) + win.along(win.origin()), it.menuItems(), true, win.side); return }
 					if (e.button === Qt.MiddleButton && it.app && it.app.entry) { Shell.start(it.app.entry); return }
 					rest.stop()
 					if (previews && previewOnClick && it.app.windows.length > 1) { win.peekNext = it; win.peekItem = it; return }

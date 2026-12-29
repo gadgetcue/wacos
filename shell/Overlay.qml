@@ -60,7 +60,7 @@ PanelWindow {
 	Region { id: padBlur; item: pad; radius: 26 }
 	Region {
 		id: panelBlur
-		item: win.cur === "spotlight" ? spot : win.cur === "menu" ? menu : win.cur === "notes" ? notes : win.cur === "stack" && Prefs.opt("stack-style", "fan") === "grid" ? fanStack.gridPanel : null
+		item: win.cur === "spotlight" ? spot : win.cur === "menu" ? menu : win.cur === "notes" ? notes : win.cur === "stack" && fanStack.style === "grid" ? fanStack.gridPanel : null
 		radius: win.cur === "menu" ? 12 : win.cur === "notes" || win.cur === "stack" ? 22 : 28
 	}
 
@@ -84,14 +84,17 @@ PanelWindow {
 	Glass {
 		id: menu
 		readonly property bool up: !!(Shell.menu && Shell.menu.up)
+		// From a Dock on the left or right the menu opens beside it, level with the icon.
+		readonly property string side: up && Shell.menu && (Shell.menu.side === "left" || Shell.menu.side === "right") ? Shell.menu.side : ""
 		property int blink: -1          // row that is flashing after a click
 		visible: win.cur === "menu"
 		strong: true
 		radius: 12
-		opacity: win.t; scale: win.zoom; transformOrigin: up ? Item.Bottom : Item.Top
-		transform: Translate { y: menu.up ? -win.slide : win.slide } // not in y: the blur region stays at rest
-		x: Shell.menu ? Math.max(8, Math.min(up ? Shell.menu.x - width / 2 : Shell.menu.x, win.width - width - 8)) : 0
-		y: up ? win.height - Theme.dockIcon - 34 - height : Theme.barHeight + 2
+		opacity: win.t; scale: win.zoom; transformOrigin: side === "left" ? Item.Left : side === "right" ? Item.Right : up ? Item.Bottom : Item.Top
+		transform: Translate { y: menu.side ? 0 : menu.up ? -win.slide : win.slide } // not in y: the blur region stays at rest
+		x: !Shell.menu ? 0 : side === "left" ? Theme.dockIcon + 34 : side === "right" ? win.width - Theme.dockIcon - 34 - width
+			: Math.max(8, Math.min(up ? Shell.menu.x - width / 2 : Shell.menu.x, win.width - width - 8))
+		y: side ? Math.max(Theme.barHeight + 2, Math.min(Shell.menu.x - height / 2, win.height - height - 8)) : up ? win.height - Theme.dockIcon - 34 - height : Theme.barHeight + 2
 		width: 250
 		height: menuCol.implicitHeight + 12
 		MouseArea { anchors.fill: parent }

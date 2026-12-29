@@ -8,7 +8,9 @@ Item {
 	id: stack
 	readonly property bool on: Shell.panel === "stack"
 	property real t: 1
-	readonly property string style: Prefs.opt("stack-style", "fan")
+	// Beside a Dock on the left or right there is no room for a fan, so the folder opens as a grid.
+	readonly property string side: Shell.stackSide
+	readonly property string style: side !== "bottom" ? "grid" : Prefs.opt("stack-style", "fan")
 	property var files: []
 	readonly property int shown: style === "grid" ? Math.min(files.length, 24) : Math.min(files.length, Math.max(3, Math.min(10, Math.floor((height - base - 90) / 66))))
 	readonly property real base: Theme.dockIcon + 34      // the top of the Dock, from the bottom of the screen
@@ -86,11 +88,11 @@ Item {
 		radius: 22
 		readonly property int cols: Math.max(1, Math.min(5, stack.shown))
 		width: Math.max(300, cols * 104 + 28)
-		height: Math.min(stack.height - stack.base - 60, flow.implicitHeight + 62)
-		x: Math.round(Math.max(8, Math.min(stack.width - width - 8, stack.originX - width / 2)))
-		y: stack.height - stack.base - height - 8
+		height: Math.min(stack.height - (stack.side === "bottom" ? stack.base + 60 : 80), flow.implicitHeight + 62)
+		x: Math.round(stack.side === "left" ? stack.base + 8 : stack.side === "right" ? stack.width - stack.base - width - 8 : Math.max(8, Math.min(stack.width - width - 8, stack.originX - width / 2)))
+		y: stack.side === "bottom" ? stack.height - stack.base - height - 8 : Math.round(Math.max(Theme.barHeight + 8, Math.min(stack.height - height - 8, stack.originX - height / 2)))
 		opacity: stack.t
-		scale: 0.85 + 0.15 * stack.t; transformOrigin: Item.Bottom
+		scale: 0.85 + 0.15 * stack.t; transformOrigin: stack.side === "left" ? Item.Left : stack.side === "right" ? Item.Right : Item.Bottom
 		MouseArea { anchors.fill: parent }
 		Flickable {
 			anchors { fill: parent; margins: 14; bottomMargin: 48 }

@@ -4,7 +4,9 @@ A Mac-style desktop operating system, built on Ubuntu, that aims to run Linux, W
 
 **WacOS is an independent project. It is not affiliated with, endorsed by or sponsored by Apple Inc.** It contains no Apple software, artwork, fonts or sounds. See [Trademarks and affiliation](#trademarks-and-affiliation).
 
-Status: early and experimental. It has only been run in an emulator, never on a real computer. Do not install it on a machine whose data you care about.
+**Download:** [WacOS on the Releases page](https://github.com/gadgetcue/wacos/releases). Then follow the [installation guide](docs/install.md).
+
+Status: early and experimental. It is tested mostly in emulators and virtual machines. On the one real laptop tried so far, version 0.6 stopped at a text screen when starting from USB; 0.7 contains a fix that has not been confirmed on real hardware yet. Do not install it on a machine whose data you care about.
 
 ![The WacOS desktop](docs/screenshots/desktop.jpg)
 
@@ -31,7 +33,7 @@ The desktop itself (menu bar, Dock, Launchpad, Spotlight-style search, Control C
 
 ## What was tested
 
-Tests ran in QEMU without hardware acceleration and directly on the build machine. Nothing has been run on a real computer yet.
+Tests ran in QEMU without hardware acceleration and directly on the build machine. The list below was run in emulators. Real hardware is still largely untested (see the status note at the top).
 
 Passed:
 
@@ -104,7 +106,16 @@ The live session signs in as user `wacos` with password `wacos`. The installer a
 
 ## Getting a disk image
 
-There is no download yet. The ISO is about 2.9 GB and is not part of this repository; build it with the steps above.
+Download it from the [Releases page](https://github.com/gadgetcue/wacos/releases) and follow the [installation guide](docs/install.md), or build it with the steps above.
+
+## Credits and support
+
+WacOS is made by **GadgetCue**. Its look, motion and many features follow [MacDock](https://github.com/gadgetcue/MacDock), by the same author. It stands on Ubuntu, KDE's KWin, Quickshell, Qt, Darling, Wine, Waydroid and the other projects listed in [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md).
+
+If you like it, please follow to show your support:
+
+- YouTube: [@gadgetcue](https://www.youtube.com/@gadgetcue)
+- Instagram: [@gadgetcue](https://www.instagram.com/gadgetcue)
 
 ## Licence
 

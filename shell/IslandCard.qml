@@ -342,7 +342,7 @@ Item {
 			readonly property var list: [{ k: "focus", t: "Focus", c: "#ff375f", goal: Isle.num("island-focus-goal", 120), unit: " min" },
 				{ k: "water", t: "Water", c: "#0a84ff", goal: Isle.num("island-water-goal", 8), unit: "" },
 				{ k: "stand", t: "Stand", c: "#ff9f0a", goal: Isle.num("island-stand-goal", 12), unit: "" }]
-			readonly property var timer: Isle.timers.find(t => t.label === "Focus") || null
+			readonly property bool started: Isle.pomoRunning || Isle.pomoLeft < Isle.pomoTotal || Isle.pomoBreak
 			Repeater {
 				model: rg.list
 				IslandRing {
@@ -360,17 +360,16 @@ Item {
 					IslandText {
 						required property var modelData
 						width: parent.width; height: 29; verticalAlignment: Text.AlignVCenter; size: 12; color: modelData.c
-						text: modelData.t + "  " + (modelData.k === "focus" && rg.timer ? Isle.mmss(rg.timer.left) : (Isle.day[modelData.k] || 0) + " / " + modelData.goal + modelData.unit)
+						text: (modelData.k === "focus" && rg.started ? (Isle.pomoBreak ? "Break" : "Focus") + "  " + Isle.mmss(Isle.pomoLeft) + (Isle.pomoRunning ? "" : "  paused") : modelData.t + "  " + (Isle.day[modelData.k] || 0) + " / " + modelData.goal + modelData.unit)
 					}
 				}
 			}
 			Column {
 				anchors { right: parent.right; rightMargin: 18; verticalCenter: parent.verticalCenter }
 				spacing: 4
-				IslandButton { width: 76; size: 25; label: rg.timer ? "Stop" : "Start"; tint: rg.timer ? "#ff453a" : "#30d158"; wash: tint
-					onClicked: rg.timer ? Isle.removeTimer(rg.timer.id) : Isle.addTimer(Isle.num("island-focus-minutes", 25), "Focus") }
-				IslandButton { width: 76; size: 25; label: "+ Glass"; onClicked: Isle.dayAdd("water", 1) }
-				IslandButton { width: 76; size: 25; label: "Stood up"; onClicked: Isle.dayAdd("stand", 1) }
+				IslandButton { width: 76; size: 25; label: Isle.pomoRunning ? "Pause" : rg.started ? "Resume" : "Start"; tint: rg.started ? "#ffffff" : "#30d158"; wash: tint; onClicked: Isle.pomoToggle() }
+				IslandButton { width: 76; size: 25; label: "+ Glass"; onClicked: { Isle.dayAdd("water", 1); Isle.lastWater = Date.now() } }
+				IslandButton { width: 76; size: 25; label: rg.started ? "Stop" : "Stood up"; tint: rg.started ? "#ff453a" : "#ffffff"; wash: tint; onClicked: { if (rg.started) Isle.pomoReset(); else { Isle.dayAdd("stand", 1); Isle.lastStand = Date.now() } } }
 			}
 		}
 	}

@@ -385,29 +385,9 @@ Item {
 		id: focusTab
 		Column {
 			spacing: 10
-			Rectangle {
-				visible: Isle.on("island-pomodoro")
-				width: parent.width; height: 96; radius: 18; color: Qt.rgba(1, 1, 1, 0.08)
-				Item { id: pr; x: 16; anchors.verticalCenter: parent.verticalCenter; width: 64; height: 64
-					IslandRing { size: 64; line: 6; color: Isle.pomoBreak ? "#30d158" : "#ff453a"; value: 1 - Isle.pomoLeft / Math.max(1, Isle.pomoTotal) }
-					Ico { anchors.centerIn: parent; name: "focus"; size: 22; color: "#ffffff" } }
-				Column {
-					anchors { left: pr.right; leftMargin: 14; verticalCenter: parent.verticalCenter }
-					IslandText { text: Isle.mmss(Isle.pomoLeft); size: 30; font.weight: Font.Light }
-					IslandText { text: (Isle.pomoBreak ? "Break" : "Focus") + ", " + (Isle.day.focus || 0) + " min today"; dim: true; size: 12 }
-				}
-				Row {
-					anchors { right: parent.right; rightMargin: 14; verticalCenter: parent.verticalCenter }
-					spacing: 8
-					IslandButton { size: 38; icon: Isle.pomoRunning ? "pause" : "play"; filled: true; onClicked: Isle.pomoToggle() }
-					IslandButton { size: 38; icon: "rotate"; onClicked: Isle.pomoReset() }
-				}
-			}
 			IslandCard { visible: Isle.on("island-rings"); cid: "rings"; w: sheet.inner }
 			Flow {
 				width: parent.width; spacing: 8
-				IslandButton { visible: Isle.on("island-water"); size: 30; label: "Drank a glass"; onClicked: { Isle.dayAdd("water", 1); Isle.lastWater = Date.now() } }
-				IslandButton { visible: Isle.on("island-stand"); size: 30; label: "Stood up"; onClicked: { Isle.dayAdd("stand", 1); Isle.lastStand = Date.now() } }
 				IslandButton { visible: Isle.on("island-dnd"); size: 30; label: "Do Not Disturb"; lit: Shell.doNotDisturb; onClicked: Shell.doNotDisturb = !Shell.doNotDisturb }
 				IslandButton { visible: Isle.on("island-dnd"); size: 30; label: "1 hour"; onClicked: Extra.dnd(60) }
 				IslandButton { visible: Isle.on("island-dnd"); size: 30; label: "Until tomorrow"; onClicked: Extra.dnd(-1) }

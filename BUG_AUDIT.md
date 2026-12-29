@@ -203,20 +203,22 @@ Emoji.js), docs/design/mockups (frozen copies of web/), artwork and config files
 | trash | 419 | unchecked |  |
 | main | 428 | unchecked |  |
 
-### rootfs-overlay/usr/bin/wacos-clockd (10)
+### rootfs-overlay/usr/bin/wacos-clockd (12)
 
 | function | line | mark | note |
 |---|---|---|---|
-| (top level) | 1 | unchecked |  |
-| sound_file | 34 | unchecked |  |
-| player | 58 | unchecked |  |
-| read | 65 | unchecked |  |
-| ring | 73 | unchecked |  |
-| falls_on | 99 | unchecked |  |
-| due_now | 112 | unchecked |  |
-| announce | 138 | unchecked |  |
-| loop | 147 | unchecked |  |
-| main | 185 | unchecked |  |
+| (top level) | 1 | ok |  |
+| sound_file | 34 | ok |  |
+| player | 58 | ok |  |
+| read | 65 | ok |  |
+| ring | 73 | ok |  |
+| ring_later | 100 | ok |  |
+| turn | 102 | ok |  |
+| falls_on | 112 | fixed | a deleted first occurrence still alerted |
+| due_now | 127 | ok |  |
+| announce | 153 | ok |  |
+| loop | 162 | fixed | alarms and reminders due while something rang were missed |
+| main | 200 | ok |  |
 
 ### rootfs-overlay/usr/bin/wacos-fileop (12)
 
@@ -345,17 +347,17 @@ Emoji.js), docs/design/mockups (frozen copies of web/), artwork and config files
 
 | function | line | mark | note |
 |---|---|---|---|
-| (top level) | 1 | unchecked |  |
-| source | 17 | unchecked |  |
-| header | 29 | unchecked |  |
-| load | 34 | unchecked |  |
-| store | 42 | unchecked |  |
-| record | 51 | unchecked |  |
-| peaks | 94 | unchecked |  |
-| trim | 119 | unchecked |  |
-| enhance | 125 | unchecked |  |
-| transcribe | 133 | unchecked |  |
-| main | 143 | unchecked |  |
+| (top level) | 1 | ok |  |
+| source | 17 | ok |  |
+| header | 29 | ok |  |
+| load | 34 | fixed | an unreadable recording was emptied by trim |
+| store | 44 | ok |  |
+| record | 53 | ok |  |
+| peaks | 96 | ok |  |
+| trim | 121 | ok |  |
+| enhance | 127 | ok |  |
+| transcribe | 135 | ok |  |
+| main | 145 | ok |  |
 
 ### rootfs-overlay/usr/bin/wacos-nightlight (1)
 
@@ -420,14 +422,14 @@ Emoji.js), docs/design/mockups (frozen copies of web/), artwork and config files
 
 | function | line | mark | note |
 |---|---|---|---|
-| (top level) | 1 | unchecked |  |
-| flat | 14 | unchecked |  |
-| frames | 25 | unchecked |  |
-| join | 34 | unchecked |  |
-| reduce | 39 | unchecked |  |
-| reducepdf | 58 | unchecked |  |
-| convert | 76 | unchecked |  |
-| main | 88 | unchecked |  |
+| (top level) | 1 | ok |  |
+| flat | 14 | ok |  |
+| frames | 25 | ok |  |
+| join | 34 | ok |  |
+| reduce | 39 | ok |  |
+| reducepdf | 58 | ok |  |
+| convert | 76 | fixed | transparency lost when converting to WebP |
+| main | 88 | ok |  |
 
 ### rootfs-overlay/usr/bin/wacos-phone (6)
 
@@ -444,33 +446,33 @@ Emoji.js), docs/design/mockups (frozen copies of web/), artwork and config files
 
 | function | line | mark | note |
 |---|---|---|---|
-| (top level) | 1 | unchecked |  |
-| kind_of | 17 | unchecked |  |
-| taken | 33 | unchecked |  |
-| video_thumb | 46 | unchecked |  |
-| video_info | 59 | unchecked |  |
-| index | 69 | unchecked |  |
-| curve | 126 | unchecked |  |
-| apply | 130 | unchecked |  |
-| tone | 157 | unchecked |  |
-| render | 214 | unchecked |  |
-| auto | 233 | unchecked |  |
-| bring | 252 | unchecked |  |
-| main | 268 | unchecked |  |
+| (top level) | 1 | ok |  |
+| kind_of | 17 | ok |  |
+| taken | 33 | ok |  |
+| video_thumb | 46 | ok |  |
+| video_info | 59 | ok |  |
+| index | 69 | ok |  |
+| curve | 126 | ok |  |
+| apply | 130 | ok |  |
+| tone | 157 | ok |  |
+| render | 214 | unsure | an exported edit does not keep the photo date (EXIF) |
+| auto | 233 | ok |  |
+| bring | 252 | ok |  |
+| main | 268 | ok |  |
 
 ### rootfs-overlay/usr/bin/wacos-procs (9)
 
 | function | line | mark | note |
 |---|---|---|---|
-| (top level) | 1 | unchecked |  |
-| text | 14 | unchecked |  |
-| user | 22 | unchecked |  |
-| processes | 31 | unchecked |  |
-| cpu | 64 | unchecked |  |
-| disks | 69 | unchecked |  |
-| network | 79 | unchecked |  |
-| memory | 93 | unchecked |  |
-| main | 103 | unchecked |  |
+| (top level) | 1 | ok |  |
+| text | 14 | ok |  |
+| user | 22 | ok |  |
+| processes | 31 | ok |  |
+| cpu | 64 | ok |  |
+| disks | 69 | ok |  |
+| network | 79 | ok |  |
+| memory | 93 | ok |  |
+| main | 103 | ok |  |
 
 ### rootfs-overlay/usr/bin/wacos-pty (2)
 
@@ -4554,6 +4556,16 @@ Emoji.js), docs/design/mockups (frozen copies of web/), artwork and config files
 | test_items_from_different_folders | 22 | unchecked |  |
 | test_name_that_starts_with_a_dash | 31 | unchecked |  |
 | test_the_record_of_a_deleted_item_goes_too | 44 | unchecked |  |
+
+### tests/py/test_helpers.py (5)
+
+| function | line | mark | note |
+|---|---|---|---|
+| load | 14 | unchecked |  |
+| test_a_deleted_first_day_does_not_alert | 23 | unchecked |  |
+| test_ringing_does_not_hold_up_what_is_due_next | 27 | unchecked |  |
+| test_trim_leaves_a_file_it_cannot_read | 41 | unchecked |  |
+| test_convert_keeps_transparency | 50 | unchecked |  |
 
 ### tests/py/test_sheet.py (9)
 

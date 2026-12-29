@@ -119,7 +119,7 @@ Singleton {
 	// Stickies: { id, text, tint, at }; a Stickies widget keeps the id of its note.
 	readonly property var stickies: stickiesStore.items
 	function sticky(id) { return stickies.find(s => String(s.id) === String(id)) || null }
-	function newSticky(tint) { const id = Date.now(); stickiesStore.items = stickies.concat([{ id: id, text: "", tint: tint || W.papers[0], at: id }]); return String(id) }
+	function newSticky(tint) { const id = "s" + Date.now(); stickiesStore.items = stickies.concat([{ id: id, text: "", tint: tint || W.papers[0], at: Date.now() }]); return id }
 	function setSticky(id, patch) { stickiesStore.items = stickies.map(s => String(s.id) === String(id) ? Object.assign({}, s, patch, { at: Date.now() }) : s) }
 
 	// The Clock app's timers: { id, label, total, end (ms, 0 when paused), left }

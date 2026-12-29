@@ -1029,43 +1029,43 @@ Emoji.js), docs/design/mockups (frozen copies of web/), artwork and config files
 
 | function | line | mark | note |
 |---|---|---|---|
-| along | 19 | unchecked |  |
-| origin | 21 | unchecked |  |
-| peekAt | 38 | unchecked |  |
-| onWantedChanged | 46 | unchecked |  |
-| onMagnifyingChanged | 73 | unchecked |  |
-| tiles | 74 | unchecked |  |
-| onTriggered | 81 | unchecked |  |
-| endDrag | 100 | unchecked |  |
-| dockMenu | 118 | unchecked |  |
-| onHoveredChanged | 145 | unchecked |  |
-| genieTargets | 199 | unchecked |  |
-| onTriggered | 212 | unchecked |  |
-| onWidthChanged | 214 | unchecked |  |
-| onXChanged | 214 | unchecked |  |
-| onHeightChanged | 214 | unchecked |  |
-| onYChanged | 214 | unchecked |  |
-| onCountChanged | 215 | unchecked |  |
-| onTargetsChanged | 216 | unchecked |  |
-| onIconChanged | 217 | unchecked |  |
-| onHeightChanged | 217 | unchecked |  |
-| onDone | 228 | unchecked |  |
-| restCentre | 255 | unchecked |  |
-| goal | 266 | unchecked |  |
-| step | 277 | unchecked |  |
-| shift | 295 | unchecked |  |
-| launch | 310 | unchecked |  |
-| onStartingChanged | 316 | unchecked |  |
-| onTriggered | 321 | unchecked |  |
-| onDropped | 407 | unchecked |  |
-| menuItems | 425 | unchecked |  |
-| spot | 474 | unchecked |  |
-| open | 475 | unchecked |  |
-| onContainsMouseChanged | 492 | unchecked |  |
-| onPressed | 506 | unchecked |  |
-| onPositionChanged | 507 | unchecked |  |
-| onReleased | 517 | unchecked |  |
-| onClicked | 520 | unchecked |  |
+| along | 19 | ok |  |
+| origin | 21 | ok |  |
+| peekAt | 38 | ok |  |
+| onWantedChanged | 46 | ok |  |
+| onMagnifyingChanged | 73 | ok |  |
+| tiles | 74 | ok |  |
+| onTriggered | 81 | ok |  |
+| endDrag | 100 | ok |  |
+| dockMenu | 118 | ok |  |
+| onHoveredChanged | 145 | ok |  |
+| genieTargets | 199 | ok |  |
+| onTriggered | 212 | ok |  |
+| onWidthChanged | 214 | ok |  |
+| onXChanged | 214 | ok |  |
+| onHeightChanged | 214 | ok |  |
+| onYChanged | 214 | ok |  |
+| onCountChanged | 215 | ok |  |
+| onTargetsChanged | 216 | ok |  |
+| onIconChanged | 217 | ok |  |
+| onHeightChanged | 217 | ok |  |
+| onDone | 228 | ok |  |
+| restCentre | 255 | ok |  |
+| goal | 266 | ok |  |
+| step | 277 | ok |  |
+| shift | 295 | ok |  |
+| launch | 310 | ok |  |
+| onStartingChanged | 316 | ok |  |
+| onTriggered | 321 | ok |  |
+| onDropped | 407 | ok |  |
+| menuItems | 425 | ok |  |
+| spot | 474 | ok |  |
+| open | 475 | ok |  |
+| onContainsMouseChanged | 492 | ok |  |
+| onPressed | 506 | ok |  |
+| onPositionChanged | 507 | ok |  |
+| onReleased | 517 | ok |  |
+| onClicked | 520 | ok |  |
 
 ### shell/DockPeek.qml (2)
 
@@ -2895,101 +2895,103 @@ Emoji.js), docs/design/mockups (frozen copies of web/), artwork and config files
 | onPicked | 139 | unchecked |  |
 | onPicked | 140 | unchecked |  |
 
-### shell/app-notes.qml (91)
+### shell/app-notes.qml (93)
 
 | function | line | mark | note |
 |---|---|---|---|
-| tags | 55 | unchecked |  |
-| matches | 75 | unchecked |  |
-| group | 84 | unchecked |  |
-| rows | 92 | unchecked |  |
-| lines | 100 | unchecked |  |
-| titleOf | 101 | unchecked |  |
-| restOf | 102 | unchecked |  |
-| when | 103 | unchecked |  |
-| count | 107 | unchecked |  |
-| setItems | 112 | unchecked |  |
-| setExtra | 113 | unchecked |  |
-| patch | 114 | unchecked |  |
-| flush | 117 | unchecked |  |
-| open | 132 | unchecked |  |
-| openFirst | 150 | unchecked |  |
-| pick | 151 | unchecked |  |
-| add | 155 | unchecked |  |
-| remove | 166 | unchecked |  |
-| recover | 174 | unchecked |  |
-| forget | 183 | unchecked |  |
-| purge | 187 | unchecked |  |
-| togglePin | 188 | unchecked |  |
-| move | 189 | unchecked |  |
-| duplicate | 190 | unchecked |  |
-| okName | 196 | unchecked |  |
-| newFolder | 197 | unchecked |  |
-| renameFolder | 200 | unchecked |  |
-| removeFolder | 208 | unchecked |  |
-| tell | 213 | unchecked |  |
-| moveMenu | 216 | unchecked |  |
-| noteMenu | 220 | unchecked |  |
-| folderMenu | 247 | unchecked |  |
-| trashMenu | 250 | unchecked |  |
-| fileName | 255 | unchecked |  |
-| shareMenu | 260 | unchecked |  |
-| mail | 278 | unchecked |  |
-| shareFile | 286 | unchecked |  |
-| exportAs | 291 | unchecked |  |
-| printNote | 303 | unchecked |  |
-| onExited | 312 | unchecked |  |
-| on | 316 | unchecked |  |
-| table | 318 | unchecked |  |
-| tableItems | 324 | unchecked |  |
-| attach | 328 | unchecked |  |
-| pageMenu | 333 | unchecked |  |
-| launch | 341 | unchecked |  |
-| takeInbox | 343 | unchecked |  |
-| format | 358 | unchecked |  |
-| onStateChanged | 365 | unchecked |  |
-| onEdited | 366 | unchecked |  |
-| load | 372 | unchecked |  |
-| onItemsChanged | 383 | unchecked |  |
-| onExtraChanged | 384 | unchecked |  |
-| onTriggered | 389 | unchecked |  |
-| onActivated | 395 | unchecked |  |
-| onActivated | 396 | unchecked |  |
-| onActivated | 415 | unchecked |  |
-| onClicked | 456 | unchecked |  |
-| onPressed | 520 | unchecked |  |
-| onPositionChanged | 521 | unchecked |  |
-| onReleased | 529 | unchecked |  |
-| onClicked | 534 | unchecked |  |
-| onClicked | 601 | unchecked |  |
-| onClicked | 612 | unchecked |  |
-| onClicked | 614 | unchecked |  |
-| onTextChanged | 630 | unchecked |  |
-| onDropped | 648 | unchecked |  |
-| reveal | 663 | unchecked |  |
-| onWheel | 670 | unchecked |  |
-| onClicked | 683 | unchecked |  |
-| onCursorPositionChanged | 695 | unchecked |  |
-| land | 699 | unchecked |  |
-| charAt | 701 | unchecked |  |
-| onPointChanged | 713 | unchecked |  |
-| onTapped | 718 | unchecked |  |
-| onDoubleTapped | 719 | unchecked |  |
-| onTapped | 723 | unchecked |  |
-| Keys.onPressed | 728 | unchecked |  |
-| first | 745 | unchecked |  |
-| last | 746 | unchecked |  |
-| onPressed | 780 | unchecked |  |
-| onClicked | 823 | unchecked |  |
-| onClicked | 900 | unchecked |  |
-| go | 928 | unchecked |  |
-| accept | 929 | unchecked |  |
-| onClicked | 962 | unchecked |  |
-| onClicked | 986 | unchecked |  |
-| onSheetChanged | 1011 | unchecked |  |
-| accept | 1022 | unchecked |  |
-| dismiss | 1023 | unchecked |  |
-| onClicked | 1082 | unchecked |  |
+| tags | 56 | ok |  |
+| refreshOpen | 77 | ok |  |
+| matches | 88 | fixed | tag #work also showed #workout |
+| group | 97 | ok |  |
+| rows | 105 | ok |  |
+| lines | 113 | ok |  |
+| titleOf | 114 | ok |  |
+| restOf | 115 | ok |  |
+| when | 116 | ok |  |
+| count | 120 | ok |  |
+| setItems | 125 | ok |  |
+| setExtra | 126 | ok |  |
+| patch | 127 | ok |  |
+| flush | 130 | fixed | wrote the page over a note changed or deleted elsewhere |
+| open | 147 | fixed | opening a note left the page blank until clicked (notedoc load) |
+| openFirst | 166 | ok |  |
+| pick | 167 | ok |  |
+| add | 171 | ok |  |
+| remove | 182 | ok |  |
+| recover | 190 | ok |  |
+| forget | 199 | ok |  |
+| purge | 203 | ok |  |
+| togglePin | 204 | ok |  |
+| move | 205 | ok |  |
+| duplicate | 206 | ok |  |
+| okName | 212 | ok |  |
+| newFolder | 213 | ok |  |
+| renameFolder | 216 | ok |  |
+| removeFolder | 224 | ok |  |
+| tell | 229 | ok |  |
+| moveMenu | 232 | ok |  |
+| noteMenu | 236 | ok |  |
+| folderMenu | 263 | ok |  |
+| trashMenu | 266 | ok |  |
+| fileName | 271 | ok |  |
+| shareMenu | 276 | ok |  |
+| mail | 294 | ok |  |
+| shareFile | 302 | ok |  |
+| exportAs | 307 | unsure | export overwrites a file of the same name without asking |
+| printNote | 319 | ok |  |
+| onExited | 328 | ok |  |
+| on | 332 | ok |  |
+| table | 334 | ok |  |
+| tableItems | 340 | ok |  |
+| attach | 344 | ok |  |
+| pageMenu | 349 | ok |  |
+| launch | 357 | ok |  |
+| takeInbox | 359 | ok |  |
+| format | 374 | ok |  |
+| onStateChanged | 381 | ok |  |
+| onEdited | 382 | ok |  |
+| merge | 389 | ok |  |
+| load | 403 | fixed | notes added by a widget were overwritten |
+| onItemsChanged | 414 | ok |  |
+| onExtraChanged | 415 | ok |  |
+| onTriggered | 420 | ok |  |
+| onActivated | 426 | ok |  |
+| onActivated | 427 | ok |  |
+| onActivated | 446 | ok |  |
+| onClicked | 487 | ok |  |
+| onPressed | 551 | ok |  |
+| onPositionChanged | 552 | ok |  |
+| onReleased | 560 | ok |  |
+| onClicked | 565 | ok |  |
+| onClicked | 632 | ok |  |
+| onClicked | 643 | ok |  |
+| onClicked | 645 | ok |  |
+| onTextChanged | 661 | ok |  |
+| onDropped | 679 | ok |  |
+| reveal | 694 | ok |  |
+| onWheel | 701 | ok |  |
+| onClicked | 714 | ok |  |
+| onCursorPositionChanged | 726 | ok |  |
+| land | 730 | ok |  |
+| charAt | 732 | ok |  |
+| onPointChanged | 744 | ok |  |
+| onTapped | 749 | ok |  |
+| onDoubleTapped | 750 | ok |  |
+| onTapped | 754 | ok |  |
+| Keys.onPressed | 759 | ok |  |
+| first | 776 | ok |  |
+| last | 777 | ok |  |
+| onPressed | 811 | ok |  |
+| onClicked | 854 | ok |  |
+| onClicked | 931 | ok |  |
+| go | 959 | ok |  |
+| accept | 960 | ok |  |
+| onClicked | 993 | ok |  |
+| onClicked | 1017 | ok |  |
+| onSheetChanged | 1042 | ok |  |
+| accept | 1053 | ok |  |
+| dismiss | 1054 | ok |  |
+| onClicked | 1113 | ok |  |
 
 ### shell/app-pcmanager.qml (23)
 
@@ -3249,28 +3251,28 @@ Emoji.js), docs/design/mockups (frozen copies of web/), artwork and config files
 
 | function | line | mark | note |
 |---|---|---|---|
-| note | 20 | unchecked |  |
-| sync | 21 | unchecked |  |
-| read | 25 | unchecked |  |
-| write | 32 | unchecked |  |
-| change | 36 | unchecked |  |
-| add | 41 | unchecked |  |
-| remove | 45 | unchecked |  |
-| launch | 51 | unchecked |  |
-| Component.onCompleted | 62 | unchecked |  |
-| refresh | 91 | unchecked |  |
-| Component.onCompleted | 102 | unchecked |  |
-| stash | 104 | unchecked |  |
-| toggle | 111 | unchecked |  |
-| resize | 119 | unchecked |  |
-| list | 121 | unchecked |  |
-| send | 135 | unchecked |  |
-| close | 139 | unchecked |  |
-| Component.onCompleted | 148 | unchecked |  |
-| onClicked | 169 | unchecked |  |
-| follow | 187 | unchecked |  |
-| Keys.onPressed | 199 | unchecked |  |
-| onTapped | 215 | unchecked |  |
+| note | 20 | ok |  |
+| sync | 21 | ok |  |
+| read | 25 | ok |  |
+| write | 33 | ok |  |
+| change | 37 | ok |  |
+| add | 42 | ok |  |
+| remove | 46 | ok |  |
+| launch | 52 | ok |  |
+| Component.onCompleted | 63 | ok |  |
+| refresh | 92 | ok |  |
+| Component.onCompleted | 103 | ok |  |
+| stash | 105 | ok |  |
+| toggle | 112 | ok |  |
+| resize | 120 | ok |  |
+| list | 122 | ok |  |
+| send | 136 | ok |  |
+| close | 140 | ok |  |
+| Component.onCompleted | 149 | ok |  |
+| onClicked | 170 | ok |  |
+| follow | 188 | ok |  |
+| Keys.onPressed | 200 | ok |  |
+| onTapped | 216 | ok |  |
 
 ### shell/app-teleprompter.qml (18)
 
@@ -3777,6 +3779,12 @@ Emoji.js), docs/design/mockups (frozen copies of web/), artwork and config files
 | times | 39 | unchecked |  |
 | part | 52 | unchecked |  |
 | clock | 70 | unchecked |  |
+
+### shell/lib/Tags.js (1)
+
+| function | line | mark | note |
+|---|---|---|---|
+| of | 3 | ok |  |
 
 ### shell/lib/Term.js (3)
 
@@ -4537,6 +4545,12 @@ Emoji.js), docs/design/mockups (frozen copies of web/), artwork and config files
 |---|---|---|---|
 | (whole file) | 1 | unchecked |  |
 
+### tests/js/tags.test.js (1)
+
+| function | line | mark | note |
+|---|---|---|---|
+| (whole file) | 1 | ok |  |
+
 ### tests/py/test_app.py (3)
 
 | function | line | mark | note |
@@ -4951,54 +4965,54 @@ Emoji.js), docs/design/mockups (frozen copies of web/), artwork and config files
 
 | function | line | mark | note |
 |---|---|---|---|
-| restyle | 40 | unchecked |  |
-| flagsOf | 48 | unchecked |  |
-| tableFormat | 62 | unchecked |  |
-| paras | 78 | unchecked |  |
-| NoteDoc::NoteDoc | 94 | unchecked |  |
-| NoteDoc::setDocument | 96 | unchecked |  |
-| NoteDoc::setCursor | 106 | unchecked |  |
-| NoteDoc::selection | 114 | unchecked |  |
-| NoteDoc::applyBlock | 124 | unchecked |  |
-| NoteDoc::forBlocks | 154 | unchecked |  |
-| NoteDoc::insertObject | 167 | unchecked |  |
-| NoteDoc::makeChip | 177 | unchecked |  |
-| NoteDoc::load | 208 | unchecked |  |
-| NoteDoc::text | 271 | unchecked |  |
-| NoteDoc::format | 284 | unchecked |  |
-| NoteDoc::parse | 328 | unchecked |  |
-| NoteDoc::blocks | 370 | unchecked |  |
-| NoteDoc::isOn | 391 | unchecked |  |
-| NoteDoc::command | 417 | unchecked |  |
-| NoteDoc::markColors | 464 | unchecked |  |
-| NoteDoc::enter | 471 | unchecked |  |
-| NoteDoc::backspace | 512 | unchecked |  |
-| NoteDoc::tab | 535 | unchecked |  |
-| NoteDoc::toggleCheck | 561 | unchecked |  |
-| NoteDoc::changed | 572 | unchecked |  |
-| NoteDoc::relink | 613 | unchecked |  |
-| NoteDoc::linkAt | 647 | unchecked |  |
-| NoteDoc::tableCommand | 667 | unchecked |  |
-| NoteDoc::place | 733 | unchecked |  |
-| NoteDoc::attach | 759 | unchecked |  |
-| NoteDoc::paste | 773 | unchecked |  |
-| NoteDoc::objectAt | 793 | unchecked |  |
-| NoteDoc::discard | 802 | unchecked |  |
-| NoteDoc::refresh | 816 | unchecked |  |
-| NoteDoc::toPlain | 850 | unchecked |  |
-| NoteDoc::toMarkdown | 881 | unchecked |  |
-| NoteDoc::toHtml | 949 | unchecked |  |
-| NoteDoc::title | 1009 | unchecked |  |
-| NoteDoc::links | 1018 | unchecked |  |
-| NoteDoc::savePdf | 1031 | unchecked |  |
-| NoteDoc::saveText | 1045 | unchecked |  |
-| NoteDoc::takeInbox | 1056 | unchecked |  |
+| restyle | 40 | ok |  |
+| flagsOf | 48 | ok |  |
+| tableFormat | 62 | ok |  |
+| paras | 78 | ok |  |
+| NoteDoc::NoteDoc | 94 | ok |  |
+| NoteDoc::setDocument | 96 | ok |  |
+| NoteDoc::setCursor | 106 | ok |  |
+| NoteDoc::selection | 114 | ok |  |
+| NoteDoc::applyBlock | 124 | ok |  |
+| NoteDoc::forBlocks | 154 | ok |  |
+| NoteDoc::insertObject | 167 | ok |  |
+| NoteDoc::makeChip | 177 | ok |  |
+| NoteDoc::load | 208 | ok |  |
+| NoteDoc::text | 273 | ok |  |
+| NoteDoc::format | 286 | ok |  |
+| NoteDoc::parse | 330 | ok |  |
+| NoteDoc::blocks | 372 | ok |  |
+| NoteDoc::isOn | 393 | ok |  |
+| NoteDoc::command | 419 | ok |  |
+| NoteDoc::markColors | 466 | ok |  |
+| NoteDoc::enter | 473 | ok |  |
+| NoteDoc::backspace | 514 | ok |  |
+| NoteDoc::tab | 537 | ok |  |
+| NoteDoc::toggleCheck | 563 | ok |  |
+| NoteDoc::changed | 574 | ok |  |
+| NoteDoc::relink | 615 | ok |  |
+| NoteDoc::linkAt | 649 | ok |  |
+| NoteDoc::tableCommand | 669 | ok |  |
+| NoteDoc::place | 735 | ok |  |
+| NoteDoc::attach | 761 | ok |  |
+| NoteDoc::paste | 775 | ok |  |
+| NoteDoc::objectAt | 795 | ok |  |
+| NoteDoc::discard | 804 | ok |  |
+| NoteDoc::refresh | 818 | ok |  |
+| NoteDoc::toPlain | 852 | ok |  |
+| NoteDoc::toMarkdown | 883 | ok |  |
+| NoteDoc::toHtml | 951 | ok |  |
+| NoteDoc::title | 1011 | ok |  |
+| NoteDoc::links | 1020 | ok |  |
+| NoteDoc::savePdf | 1033 | ok |  |
+| NoteDoc::saveText | 1047 | ok |  |
+| NoteDoc::takeInbox | 1058 | ok |  |
 
 ### tools/notesdoc/notedoc.h (1)
 
 | function | line | mark | note |
 |---|---|---|---|
-| (whole file) | 1 | unchecked |  |
+| (whole file) | 1 | ok |  |
 
 ### tools/update/apply.sh (2)
 

@@ -1,6 +1,7 @@
 //@ pragma UseQApplication
 //@ pragma AppId org.wacos.Notes
 import "lib/Paths.js" as Paths
+import "lib/Tags.js" as Tags
 import Quickshell
 import Quickshell.Io
 import QtQuick
@@ -43,7 +44,7 @@ ShellRoot {
 			onFileChanged: reload()
 			JsonAdapter { id: stickData; property var items: []; property var extra: ({}) }
 		}
-		readonly property var stickies: (stickData.items || []).map((s, i) => ({ id: -1000 - i, sid: s.id, text: s.text || "", fmt: "", at: s.at || 0, tint: s.tint || "#ffd60a", pinned: false, folder: "" }))
+		readonly property var stickies: (stickData.items || []).map((s, i) => ({ id: -(Number(String(s.id).replace(/\D/g, "")) || 1000 + i), sid: s.id, text: s.text || "", fmt: "", at: s.at || 0, tint: s.tint || "#ffd60a", pinned: false, folder: "" }))
 		readonly property bool inSticky: folder === "sticky"
 		readonly property bool rich: editable && !inSticky   // a sticky holds plain text only
 		property var drag: null          // a note being dragged to a folder: { id, title, x, y, key }
@@ -54,7 +55,7 @@ ShellRoot {
 		readonly property var trash: meta.trash || []
 		readonly property var tags: {
 			const found = {}
-			for (const n of notes) for (const m of ((n.text || "").match(/(^|[^\w#])#[\w\u00c0-\uffff-]+/g) || [])) found[m.substring(m.indexOf("#")).toLowerCase()] = true
+			for (const n of notes) for (const t of Tags.of(n.text)) found[t] = true
 			return Object.keys(found).sort()
 		}
 		property string folder: "all"   // all, loose (the Notes folder), deleted, f:<folder name>, or a #tag
@@ -67,6 +68,18 @@ ShellRoot {
 		property var sheet: null         // { title, message, field, ok, danger, where, ext, run, cancel }
 		property int tick: 0             // moves when the cursor or the format under it changes
 		property bool quiet: false       // the page is being filled, not edited
+		// The open note as the page was filled from it: only a change made here is written back, and a change
+		// made elsewhere (the Stickies app, a widget) refills a page that has none.
+		property string shownText: ""
+		property string shownFmt: ""
+		property string shownSource: ""
+		property real lastWrite: 0
+		function refreshOpen() {
+			if (current === -1) return
+			if (!note) { current = -1; openFirst(); return }
+			if ((note.text || "") !== shownSource && doc.text() === shownText) open(current)
+		}
+		onStickiesChanged: if (inSticky) Qt.callLater(refreshOpen)
 
 		readonly property bool inTrash: folder === "deleted"
 		readonly property var note: (inTrash ? trash : inSticky ? stickies : notes).find(n => n.id === current) || null
@@ -76,7 +89,7 @@ ShellRoot {
 			if (query !== "" && (n.text || "").toLowerCase().indexOf(query.toLowerCase()) < 0) return false
 			if (folder === "all" || folder === "deleted" || folder === "sticky") return true
 			if (folder === "loose") return (n.folder || "") === ""
-			if (folder.charAt(0) === "#") return (n.text || "").toLowerCase().indexOf(folder) >= 0
+			if (folder.charAt(0) === "#") return Tags.of(n.text).indexOf(folder) >= 0
 			return "f:" + n.folder === folder
 		}
 		readonly property var shown: inTrash ? trash.filter(matches).sort((a, b) => b.deleted - a.deleted)
@@ -109,7 +122,7 @@ ShellRoot {
 			if (key === "sticky") return stickies.length
 			return notes.filter(n => key === "all" || (key === "loose" ? (n.folder || "") === "" : "f:" + n.folder === key)).length
 		}
-		function setItems(fn) { const list = notes.slice(); fn(list); dirty = true; notes = list; db.items = list }
+		function setItems(fn) { const list = notes.slice(); fn(list); dirty = true; notes = list; lastWrite = Date.now(); db.items = list }
 		function setExtra(key, value, soft) { const e = Object.assign({}, meta); e[key] = value; if (!soft) dirty = true; meta = e; db.extra = e }
 		function patch(id, change) { setItems(l => { const i = l.findIndex(n => n.id === id); if (i >= 0) l[i] = Object.assign({}, l[i], change) }) }
 
@@ -118,6 +131,8 @@ ShellRoot {
 			saveTimer.stop()
 			if (!editable || quiet) return
 			const t = doc.text(), f = doc.format(), n = note
+			if (t === shownText && (inSticky || f === shownFmt)) return
+			shownText = t; shownFmt = f; shownSource = t
 			if (inSticky) {
 				if (n.text === t) return
 				const l = (stickData.items || []).slice(), i = l.findIndex(s => s.id === n.sid)
@@ -144,6 +159,7 @@ ShellRoot {
 			doc.load(n ? n.text || "" : "", n ? n.fmt || "" : "", n !== null && id === fresh)
 			editor.cursorPosition = 0
 			page.contentY = 0
+			shownText = doc.text(); shownFmt = doc.format(); shownSource = n ? n.text || "" : ""
 			quiet = false
 			if (n && !inTrash && !inSticky && meta.current !== id) setExtra("current", id, true)   // soft: remembering the open note is no reason to stop reading the file
 		}
@@ -369,8 +385,23 @@ ShellRoot {
 		// The saved file can arrive a moment after the window, and reads of it lag behind writes, so the window
 		// works on its own copy: filled from the file until the first change here, written back on every change.
 		property bool dirty: false
+		// After that, only notes written elsewhere since our own last write (a widget's) are taken in.
+		function merge() {
+			const list = notes.slice(); let changed = false
+			for (const n of JSON.parse(JSON.stringify(db.items || []))) {
+				if (!(n.at > lastWrite) || trash.some(t => t.id === n.id)) continue
+				const i = list.findIndex(x => x.id === n.id)
+				if (i < 0) list.push(n)
+				else if (JSON.stringify(list[i]) !== JSON.stringify(n)) list[i] = n
+				else continue
+				changed = true
+			}
+			if (!changed) return
+			notes = list
+			refreshOpen()
+		}
 		function load() {
-			if (dirty) return
+			if (dirty) { merge(); return }
 			notes = JSON.parse(JSON.stringify(db.items || []))
 			meta = JSON.parse(JSON.stringify(db.extra || {}))
 			if (current !== -1 || notes.length === 0) return

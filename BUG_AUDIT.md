@@ -2232,39 +2232,39 @@ Emoji.js), docs/design/mockups (frozen copies of web/), artwork and config files
 
 | function | line | mark | note |
 |---|---|---|---|
-| load | 38 | unchecked |  |
-| run | 39 | unchecked |  |
-| runApart | 41 | unchecked |  |
-| watchLogin | 44 | unchecked |  |
-| gotLogin | 49 | unchecked |  |
-| fillLogin | 55 | unchecked |  |
-| fillStrong | 56 | unchecked |  |
-| fillContact | 57 | unchecked |  |
-| translate | 61 | unchecked |  |
-| showOriginal | 91 | unchecked |  |
-| toggleReader | 92 | unchecked |  |
-| readerLook | 97 | unchecked |  |
-| restyleReader | 98 | unchecked |  |
-| setDark | 99 | unchecked |  |
-| startHiding | 103 | unchecked |  |
-| stopHiding | 104 | unchecked |  |
-| showHidden | 105 | unchecked |  |
-| setZoom | 106 | unchecked |  |
-| find | 111 | unchecked |  |
-| settle | 113 | unchecked |  |
-| onTrackerBlocked | 132 | unchecked |  |
-| onUrlChanged | 155 | unchecked |  |
-| onIconChanged | 156 | unchecked |  |
-| onLoadingChanged | 158 | unchecked |  |
-| onFindTextFinished | 174 | unchecked |  |
-| onJavaScriptConsoleMessage | 175 | unchecked |  |
-| onFullScreenRequested | 186 | unchecked |  |
-| onContextMenuRequested | 187 | unchecked |  |
-| onCertificateError | 188 | unchecked |  |
-| onPermissionRequested | 189 | unchecked |  |
-| onJavaScriptDialogRequested | 190 | unchecked |  |
-| onAuthenticationDialogRequested | 191 | unchecked |  |
-| onRenderProcessTerminated | 192 | unchecked |  |
+| load | 38 | ok |  |
+| run | 39 | ok |  |
+| runApart | 41 | ok |  |
+| watchLogin | 44 | ok |  |
+| gotLogin | 49 | ok |  |
+| fillLogin | 55 | ok |  |
+| fillStrong | 56 | ok |  |
+| fillContact | 57 | ok |  |
+| translate | 61 | ok |  |
+| showOriginal | 91 | ok |  |
+| toggleReader | 92 | ok |  |
+| readerLook | 97 | ok |  |
+| restyleReader | 98 | ok |  |
+| setDark | 99 | ok |  |
+| startHiding | 103 | ok |  |
+| stopHiding | 104 | ok |  |
+| showHidden | 105 | ok |  |
+| setZoom | 106 | ok |  |
+| find | 111 | ok |  |
+| settle | 113 | ok |  |
+| onTrackerBlocked | 132 | ok |  |
+| onUrlChanged | 155 | ok |  |
+| onIconChanged | 156 | ok |  |
+| onLoadingChanged | 158 | ok |  |
+| onFindTextFinished | 174 | ok |  |
+| onJavaScriptConsoleMessage | 175 | ok |  |
+| onFullScreenRequested | 186 | ok |  |
+| onContextMenuRequested | 187 | ok |  |
+| onCertificateError | 188 | ok |  |
+| onPermissionRequested | 189 | ok |  |
+| onJavaScriptDialogRequested | 190 | ok |  |
+| onAuthenticationDialogRequested | 191 | ok |  |
+| onRenderProcessTerminated | 192 | ok |  |
 
 ### shell/WebPanels.qml (40)
 
@@ -2388,13 +2388,13 @@ Emoji.js), docs/design/mockups (frozen copies of web/), artwork and config files
 
 | function | line | mark | note |
 |---|---|---|---|
-| soon | 23 | unchecked |  |
-| onReadyChanged | 26 | unchecked |  |
-| place | 29 | unchecked |  |
-| env | 30 | unchecked |  |
-| setDavPassword | 38 | unchecked |  |
-| now | 42 | unchecked |  |
-| merge | 54 | unchecked |  |
+| soon | 23 | ok |  |
+| onReadyChanged | 26 | ok |  |
+| place | 29 | ok |  |
+| env | 30 | ok |  |
+| setDavPassword | 38 | ok |  |
+| now | 42 | ok |  |
+| merge | 54 | ok |  |
 
 ### shell/WebWindow.qml (70)
 
@@ -3457,22 +3457,22 @@ Emoji.js), docs/design/mockups (frozen copies of web/), artwork and config files
 
 | function | line | mark | note |
 |---|---|---|---|
-| syncProfiles | 18 | unchecked |  |
-| onProfilesChanged | 25 | unchecked |  |
-| dataFor | 31 | unchecked |  |
-| onProfileRemoved | 39 | unchecked |  |
-| onTriggered | 50 | unchecked |  |
-| openWindow | 51 | unchecked |  |
-| closeWindow | 61 | unchecked |  |
-| front | 67 | unchecked |  |
-| onReadyChanged | 93 | unchecked |  |
-| begin | 94 | unchecked |  |
-| open | 108 | unchecked |  |
-| window | 113 | unchecked |  |
-| secret | 114 | unchecked |  |
-| webapp | 115 | unchecked |  |
-| extension | 117 | unchecked |  |
-| option | 119 | unchecked |  |
+| syncProfiles | 18 | ok |  |
+| onProfilesChanged | 25 | ok |  |
+| dataFor | 31 | ok |  |
+| onProfileRemoved | 39 | ok |  |
+| onTriggered | 50 | ok |  |
+| openWindow | 51 | ok |  |
+| closeWindow | 61 | ok |  |
+| front | 67 | ok |  |
+| onReadyChanged | 93 | ok |  |
+| begin | 94 | ok |  |
+| open | 108 | ok |  |
+| window | 113 | ok |  |
+| secret | 114 | ok |  |
+| webapp | 115 | ok |  |
+| extension | 117 | ok |  |
+| option | 119 | ok |  |
 
 ### shell/app-welcome.qml (1)
 
@@ -3805,23 +3805,23 @@ Emoji.js), docs/design/mockups (frozen copies of web/), artwork and config files
 
 | function | line | mark | note |
 |---|---|---|---|
-| __wf | 6 | unchecked |  |
-| readerCss | 13 | unchecked |  |
-| readerShow | 27 | unchecked |  |
-| readerStyle | 44 | unchecked |  |
-| lum | 50 | unchecked |  |
-| sel | 61 | unchecked |  |
-| mv | 63 | unchecked |  |
-| ck | 65 | unchecked |  |
-| ky | 66 | unchecked |  |
-| hideApply | 70 | unchecked |  |
-| setField | 114 | unchecked |  |
-| loginFill | 116 | unchecked |  |
-| strongFill | 127 | unchecked |  |
-| contactFill | 132 | unchecked |  |
-| trApply | 159 | unchecked |  |
-| trTitle | 163 | unchecked |  |
-| pipSeek | 187 | unchecked |  |
+| __wf | 6 | ok |  |
+| readerCss | 13 | ok |  |
+| readerShow | 27 | ok |  |
+| readerStyle | 44 | ok |  |
+| lum | 50 | ok |  |
+| sel | 61 | ok |  |
+| mv | 63 | ok |  |
+| ck | 65 | ok |  |
+| ky | 66 | ok |  |
+| hideApply | 70 | ok |  |
+| setField | 114 | ok |  |
+| loginFill | 116 | ok |  |
+| strongFill | 127 | ok |  |
+| contactFill | 132 | ok |  |
+| trApply | 159 | ok |  |
+| trTitle | 163 | ok |  |
+| pipSeek | 187 | ok |  |
 
 ### shell/lib/Widgets.js (23)
 

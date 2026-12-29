@@ -344,8 +344,8 @@ Item {
 		id: bright
 		x: cc.place("bright").x; y: cc.place("bright").y; width: cc.place("bright").w; visible: !!cc.places["bright"]
 		title: "Display"; icon: "sun"; iconEnd: "sun"
-		value: 1
-		onMoved: v => { bright.value = v; Shell.run(["brightnessctl", "-q", "set", Math.max(2, Math.round(v * 100)) + "%"]) }
+		value: Isle.brightness >= 0 ? Isle.brightness : 1   // the screen's real level, once it has been read
+		onMoved: v => Isle.setBrightness(v)
 	}
 	Slide {
 		id: sound

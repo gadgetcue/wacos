@@ -996,22 +996,22 @@ Emoji.js), docs/design/mockups (frozen copies of web/), artwork and config files
 
 | function | line | mark | note |
 |---|---|---|---|
-| layout | 50 | unchecked |  |
-| save | 55 | unchecked |  |
-| places | 56 | unchecked |  |
-| place | 74 | unchecked |  |
-| set | 200 | unchecked |  |
-| onToggled | 279 | unchecked |  |
-| onToggled | 288 | unchecked |  |
-| onToggled | 294 | unchecked |  |
-| onToggled | 320 | unchecked |  |
-| onToggled | 341 | unchecked |  |
-| onMoved | 348 | unchecked |  |
-| onMoved | 356 | unchecked |  |
-| onToggled | 363 | unchecked |  |
-| onToggled | 369 | unchecked |  |
-| onReleased | 394 | unchecked |  |
-| onClicked | 415 | unchecked |  |
+| layout | 50 | ok |  |
+| save | 55 | ok |  |
+| places | 56 | ok |  |
+| place | 74 | ok |  |
+| set | 200 | ok |  |
+| onToggled | 279 | ok |  |
+| onToggled | 288 | ok |  |
+| onToggled | 294 | ok |  |
+| onToggled | 320 | ok |  |
+| onToggled | 341 | ok |  |
+| onMoved | 348 | fixed | the brightness slider always showed full |
+| onMoved | 356 | ok |  |
+| onToggled | 363 | ok |  |
+| onToggled | 369 | ok |  |
+| onReleased | 394 | ok |  |
+| onClicked | 415 | ok |  |
 
 ### shell/Dictation.qml (7)
 
@@ -1087,21 +1087,21 @@ Emoji.js), docs/design/mockups (frozen copies of web/), artwork and config files
 
 | function | line | mark | note |
 |---|---|---|---|
-| pickColour | 12 | unchecked |  |
-| onStreamFinished | 17 | unchecked |  |
-| ocr | 26 | unchecked |  |
-| image | 31 | unchecked |  |
-| pasteScript | 38 | unchecked |  |
-| onStreamFinished | 42 | unchecked |  |
-| fetchSports | 54 | unchecked |  |
-| fetchStocks | 77 | unchecked |  |
-| dnd | 93 | unchecked |  |
-| onDoNotDisturbChanged | 102 | unchecked |  |
-| keyCode | 109 | unchecked |  |
-| register | 123 | unchecked |  |
-| onRead | 135 | unchecked |  |
-| onRead | 149 | unchecked |  |
-| btAnswer | 159 | unchecked |  |
+| pickColour | 12 | ok |  |
+| onStreamFinished | 17 | ok |  |
+| ocr | 26 | ok |  |
+| image | 31 | ok |  |
+| pasteScript | 38 | ok |  |
+| onStreamFinished | 42 | ok |  |
+| fetchSports | 54 | ok |  |
+| fetchStocks | 77 | ok |  |
+| dnd | 93 | ok |  |
+| onDoNotDisturbChanged | 102 | ok |  |
+| keyCode | 109 | ok |  |
+| register | 123 | ok |  |
+| onRead | 135 | ok |  |
+| onRead | 149 | ok |  |
+| btAnswer | 159 | ok |  |
 
 ### shell/Glass.qml (1)
 
@@ -1338,7 +1338,7 @@ Emoji.js), docs/design/mockups (frozen copies of web/), artwork and config files
 
 | function | line | mark | note |
 |---|---|---|---|
-| (whole file) | 1 | ok |  |
+| (whole file) | 1 | fixed | copied text and notification titles were drawn as markup |
 
 ### shell/IslandToast.qml (5)
 
@@ -1552,13 +1552,13 @@ Emoji.js), docs/design/mockups (frozen copies of web/), artwork and config files
 
 | function | line | mark | note |
 |---|---|---|---|
-| onNotification | 16 | unchecked |  |
-| choice | 27 | unchecked |  |
-| remember | 28 | unchecked |  |
-| onLiveChanged | 37 | unchecked |  |
-| refresh | 38 | unchecked |  |
-| expire | 39 | unchecked |  |
-| onClicked | 100 | unchecked |  |
+| onNotification | 16 | ok |  |
+| choice | 27 | ok |  |
+| remember | 28 | ok |  |
+| onLiveChanged | 37 | ok |  |
+| refresh | 38 | ok |  |
+| expire | 39 | ok |  |
+| onClicked | 100 | ok |  |
 
 ### shell/Overlay.qml (10)
 
@@ -1587,39 +1587,39 @@ Emoji.js), docs/design/mockups (frozen copies of web/), artwork and config files
 
 | function | line | mark | note |
 |---|---|---|---|
-| kind | 20 | unchecked |  |
-| show | 33 | unchecked |  |
-| hide | 34 | unchecked |  |
-| step | 35 | unchecked |  |
-| size | 40 | unchecked |  |
-| onFileChanged | 50 | unchecked |  |
-| read | 60 | unchecked |  |
-| onStreamFinished | 66 | unchecked |  |
-| onActivated | 90 | unchecked |  |
-| onActivated | 93 | unchecked |  |
-| onClicked | 121 | unchecked |  |
-| onPressed | 164 | unchecked |  |
-| onPositionChanged | 165 | unchecked |  |
-| onDoubleClicked | 166 | unchecked |  |
-| onWheel | 167 | unchecked |  |
-| onLoaded | 193 | unchecked |  |
+| kind | 20 | ok |  |
+| show | 33 | ok |  |
+| hide | 34 | ok |  |
+| step | 35 | ok |  |
+| size | 40 | ok |  |
+| onFileChanged | 50 | fixed | big text files were read whole and HTML files drawn as markup |
+| read | 60 | ok |  |
+| onStreamFinished | 66 | ok |  |
+| onActivated | 90 | ok |  |
+| onActivated | 93 | ok |  |
+| onClicked | 121 | ok |  |
+| onPressed | 164 | ok |  |
+| onPositionChanged | 165 | ok |  |
+| onDoubleClicked | 166 | ok |  |
+| onWheel | 167 | ok |  |
+| onLoaded | 193 | ok |  |
 
 ### shell/QuickLookMedia.qml (6)
 
 | function | line | mark | note |
 |---|---|---|---|
-| toggle | 10 | unchecked |  |
-| stop | 11 | unchecked |  |
-| clock | 12 | unchecked |  |
-| seek | 42 | unchecked |  |
-| onPositionChanged | 44 | unchecked |  |
-| onPositionChanged | 56 | unchecked |  |
+| toggle | 10 | ok |  |
+| stop | 11 | ok |  |
+| clock | 12 | ok |  |
+| seek | 42 | ok |  |
+| onPositionChanged | 44 | ok |  |
+| onPositionChanged | 56 | ok |  |
 
 ### shell/QuickLookPdf.qml (1)
 
 | function | line | mark | note |
 |---|---|---|---|
-| (whole file) | 1 | unchecked |  |
+| (whole file) | 1 | ok |  |
 
 ### shell/Saver.qml (6)
 
@@ -1891,21 +1891,21 @@ Emoji.js), docs/design/mockups (frozen copies of web/), artwork and config files
 
 | function | line | mark | note |
 |---|---|---|---|
-| toggle | 22 | unchecked |  |
-| confirm | 23 | unchecked |  |
-| close | 24 | unchecked |  |
-| openSettings | 25 | unchecked |  |
-| openApp | 26 | unchecked |  |
-| onPanelChanged | 28 | unchecked |  |
-| onPicked | 189 | unchecked |  |
-| title | 270 | unchecked |  |
-| onMoved | 276 | unchecked |  |
-| span | 317 | unchecked |  |
-| Component.onCompleted | 335 | unchecked |  |
-| step | 388 | unchecked |  |
-| Component.onCompleted | 438 | unchecked |  |
-| onClicked | 506 | unchecked |  |
-| onActivated | 513 | unchecked |  |
+| toggle | 22 | ok |  |
+| confirm | 23 | ok |  |
+| close | 24 | ok |  |
+| openSettings | 25 | ok |  |
+| openApp | 26 | ok |  |
+| onPanelChanged | 28 | ok |  |
+| onPicked | 189 | ok |  |
+| title | 270 | ok |  |
+| onMoved | 276 | ok |  |
+| span | 317 | ok |  |
+| Component.onCompleted | 335 | ok |  |
+| step | 388 | ok |  |
+| Component.onCompleted | 438 | ok |  |
+| onClicked | 506 | ok |  |
+| onActivated | 513 | ok |  |
 
 ### shell/Theme.qml (2)
 

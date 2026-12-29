@@ -4275,7 +4275,7 @@ Emoji.js), docs/design/mockups (frozen copies of web/), artwork and config files
 
 | function | line | mark | note |
 |---|---|---|---|
-| (whole file) | 1 | unchecked |  |
+| (whole file) | 1 | ok |  |
 
 ### shell/widgets/Clocks.qml (14)
 
@@ -4300,13 +4300,13 @@ Emoji.js), docs/design/mockups (frozen copies of web/), artwork and config files
 
 | function | line | mark | note |
 |---|---|---|---|
-| (whole file) | 1 | unchecked |  |
+| (whole file) | 1 | ok |  |
 
 ### shell/widgets/Expanded.qml (1)
 
 | function | line | mark | note |
 |---|---|---|---|
-| onOpenChanged | 29 | unchecked |  |
+| onOpenChanged | 29 | ok |  |
 
 ### shell/widgets/Extras.qml (6)
 
@@ -4323,21 +4323,21 @@ Emoji.js), docs/design/mockups (frozen copies of web/), artwork and config files
 
 | function | line | mark | note |
 |---|---|---|---|
-| onLoaded | 22 | unchecked |  |
+| onLoaded | 22 | ok |  |
 
 ### shell/widgets/Family.qml (2)
 
 | function | line | mark | note |
 |---|---|---|---|
-| save | 16 | unchecked |  |
-| close | 17 | unchecked |  |
+| save | 16 | ok |  |
+| close | 17 | ok |  |
 
 ### shell/widgets/Field.qml (2)
 
 | function | line | mark | note |
 |---|---|---|---|
-| take | 14 | unchecked |  |
-| onAccepted | 23 | unchecked |  |
+| take | 14 | ok |  |
+| onAccepted | 23 | ok |  |
 
 ### shell/widgets/Gallery.qml (11)
 
@@ -4359,30 +4359,30 @@ Emoji.js), docs/design/mockups (frozen copies of web/), artwork and config files
 
 | function | line | mark | note |
 |---|---|---|---|
-| peak | 10 | unchecked |  |
-| line | 11 | unchecked |  |
+| peak | 10 | ok |  |
+| line | 11 | ok |  |
 
 ### shell/widgets/Head.qml (1)
 
 | function | line | mark | note |
 |---|---|---|---|
-| (whole file) | 1 | unchecked |  |
+| (whole file) | 1 | ok |  |
 
 ### shell/widgets/Hit.qml (1)
 
 | function | line | mark | note |
 |---|---|---|---|
-| (whole file) | 1 | unchecked |  |
+| (whole file) | 1 | ok |  |
 
 ### shell/widgets/Info.qml (5)
 
 | function | line | mark | note |
 |---|---|---|---|
-| site | 11 | unchecked |  |
-| tintOf | 12 | unchecked |  |
-| onClicked | 49 | unchecked |  |
-| onClicked | 56 | unchecked |  |
-| onAccepted | 64 | unchecked |  |
+| site | 11 | ok |  |
+| tintOf | 12 | ok |  |
+| onClicked | 49 | ok |  |
+| onClicked | 56 | ok |  |
+| onAccepted | 64 | ok |  |
 
 ### shell/widgets/Lists.qml (12)
 
@@ -4428,20 +4428,20 @@ Emoji.js), docs/design/mockups (frozen copies of web/), artwork and config files
 
 | function | line | mark | note |
 |---|---|---|---|
-| take | 16 | unchecked |  |
-| follow | 17 | unchecked |  |
+| take | 16 | ok |  |
+| follow | 17 | ok |  |
 
 ### shell/widgets/Para.qml (1)
 
 | function | line | mark | note |
 |---|---|---|---|
-| (whole file) | 1 | unchecked |  |
+| (whole file) | 1 | ok |  |
 
 ### shell/widgets/Pill.qml (1)
 
 | function | line | mark | note |
 |---|---|---|---|
-| (whole file) | 1 | unchecked |  |
+| (whole file) | 1 | ok |  |
 
 ### shell/widgets/Plan.qml (11)
 
@@ -4463,33 +4463,33 @@ Emoji.js), docs/design/mockups (frozen copies of web/), artwork and config files
 
 | function | line | mark | note |
 |---|---|---|---|
-| (whole file) | 1 | unchecked |  |
+| (whole file) | 1 | ok |  |
 
 ### shell/widgets/Sky.qml (1)
 
 | function | line | mark | note |
 |---|---|---|---|
-| (whole file) | 1 | unchecked |  |
+| (whole file) | 1 | ok |  |
 
 ### shell/widgets/SkyFill.qml (1)
 
 | function | line | mark | note |
 |---|---|---|---|
-| near | 11 | unchecked |  |
+| near | 11 | ok |  |
 
 ### shell/widgets/System.qml (3)
 
 | function | line | mark | note |
 |---|---|---|---|
-| level | 12 | unchecked |  |
-| load | 13 | unchecked |  |
-| onClicked | 159 | unchecked |  |
+| level | 12 | ok |  |
+| load | 13 | ok |  |
+| onClicked | 159 | ok |  |
 
 ### shell/widgets/T.qml (1)
 
 | function | line | mark | note |
 |---|---|---|---|
-| (whole file) | 1 | unchecked |  |
+| (whole file) | 1 | ok |  |
 
 ### shell/widgets/Tile.qml (7)
 
@@ -4521,8 +4521,8 @@ Emoji.js), docs/design/mockups (frozen copies of web/), artwork and config files
 
 | function | line | mark | note |
 |---|---|---|---|
-| time | 12 | unchecked |  |
-| week | 76 | unchecked |  |
+| time | 12 | ok |  |
+| week | 76 | ok |  |
 
 ### shell/widgets/Weather.qml (5)
 

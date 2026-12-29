@@ -67,7 +67,7 @@ Family {
 
 	// ---------- Tips: one for each day, and the next on a click. The widget's own text is how far ahead it is. ----------
 	readonly property int ahead: parseInt(conf) || 0
-	readonly property int tipAt: (Math.floor(WidgetData.now.getTime() / 86400000) + ahead) % W.tips.length
+	readonly property int tipAt: (W.daysBetween(new Date(2026, 0, 1), WidgetData.now) % W.tips.length + W.tips.length + ahead) % W.tips.length
 	Component {
 		id: tips
 		Item {

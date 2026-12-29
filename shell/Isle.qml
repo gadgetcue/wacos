@@ -161,6 +161,12 @@ Singleton {
 	function cardShown(id) { const d = cardDef(id); return !!d && on(d.key) && cardsOff.indexOf(id) < 0 }
 	// The stack: cards that are on, with nothing to say left out (no music: no Now Playing card).
 	readonly property var stack: placeFirst(cardOrder.filter(id => cardShown(id) && ((id !== "sports" && id !== "watchlist") || on(cardDef(id).key, false)) && (id !== "media" || (player !== null && !on("island-np-strip"))) && (id !== "activities" || activities.length > 0) && (id !== "recentplayed" || played.length > 0)))
+	// Rows under the first stack show their own cards (Settings, Dynamic Island).
+	function rowCards(row) {
+		if (row === 0) return stack
+		const want = str("island-row" + (row + 1), row === 1 ? "rings,tools,system" : "controls,multitimer,weather").split(",")
+		return want.filter(id => cardShown(id))
+	}
 	function placeFirst(list) { return list.indexOf(placeCard) > 0 ? [placeCard].concat(list.filter(id => id !== placeCard)) : list }
 	function setCardShown(id, shown) {
 		const l = cardsOff.filter(c => c !== id); if (!shown) l.push(id)

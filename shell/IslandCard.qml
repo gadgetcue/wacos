@@ -91,7 +91,18 @@ Item {
 	Component {
 		id: activitiesC
 		Item {
-			implicitHeight: Math.max(64, col.implicitHeight + 24)
+			implicitHeight: Math.max(96, col.implicitHeight + 24)
+			// Nothing running: start a timer or the stopwatch from here.
+			Row {
+				visible: Isle.activities.length === 0
+				anchors.centerIn: parent; spacing: 6
+				Rectangle { width: 30; height: 30; radius: 15; color: Qt.rgba(1, 0.62, 0.04, 0.22); Ico { anchors.centerIn: parent; name: "stopwatch"; size: 16; color: "#ff9f0a" } }
+				Repeater {
+					model: [1, 5, 10, 25]
+					IslandButton { required property int modelData; size: 30; width: 60; label: modelData + " min"; onClicked: Isle.addTimer(modelData, "") }
+				}
+				IslandButton { size: 30; label: "Stopwatch"; onClicked: Isle.stopwatchToggle() }
+			}
 			Column {
 				id: col
 				x: 14; y: 12; width: parent.width - 28; spacing: 10

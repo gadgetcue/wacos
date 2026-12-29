@@ -1663,20 +1663,20 @@ Emoji.js), docs/design/mockups (frozen copies of web/), artwork and config files
 
 | function | line | mark | note |
 |---|---|---|---|
-| go | 33 | unchecked |  |
-| step | 39 | unchecked |  |
-| reveal | 44 | unchecked |  |
-| onPageChanged | 50 | unchecked |  |
-| onSettingsPageChanged | 55 | unchecked |  |
-| act | 57 | unchecked |  |
-| onStreamFinished | 71 | unchecked |  |
-| onStreamFinished | 85 | unchecked |  |
-| Keys.onEscapePressed | 121 | unchecked |  |
-| show | 167 | unchecked |  |
-| onClicked | 186 | unchecked |  |
-| fill | 258 | unchecked |  |
-| swap | 259 | unchecked |  |
-| onFinished | 278 | unchecked |  |
+| go | 33 | ok |  |
+| step | 39 | ok |  |
+| reveal | 44 | ok |  |
+| onPageChanged | 50 | ok |  |
+| onSettingsPageChanged | 55 | ok |  |
+| act | 57 | ok |  |
+| onStreamFinished | 71 | ok |  |
+| onStreamFinished | 85 | ok |  |
+| Keys.onEscapePressed | 121 | ok |  |
+| show | 167 | ok |  |
+| onClicked | 186 | ok |  |
+| fill | 258 | ok |  |
+| swap | 259 | ok |  |
+| onFinished | 278 | ok |  |
 
 ### shell/SettingsAgent.qml (16)
 
@@ -3861,207 +3861,207 @@ Emoji.js), docs/design/mockups (frozen copies of web/), artwork and config files
 
 | function | line | mark | note |
 |---|---|---|---|
-| since | 14 | unchecked |  |
+| since | 14 | ok |  |
 
 ### shell/settings/PageAddress.qml (3)
 
 | function | line | mark | note |
 |---|---|---|---|
-| fill | 17 | unchecked |  |
-| onToggled | 31 | unchecked |  |
-| onToggled | 48 | unchecked |  |
+| fill | 17 | ok |  |
+| onToggled | 31 | ok |  |
+| onToggled | 48 | ok |  |
 
 ### shell/settings/PageAdvanced.qml (1)
 
 | function | line | mark | note |
 |---|---|---|---|
-| (whole file) | 1 | unchecked |  |
+| (whole file) | 1 | ok |  |
 
 ### shell/settings/PageAndroid.qml (1)
 
 | function | line | mark | note |
 |---|---|---|---|
-| (whole file) | 1 | unchecked |  |
+| (whole file) | 1 | ok |  |
 
 ### shell/settings/PageAppearance.qml (1)
 
 | function | line | mark | note |
 |---|---|---|---|
-| onClicked | 45 | unchecked |  |
+| onClicked | 45 | ok |  |
 
 ### shell/settings/PageBackup.qml (1)
 
 | function | line | mark | note |
 |---|---|---|---|
-| (whole file) | 1 | unchecked |  |
+| (whole file) | 1 | ok |  |
 
 ### shell/settings/PageBarOrder.qml (1)
 
 | function | line | mark | note |
 |---|---|---|---|
-| move | 19 | unchecked |  |
+| move | 19 | ok |  |
 
 ### shell/settings/PageBattery.qml (4)
 
 | function | line | mark | note |
 |---|---|---|---|
-| span | 19 | unchecked |  |
-| samples | 56 | unchecked |  |
-| edges | 62 | unchecked |  |
-| stamp | 71 | unchecked |  |
+| span | 19 | ok |  |
+| samples | 56 | ok |  |
+| edges | 62 | ok |  |
+| stamp | 71 | ok |  |
 
 ### shell/settings/PageBluetooth.qml (3)
 
 | function | line | mark | note |
 |---|---|---|---|
-| onToggled | 23 | unchecked |  |
-| onClicked | 40 | unchecked |  |
-| onClicked | 53 | unchecked |  |
+| onToggled | 23 | ok |  |
+| onClicked | 40 | ok |  |
+| onClicked | 53 | ok |  |
 
 ### shell/settings/PageCapture.qml (1)
 
 | function | line | mark | note |
 |---|---|---|---|
-| (whole file) | 1 | unchecked |  |
+| (whole file) | 1 | ok |  |
 
 ### shell/settings/PageDetails.qml (2)
 
 | function | line | mark | note |
 |---|---|---|---|
-| onStreamFinished | 15 | unchecked |  |
-| site | 18 | unchecked |  |
+| onStreamFinished | 15 | ok |  |
+| site | 18 | ok |  |
 
 ### shell/settings/PageDisplays.qml (2)
 
 | function | line | mark | note |
 |---|---|---|---|
-| set | 17 | unchecked |  |
-| onMoved | 61 | unchecked |  |
+| set | 17 | ok |  |
+| onMoved | 61 | fixed | the brightness slider did not follow the brightness keys |
 
 ### shell/settings/PageDock.qml (1)
 
 | function | line | mark | note |
 |---|---|---|---|
-| addSite | 14 | unchecked |  |
+| addSite | 14 | ok |  |
 
 ### shell/settings/PageFocus.qml (1)
 
 | function | line | mark | note |
 |---|---|---|---|
-| (whole file) | 1 | unchecked |  |
+| (whole file) | 1 | ok |  |
 
 ### shell/settings/PageGames.qml (1)
 
 | function | line | mark | note |
 |---|---|---|---|
-| (whole file) | 1 | unchecked |  |
+| (whole file) | 1 | ok |  |
 
 ### shell/settings/PageHotspot.qml (1)
 
 | function | line | mark | note |
 |---|---|---|---|
-| onToggled | 20 | unchecked |  |
+| onToggled | 20 | ok |  |
 
 ### shell/settings/PageIcons.qml (2)
 
 | function | line | mark | note |
 |---|---|---|---|
-| run | 16 | unchecked |  |
-| onStreamFinished | 24 | unchecked |  |
+| run | 16 | ok |  |
+| onStreamFinished | 24 | ok |  |
 
 ### shell/settings/PageLayouts.qml (4)
 
 | function | line | mark | note |
 |---|---|---|---|
-| names | 15 | unchecked |  |
-| onStreamFinished | 16 | unchecked |  |
-| put | 17 | unchecked |  |
-| onClicked | 29 | unchecked |  |
+| names | 15 | ok |  |
+| onStreamFinished | 16 | ok |  |
+| put | 17 | ok |  |
+| onClicked | 29 | ok |  |
 
 ### shell/settings/PageLock.qml (1)
 
 | function | line | mark | note |
 |---|---|---|---|
-| (whole file) | 1 | unchecked |  |
+| (whole file) | 1 | ok |  |
 
 ### shell/settings/PageLogin.qml (1)
 
 | function | line | mark | note |
 |---|---|---|---|
-| sync | 16 | unchecked |  |
+| sync | 16 | ok |  |
 
 ### shell/settings/PageMac.qml (1)
 
 | function | line | mark | note |
 |---|---|---|---|
-| onToggled | 17 | unchecked |  |
+| onToggled | 17 | ok |  |
 
 ### shell/settings/PageNetwork.qml (1)
 
 | function | line | mark | note |
 |---|---|---|---|
-| (whole file) | 1 | unchecked |  |
+| (whole file) | 1 | ok |  |
 
 ### shell/settings/PageNotifications.qml (2)
 
 | function | line | mark | note |
 |---|---|---|---|
-| change | 15 | unchecked |  |
-| onClicked | 20 | unchecked |  |
+| change | 15 | ok |  |
+| onClicked | 20 | ok |  |
 
 ### shell/settings/PagePassword.qml (1)
 
 | function | line | mark | note |
 |---|---|---|---|
-| onClicked | 22 | unchecked |  |
+| onClicked | 22 | ok |  |
 
 ### shell/settings/PagePrinters.qml (1)
 
 | function | line | mark | note |
 |---|---|---|---|
-| (whole file) | 1 | unchecked |  |
+| (whole file) | 1 | ok |  |
 
 ### shell/settings/PageSaver.qml (5)
 
 | function | line | mark | note |
 |---|---|---|---|
-| onToggled | 26 | unchecked |  |
-| onPicked | 36 | unchecked |  |
-| onLoaded | 74 | unchecked |  |
-| onClicked | 76 | unchecked |  |
-| onLoaded | 137 | unchecked |  |
+| onToggled | 26 | ok |  |
+| onPicked | 36 | ok |  |
+| onLoaded | 74 | ok |  |
+| onClicked | 76 | ok |  |
+| onLoaded | 137 | ok |  |
 
 ### shell/settings/PageShortcuts.qml (2)
 
 | function | line | mark | note |
 |---|---|---|---|
-| onStreamFinished | 23 | unchecked |  |
-| onPicked | 42 | unchecked |  |
+| onStreamFinished | 23 | ok |  |
+| onPicked | 42 | ok |  |
 
 ### shell/settings/PageSound.qml (7)
 
 | function | line | mark | note |
 |---|---|---|---|
-| onMoved | 21 | unchecked |  |
-| onToggled | 23 | unchecked |  |
-| setBalance | 29 | unchecked |  |
-| onMoved | 72 | unchecked |  |
-| onToggled | 73 | unchecked |  |
-| onPicked | 82 | unchecked |  |
-| hear | 88 | unchecked |  |
+| onMoved | 21 | ok |  |
+| onToggled | 23 | ok |  |
+| setBalance | 29 | ok |  |
+| onMoved | 72 | ok |  |
+| onToggled | 73 | ok |  |
+| onPicked | 82 | ok |  |
+| hear | 88 | ok |  |
 
 ### shell/settings/PageStartup.qml (1)
 
 | function | line | mark | note |
 |---|---|---|---|
-| (whole file) | 1 | unchecked |  |
+| (whole file) | 1 | ok |  |
 
 ### shell/settings/PageStorage.qml (2)
 
 | function | line | mark | note |
 |---|---|---|---|
-| human | 18 | unchecked |  |
-| onConfirmed | 53 | unchecked |  |
+| human | 18 | ok |  |
+| onConfirmed | 53 | ok |  |
 
 ### shell/settings/PageTime.qml (6)
 
@@ -4078,29 +4078,29 @@ Emoji.js), docs/design/mockups (frozen copies of web/), artwork and config files
 
 | function | line | mark | note |
 |---|---|---|---|
-| onClicked | 26 | unchecked |  |
-| onTriggered | 30 | unchecked |  |
+| onClicked | 26 | ok |  |
+| onTriggered | 30 | ok |  |
 
 ### shell/settings/PageUsage.qml (1)
 
 | function | line | mark | note |
 |---|---|---|---|
-| human | 14 | unchecked |  |
+| human | 14 | ok |  |
 
 ### shell/settings/PageUsers.qml (4)
 
 | function | line | mark | note |
 |---|---|---|---|
-| setFace | 17 | unchecked |  |
-| onTriggered | 26 | unchecked |  |
-| soon | 27 | unchecked |  |
-| onStreamFinished | 78 | unchecked |  |
+| setFace | 17 | ok |  |
+| onTriggered | 26 | ok |  |
+| soon | 27 | ok |  |
+| onStreamFinished | 78 | ok |  |
 
 ### shell/settings/PageVpn.qml (1)
 
 | function | line | mark | note |
 |---|---|---|---|
-| (whole file) | 1 | unchecked |  |
+| (whole file) | 1 | ok |  |
 
 ### shell/settings/PageWallpaper.qml (33)
 
@@ -4144,95 +4144,95 @@ Emoji.js), docs/design/mockups (frozen copies of web/), artwork and config files
 
 | function | line | mark | note |
 |---|---|---|---|
-| name | 15 | unchecked |  |
-| onStreamFinished | 19 | unchecked |  |
-| onPicked | 48 | unchecked |  |
+| name | 15 | ok |  |
+| onStreamFinished | 19 | ok |  |
+| onPicked | 48 | ok |  |
 
 ### shell/settings/PageWifi.qml (4)
 
 | function | line | mark | note |
 |---|---|---|---|
-| onClicked | 44 | unchecked |  |
-| onClicked | 56 | unchecked |  |
-| onClicked | 72 | unchecked |  |
-| onClicked | 73 | unchecked |  |
+| onClicked | 44 | ok |  |
+| onClicked | 56 | ok |  |
+| onClicked | 72 | ok |  |
+| onClicked | 73 | ok |  |
 
 ### shell/settings/PageWindows.qml (1)
 
 | function | line | mark | note |
 |---|---|---|---|
-| (whole file) | 1 | unchecked |  |
+| (whole file) | 1 | ok |  |
 
 ### shell/settings/SetAsk.qml (1)
 
 | function | line | mark | note |
 |---|---|---|---|
-| onClicked | 16 | unchecked |  |
+| onClicked | 16 | ok |  |
 
 ### shell/settings/SetBars.qml (1)
 
 | function | line | mark | note |
 |---|---|---|---|
-| (whole file) | 1 | unchecked |  |
+| (whole file) | 1 | ok |  |
 
 ### shell/settings/SetBits.qml (1)
 
 | function | line | mark | note |
 |---|---|---|---|
-| (whole file) | 1 | unchecked |  |
+| (whole file) | 1 | ok |  |
 
 ### shell/settings/SetData.qml (5)
 
 | function | line | mark | note |
 |---|---|---|---|
-| reload | 18 | unchecked |  |
-| onStreamFinished | 25 | unchecked |  |
-| act | 30 | unchecked |  |
-| onStarted | 40 | unchecked |  |
-| onStreamFinished | 42 | unchecked |  |
+| reload | 18 | ok |  |
+| onStreamFinished | 25 | ok |  |
+| act | 30 | ok |  |
+| onStarted | 40 | ok |  |
+| onStreamFinished | 42 | ok |  |
 
 ### shell/settings/SetError.qml (1)
 
 | function | line | mark | note |
 |---|---|---|---|
-| (whole file) | 1 | unchecked |  |
+| (whole file) | 1 | ok |  |
 
 ### shell/settings/SetGroup.qml (1)
 
 | function | line | mark | note |
 |---|---|---|---|
-| (whole file) | 1 | unchecked |  |
+| (whole file) | 1 | ok |  |
 
 ### shell/settings/SetHeader.qml (1)
 
 | function | line | mark | note |
 |---|---|---|---|
-| (whole file) | 1 | unchecked |  |
+| (whole file) | 1 | ok |  |
 
 ### shell/settings/SetNote.qml (1)
 
 | function | line | mark | note |
 |---|---|---|---|
-| (whole file) | 1 | unchecked |  |
+| (whole file) | 1 | ok |  |
 
 ### shell/settings/SetPage.qml (2)
 
 | function | line | mark | note |
 |---|---|---|---|
-| show | 18 | unchecked |  |
-| onTriggered | 26 | unchecked |  |
+| show | 18 | ok |  |
+| onTriggered | 26 | ok |  |
 
 ### shell/settings/SetResults.qml (1)
 
 | function | line | mark | note |
 |---|---|---|---|
-| (whole file) | 1 | unchecked |  |
+| (whole file) | 1 | ok |  |
 
 ### shell/settings/SetRow.qml (1)
 
 | function | line | mark | note |
 |---|---|---|---|
-| (whole file) | 1 | unchecked |  |
+| (whole file) | 1 | ok |  |
 
 ### shell/settings/SetRows.qml (9)
 
@@ -4252,13 +4252,13 @@ Emoji.js), docs/design/mockups (frozen copies of web/), artwork and config files
 
 | function | line | mark | note |
 |---|---|---|---|
-| (whole file) | 1 | unchecked |  |
+| (whole file) | 1 | ok |  |
 
 ### shell/settings/SetUi.qml (1)
 
 | function | line | mark | note |
 |---|---|---|---|
-| (whole file) | 1 | unchecked |  |
+| (whole file) | 1 | ok |  |
 
 ### shell/shell.qml (1)
 

@@ -16,7 +16,10 @@ PanelWindow {
 	property string cur: ""
 	// 0 = closed, 1 = open. MacDock's timing: open 200 ms, close 120 ms (Launchpad 160 and 100).
 	property real t: 0
-	readonly property real zoom: Theme.popScale + (1 - Theme.popScale) * t
+	readonly property bool leaving: Shell.panel === ""
+	// As MacDock: in from 0.96 with an ease-out, out to 0.97 at an even speed.
+	readonly property real from: !Theme.menuAnim ? 1 : leaving ? 0.97 : 0.96
+	readonly property real zoom: from + (1 - from) * t
 	readonly property real slide: -Theme.popSlide * (1 - t)
 	visible: cur !== ""
 	Connections {
@@ -25,9 +28,11 @@ PanelWindow {
 			fade.stop()
 			if (Shell.panel !== "") {
 				if (win.cur !== Shell.panel) win.t = 0
+				fade.easing.type = Easing.OutCubic
 				win.cur = Shell.panel
 				fade.to = 1; fade.duration = Shell.panel === "launchpad" ? Math.round(Theme.popOpen * 0.8) : Theme.popOpen
 			} else {
+				fade.easing.type = Easing.Linear
 				fade.to = 0; fade.duration = win.cur === "launchpad" ? Math.round(Theme.popClose * 0.83) : Theme.popClose
 			}
 			fade.start()
@@ -49,7 +54,8 @@ PanelWindow {
 		onTriggered: { nudge.flip = !nudge.flip; left -= 1 }
 	}
 	onCurChanged: settle.left = cur === "" ? 0 : 3
-	BackgroundEffect.blurRegion: win.cur === "cc" ? cc.blur : win.cur === "launchpad" ? padBlur : panelBlur
+	// No region once closing starts: the glass effect then fades the last shape out with the panel.
+	BackgroundEffect.blurRegion: win.leaving ? null : win.cur === "cc" ? cc.blur : win.cur === "launchpad" ? padBlur : panelBlur
 
 	Region { id: padBlur; item: pad; radius: 26 }
 	Region {
@@ -82,9 +88,10 @@ PanelWindow {
 		visible: win.cur === "menu"
 		strong: true
 		radius: 12
-		opacity: win.t; scale: win.zoom; transformOrigin: up ? Item.Bottom : Item.TopLeft
+		opacity: win.t; scale: win.zoom; transformOrigin: up ? Item.Bottom : Item.Top
+		transform: Translate { y: menu.up ? -win.slide : win.slide } // not in y: the blur region stays at rest
 		x: Shell.menu ? Math.max(8, Math.min(up ? Shell.menu.x - width / 2 : Shell.menu.x, win.width - width - 8)) : 0
-		y: up ? win.height - Theme.dockIcon - 34 - height - win.slide : Theme.barHeight + 2 + win.slide
+		y: up ? win.height - Theme.dockIcon - 34 - height : Theme.barHeight + 2
 		width: 250
 		height: menuCol.implicitHeight + 12
 		MouseArea { anchors.fill: parent }
@@ -164,7 +171,8 @@ PanelWindow {
 		id: spot
 		visible: win.cur === "spotlight"
 		anchors.horizontalCenter: parent.horizontalCenter
-		y: Math.round(win.height * 0.22) + win.slide
+		y: Math.round(win.height * 0.22)
+		transform: Translate { y: win.slide }
 		opacity: win.t; scale: win.zoom; transformOrigin: Item.Top
 		width: 640
 		height: 56 + (results.count > 0 ? results.contentHeight + 14 : 0)
@@ -234,8 +242,9 @@ PanelWindow {
 	Glass {
 		id: notes
 		visible: win.cur === "notes"
-		anchors { right: parent.right; rightMargin: 12; top: parent.top; topMargin: Theme.barHeight + 8 + win.slide }
-		opacity: win.t; scale: win.zoom; transformOrigin: Item.TopRight
+		anchors { right: parent.right; rightMargin: 12; top: parent.top; topMargin: Theme.barHeight + 8 }
+		transform: Translate { y: win.slide }
+		opacity: win.t; scale: win.zoom; transformOrigin: Item.Top
 		width: 340
 		height: Math.min(win.height - 160, Math.max(110, notesList.contentHeight + 58))
 		radius: 22
@@ -281,7 +290,8 @@ PanelWindow {
 		id: cc
 		visible: win.cur === "cc"
 		x: win.width - width - 12
-		y: Theme.barHeight + 8 + win.slide
+		y: Theme.barHeight + 8
+		transform: Translate { y: win.slide }
 		opacity: win.t; scale: win.zoom; transformOrigin: Item.TopRight
 	}
 }

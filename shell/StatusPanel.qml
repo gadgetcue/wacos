@@ -34,7 +34,8 @@ PanelWindow {
 	WlrLayershell.layer: WlrLayer.Overlay
 	WlrLayershell.namespace: "wacos-status"
 	WlrLayershell.keyboardFocus: kind !== "" ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
-	BackgroundEffect.blurRegion: Region { item: card; radius: card.radius }
+	BackgroundEffect.blurRegion: kind !== "" ? cardBlur : null   // none while leaving: the glass effect fades it out
+	Region { id: cardBlur; item: card; radius: card.radius }
 
 	MouseArea { anchors.fill: parent; acceptedButtons: Qt.AllButtons; onPressed: sp.close() }
 	Shortcut { sequence: "Escape"; onActivated: sp.close() }
@@ -131,10 +132,13 @@ PanelWindow {
 		x: sp.shown === "ask" ? Math.round((sp.width - width) / 2) : Math.max(8, Math.min(Math.round(sp.anchorX - width / 2), sp.width - width - 8))
 		y: sp.shown === "ask" ? Math.round((sp.height - height) / 3) : Theme.barHeight + 4
 		opacity: sp.kind !== "" ? 1 : 0
-		scale: sp.kind !== "" ? 1 : Theme.popScale
+		scale: sp.kind !== "" || !Theme.menuAnim ? 1 : 0.97
+		property real slide: sp.kind !== "" ? 0 : -Theme.popSlide
+		transform: Translate { y: sp.shown === "ask" ? 0 : card.slide }
+		Behavior on slide { NumberAnimation { duration: sp.kind !== "" ? Theme.popOpen : Theme.popClose; easing.type: sp.kind !== "" ? Easing.OutCubic : Easing.Linear } }
 		transformOrigin: sp.shown === "ask" ? Item.Center : Item.Top
-		Behavior on opacity { NumberAnimation { duration: sp.kind !== "" ? Theme.popOpen : Theme.popClose; easing.type: Easing.OutCubic } }
-		Behavior on scale { NumberAnimation { duration: sp.kind !== "" ? Theme.popOpen : Theme.popClose; easing.type: Easing.OutCubic } }
+		Behavior on opacity { NumberAnimation { duration: sp.kind !== "" ? Theme.popOpen : Theme.popClose; easing.type: sp.kind !== "" ? Easing.OutCubic : Easing.Linear } }
+		Behavior on scale { NumberAnimation { duration: sp.kind !== "" ? Theme.popOpen : Theme.popClose; easing.type: sp.kind !== "" ? Easing.OutCubic : Easing.Linear } }
 		MouseArea { anchors.fill: parent }
 		Flickable {
 			anchors { fill: parent; margins: 8 }

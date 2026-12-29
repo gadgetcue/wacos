@@ -272,15 +272,40 @@ void BlurEffect::updateBlurRegion(EffectWindow *w)
         frame = decorationBlurRegion(w);
     }
 
+    // A panel of the shell is a full-screen layer surface that can be neither moved nor minimised. When its
+    // blur region appears or goes, the glass fades and zooms with the panel instead of jumping.
+    bool moves = false;
+    if (!w->decoration() && w->screen() && !w->isMovable() && !w->window()->isMinimizable()) {
+        const auto screen = w->screen()->geometry();
+        moves = w->width() >= screen.width() * 0.9 && w->height() >= screen.height() * 0.9;
+    }
+    if (moves && !content.has_value() && !frame.has_value()) {
+        if (auto it = m_windows.find(w); it != m_windows.end() && it->second.moves) {
+            if (!it->second.closing) { // keep the last shape while it leaves
+                it->second.closing = true;
+                it->second.since.restart();
+                effects->addRepaintFull();
+            }
+            return;
+        }
+    }
+
     if (content.has_value() || frame.has_value()) {
+        const bool opening = moves && (m_windows.find(w) == m_windows.end() || m_windows[w].closing);
         BlurEffectData &data = m_windows[w];
+        data.moves = moves;
+        if (opening) {
+            data.closing = false;
+            data.since.restart();
+            effects->addRepaintFull();
+        }
         data.content = content;
         data.frame = frame;
         if (!data.blurItem) {
             data.blurItem = std::make_unique<BackgroundEffectItem>(w->windowItem());
         }
         data.blurItem->setPixelsToExpandRepaintsBelowOpaqueRegions(m_expandSize);
-        data.blurItem->setEffectBoundingRect(blurRegion(w).boundingRect());
+        data.blurItem->setEffectBoundingRect(moves ? blurRegion(w).boundingRect().adjusted(0, -8, 0, 8) : blurRegion(w).boundingRect());
         data.shapes = glassShapes(blurRegion(w));
         if (QFile::exists(QStringLiteral("/tmp/wacos-glass-debug"))) {
             for (const GlassShape &shape : std::as_const(data.shapes)) {
@@ -559,8 +584,9 @@ GLTexture *BlurEffect::ensureNoiseTexture()
     return m_noisePass.noiseTexture.get();
 }
 
-void BlurEffect::blur(const RenderTarget &renderTarget, const RenderViewport &viewport, EffectWindow *w, int mask, const Region &deviceRegion, WindowPaintData &data)
+void BlurEffect::blur(const RenderTarget &renderTarget, const RenderViewport &viewport, EffectWindow *w, int mask, const Region &deviceRegion, WindowPaintData &paint)
 {
+    WindowPaintData data = paint; // the glass may be moved on its own
     auto it = m_windows.find(w);
     if (it == m_windows.end()) {
         return;
@@ -570,6 +596,31 @@ void BlurEffect::blur(const RenderTarget &renderTarget, const RenderViewport &vi
     BlurRenderData &renderInfo = blurInfo.render[m_currentView];
     if (!shouldBlur(w, mask, data)) {
         return;
+    }
+
+    // MacDock's menu motion: in over 200 ms (ease out), out over 120 ms (even), zoomed from 0.96 (0.97 leaving)
+    // with a 7 px slide, from the top for menus and Control Centre, from the bottom for the Dock's menus.
+    if (blurInfo.moves) {
+        const double t = std::min(1.0, blurInfo.since.elapsed() / (blurInfo.closing ? 120.0 : 200.0));
+        const double shown = blurInfo.closing ? 1.0 - t : 1.0 - std::pow(1.0 - t, 3);
+        if (shown <= 0.001) {
+            if (blurInfo.closing) {
+                return;
+            }
+        }
+        if (t < 1.0) {
+            const auto bounds = blurRegion(w).boundingRect();
+            const bool up = bounds.center().y() > w->height() / 2.0;
+            const double from = blurInfo.closing ? 0.97 : 0.96;
+            const double scale = from + (1.0 - from) * shown;
+            const double px = blurInfo.shapes.size() > 1 ? bounds.right() : bounds.center().x();
+            const double py = up ? bounds.bottom() : bounds.top();
+            data.setXScale(data.xScale() * scale);
+            data.setYScale(data.yScale() * scale);
+            data.translate(px * (1.0 - scale), py * (1.0 - scale) + (up ? 7.0 : -7.0) * (1.0 - shown));
+            data.setOpacity(data.opacity() * std::sqrt(shown));
+            effects->addRepaintFull();
+        }
     }
 
     // Compute the effective blur shape. Note that if the window is transformed, so will be the blur shape.

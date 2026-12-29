@@ -49,7 +49,7 @@ ShellRoot {
 				update(l => {
 					const i = l.findIndex(x => x.id === r.id); if (i < 0) return
 					l.push(Object.assign({}, r, { id: Date.now(), done: true, repeat: 0 }))
-					l[i] = Object.assign({}, r, { due: Dates.next(r.due, r.repeat, today > r.due ? today : r.due), anchor: r.anchor || r.due })
+					l[i] = Object.assign({}, r, { due: Dates.nextDue(r.due, r.anchor, r.repeat, today), anchor: r.anchor && r.anchor < r.due && Dates.next(r.anchor, r.repeat, Dates.addDays(r.due, -1)) === r.due ? r.anchor : r.due })
 				})
 			} else change(r.id, { done: true })
 		}

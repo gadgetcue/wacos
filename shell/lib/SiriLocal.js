@@ -8,6 +8,9 @@ var NUMBERS = { a: 1, an: 1, one: 1, two: 2, three: 3, four: 4, five: 5, six: 6,
 function num(s) { s = String(s).trim().toLowerCase(); return NUMBERS[s] !== undefined ? NUMBERS[s] : Number(s) }
 
 function duration(text) {
+	// "one and a half hours" and "an hour and a half".
+	text = String(text).replace(/\b(\d+|a|an|one|two|three|four|five|six|seven|eight|nine|ten) and a half[\s-]*(hours?|hrs?|minutes?|mins?)\b/gi, (m, n, u) => (num(n) + 0.5) + " " + u)
+		.replace(/\b(hour|minute) and a half\b/gi, "$1 and half a $1")
 	const re = /(\d+(?:\.\d+)?|a|an|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|fifteen|twenty|thirty|forty|fifty|sixty|ninety|half)[\s-]*(?:an? )?(hours?|hrs?|minutes?|mins?|seconds?|secs?)/gi
 	let m, total = 0
 	while ((m = re.exec(text)) !== null) {
@@ -43,6 +46,8 @@ function handle(text, calc) {
 	const raw = String(text).trim()
 	const t = raw.toLowerCase().replace(/[.?!]+$/, "").replace(/^(hey |ok |okay )?siri[, ]*/, "").replace(/^(please |can you |could you )/, "")
 	let m
+	// What is written down keeps the capitals it was said or typed with: the same span of the original.
+	const kept = part => { const at = raw.toLowerCase().lastIndexOf(part); return at < 0 ? part : raw.substr(at, part.length) }
 
 	if (/\b(timer|countdown)\b/.test(t)) {
 		if (/\b(cancel|stop|clear|delete)\b/.test(t)) return said("Timer cancelled.", "timer-stop")
@@ -51,9 +56,9 @@ function handle(text, calc) {
 		if (secs > 0) return said("Timer set for " + words(secs) + ".", "timer", secs)
 		return said("For how long? Try: set a timer for ten minutes.")
 	}
-	if ((m = t.match(/^remind me (?:to |about )?(.+)/))) return said("Added to Reminders: " + m[1] + ".", "reminder", m[1])
-	if ((m = t.match(/^(?:add )?(?:a )?(?:new )?reminder (?:to |about |for )?(.+)/))) return said("Added to Reminders: " + m[1] + ".", "reminder", m[1])
-	if ((m = t.match(/^(?:make a note|take a note|note down|note)(?: that| to)? (.+)/))) return said("Saved in Quick Note.", "note", m[1])
+	if ((m = t.match(/^remind me (?:to |about )?(.+)/))) return said("Added to Reminders: " + kept(m[1]) + ".", "reminder", kept(m[1]))
+	if ((m = t.match(/^(?:add )?(?:a )?(?:new )?reminder (?:to |about |for )?(.+)/))) return said("Added to Reminders: " + kept(m[1]) + ".", "reminder", kept(m[1]))
+	if ((m = t.match(/^(?:make a note|take a note|note down|note)(?: that| to)? (.+)/))) return said("Saved in Quick Note.", "note", kept(m[1]))
 
 	if (/\bvolume\b|\blouder\b|\bquieter\b|\bmute\b|\bunmute\b/.test(t)) {
 		if (/\bunmute\b/.test(t)) return said("Sound on.", "mute", false)

@@ -1,0 +1,30 @@
+const test = require("node:test"), assert = require("assert")
+const load = require("./load"), D = load("Dates"), plain = load.plain
+
+const weekly = { id: 1, text: "Standup", day: "2026-12-07", endDay: "2026-12-07", start: "09:00", repeat: 2 }
+
+test("the first day of a repeating event can be deleted on its own", () => {
+	const e = Object.assign({}, weekly, { skip: ["2026-12-07"] })
+	assert.strictEqual(D.occurs(e, "2026-12-07"), false)
+	assert.strictEqual(D.occurs(e, "2026-12-14"), true)
+})
+test("deleting a later day of a several-day repeat removes that occurrence", () => {
+	const e = Object.assign({}, weekly, { endDay: "2026-12-09" })
+	const s = D.startOf(e, "2026-12-15")
+	assert.strictEqual(s, "2026-12-14")
+	const gone = Object.assign({}, e, { skip: [s] })
+	for (const k of ["2026-12-14", "2026-12-15", "2026-12-16"]) assert.strictEqual(D.occurs(gone, k), false)
+	assert.strictEqual(D.occurs(gone, "2026-12-21"), true)
+})
+test("a monthly reminder on the 31st returns to the 31st", () => {
+	assert.strictEqual(D.nextDue("2027-01-31", "", 3, "2027-01-31"), "2027-02-28")
+	assert.strictEqual(D.nextDue("2027-02-28", "2027-01-31", 3, "2027-02-28"), "2027-03-31")
+})
+test("a due day that was moved counts from where it is now", () => {
+	assert.strictEqual(D.nextDue("2027-03-10", "2027-01-31", 3, "2027-03-10"), "2027-04-10")
+})
+test("deleted days survive export and import", () => {
+	const e = Object.assign({}, weekly, { skip: ["2026-12-14"] })
+	const back = plain(D.fromIcs(D.toIcs([e])))
+	assert.deepStrictEqual(back[0].skip, ["2026-12-14"])
+})

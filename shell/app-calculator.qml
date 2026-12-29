@@ -47,24 +47,29 @@ ShellRoot {
 				const r = Calc.format(Calc.evaluate(expr, deg))
 				above = expr + " ="; shown = r
 				if (r !== "Error") remember(expr, r)
-				expr = r === "Error" ? "" : r.replace("-", "−"); fresh = true
+				expr = r === "Error" ? "" : r.replace(/^-/, "−"); fresh = true
 				return
 			}
 			if (k === "Rad" || k === "Deg") { deg = !deg; keep("deg", deg); return }
 			if (k === "mc") { memory = 0; return }
 			if (k === "m+") { memory += value(); fresh = true; return }
 			if (k === "m−") { memory -= value(); fresh = true; return }
-			if (k === "±") { expr = expr.startsWith("−(") && expr.endsWith(")") ? expr.slice(2, -1) : "−(" + (expr || "0") + ")"; shown = expr; fresh = false; return }
+			if (k === "±") { expr = Calc.negate(expr); shown = expr || "0"; fresh = false; return }
 			if (k === "x²" || k === "x³") { expr = "(" + (expr || "0") + ")^" + (k === "x²" ? "2" : "3"); shown = expr; fresh = false; return }
 			if (k === "1/x") { expr = "1÷(" + (expr || "0") + ")"; shown = expr; fresh = false; return }
-			const op = ["+", "−", "×", "÷", "^", "%", "!", "mod", "xʸ"].indexOf(k) >= 0
+			const op = ["+", "−", "×", "÷", "^", "%", "!", "x!", "mod", "xʸ"].indexOf(k) >= 0
+			if (k === "x!") k = "!"
 			if (k === "xʸ") k = "^"
+			// One decimal point to a number.
+			if (k === "." && !fresh && /\.\d*$/.test(expr)) return
 			if (fresh && !op) expr = ""
 			fresh = false
 			if (op && expr === "") expr = "0"
 			if (op && k !== "%" && k !== "!") expr = expr.replace(/(\+|−|×|÷|\^|mod)$/, "")
-			if (k === "mr") expr += Calc.format(memory).replace("-", "−")
-			else expr += ({ "sin": "sin(", "cos": "cos(", "tan": "tan(", "sinh": "sinh(", "cosh": "cosh(", "tanh": "tanh(", "ln": "ln(", "log": "log(", "√": "√(", "x!": "!", "eˣ": "e^", "10ˣ": "10^" })[k] || k
+			// The recalled number takes the place of one half typed; 10ˣ starts a new factor.
+			if (k === "mr") expr = expr.replace(/(\d+\.?\d*|\.\d+)$/, "") + Calc.format(memory).replace(/^-/, "−")
+			else if (k === "10ˣ" && /[\d.)!%πℯ]$/.test(expr)) expr += "×10^"
+			else expr += ({ "sin": "sin(", "cos": "cos(", "tan": "tan(", "sinh": "sinh(", "cosh": "cosh(", "tanh": "tanh(", "ln": "ln(", "log": "log(", "√": "√(", "e": "ℯ", "eˣ": "ℯ^", "10ˣ": "10^" })[k] || k
 			shown = expr
 		}
 
@@ -112,11 +117,11 @@ ShellRoot {
 		}
 		function type(k) {
 			if (k === "C") amount = "0"
-			else if (k === "⌫") amount = amount.slice(0, -1) || "0"
+			else if (k === "⌫") amount = amount.slice(0, -1).replace(/^-?$/, "0")
 			else if (k === "±") amount = amount.startsWith("-") ? amount.slice(1) : "-" + amount
 			else if (k === "⇅") { const f = from; from = to; to = f; keep("from", from); keep("to", to) }
 			else if (k === ".") { if (amount.indexOf(".") < 0) amount += "." }
-			else if (/^[0-9]$/.test(k) && amount.length < 15) amount = amount === "0" ? k : amount + k
+			else if (/^[0-9]$/.test(k) && amount.length < 15) amount = amount === "0" ? k : amount === "-0" ? "-" + k : amount + k
 		}
 		readonly property string converted: {
 			const r = Calc.convert(kind, Number(amount), from, to, rates)
@@ -333,7 +338,7 @@ ShellRoot {
 						MouseArea {
 							id: hm
 							anchors.fill: parent; hoverEnabled: true
-							onClicked: { if (win.mode > 1) win.copy(hr.modelData.result); else { win.expr = hr.modelData.result.replace("-", "−"); win.shown = win.expr; win.above = hr.modelData.sum + " ="; win.fresh = true } }
+							onClicked: { if (win.mode > 1) win.copy(hr.modelData.result); else { win.expr = hr.modelData.result.replace(/^-/, "−"); win.shown = win.expr; win.above = hr.modelData.sum + " ="; win.fresh = true } }
 						}
 					}
 				}

@@ -49,7 +49,7 @@ ShellRoot {
 		}
 		function eventMenu(e, day, at) {
 			const items = [["Edit…", () => sheet.edit(e)], ["Duplicate", () => put(Object.assign({}, e, { id: Date.now() }))], null]
-			if (e.repeat) items.push(["Delete This Day Only", () => put(Object.assign({}, e, { skip: (e.skip || []).concat([day]) }))], ["Delete All Repeats", () => remove(e.id)])
+			if (e.repeat) items.push(["Delete This Day Only", () => put(Object.assign({}, e, { skip: (e.skip || []).concat([Dates.startOf(e, day)]) }))], ["Delete All Repeats", () => remove(e.id)])
 			else items.push(["Delete", () => remove(e.id)])
 			menu.popup(at.x, at.y, items)
 		}

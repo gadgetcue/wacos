@@ -204,7 +204,8 @@ Singleton {
 		const open = dockApps.filter(a => a.windows.length > 0)
 		if (open.length < 2) return
 		const at = open.findIndex(a => a.windows.some(w => w.active))
-		const next = open[(at + by + open.length) % open.length]
+		// With no app in front, forwards starts at the first app and backwards at the last.
+		const next = open[at < 0 ? (by > 0 ? 0 : open.length - 1) : (at + by + open.length) % open.length]
 		wm("activate " + next.windows[next.windows.length - 1].id)
 	}
 

@@ -1,6 +1,5 @@
 import QtQuick
 import QtQuick.Layouts
-import QtQuick.Dialogs
 import Quickshell
 import Quickshell.Io
 import ".."
@@ -87,14 +86,8 @@ ColumnLayout {
 				label: "Colour profile"
 				value: cap.modelData.icc ? cap.modelData.icc.split("/").pop() : "The display's own"
 				WButton { visible: !!cap.modelData.icc; text: "Use the Display's Own"; onClicked: dp.set(cap.modelData.name, "icc", "none") }
-				WButton { text: "Add Profile…"; onClicked: { pick.target = cap.modelData.name; pick.open() } }
+				WButton { text: "Add Profile…"; onClicked: dp.win.files.open(["icc", "icm"], path => dp.set(cap.modelData.name, "icc", path)) }
 			}
 		}
-	}
-	FileDialog {
-		id: pick
-		property string target: ""
-		title: "Choose a colour profile"; nameFilters: ["Colour profiles (*.icc *.icm)"]
-		onAccepted: dp.set(target, "icc", decodeURIComponent(String(selectedFile).replace("file://", "")))
 	}
 }

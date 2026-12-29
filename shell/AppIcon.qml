@@ -32,14 +32,16 @@ Item {
 	})
 	readonly property bool tileShaped: icon.startsWith("wacos-mac-") || icon.startsWith("/")
 	// Every other "wacos-name" has its drawing under the same name.
-	readonly property string mine: own[icon] || (!tileShaped && icon.startsWith("wacos-") ? icon.slice(6) : "")
+	// Settings > Desktop & Dock > App Icons can keep other apps' own icons.
+	readonly property bool original: !!own[icon] && !icon.startsWith("wacos-") && Prefs.opt("original-icons", false) === true
+	readonly property string mine: original ? "" : own[icon] || (!tileShaped && icon.startsWith("wacos-") ? icon.slice(6) : "")
 	readonly property real inset: size * 0.06
 	// The person's own picture for this app, if they gave one; it brings its own shape and shadow.
 	readonly property string theirs: tileShaped ? "" : IconFiles.find(mine)
 
 	// Soft shadow under the tile.
 	Rectangle {
-		visible: !root.tileShaped && !root.theirs
+		visible: !root.tileShaped && !root.theirs && !root.original
 		x: root.inset; y: root.inset + root.size * 0.035
 		width: root.size - 2 * root.inset; height: width
 		radius: width * 0.26
@@ -48,7 +50,7 @@ Item {
 
 	// Our own drawing, or a neutral tile under icons that are not tile-shaped.
 	Image {
-		visible: !root.tileShaped
+		visible: !root.tileShaped && !root.original
 		// Mac icon pictures leave a tenth of their width empty all round, so they are drawn a little larger.
 		anchors { fill: parent; margins: root.theirs ? -root.size * 0.04 : root.inset }
 		source: root.theirs || Qt.resolvedUrl("assets/icons/wacos-" + (root.mine || "plain") + ".svg")
@@ -59,7 +61,7 @@ Item {
 	IconImage {
 		visible: root.mine === "" && !root.theirs
 		anchors.centerIn: parent
-		implicitSize: root.tileShaped ? root.size : root.size * 0.62
+		implicitSize: root.tileShaped ? root.size : root.original ? root.size * 0.86 : root.size * 0.62
 		source: root.icon.startsWith("/") ? "file://" + root.icon
 			: Quickshell.iconPath(root.icon || "application-x-executable", "application-x-executable")
 		asynchronous: true

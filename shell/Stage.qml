@@ -46,9 +46,10 @@ Singleton {
 		front = key
 		if (was && was !== key) recent = [was].concat(recent.filter(k => k !== was && k !== key))
 		// Its own windows come back with it.
-		for (const w of Shell.windows) if (keyOf(w) === key && held.indexOf(w.id) >= 0 && w.minimized) Shell.wm("unminimize " + w.id)
-		held = held.filter(id => Shell.windows.some(w => w.id === id && keyOf(w) !== key))
-		const leaving = Shell.windows.filter(w => keyOf(w) !== key && !w.minimized).map(w => w.id)
+		const one = Prefs.opt("stage-windows", "all") === "one"
+		if (!one) for (const w of Shell.windows) if (keyOf(w) === key && held.indexOf(w.id) >= 0 && w.minimized) Shell.wm("unminimize " + w.id)
+		held = held.filter(id => Shell.windows.some(w => w.id === id && (keyOf(w) !== key || (one && w.id !== active.id && w.minimized))))
+		const leaving = Shell.windows.filter(w => (keyOf(w) !== key || (one && w.id !== active.id)) && !w.minimized).map(w => w.id)
 		if (!leaving.length) return
 		held = held.concat(leaving.filter(id => held.indexOf(id) < 0))
 		// Their pictures are taken while they are still on screen, then they are put away.

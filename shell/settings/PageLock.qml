@@ -1,6 +1,5 @@
 import QtQuick
 import QtQuick.Layouts
-import QtQuick.Dialogs
 import ".."
 import "../controls"
 
@@ -16,12 +15,7 @@ ColumnLayout {
 			first: true; label: "Picture"
 			value: lp.picture === "" ? "Same as the desktop" : lp.picture.split("/").pop()
 			WButton { visible: lp.picture !== ""; text: "Use the Desktop's"; onClicked: Prefs.setOpt("lock-picture", "") }
-			WButton { text: "Choose…"; onClicked: pick.open() }
+			WButton { text: "Choose…"; onClicked: lp.win.files.open(["jpg", "jpeg", "png", "webp", "bmp"], path => Prefs.setOpt("lock-picture", path)) }
 		}
-	}
-	FileDialog {
-		id: pick
-		title: "Choose a picture for the lock screen"; nameFilters: ["Pictures (*.jpg *.jpeg *.png *.webp *.bmp)"]
-		onAccepted: Prefs.setOpt("lock-picture", decodeURIComponent(String(selectedFile).replace("file://", "")))
 	}
 }

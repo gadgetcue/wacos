@@ -5,7 +5,6 @@ import Quickshell.Io
 import ".."
 import "../controls"
 
-import QtQuick.Dialogs
 
 // Users & Groups: this account with its picture, the other people, and adding someone.
 ColumnLayout {
@@ -28,13 +27,14 @@ ColumnLayout {
 	function soon() { refresh.left = 6; refresh.restart() }
 	SetData { id: users }
 
+	Timer { id: named; interval: 3000; onTriggered: Shell.readName() }
 	SetGroup {
 		atTop: true
 		SetRow {
 			first: true; implicitHeight: 84
 			label: up.me ? up.me.name : Shell.userName
 			detail: up.me && up.me.admin ? "Administrator" : "Standard account"
-			WField { visible: up.me !== null; width: 190; anchors.verticalCenter: parent.verticalCenter; text: up.me ? up.me.name : ""; onEdited: if (up.me && text && text !== up.me.name) { Shell.run(["pkexec", "usermod", "-c", text.replace(/[:,]/g, " "), up.me.login]); up.soon() } }
+			WField { visible: up.me !== null; width: 190; anchors.verticalCenter: parent.verticalCenter; text: up.me ? up.me.name : ""; onEdited: if (up.me && text && text !== up.me.name) { Shell.run(["pkexec", "usermod", "-c", text.replace(/[:,]/g, " "), up.me.login]); up.soon(); named.restart() } }
 			Avatar { size: 56; name: up.me ? up.me.name : Shell.userName }
 		}
 		SetRow { label: "Password"; go: true; onClicked: up.win.go("password", 1) }
@@ -73,12 +73,7 @@ ColumnLayout {
 				}
 			}
 		}
-		SetRow { label: "Photo"; WButton { text: "Choose…"; onClicked: photo.open() } }
-	}
-	FileDialog {
-		id: photo
-		title: "Choose a photo"; nameFilters: ["Pictures (*.jpg *.jpeg *.png *.webp *.bmp)"]
-		onAccepted: { crop.command = ["wacos-sysinfo", "do", "face", decodeURIComponent(String(selectedFile).replace("file://", ""))]; crop.running = true }
+		SetRow { label: "Photo"; WButton { text: "Choose…"; onClicked: up.win.files.open(["jpg", "jpeg", "png", "webp", "bmp"], path => { crop.command = ["wacos-sysinfo", "do", "face", path]; crop.running = true }) } }
 	}
 	Process { id: crop; stdout: StdioCollector { onStreamFinished: { try { const r = JSON.parse(text); if (r.ok) up.setFace("photo"); else users.error = r.error } catch (e) {} } } }
 	SetError { text: users.error }

@@ -1,6 +1,5 @@
 import QtQuick
 import QtQuick.Layouts
-import QtQuick.Dialogs
 import Quickshell
 import ".."
 import "../controls"
@@ -25,13 +24,8 @@ ColumnLayout {
 				value: folder === "" ? modelData[2] : folder.split("/").pop()
 				WButton { text: "Show in Finder"; onClicked: Shell.run(["wacos-app", "files", place.path]) }
 				WButton { visible: place.folder !== ""; text: "Use " + place.modelData[2]; onClicked: Prefs.setOpt(place.modelData[0], "") }
-				WButton { text: "Choose…"; onClicked: { pick.key = place.modelData[0]; pick.title = "Choose a folder for " + place.modelData[4]; pick.open() } }
+				WButton { text: "Choose…"; onClicked: cp.win.files.pickFolder(path => Prefs.setOpt(place.modelData[0], path)) }
 			}
 		}
-	}
-	FolderDialog {
-		id: pick
-		property string key: "shot-folder"
-		onAccepted: Prefs.setOpt(key, decodeURIComponent(String(selectedFolder).replace("file://", "")))
 	}
 }

@@ -23,7 +23,9 @@ Singleton {
 		for (let i = 0; i < list.length; i++) if (have[list[i]]) return "file://" + encodeURI(dir + "/" + list[i] + ".png")
 		return ""
 	}
+	function rescan() { list.running = false; list.running = true }
 	Process {
+		id: list
 		running: true
 		command: ["ls", "-1", root.dir]
 		stdout: StdioCollector {

@@ -5,7 +5,6 @@ import Quickshell.Io
 import ".."
 import "../controls"
 
-import QtQuick.Dialogs
 
 // VPN: the connections this computer knows, and adding one from its file.
 ColumnLayout {
@@ -32,10 +31,9 @@ ColumnLayout {
 		SetRow { visible: vp.list.length === 0; first: true; label: vpn.ready ? "No VPN has been added" : "Looking…" }
 		SetRow {
 			label: "Add a VPN"; detail: "Choose the file your VPN service gives you: .conf for WireGuard, .ovpn for OpenVPN."
-			WButton { text: "Add…"; enabled: !vpn.busy; onClicked: pick.open() }
+			WButton { text: "Add…"; enabled: !vpn.busy; onClicked: vp.win.files.open(["conf", "ovpn"], path => vpn.act(["vpn-import", path])) }
 		}
 	}
-	FileDialog { id: pick; title: "Choose a VPN file"; nameFilters: ["VPN files (*.conf *.ovpn)"]; onAccepted: vpn.act(["vpn-import", decodeURIComponent(String(selectedFile).replace("file://", ""))]) }
 	SetError { text: vpn.error }
 	SetGroup {
 		title: "VPN Apps"

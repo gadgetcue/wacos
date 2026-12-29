@@ -465,7 +465,19 @@ Variants {
 				anchors.fill: parent
 				hoverEnabled: true
 				acceptedButtons: Qt.LeftButton | Qt.MiddleButton | Qt.RightButton
-				onContainsMouseChanged: if (it.running && Prefs.opt("dock-previews", true) !== false) win.peekAt(it, containsMouse); else if (containsMouse) win.peekAt(null, true)
+				readonly property bool previews: it.running && Prefs.opt("dock-previews", true) !== false
+					&& (Prefs.opt("preview-multi-only", true) === false || it.app.windows.length > 1)
+				readonly property bool previewOnClick: Prefs.opt("preview-trigger", "hover") === "click"
+				onContainsMouseChanged: {
+					if (previews && !previewOnClick) win.peekAt(it, containsMouse)
+					else if (previews) { if (!containsMouse) win.peekAt(it, false) }
+					else if (containsMouse) win.peekAt(null, true)
+					// Folders open on hover when Settings > Desktop & Dock says not to wait for a click.
+					if (it.folderPath !== "" && Prefs.opt("fan-click", true) === false) {
+						if (containsMouse && Shell.panel !== "stack") rest.restart(); else rest.stop()
+					}
+				}
+				Timer { id: rest; interval: 350; onTriggered: if (ma.containsMouse && !(Shell.panel === "stack" && Shell.stackPath === it.folderPath)) it.open() }
 				property real downX: 0
 				property real downY: 0
 				preventStealing: true
@@ -486,6 +498,8 @@ Variants {
 					win.peekItem = null; win.peekNext = null; peekOpen.stop()
 					if (e.button === Qt.RightButton) { Shell.openMenu(it.mapToItem(null, it.width / 2, 0).x, it.menuItems(), true); return }
 					if (e.button === Qt.MiddleButton && it.app && it.app.entry) { Shell.start(it.app.entry); return }
+					rest.stop()
+					if (previews && previewOnClick && it.app.windows.length > 1) { win.peekNext = it; win.peekItem = it; return }
 					it.open()
 				}
 			}

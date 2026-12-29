@@ -7,7 +7,7 @@ Item {
 	id: av
 	property real size: 42
 	property var face: Prefs.opt("face", { kind: "mono" })
-	property string name: Shell.userName
+	property string name: Shell.displayName
 	readonly property color tint: face.tint || Theme.accent
 	implicitWidth: size; implicitHeight: size
 	width: size; height: size

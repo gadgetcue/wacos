@@ -9,7 +9,7 @@ Variants {
 		id: strip
 		required property var modelData
 		screen: modelData
-		visible: Stage.on && modelData === Quickshell.screens[0]
+		visible: Stage.on && Prefs.opt("stage-recents", true) !== false && modelData === Quickshell.screens[0]
 		anchors { left: true; top: true; bottom: true }
 		implicitWidth: 176
 		exclusiveZone: 176

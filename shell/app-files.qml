@@ -204,7 +204,7 @@ ShellRoot {
 		// ---------- keys, the Finder set with Ctrl standing for Command ----------
 		component Key: Shortcut { enabled: win.renaming === "" && !win.typing && !search.activeFocus }
 		Key { sequences: ["Return", "Ctrl+O", "Ctrl+Down"]; onActivated: win.openSel() }
-		Key { sequences: ["Space", "Ctrl+Y"]; onActivated: win.look = win.look !== "" ? "" : (win.sel[0] || "") }
+		Key { sequences: Prefs.opt("quicklook", true) !== false ? ["Space", "Ctrl+Y"] : ["Ctrl+Y"]; onActivated: win.look = win.look !== "" ? "" : (win.sel[0] || "") }
 		Key { sequence: "F2"; onActivated: if (win.sel.length === 1) win.renaming = win.sel[0] }
 		Key { sequences: ["Ctrl+I", "Alt+Return"]; onActivated: win.info = win.sel[0] || win.path }
 		Key { sequence: "Ctrl+Shift+N"; onActivated: win.newFolder() }

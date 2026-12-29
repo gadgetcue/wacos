@@ -115,7 +115,7 @@ AppWindow {
 			anchors.verticalCenter: parent.verticalCenter
 			text: (ql.index + 1) + " of " + ql.list.length; color: Theme.text2; font { family: Theme.font; pixelSize: 12 }
 		}
-		Btn { visible: ql.kind === "image"; icon: "rotate"; onClicked: ql.turn = (ql.turn + 90) % 360 }
+		Btn { visible: ql.kind === "image" && Prefs.opt("quicklook-tools", true) !== false; icon: "rotate"; onClicked: ql.turn = (ql.turn + 90) % 360 }
 		Btn { icon: "expand"; onClicked: ql.maximized = !ql.maximized }
 		Btn { label: ql.kind === "folder" ? "Open Folder" : "Open"; onClicked: { const f = ql.file; ql.hide(); ql.openFile(f) } }
 	}

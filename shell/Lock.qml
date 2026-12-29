@@ -1,5 +1,6 @@
 import QtQuick
 import Quickshell
+import Quickshell.Services.UPower
 import Quickshell.Wayland
 import Quickshell.Services.Pam
 
@@ -36,8 +37,10 @@ Scope {
 		onIsIdleChanged: if (isIdle) Shell.locked = true
 	}
 	IdleMonitor {
-		enabled: Number(Prefs.opt("display-off-after", 0)) > 0
-		timeout: 60 * Number(Prefs.opt("display-off-after", 0))
+		readonly property int own: Number(Prefs.opt("display-off-battery", -1))
+		readonly property int minutes: UPower.onBattery && own >= 0 ? own : Number(Prefs.opt("display-off-after", 0))
+		enabled: minutes > 0
+		timeout: 60 * Math.max(1, minutes)
 		onIsIdleChanged: if (isIdle) Quickshell.execDetached(["wacos-setting", "set", "display-off", "1"])
 	}
 
@@ -83,7 +86,7 @@ Scope {
 				anchors.bottomMargin: parent.height * 0.14
 				spacing: 12
 				Avatar { anchors.horizontalCenter: parent.horizontalCenter; size: 72 }
-				Text { anchors.horizontalCenter: parent.horizontalCenter; text: Shell.userName; color: "#ffffff"; font { family: Theme.font; pixelSize: 16; weight: Font.DemiBold } }
+				Text { anchors.horizontalCenter: parent.horizontalCenter; text: Shell.displayName; color: "#ffffff"; font { family: Theme.font; pixelSize: 16; weight: Font.DemiBold } }
 				Rectangle {
 					anchors.horizontalCenter: parent.horizontalCenter
 					width: 240; height: 36; radius: 18

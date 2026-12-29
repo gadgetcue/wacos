@@ -58,6 +58,11 @@ ColumnLayout {
 		}
 	}
 	SetGroup {
+		title: "WacOS"
+		SetRow { first: true; label: "What's New"; WButton { text: "Show…"; onClicked: Shell.run(["env", "WACOS_ARGS=new", "wacos-app", "welcome"]) } }
+		SetRow { label: "Welcome tour"; WButton { text: "Show…"; onClicked: Shell.run(["wacos-app", "welcome"]) } }
+	}
+	SetGroup {
 		title: "App Support"
 		SetRow { first: true; label: "Mac apps"; value: win.facts.darling || "Not installed" }
 		SetRow { label: "Windows apps"; value: win.facts.wine || "Not installed" }

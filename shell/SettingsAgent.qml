@@ -35,9 +35,13 @@ Scope {
 	Timer { interval: 6 * 3600 * 1000; repeat: true; triggeredOnStart: true; running: agent.auto; onTriggered: sunProc.running = true }
 
 	// ---------- sleep and lock ----------
+	readonly property int sleepMinutes: {
+		const own = Number(Prefs.opt("sleep-battery", -1))
+		return UPower.onBattery && own >= 0 ? own : Number(Prefs.opt("sleep-after", 0))
+	}
 	IdleMonitor {
-		enabled: Number(Prefs.opt("sleep-after", 0)) > 0
-		timeout: 60 * Math.max(1, Number(Prefs.opt("sleep-after", 0)))
+		enabled: agent.sleepMinutes > 0
+		timeout: 60 * Math.max(1, agent.sleepMinutes)
 		onIsIdleChanged: if (isIdle) Shell.run(["systemctl", Prefs.opt("sleep-kind", "suspend")])
 	}
 	Process {

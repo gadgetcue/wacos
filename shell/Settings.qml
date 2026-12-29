@@ -57,6 +57,7 @@ LazyLoader {
 		function act(name) {
 			if (name === "lock") Shell.locked = true
 			else if (name === "launchpad") Shell.toggle("launchpad")
+			else if (name === "resetControlCentre") Prefs.setOpt("cc-layout", null)
 			else if (name === "resetSettings") { Prefs.opts = ({}); Shell.run(["wacos-setting", "restore"]) }
 			else if (name === "clearRecents") Shell.run(["sh", "-c", "rm -f \"$HOME/.local/share/recently-used.xbel\"; wacos-fileop view Recents links"])
 		}
@@ -143,7 +144,7 @@ LazyLoader {
 						visible: win.query === ""
 						Rectangle { x: 10; y: 1; width: parent.width - 20; height: 62; radius: 9; color: win.page === "users" ? Theme.accent : SetUi.hover; visible: pma.containsMouse && win.page !== "users" }
 						Avatar { x: 16; y: 11; size: 42 }
-						Text { x: 68; y: 14; width: parent.width - 80; elide: Text.ElideRight; text: Shell.userName; color: SetUi.text; font { family: Theme.font; pixelSize: 15; weight: Font.Bold } }
+						Text { x: 68; y: 14; width: parent.width - 80; elide: Text.ElideRight; text: Shell.displayName; color: SetUi.text; font { family: Theme.font; pixelSize: 15; weight: Font.Bold } }
 						Text { x: 68; y: 35; width: parent.width - 80; elide: Text.ElideRight; text: "Local account"; color: SetUi.dim; font { family: Theme.font; pixelSize: 12 } }
 						MouseArea { id: pma; anchors.fill: parent; hoverEnabled: true; onClicked: win.go("users") }
 					}
@@ -283,6 +284,9 @@ LazyLoader {
 			active: win.query !== ""
 			sourceComponent: SetResults { win: results.owner; query: win.query }
 		}
+		// The file and folder chooser the pages share (QtQuick.Dialogs does not open in this window).
+		UiFilePanel { id: filePanel }
+		property alias files: filePanel
 		Shortcut { sequences: ["Ctrl+F", "Meta+F"]; onActivated: search.forceActiveFocus() }
 		Shortcut { sequences: ["Ctrl+[", "Alt+Left"]; onActivated: win.step(-1) }
 		Shortcut { sequences: ["Ctrl+]", "Alt+Right"]; onActivated: win.step(1) }

@@ -94,13 +94,20 @@ Variants {
 
 		MouseArea {
 			anchors.fill: parent
-			acceptedButtons: Qt.RightButton
-			enabled: Prefs.opt("desk-menu", true) !== false
-			onClicked: e => Shell.openMenu(e.x, [
+			acceptedButtons: Qt.LeftButton | Qt.RightButton
+			onClicked: e => {
+				// A click on the bare wallpaper puts the windows aside, as Settings > Desktop & Dock says.
+				if (e.button === Qt.LeftButton) {
+					const when = Prefs.opt("reveal-desktop", "stage")
+					if (when === "always" || (when === "stage" && Stage.on)) Shell.cornerAction("desktop")
+					return
+				}
+				if (Prefs.opt("desk-menu", true) !== false) Shell.openMenu(e.x, [
 				{ text: "Change Wallpaper…", action: () => Shell.openSettings("wallpaper") },
 				{ text: "Next Wallpaper", action: () => { if (!Walls.scanned) Walls.scan(); Walls.next() } },
 				{ text: "Edit Widgets…", action: () => Shell.run(["qs", "-p", Quickshell.shellDir, "ipc", "call", "widgets", "gallery"]) }
-			])
+				])
+			}
 		}
 	}
 }

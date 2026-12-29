@@ -180,13 +180,9 @@ ColumnLayout {
 	function categories(list) { const seen = []; for (const o of list) if (seen.indexOf(o.category) < 0) seen.push(o.category); return seen }
 
 	// Adding one of the person's own pictures.
-	Loader {
+	QtObject {
 		id: adder
-		active: false
-		function open() { if (active && item) item.open(); else active = true }
-		source: "../WallPicker.qml"
-		onLoaded: { item.picked.connect(path => Walls.useFile(path)); item.open() }
-		onStatusChanged: if (status === Loader.Error) wp.note = "Type the picture's path under Your Photos instead: the file chooser isn't available."
+		function open() { wp.win.files.open(["jpg", "jpeg", "png", "bmp", "webp"], path => Walls.useFile(path)) }
 	}
 
 	// ================= the main page =================

@@ -29,6 +29,11 @@ Singleton {
 	property bool locked: false
 	onLockedChanged: if (locked) close()
 	readonly property string userName: Quickshell.env("USER") || "User"
+	// The account's full name, as set in Settings > Users & Groups; the sign-in name while there is none.
+	property string fullName: ""
+	readonly property string displayName: fullName || userName
+	function readName() { nameProc.running = true }
+	Process { id: nameProc; running: true; command: ["sh", "-c", "getent passwd \"$(id -un)\" | cut -d: -f5 | cut -d, -f1"]; stdout: StdioCollector { onStreamFinished: root.fullName = text.trim() } }
 
 	// Menu shown by the menu bar: { x, items: [{ text, action } | { separator: true }] }
 	property var menu: null

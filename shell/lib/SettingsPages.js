@@ -80,6 +80,8 @@ var pages = {
 		{ title: "Sleep", rows: [
 			{ t: "pick", k: "display-off-after", d: 0, label: "Turn the display off when inactive for", opts: MINUTES },
 			{ t: "pick", k: "sleep-after", d: 0, label: "Put the computer to sleep when inactive for", opts: MINUTES },
+			{ t: "pick", k: "display-off-battery", d: -1, label: "On battery, turn the display off after", opts: [[-1, "Same as above"]].concat(MINUTES) },
+			{ t: "pick", k: "sleep-battery", d: -1, label: "On battery, put the computer to sleep after", opts: [[-1, "Same as above"]].concat(MINUTES) },
 			{ t: "pick", k: "sleep-kind", d: "suspend", label: "Sleep means", detail: "Hibernating keeps your open apps without using any power. It needs swap space.", opts: [["suspend", "Sleep"], ["hibernate", "Hibernate"]] }
 		] },
 		{ title: "Lid and Power Button", rows: [
@@ -153,7 +155,9 @@ var pages = {
 		{ title: "Screen Recording", rows: [
 			{ t: "toggle", k: "capture-mic", d: false, label: "Record the microphone" },
 			{ t: "toggle", k: "capture-audio", d: false, label: "Record the system's sound" },
-			{ t: "pick", k: "capture-quality", d: 1, label: "Quality", opts: [[0, "Low"], [1, "Medium"], [2, "High"]] }
+			{ t: "pick", k: "capture-quality", d: 1, label: "Quality", opts: [[0, "Low"], [1, "Medium"], [2, "High"]] },
+			{ t: "pick", k: "capture-fps", d: 30, label: "Frame rate (up to)", opts: [[15, "15 per second"], [24, "24 per second"], [30, "30 per second"], [60, "60 per second"]] },
+			{ t: "toggle", k: "capture-copy-video", d: false, label: "Copy the recording to the clipboard" }
 		] },
 		{ rows: [ { t: "link", label: "Keyboard Shortcuts", page: "shortcuts" } ] }
 	] },
@@ -259,9 +263,15 @@ var pages = {
 			{ t: "toggle", k: "dock-dots", d: true, label: "Show indicators for open apps" },
 			{ t: "toggle", k: "dock-bounce", d: true, label: "Animate opening apps" },
 			{ t: "toggle", k: "dock-previews", d: true, label: "Show window previews", detail: "Rest the pointer on an open app's icon to see its windows." },
+			{ t: "pick", k: "preview-trigger", d: "hover", label: "Show window previews when you", needs: ["dock-previews", true, true], opts: [["hover", "Rest the pointer on an icon"], ["click", "Click an icon"]] },
+			{ t: "toggle", k: "preview-multi-only", d: true, label: "Previews only for apps with several windows", needs: ["dock-previews", true, true] },
+			{ t: "toggle", k: "fan-click", d: true, label: "Open folders on click", detail: "Off: a folder in the Dock also opens when the pointer rests on it." },
 			{ t: "toggle", k: "dock-lock-all", d: false, label: "Lock icon positions" },
 			{ t: "pick", k: "stack-style", d: "fan", label: "Show folders in the Dock as", opts: [["fan", "Fan"], ["grid", "Grid"], ["list", "List"]] },
-			{ t: "toggle", k: "stage-manager", d: false, label: "Stage Manager", detail: "Keeps the app you are using in the middle and the others as pictures at the left." }
+			{ t: "toggle", k: "stage-manager", d: false, label: "Stage Manager", detail: "Keeps the app you are using in the middle and the others as pictures at the left." },
+			{ t: "toggle", k: "stage-recents", d: true, label: "Show recent apps on the left", needs: ["stage-manager", true, false] },
+			{ t: "pick", k: "stage-windows", d: "all", label: "Show windows from an application", needs: ["stage-manager", true, false], opts: [["all", "All at once"], ["one", "One at a time"]] },
+			{ t: "pick", k: "reveal-desktop", d: "stage", label: "Click wallpaper to show the desktop", opts: [["always", "Always"], ["stage", "In Stage Manager"], ["never", "Never"]] }
 		] },
 		{ title: "Windows", rows: [
 			{ t: "toggle", k: "tile-edges", sys: true, label: "Drag windows to screen edges to tile" },
@@ -273,8 +283,13 @@ var pages = {
 			{ t: "toggle", k: "alt-tab-min", sys: true, label: "Show minimised windows in the app switcher" },
 			{ t: "pick", k: "default-browser", sys: true, dyn: true, label: "Default web browser" }
 		] },
+		{ title: "Quick Look", rows: [
+			{ t: "toggle", k: "quicklook", d: true, label: "Preview files with Space" },
+			{ t: "toggle", k: "quicklook-tools", d: true, label: "Rotate button on pictures" }
+		] },
 		{ title: "Widgets", rows: [
-			{ t: "link", label: "Desktop widgets", page: "widgets" }
+			{ t: "link", label: "Desktop widgets", page: "widgets" },
+			{ t: "link", label: "App Icons", page: "icons" }
 		] },
 		{ title: "Mission Control", rows: [
 			{ t: "slider", k: "desktops", sys: true, min: 1, max: 8, step: 1, label: "Desktops", detail: "How many desktops Mission Control shows." },
@@ -326,6 +341,9 @@ var pages = {
 		] }
 	] },
 
+	weather: { parent: "menubar", name: "Weather & World Clock", groups: [] },
+	icons: { parent: "dock", name: "App Icons", groups: [] },
+
 	// ---------- Displays (below the built-in rows) ----------
 	displays: { groups: [
 		{ title: "Display", rows: [
@@ -346,10 +364,12 @@ var pages = {
 	// ---------- Menu Bar ----------
 	menubar: { groups: [
 		{ rows: [
-			{ t: "toggle", k: "bar-autohide", d: false, label: "Automatically hide and show the menu bar" },
+			{ t: "toggle", k: "bar-show", d: true, label: "Show the menu bar" },
+			{ t: "toggle", k: "bar-autohide", d: false, label: "Automatically hide and show the menu bar", needs: ["bar-show", true, true] },
 			{ t: "toggle", k: "bar-menus", d: true, label: "Show the front app's menus" },
 			{ t: "pick", k: "bar-screens", d: "all", label: "Show the menu bar on", opts: [["all", "All displays"], ["main", "The main display only"]] },
 			{ t: "pick", k: "bar-spread", d: false, label: "Item spacing", opts: [[false, "Close together"], [true, "Spread out"]] },
+			{ t: "slider", k: "bar-pad", d: 10, min: 0, max: 40, step: 1, unit: " px", label: "Space at the ends of the menu bar" },
 			{ t: "toggle", k: "bar-lock", d: false, label: "Lock the menu bar's items", detail: "Items can then not be removed with a right click." },
 			{ t: "toggle", k: "bar-battery-pct", d: true, label: "Show battery percentage" },
 			{ t: "pick", k: "battery-icon", d: 0, label: "Battery icon", opts: [[0, "Current"], [1, "Bolt cut-out"], [2, "Green with white bolt"], [3, "Bolt beside"], [4, "Percentage inside"]] },
@@ -361,7 +381,8 @@ var pages = {
 			{ t: "toggle", k: "clock-day", d: true, label: "Show the day of the week" },
 			{ t: "toggle", k: "clock-seconds", d: false, label: "Show seconds" },
 			{ t: "toggle", k: "clock-24h", d: false, label: "24-hour time" },
-			{ t: "pick", k: "clock-click", d: "cc", label: "Clicking the clock opens", opts: [["cc", "Control Centre"], ["calendar", "Calendar"], ["notifications", "Notification Centre"], ["clock", "Clock"]] }
+			{ t: "pick", k: "clock-click", d: "cc", label: "Clicking the time opens", opts: [["cc", "Control Centre"], ["calendar", "Calendar"], ["notifications", "Notification Centre"], ["clock", "Clock"]] },
+			{ t: "pick", k: "date-click", d: "same", label: "Clicking the date opens", opts: [["same", "Same as the time"], ["cc", "Control Centre"], ["calendar", "Calendar"], ["notifications", "Notification Centre"], ["clock", "Clock"]] }
 		] },
 		{ title: "Show in the menu bar", rows: [
 			{ t: "toggle", k: "bar-cpu", d: true, label: "CPU usage" },
@@ -369,7 +390,9 @@ var pages = {
 			{ t: "toggle", k: "bar-disk", d: false, label: "Disk usage" },
 			{ t: "toggle", k: "bar-net", d: false, label: "Network speed" },
 			{ t: "pick", k: "bar-net-mode", d: "both", label: "Network speed shows", opts: [["both", "Download and upload"], ["down", "Download only"], ["up", "Upload only"]] },
+			{ t: "toggle", k: "bar-net-arrows", d: true, label: "Arrows next to network speed", needs: ["bar-net", true, false] },
 			{ t: "toggle", k: "bar-temp", d: false, label: "Temperature" },
+			{ t: "toggle", k: "bar-weather-text", d: false, label: "Weather as text with the readouts" },
 			{ t: "toggle", k: "bar-weather", d: true, label: "Weather" },
 			{ t: "toggle", k: "bar-worldclock", d: true, label: "World Clock" },
 			{ t: "toggle", k: "bar-calendar", d: true, label: "Calendar" },
@@ -381,7 +404,9 @@ var pages = {
 			{ t: "toggle", k: "bar-cc", d: true, label: "Control Centre" },
 			{ t: "toggle", k: "bar-bell", d: true, label: "Notification Centre" }
 		] },
+		{ rows: [ { t: "link", label: "Weather & World Clock", page: "weather" } ] },
 		{ title: "Control Centre", rows: [
+			{ t: "button", label: "Put the tiles back as they were", text: "Reset Control Centre", act: "resetControlCentre" },
 			{ t: "toggle", k: "cc-icon-anim", d: true, label: "Animate icons", detail: "Icons move when their button is clicked." }
 		] }
 	] },
@@ -568,6 +593,7 @@ var faces = {
 	details: ["shield", "#34c759"], barorder: ["menubar", "#8e8e93"], layouts: ["keyboard", "#2f7bf6"], shortcuts: ["keyboard", "#8e8e93"], capture: ["photos", "#30b0c7"],
 	"wallpaper-auto": ["rotate", "#30b0c7"], "wallpaper-online": ["web", "#30b0c7"], "wallpaper-aerial": ["photos", "#30b0c7"],
 	"wallpaper-location": ["disk", "#30b0c7"], "wallpaper-credits": ["info", "#8e8e93"],
+	weather: ["sun", "#2f7bf6"], icons: ["apps", "#bf5af2"],
 	screensaver: ["photos", "#5e5ce6"], "screensaver-standby": ["clock", "#5e5ce6"], "screensaver-media": ["photos", "#5e5ce6"]
 }
 // The hand-made part of a page: a file in shell/settings/.
@@ -582,6 +608,7 @@ var files = {
 	advanced: "PageAdvanced.qml", details: "PageDetails.qml", barorder: "PageBarOrder.qml", layouts: "PageLayouts.qml", shortcuts: "PageShortcuts.qml", capture: "PageCapture.qml",
 	"wallpaper-auto": "PageWallpaper.qml", "wallpaper-online": "PageWallpaper.qml", "wallpaper-aerial": "PageWallpaper.qml",
 	"wallpaper-location": "PageWallpaper.qml", "wallpaper-credits": "PageWallpaper.qml",
+	weather: "PageWeather.qml", icons: "PageIcons.qml",
 	screensaver: "PageSaver.qml", "screensaver-standby": "PageSaver.qml", "screensaver-media": "PageSaver.qml"
 }
 // What the hand-made parts hold, so that search finds it.
@@ -599,6 +626,7 @@ var extra = {
 	login: ["Open at login", "Remove an app"], backup: ["Back up settings", "Restore settings"], startup: ["Restart to startup options"],
 	advanced: ["Restart the desktop"], details: ["Serial number", "Warranty"], barorder: ["Order of menu bar items"], layouts: ["Add a keyboard language"],
 	shortcuts: ["Spotlight", "Launchpad", "Mission Control", "Screenshot", "Force quit"], capture: ["Screenshot folder", "Recording folder"],
+	weather: ["City", "Temperature", "Wind speed", "World clock cities"], icons: ["Custom icon pack", "Original icons"],
 	storage: ["Free space", "Size of your folders"], update: ["Check for updates"], printers: ["Printers"]
 }
 

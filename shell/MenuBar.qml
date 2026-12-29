@@ -17,6 +17,7 @@ Variants {
 		id: bar
 		required property var modelData
 		screen: modelData
+		visible: Prefs.opt("bar-show", true) !== false
 		anchors { top: true; left: true; right: true }
 		readonly property bool autoHide: Prefs.opt("bar-autohide", false) === true
 		// Hidden, the bar keeps a 2 px strip at the top edge that brings it back.
@@ -24,7 +25,7 @@ Variants {
 		property real shownH: tucked ? 2 : Theme.barHeight
 		Behavior on shownH { NumberAnimation { duration: Theme.normal; easing.type: Easing.OutCubic } }
 		implicitHeight: Math.round(shownH)
-		exclusiveZone: autoHide ? 0 : Theme.barHeight
+		exclusiveZone: autoHide || !visible ? 0 : Theme.barHeight
 		readonly property int spread: Number(Prefs.opt("bar-spread", 0))
 		// Order of the items on the right; an item this version adds later goes to the front.
 		readonly property var items: {
@@ -40,13 +41,20 @@ Variants {
 		readonly property real clearLeft: islandHere && Isle.reachLeft > 0 ? width / 2 - Isle.reachLeft - 4 : width
 		readonly property real clearRight: islandHere && Isle.reachRight > 0 ? width / 2 + Isle.reachRight + 4 : 0
 		function on(key, fallback) { return Prefs.opt(key, fallback === undefined ? true : fallback) !== false }
-		readonly property string clockText: {
+		readonly property string dateText: {
 			const p = []
 			if (on("clock-day")) p.push("ddd")
 			if (on("clock-date")) p.push("d MMM")
+			return p.length ? Qt.formatDateTime(clock.date, p.join(" ")) : ""
+		}
+		readonly property string timeText: {
 			const secs = Prefs.opt("clock-seconds", false) === true ? ":ss" : ""
-			const time = Prefs.opt("clock-24h", false) === true ? "HH:mm" + secs : "h:mm" + secs + " AP"
-			return Qt.formatDateTime(clock.date, (p.length ? p.join(" ") + "   " : "") + time)
+			return Qt.formatDateTime(clock.date, Prefs.opt("clock-24h", false) === true ? "HH:mm" + secs : "h:mm" + secs + " AP")
+		}
+		readonly property string clockText: (dateText ? dateText + "   " : "") + timeText
+		readonly property bool dateApart: Prefs.opt("date-click", "same") !== "same"
+		function openFrom(c) {
+			if (c === "calendar") Shell.run(["wacos-app", "calendar"]); else if (c === "clock") Shell.run(["wacos-app", "clock"]); else if (c === "notifications") Shell.showNotes(); else Shell.toggle("cc")
 		}
 		// The Island sits in the middle of the bar, so on a narrow screen the right side closes up to stay clear of it.
 		readonly property bool crowded: Prefs.showIsland && width < 1440
@@ -59,14 +67,21 @@ Variants {
 			if (on("bar-disk", false)) p.push("Disk " + Shell.disk + "%")
 			if (on("bar-temp", false) && Shell.temp > 0) p.push(Shell.temp + "°C")
 			if (on("bar-net", false)) {
-				const m = Prefs.opt("bar-net-mode", "both")
-				if (m !== "up") p.push("↓ " + Shell.speed(Shell.netDown))
-				if (m !== "down") p.push("↑ " + Shell.speed(Shell.netUp))
+				const m = Prefs.opt("bar-net-mode", "both"), arrows = on("bar-net-arrows")
+				if (m !== "up") p.push((arrows ? "↓ " : "") + Shell.speed(Shell.netDown))
+				if (m !== "down") p.push((arrows ? "↑ " : "") + Shell.speed(Shell.netUp))
+			}
+			if (on("bar-weather-text", false)) {
+				const now = WeatherFeed.now
+				if (now) p.push(WeatherFeed.city + " " + Math.round(now.current.temperature_2m) + "°")
 			}
 			if (!crowded) return p.join("&nbsp;&nbsp;&nbsp;")
 			// two lines, as the small system monitors in the Mac menu bar do
 			return [0, 1].map(r => p.filter((v, i) => i % 2 === r).join("&nbsp;&nbsp;")).filter(l => l).join("<br>")
 		}
+		readonly property bool weatherText: Prefs.opt("bar-weather-text", false) === true
+		onWeatherTextChanged: if (weatherText) WeatherFeed.wanted = true
+		Component.onCompleted: if (weatherText) WeatherFeed.wanted = true
 		StatusPanel { id: status; screen: bar.modelData }
 		// Opens a status menu under the thing that was clicked.
 		function drop(name, item) { status.toggle(name, item.mapToItem(null, item.width / 2, 0).x) }
@@ -228,7 +243,7 @@ Variants {
 
 		RowLayout {
 			opacity: bar.shownH > 12 ? 1 : 0
-			anchors { left: parent.left; leftMargin: 8; verticalCenter: parent.verticalCenter }
+			anchors { left: parent.left; leftMargin: Math.max(0, Prefs.opt("bar-pad", 10) - 2); verticalCenter: parent.verticalCenter }
 			spacing: 0
 			BarButton { id: logo; icon: "logo"; onClicked: Shell.openMenu(logo.mapToItem(null, 0, 0).x, bar.systemMenu()) }
 			BarButton { id: appBtn; label: Shell.activeAppName; bold: true; readonly property bool covered: 8 + x + width > bar.clearLeft; opacity: covered ? 0 : 1; enabled: !covered; onClicked: Shell.openMenu(appBtn.mapToItem(null, 0, 0).x, bar.appMenu("app")) }
@@ -247,7 +262,7 @@ Variants {
 
 		RowLayout {
 			opacity: bar.shownH > 12 ? 1 : 0
-			anchors { right: parent.right; rightMargin: 10; verticalCenter: parent.verticalCenter }
+			anchors { right: parent.right; rightMargin: Prefs.opt("bar-pad", 10); verticalCenter: parent.verticalCenter }
 			spacing: 2
 			// The items stand in the order chosen in Settings > Menu Bar; MacDock's own order is the default.
 			Repeater {
@@ -274,10 +289,17 @@ Variants {
 					}
 				}
 			}
+			// The date and the time open their own things when Settings > Menu Bar says so.
 			BarButton {
-				label: bar.clockText
+				visible: bar.dateApart && bar.dateText !== ""
+				label: bar.dateText
 				Layout.leftMargin: bar.spread
-				onClicked: { const c = Prefs.opt("clock-click", "cc"); if (c === "calendar") Shell.run(["wacos-app", "calendar"]); else if (c === "clock") Shell.run(["wacos-app", "clock"]); else if (c === "notifications") Shell.showNotes(); else Shell.toggle("cc") }
+				onClicked: bar.openFrom(Prefs.opt("date-click", "same"))
+			}
+			BarButton {
+				label: bar.dateApart ? bar.timeText : bar.clockText
+				Layout.leftMargin: bar.dateApart ? 0 : bar.spread
+				onClicked: bar.openFrom(Prefs.opt("clock-click", "cc"))
 			}
 		}
 		Component {

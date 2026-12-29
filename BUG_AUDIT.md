@@ -3378,43 +3378,43 @@ Emoji.js), docs/design/mockups (frozen copies of web/), artwork and config files
 
 | function | line | mark | note |
 |---|---|---|---|
-| say | 37 | unchecked |  |
-| put | 40 | unchecked |  |
-| fileOf | 41 | unchecked |  |
-| clock | 42 | unchecked |  |
-| stamp | 43 | unchecked |  |
-| onExited | 49 | unchecked |  |
-| run | 51 | unchecked |  |
-| launch | 53 | unchecked |  |
-| onStreamFinished | 60 | unchecked |  |
-| readWave | 68 | unchecked |  |
-| onCurrentChanged | 69 | unchecked |  |
-| onRead | 81 | unchecked |  |
-| onExited | 87 | unchecked |  |
-| record | 90 | unchecked |  |
-| pauseRecording | 108 | unchecked |  |
-| finishRecording | 109 | unchecked |  |
-| remove | 111 | unchecked |  |
-| duplicate | 116 | unchecked |  |
-| enhance | 120 | unchecked |  |
-| transcribe | 125 | unchecked |  |
-| applyTrim | 133 | unchecked |  |
-| menuFor | 137 | unchecked |  |
-| onPositionChanged | 159 | unchecked |  |
-| Keys.onPressed | 171 | unchecked |  |
-| onClicked | 190 | unchecked |  |
-| onClicked | 210 | unchecked |  |
-| onClicked | 239 | unchecked |  |
-| onClicked | 258 | unchecked |  |
-| onClicked | 275 | unchecked |  |
-| onEditingFinished | 291 | unchecked |  |
-| Keys.onEscapePressed | 292 | unchecked |  |
-| seek | 321 | unchecked |  |
-| onPositionChanged | 335 | unchecked |  |
-| onClicked | 365 | unchecked |  |
-| onClicked | 375 | unchecked |  |
-| onClicked | 379 | unchecked |  |
-| make | 417 | unchecked |  |
+| say | 37 | ok |  |
+| put | 40 | ok |  |
+| fileOf | 41 | ok |  |
+| clock | 42 | ok |  |
+| stamp | 43 | ok |  |
+| onExited | 49 | ok |  |
+| run | 51 | ok |  |
+| launch | 53 | ok |  |
+| onStreamFinished | 62 | ok |  |
+| readWave | 71 | fixed | switching recordings quickly showed and saved the wrong length |
+| onCurrentChanged | 72 | ok |  |
+| onRead | 85 | ok |  |
+| onExited | 91 | ok |  |
+| record | 103 | fixed | with no microphone an empty entry was left and nothing said |
+| pauseRecording | 121 | ok |  |
+| finishRecording | 122 | ok |  |
+| remove | 124 | ok |  |
+| duplicate | 129 | ok |  |
+| enhance | 133 | ok |  |
+| transcribe | 138 | ok |  |
+| applyTrim | 146 | ok |  |
+| menuFor | 150 | ok |  |
+| onPositionChanged | 172 | ok |  |
+| Keys.onPressed | 184 | ok |  |
+| onClicked | 203 | ok |  |
+| onClicked | 223 | ok |  |
+| onClicked | 252 | ok |  |
+| onClicked | 271 | ok |  |
+| onClicked | 288 | ok |  |
+| onEditingFinished | 304 | ok |  |
+| Keys.onEscapePressed | 305 | ok |  |
+| seek | 334 | ok |  |
+| onPositionChanged | 348 | ok |  |
+| onClicked | 378 | ok |  |
+| onClicked | 388 | ok |  |
+| onClicked | 392 | ok |  |
+| make | 430 | ok |  |
 
 ### shell/app-weather.qml (31)
 

@@ -56,6 +56,8 @@ ShellRoot {
 		Process {
 			id: peaker
 			property string forId: ""
+			property bool again: false
+			onExited: if (again) { again = false; Qt.callLater(win.readWave) }
 			stdout: StdioCollector {
 				onStreamFinished: {
 					try {
@@ -65,7 +67,8 @@ ShellRoot {
 				}
 			}
 		}
-		function readWave() { if (!memo) { wave = null; return } peaker.forId = current; peaker.command = ["wacos-memo", "peaks", fileOf(memo), "150"]; peaker.running = true }
+		// While one is being read, the next waits: a running Process keeps its command, and its answer is for the old one.
+		function readWave() { if (!memo) { wave = null; return } if (peaker.running) { peaker.again = true; return } peaker.forId = current; peaker.command = ["wacos-memo", "peaks", fileOf(memo), "150"]; peaker.running = true }
 		onCurrentChanged: { player.stop(); trimming = false; wave = null; Qt.callLater(readWave) }
 
 		// ---- Recording ----
@@ -74,6 +77,7 @@ ShellRoot {
 		property var levels: []
 		property real recTime: 0
 		property string recId: ""
+		property bool recNew: false
 		Process {
 			id: recorder
 			stdinEnabled: true
@@ -84,7 +88,16 @@ ShellRoot {
 					const l = win.levels.slice(-119); l.push(parseFloat(p[0])); win.levels = l
 				}
 			}
-			onExited: { win.recording = false; win.paused = false; if (win.recId !== "") { win.put(win.recId, { enhanced: false, text: "" }); win.current = win.recId; win.readWave() } }
+			onExited: code => {
+				win.recording = false; win.paused = false
+				if (code !== 0) {       // no microphone: leave no empty entry behind
+					win.say("Couldn't record")
+					if (win.recNew) { db.items = win.memos.filter(m => m.id !== win.recId); db.save(); win.current = win.shown.length > 0 ? win.shown[0].id : "" }
+					else win.readWave()
+					return
+				}
+				if (win.recId !== "") { win.put(win.recId, { enhanced: false, text: "" }); win.current = win.recId; win.readWave() }
+			}
 		}
 		// at < 0: a new recording; otherwise record over the chosen one from that time (its end = resume).
 		function record(at) {
@@ -100,7 +113,7 @@ ShellRoot {
 				if (view === "deleted" || view === "fav") view = "all"
 			}
 			const m = memos.find(x => x.id === id); if (!m) return
-			recId = id; levels = []; recTime = Math.max(0, at); paused = false; recording = true
+			recId = id; recNew = at < 0; levels = []; recTime = Math.max(0, at); paused = false; recording = true
 			if (at < 0) current = id
 			recorder.command = ["wacos-memo", "record", m.file].concat(at >= 0 ? ["--at", String(at)] : [])
 			recorder.running = true
@@ -275,7 +288,7 @@ ShellRoot {
 						UiTool { icon: "dots"; onClicked: { const at = mapToItem(root, 0, height + 6); menu.popup(at.x - 150, at.y, win.menuFor(win.memo)) } }
 					}
 				}
-				Text { anchors.centerIn: parent; visible: !win.memo && !win.recording; text: "Select a recording"; color: Theme.text2; font { family: Theme.font; weight: Font.Medium; pixelSize: 13 } }
+				Text { anchors.centerIn: parent; visible: !win.memo && !win.recording; text: win.flash !== "" ? win.flash : "Select a recording"; color: Theme.text2; font { family: Theme.font; weight: Font.Medium; pixelSize: 13 } }
 
 				Column {
 					visible: !!win.memo || win.recording

@@ -616,7 +616,14 @@ for _key in SHORTCUTS:
     SET[_key] = lambda v, k=_key: shortcut_set(k, v)
 NIGHT = ("night-light", "night-schedule", "night-strength", "night-on", "night-off")
 
+def fonts():
+    names = {line.split(",")[0].strip() for line in run("fc-list", ":lang=en", "family").splitlines() if line.strip()}
+    names.discard("Inter Variable")
+    return [["Inter Variable", "Inter (standard)"]] + [[n, n] for n in sorted(names)]
+
+
 OPTIONS = {
+    "ui-font": fonts,
     "default-browser": browsers,
     "resolution": res_options,
     "refresh-rate": rate_options,

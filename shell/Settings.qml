@@ -57,6 +57,7 @@ LazyLoader {
 		function act(name) {
 			if (name === "lock") Shell.locked = true
 			else if (name === "launchpad") Shell.toggle("launchpad")
+			else if (name === "importFont") filePanel.open(["ttf", "otf"], path => Shell.run(["sh", "-c", "mkdir -p \"$HOME/.local/share/fonts\" && cp -- \"$1\" \"$HOME/.local/share/fonts/\" && fc-cache -f", "sh", path]))
 			else if (name === "resetControlCentre") Prefs.setOpt("cc-layout", null)
 			else if (name === "resetSettings") { Prefs.opts = ({}); Shell.run(["wacos-setting", "restore"]) }
 			else if (name === "clearRecents") Shell.run(["sh", "-c", "rm -f \"$HOME/.local/share/recently-used.xbel\"; wacos-fileop view Recents links"])

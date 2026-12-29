@@ -236,6 +236,10 @@ var pages = {
 
 	// ---------- Appearance (below the built-in rows) ----------
 	appearance: { groups: [
+		{ title: "Text", rows: [
+			{ t: "pick", k: "ui-font", d: "Inter Variable", dyn: true, label: "Typeface", detail: "Used by the menu bar, the Dock, Settings and the built-in apps." },
+			{ t: "button", label: "Add a font", detail: "A .ttf or .otf file, for every app.", text: "Import…", act: "importFont" }
+		] },
 		{ title: "Scroll Bars", rows: [
 			{ t: "pick", k: "scrollbars", sys: true, label: "Show scroll bars in apps", opts: [["auto", "When scrolling"], ["always", "Always"]] },
 			{ t: "pick", k: "scroll-click", sys: true, label: "Click in the scroll bar to", opts: [["page", "Jump to the next page"], ["spot", "Jump to the spot that is clicked"]] }

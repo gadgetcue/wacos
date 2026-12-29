@@ -4,7 +4,7 @@
   wacos-sheet read FILE          print { kind, sheets: [{name, cells: [[row, col, value, formula]], rows, cols}], ... }
   wacos-sheet save FILE [OUT]    apply changes given as JSON on standard input, writing over FILE or to OUT
                                  csv/tsv:  { "rows": [[...], ...] }
-                                 xlsx:     { "edits": { "<sheet index>": [[row, col, text]] } }
+                                 xlsx:     { "edits": { "<sheet index>": [[row, col, text]] }, "fresh": true to start from an empty book }
 
 An xlsx keeps everything that was not touched (styles, formulas, other parts); only edited cells are
 rewritten. The original is backed up before it is written over, and the new file is built beside it first.
@@ -86,6 +86,58 @@ def sheet_parts(z):
     return out
 
 
+# A reference such as B7 or $B$7, but not the inside of a text, a sheet name or a function like LOG10(.
+REFERENCE = re.compile(r'''("[^"]*"|'[^']*')|(?<![A-Za-z0-9_.])(\$?)([A-Z]{1,3})(\$?)([0-9]+)(?![A-Za-z0-9_(!])''')
+
+
+def shifted(formula, down, right):
+    """The formula as it reads when copied that many cells down and to the right."""
+    def move(m):
+        if m[1]:
+            return m[1]
+        col = m[3] if m[2] else col_name(max(0, col_index(m[3]) + right))
+        row = m[5] if m[4] else str(max(1, int(m[5]) + down))
+        return m[2] + col + m[4] + row
+    return REFERENCE.sub(move, formula)
+
+
+def shared_formulas(doc):
+    """{cell reference: formula text} for every cell that only points at another cell's shared formula."""
+    masters, followers = {}, []
+    for cell in doc.getElementsByTagNameNS(NS, "c"):
+        for f in cell.getElementsByTagNameNS(NS, "f"):
+            if f.getAttribute("t") != "shared":
+                continue
+            ref = cell.getAttribute("r")
+            if f.firstChild:
+                masters[f.getAttribute("si")] = (ref, f.firstChild.data)
+            else:
+                followers.append((ref, f.getAttribute("si")))
+    row = lambda ref: int(ref.lstrip("ABCDEFGHIJKLMNOPQRSTUVWXYZ"))
+    out = {}
+    for ref, si in followers:
+        if ref and si in masters:
+            at, text = masters[si]
+            out[ref] = shifted(text, row(ref) - row(at), col_index(ref) - col_index(at))
+    return out
+
+
+def give_own_formulas(doc):
+    """Ends the sharing in a sheet, so that any one cell can be changed without breaking the others."""
+    own = shared_formulas(doc)
+    for cell in doc.getElementsByTagNameNS(NS, "c"):
+        for f in cell.getElementsByTagNameNS(NS, "f"):
+            if f.getAttribute("t") != "shared":
+                continue
+            if not f.firstChild:
+                if cell.getAttribute("r") not in own:
+                    continue
+                f.appendChild(doc.createTextNode(own[cell.getAttribute("r")]))
+            for name in ("t", "si", "ref"):
+                if f.hasAttribute(name):
+                    f.removeAttribute(name)
+
+
 def read_xlsx(path):
     readonly = ""
     with zipfile.ZipFile(path) as z:
@@ -98,6 +150,7 @@ def read_xlsx(path):
         sheets = []
         for name, part in sheet_parts(z):
             doc = minidom.parseString(z.read(part))
+            own = shared_formulas(doc)
             cells, rows, cols = [], 0, 0
             r = -1
             for row in doc.getElementsByTagNameNS(NS, "row"):
@@ -115,6 +168,8 @@ def read_xlsx(path):
                     val = v[0].firstChild.data if v and v[0].firstChild else ""
                     f = cell.getElementsByTagNameNS(NS, "f")
                     formula = "=" + f[0].firstChild.data if f and f[0].firstChild else ""
+                    if cell.getAttribute("r") in own:
+                        formula = "=" + own[cell.getAttribute("r")]
                     if kind == "s" and val.isdigit() and int(val) < len(shared):
                         val = shared[int(val)]
                     elif kind == "inlineStr":
@@ -194,6 +249,7 @@ def save_xlsx(src, out, edits):
             for row in data.getElementsByTagNameNS(NS, "row"):
                 r = int(row.getAttribute("r")) - 1 if row.getAttribute("r") else r + 1
                 rows[r] = row
+            give_own_formulas(doc)
             for r, c, text in list_:
                 apply_cell(doc, data, rows, int(r), int(c), str(text))
                 formulas = True
@@ -257,13 +313,14 @@ def save(path, out, payload):
             shutil.copy2(path, target)
     if out.lower().endswith(".xlsx"):
         src = path
-        if not exists:
+        blank = payload.get("fresh") or not exists
+        if blank:
             src = out + ".blank"
             with zipfile.ZipFile(src, "w") as z:
                 for name, body in NEW_XLSX.items():
                     z.writestr(name, body)
         save_xlsx(src, out, payload.get("edits", {}))
-        if not exists:
+        if blank:
             os.remove(src)
     else:
         save_csv(path, out, payload.get("rows", []))

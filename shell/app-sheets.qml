@@ -28,6 +28,7 @@ ShellRoot {
 		readonly property var sheet: sheets[active]
 		property int rev: 0               // bumps whenever cells change
 		property bool dirty: false
+		property int edits: 0
 		property var sel: ({ r: 0, c: 0, r2: 0, c2: 0 })
 		property bool editing: false
 		property var undoStack: []
@@ -73,7 +74,7 @@ ShellRoot {
 			// Any formula may read what changed, so work them all out again.
 			for (const k in s.cells) if (s.cells[k].f !== "") s.cells[k].edited = true
 			if (record !== false) { undoStack = undoStack.concat([{ sheet: active, cells: back }]).slice(-200); redoStack = [] }
-			dirty = true; rev++
+			dirty = true; edits++; rev++
 		}
 		function step(from, to) {
 			if (from.length === 0) return
@@ -118,9 +119,9 @@ ShellRoot {
 			const s = sheet, grid = matrix()
 			fn(grid)
 			const cells = {}; let cols = 0
-			grid.forEach((line, r) => { cols = Math.max(cols, line.length); line.forEach((v, c) => { if (v !== "") cells[r + "," + c] = { v: v.startsWith("=") ? "" : v, f: v.startsWith("=") && v.length > 1 ? v : "", edited: true } }) })
+			grid.forEach((line, r) => { cols = Math.max(cols, line.length); line.forEach((v, c) => { if (v !== "") cells[r + "," + c] = { v: v.startsWith("=") && v.length > 1 ? "" : v, f: v.startsWith("=") && v.length > 1 ? v : "", edited: true } }) })
 			s.cells = cells; s.rows = grid.length; s.cols = cols
-			undoStack = []; redoStack = []; dirty = true; rev++
+			undoStack = []; redoStack = []; dirty = true; edits++; rev++
 		}
 		function matrix() { const g = []; for (let r = 0; r < sheet.rows; r++) { const line = []; for (let c = 0; c < sheet.cols; c++) line.push(raw(r, c)); g.push(line) } return g }
 		function sortBy(col, up) {
@@ -166,10 +167,11 @@ ShellRoot {
 			stdinEnabled: true
 			onStarted: { write(payload); stdinEnabled = false }
 			property string payload: ""
+			property int wrote: 0
 			onExited: code => {
 				stdinEnabled = true
 				const f = then; then = null
-				if (code === 0) { win.path = out; win.kind = /\.xlsx$/i.test(out) ? "xlsx" : "csv"; win.dirty = false; win.say("Saved"); if (f) f() }
+				if (code === 0) { win.path = out; win.kind = /\.xlsx$/i.test(out) ? "xlsx" : "csv"; win.dirty = win.edits !== wrote; win.say("Saved"); if (f) f() }
 				else win.say("Couldn't save")
 			}
 		}
@@ -183,6 +185,7 @@ ShellRoot {
 		function write(from, out, then) {
 			if (writer.running) return
 			const xlsx = /\.xlsx$/i.test(out)
+			if (readonlyWhy !== "" && out === from) { say(readonlyWhy); return }
 			let data, src = out
 			if (xlsx) {
 				// Changed cells go into the file they came from; a new xlsx is given every cell.
@@ -190,14 +193,14 @@ ShellRoot {
 				const edits = {}
 				const list = keep ? sheets : [sheet]
 				list.forEach((s, i) => { const l = []; for (const k in s.cells) { const x = s.cells[k]; if (keep && !x.edited) continue; const rc = k.split(",").map(Number); l.push([rc[0], rc[1], x.f !== "" ? x.f : x.v]) } l.sort((a, b) => a[0] - b[0] || a[1] - b[1]); if (l.length) edits[i] = l })
-				data = JSON.stringify({ edits: edits })
+				data = JSON.stringify({ edits: edits, fresh: !keep })
 				src = keep ? from : out
 			} else {
 				const g = []; for (let r = 0; r < sheet.rows; r++) { const line = []; for (let c = 0; c < sheet.cols; c++) line.push(/\.xlsx$/i.test(from) ? value(r, c) : raw(r, c)); g.push(line) }
 				data = JSON.stringify({ rows: g })
 				src = from !== "" && !/\.xlsx$/i.test(from) ? from : out
 			}
-			writer.payload = data; writer.out = out; writer.then = then || null
+			writer.wrote = edits; writer.payload = data; writer.out = out; writer.then = then || null
 			writer.command = ["wacos-sheet", "save", src].concat(src !== out ? [out] : [])
 			writer.running = true
 		}

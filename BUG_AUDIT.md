@@ -114,15 +114,15 @@ Emoji.js), docs/design/mockups (frozen copies of web/), artwork and config files
 
 | function | line | mark | note |
 |---|---|---|---|
-| onStreamFinished | 21 | unchecked |  |
-| onAuthMessage | 33 | unchecked |  |
-| onAuthFailure | 36 | unchecked |  |
-| onError | 37 | unchecked |  |
-| onReadyToLaunch | 38 | unchecked |  |
-| submit | 43 | unchecked |  |
-| onClicked | 89 | unchecked |  |
-| onClicked | 91 | unchecked |  |
-| onAccepted | 106 | unchecked |  |
+| onStreamFinished | 21 | ok |  |
+| onAuthMessage | 33 | ok |  |
+| onAuthFailure | 36 | ok |  |
+| onError | 37 | ok |  |
+| onReadyToLaunch | 38 | ok |  |
+| submit | 43 | ok |  |
+| onClicked | 89 | ok |  |
+| onClicked | 91 | ok |  |
+| onAccepted | 106 | ok |  |
 
 ### rootfs-overlay/etc/calamares/branding/wacos/show.qml (2)
 
@@ -150,20 +150,20 @@ Emoji.js), docs/design/mockups (frozen copies of web/), artwork and config files
 
 | function | line | mark | note |
 |---|---|---|---|
-| (top level) | 1 | unchecked |  |
+| (top level) | 1 | ok |  |
 
 ### rootfs-overlay/usr/bin/wacos-appearance (8)
 
 | function | line | mark | note |
 |---|---|---|---|
-| (top level) | 1 | unchecked |  |
-| rgb | 19 | unchecked |  |
-| scheme | 24 | unchecked |  |
-| colours | 32 | unchecked |  |
-| read | 58 | unchecked |  |
-| write | 74 | unchecked |  |
-| quiet | 82 | unchecked |  |
-| main | 89 | unchecked |  |
+| (top level) | 1 | ok |  |
+| rgb | 19 | ok |  |
+| scheme | 24 | ok |  |
+| colours | 32 | ok |  |
+| read | 58 | ok |  |
+| write | 74 | ok |  |
+| quiet | 82 | ok |  |
+| main | 89 | ok |  |
 
 ### rootfs-overlay/usr/bin/wacos-capture (33)
 
@@ -222,18 +222,18 @@ Emoji.js), docs/design/mockups (frozen copies of web/), artwork and config files
 
 | function | line | mark | note |
 |---|---|---|---|
-| (top level) | 1 | unchecked |  |
-| free | 32 | unchecked |  |
-| copy | 44 | unchecked |  |
-| real | 55 | unchecked |  |
-| walk | 62 | unchecked |  |
-| setting | 75 | unchecked |  |
-| view | 84 | unchecked |  |
-| journal | 119 | unchecked |  |
-| to_trash | 133 | unchecked |  |
-| from_trash | 137 | unchecked |  |
-| undo | 161 | unchecked |  |
-| main | 186 | unchecked |  |
+| (top level) | 1 | ok |  |
+| free | 32 | ok |  |
+| copy | 44 | ok |  |
+| real | 55 | ok |  |
+| walk | 62 | ok |  |
+| setting | 75 | ok |  |
+| view | 84 | ok |  |
+| journal | 119 | ok |  |
+| to_trash | 133 | ok |  |
+| from_trash | 137 | unsure | Undo of Trash on another drive (.Trash-uid) finds nothing; not tried |
+| undo | 161 | unsure | a step that fails is still dropped from the undo list |
+| main | 186 | fixed | compress from several folders left items out; rename errors were silent |
 
 ### rootfs-overlay/usr/bin/wacos-forcequit (1)
 
@@ -257,7 +257,7 @@ Emoji.js), docs/design/mockups (frozen copies of web/), artwork and config files
 
 | function | line | mark | note |
 |---|---|---|---|
-| (top level) | 1 | unchecked |  |
+| (top level) | 1 | ok |  |
 
 ### rootfs-overlay/usr/bin/wacos-image (4)
 
@@ -272,13 +272,13 @@ Emoji.js), docs/design/mockups (frozen copies of web/), artwork and config files
 
 | function | line | mark | note |
 |---|---|---|---|
-| (top level) | 1 | unchecked |  |
+| (top level) | 1 | ok |  |
 
 ### rootfs-overlay/usr/bin/wacos-keyring (1)
 
 | function | line | mark | note |
 |---|---|---|---|
-| (top level) | 1 | unchecked |  |
+| (top level) | 1 | ok |  |
 
 ### rootfs-overlay/usr/bin/wacos-localsend (24)
 
@@ -367,7 +367,7 @@ Emoji.js), docs/design/mockups (frozen copies of web/), artwork and config files
 
 | function | line | mark | note |
 |---|---|---|---|
-| (top level) | 1 | unchecked |  |
+| (top level) | 1 | ok |  |
 
 ### rootfs-overlay/usr/bin/wacos-ocr (3)
 
@@ -381,8 +381,8 @@ Emoji.js), docs/design/mockups (frozen copies of web/), artwork and config files
 
 | function | line | mark | note |
 |---|---|---|---|
-| (top level) | 1 | unchecked |  |
-| say | 4 | unchecked |  |
+| (top level) | 1 | ok |  |
+| say | 4 | ok |  |
 
 ### rootfs-overlay/usr/bin/wacos-origin (1)
 
@@ -499,7 +499,7 @@ Emoji.js), docs/design/mockups (frozen copies of web/), artwork and config files
 
 | function | line | mark | note |
 |---|---|---|---|
-| (top level) | 1 | unchecked |  |
+| (top level) | 1 | ok |  |
 
 ### rootfs-overlay/usr/bin/wacos-setting (50)
 
@@ -560,7 +560,7 @@ Emoji.js), docs/design/mockups (frozen copies of web/), artwork and config files
 
 | function | line | mark | note |
 |---|---|---|---|
-| (top level) | 1 | unchecked |  |
+| (top level) | 1 | ok |  |
 
 ### rootfs-overlay/usr/bin/wacos-share (11)
 
@@ -578,29 +578,33 @@ Emoji.js), docs/design/mockups (frozen copies of web/), artwork and config files
 | qr | 161 | unchecked |  |
 | main | 172 | unchecked |  |
 
-### rootfs-overlay/usr/bin/wacos-sheet (13)
+### rootfs-overlay/usr/bin/wacos-sheet (17)
 
 | function | line | mark | note |
 |---|---|---|---|
-| (top level) | 1 | unchecked |  |
-| col_index | 20 | unchecked |  |
-| col_name | 29 | unchecked |  |
-| delimiter | 38 | unchecked |  |
-| read_csv | 45 | unchecked |  |
-| text_of | 69 | unchecked |  |
-| sheet_parts | 73 | unchecked |  |
-| read_xlsx | 89 | unchecked |  |
-| apply_cell | 134 | unchecked |  |
-| save_xlsx | 185 | unchecked |  |
-| save_csv | 220 | unchecked |  |
-| save | 247 | unchecked |  |
-| main | 270 | unchecked |  |
+| (top level) | 1 | ok |  |
+| col_index | 20 | ok |  |
+| col_name | 29 | ok |  |
+| delimiter | 38 | ok |  |
+| read_csv | 45 | ok |  |
+| text_of | 69 | ok |  |
+| sheet_parts | 73 | ok |  |
+| shifted | 93 | ok |  |
+| move | 95 | ok |  |
+| shared_formulas | 104 | ok |  |
+| give_own_formulas | 125 | ok |  |
+| read_xlsx | 141 | fixed | cells sharing a formula had none of their own |
+| apply_cell | 189 | ok |  |
+| save_xlsx | 240 | fixed | changing the first cell of a shared formula broke the others |
+| save_csv | 276 | fixed | .tsv saved as .csv kept tabs |
+| save | 305 | fixed | Save As over an existing xlsx merged into it |
+| main | 329 | ok |  |
 
 ### rootfs-overlay/usr/bin/wacos-shellctl (1)
 
 | function | line | mark | note |
 |---|---|---|---|
-| (top level) | 1 | unchecked |  |
+| (top level) | 1 | ok |  |
 
 ### rootfs-overlay/usr/bin/wacos-siri (22)
 
@@ -817,7 +821,7 @@ Emoji.js), docs/design/mockups (frozen copies of web/), artwork and config files
 
 | function | line | mark | note |
 |---|---|---|---|
-| (top level) | 1 | unchecked |  |
+| (top level) | 1 | ok |  |
 
 ### rootfs-overlay/usr/libexec/wacos-sleepwatch (4)
 
@@ -892,13 +896,14 @@ Emoji.js), docs/design/mockups (frozen copies of web/), artwork and config files
 
 | function | line | mark | note |
 |---|---|---|---|
-| save | 11 | unchecked |  |
+| save | 13 | ok |  |
 
-### shell/AppWindow.qml (1)
+### shell/AppWindow.qml (2)
 
 | function | line | mark | note |
 |---|---|---|---|
-| closeNow | 31 | unchecked |  |
+| closeNow | 31 | ok |  |
+| reopen | 34 | ok |  |
 
 ### shell/Avatar.qml (1)
 
@@ -1521,24 +1526,24 @@ Emoji.js), docs/design/mockups (frozen copies of web/), artwork and config files
 
 | function | line | mark | note |
 |---|---|---|---|
-| items | 31 | unchecked |  |
-| remove | 35 | unchecked |  |
-| on | 43 | unchecked |  |
-| dateText | 44 | unchecked |  |
-| timeText | 50 | unchecked |  |
-| openFrom | 56 | unchecked |  |
-| readouts | 61 | unchecked |  |
-| drop | 87 | unchecked |  |
-| onDoubleClicked | 95 | unchecked |  |
-| confirm | 98 | unchecked |  |
-| overview | 99 | unchecked |  |
-| press | 101 | unchecked |  |
-| batteryChoices | 111 | unchecked |  |
-| hiddenItems | 121 | unchecked |  |
-| systemMenu | 122 | unchecked |  |
-| appMenu | 150 | unchecked |  |
-| onWheel | 341 | unchecked |  |
-| onClicked | 429 | unchecked |  |
+| items | 31 | ok |  |
+| remove | 35 | ok |  |
+| on | 43 | ok |  |
+| dateText | 44 | ok |  |
+| timeText | 50 | ok |  |
+| openFrom | 56 | ok |  |
+| readouts | 61 | ok |  |
+| drop | 87 | ok |  |
+| onDoubleClicked | 95 | ok |  |
+| confirm | 98 | ok |  |
+| overview | 99 | ok |  |
+| press | 101 | ok |  |
+| batteryChoices | 111 | ok |  |
+| hiddenItems | 121 | ok |  |
+| systemMenu | 122 | ok |  |
+| appMenu | 150 | ok |  |
+| onWheel | 341 | ok |  |
+| onClicked | 429 | ok |  |
 
 ### shell/Notifications.qml (7)
 
@@ -1571,9 +1576,9 @@ Emoji.js), docs/design/mockups (frozen copies of web/), artwork and config files
 
 | function | line | mark | note |
 |---|---|---|---|
-| opt | 28 | unchecked |  |
-| setOpt | 29 | unchecked |  |
-| onLoaded | 43 | unchecked |  |
+| opt | 28 | ok |  |
+| setOpt | 29 | ok |  |
+| onLoaded | 43 | ok |  |
 
 ### shell/QuickLook.qml (16)
 
@@ -1695,57 +1700,57 @@ Emoji.js), docs/design/mockups (frozen copies of web/), artwork and config files
 
 | function | line | mark | note |
 |---|---|---|---|
-| toggle | 14 | unchecked |  |
-| close | 19 | unchecked |  |
-| openSettings | 28 | unchecked |  |
-| readName | 35 | unchecked |  |
-| openMenu | 41 | unchecked |  |
-| loginFile | 44 | unchecked |  |
-| setOpenAtLogin | 45 | unchecked |  |
-| pin | 50 | unchecked |  |
-| listHas | 53 | unchecked |  |
-| listSet | 54 | unchecked |  |
-| appName | 60 | unchecked |  |
-| openWith | 61 | unchecked |  |
-| openStack | 71 | unchecked |  |
-| activeWindow | 76 | unchecked |  |
-| activeAppName | 81 | unchecked |  |
-| prettify | 87 | unchecked |  |
-| entryFor | 91 | unchecked |  |
-| wm | 104 | unchecked |  |
-| onRead | 112 | unchecked |  |
-| dockApps | 128 | unchecked |  |
-| activateApp | 156 | unchecked |  |
-| apps | 171 | unchecked |  |
-| start | 180 | unchecked |  |
-| launched | 187 | unchecked |  |
-| launch | 189 | unchecked |  |
-| kwin | 190 | unchecked |  |
-| missionControl | 191 | unchecked |  |
-| gesture | 193 | unchecked |  |
-| stepApp | 203 | unchecked |  |
-| onTriggered | 222 | unchecked |  |
-| _readCpu | 224 | unchecked |  |
-| _readMem | 234 | unchecked |  |
-| onStreamFinished | 255 | unchecked |  |
-| speed | 269 | unchecked |  |
-| showNotes | 272 | unchecked |  |
-| cornerAction | 276 | unchecked |  |
-| toggle | 292 | unchecked |  |
-| close | 293 | unchecked |  |
-| dark | 294 | unchecked |  |
-| settings | 295 | unchecked |  |
-| lock | 296 | unchecked |  |
-| gesture | 297 | unchecked |  |
-| macinstall | 298 | unchecked |  |
-| state | 299 | unchecked |  |
-| widgets | 300 | unchecked |  |
-| windows | 302 | unchecked |  |
-| run | 305 | unchecked |  |
-| timerToggle | 311 | unchecked |  |
-| timerReset | 312 | unchecked |  |
-| onTriggered | 313 | unchecked |  |
-| onNightLightChanged | 320 | unchecked |  |
+| toggle | 14 | ok |  |
+| close | 19 | ok |  |
+| openSettings | 28 | ok |  |
+| readName | 35 | ok |  |
+| openMenu | 41 | ok |  |
+| loginFile | 44 | ok |  |
+| setOpenAtLogin | 45 | ok |  |
+| pin | 50 | ok |  |
+| listHas | 53 | ok |  |
+| listSet | 54 | ok |  |
+| appName | 60 | ok |  |
+| openWith | 61 | ok |  |
+| openStack | 71 | ok |  |
+| activeWindow | 76 | ok |  |
+| activeAppName | 81 | ok |  |
+| prettify | 87 | ok |  |
+| entryFor | 91 | ok |  |
+| wm | 104 | ok |  |
+| onRead | 112 | ok |  |
+| dockApps | 128 | ok |  |
+| activateApp | 156 | ok |  |
+| apps | 171 | ok |  |
+| start | 180 | ok |  |
+| launched | 187 | ok |  |
+| launch | 189 | ok |  |
+| kwin | 190 | ok |  |
+| missionControl | 191 | ok |  |
+| gesture | 193 | ok |  |
+| stepApp | 203 | fixed | backwards with nothing in front went to the second-last app |
+| onTriggered | 223 | ok |  |
+| _readCpu | 225 | ok |  |
+| _readMem | 235 | ok |  |
+| onStreamFinished | 256 | ok |  |
+| speed | 270 | ok |  |
+| showNotes | 273 | ok |  |
+| cornerAction | 277 | ok |  |
+| toggle | 293 | ok |  |
+| close | 294 | ok |  |
+| dark | 295 | ok |  |
+| settings | 296 | ok |  |
+| lock | 297 | ok |  |
+| gesture | 298 | ok |  |
+| macinstall | 299 | ok |  |
+| state | 300 | ok |  |
+| widgets | 301 | ok |  |
+| windows | 303 | ok |  |
+| run | 306 | ok |  |
+| timerToggle | 312 | ok |  |
+| timerReset | 313 | ok |  |
+| onTriggered | 314 | ok |  |
+| onNightLightChanged | 321 | ok |  |
 
 ### shell/SideHead.qml (1)
 
@@ -1903,8 +1908,8 @@ Emoji.js), docs/design/mockups (frozen copies of web/), artwork and config files
 
 | function | line | mark | note |
 |---|---|---|---|
-| highlight | 55 | unchecked |  |
-| folder | 56 | unchecked |  |
+| highlight | 55 | ok |  |
+| folder | 56 | ok |  |
 
 ### shell/Thumbs.qml (6)
 
@@ -2637,63 +2642,63 @@ Emoji.js), docs/design/mockups (frozen copies of web/), artwork and config files
 
 | function | line | mark | note |
 |---|---|---|---|
-| keep | 26 | unchecked |  |
-| remember | 27 | unchecked |  |
-| copy | 32 | unchecked |  |
-| value | 41 | unchecked |  |
-| press | 42 | unchecked |  |
-| prog | 77 | unchecked |  |
-| unitsOf | 108 | unchecked |  |
-| setKind | 109 | unchecked |  |
-| type | 113 | unchecked |  |
-| converted | 121 | unchecked |  |
-| fetchRates | 125 | unchecked |  |
-| onActivated | 171 | unchecked |  |
-| Keys.onPressed | 173 | unchecked |  |
-| onPicked | 194 | unchecked |  |
-| scienceKeys | 214 | unchecked |  |
-| onClicked | 247 | unchecked |  |
-| onClicked | 283 | unchecked |  |
-| onChose | 288 | unchecked |  |
-| onChose | 291 | unchecked |  |
-| onToggled | 297 | unchecked |  |
-| onClicked | 321 | unchecked |  |
-| onClicked | 336 | unchecked |  |
+| keep | 26 | ok |  |
+| remember | 27 | ok |  |
+| copy | 32 | ok |  |
+| value | 41 | ok |  |
+| press | 42 | ok |  |
+| prog | 82 | ok |  |
+| unitsOf | 113 | ok |  |
+| setKind | 114 | ok |  |
+| type | 118 | ok |  |
+| converted | 126 | ok |  |
+| fetchRates | 130 | ok |  |
+| onActivated | 176 | ok |  |
+| Keys.onPressed | 178 | ok |  |
+| onPicked | 199 | ok |  |
+| scienceKeys | 219 | ok |  |
+| onClicked | 252 | ok |  |
+| onClicked | 288 | ok |  |
+| onChose | 293 | ok |  |
+| onChose | 296 | ok |  |
+| onToggled | 302 | ok |  |
+| onClicked | 326 | ok |  |
+| onClicked | 341 | ok |  |
 
 ### shell/app-calendar.qml (30)
 
 | function | line | mark | note |
 |---|---|---|---|
-| onTriggered | 26 | unchecked |  |
-| keep | 28 | unchecked |  |
-| setView | 29 | unchecked |  |
-| tintOf | 30 | unchecked |  |
-| visibleEvent | 31 | unchecked |  |
-| eventsOn | 32 | unchecked |  |
-| move | 35 | unchecked |  |
-| weekStart | 38 | unchecked |  |
-| heading | 39 | unchecked |  |
-| put | 44 | unchecked |  |
-| remove | 45 | unchecked |  |
-| create | 46 | unchecked |  |
-| eventMenu | 50 | unchecked |  |
-| say | 59 | unchecked |  |
-| onLoaded | 63 | unchecked |  |
-| Component.onCompleted | 76 | unchecked |  |
-| onClicked | 92 | unchecked |  |
-| Keys.onPressed | 100 | unchecked |  |
-| onAccepted | 158 | unchecked |  |
-| onPicked | 184 | unchecked |  |
-| onClicked | 233 | unchecked |  |
-| minutes | 250 | unchecked |  |
-| placed | 252 | unchecked |  |
-| onClicked | 328 | unchecked |  |
-| onClicked | 364 | unchecked |  |
-| onClicked | 387 | unchecked |  |
-| edit | 407 | unchecked |  |
-| done | 416 | unchecked |  |
-| onToggled | 435 | unchecked |  |
-| onClicked | 458 | unchecked |  |
+| onTriggered | 26 | ok |  |
+| keep | 28 | ok |  |
+| setView | 29 | ok |  |
+| tintOf | 30 | ok |  |
+| visibleEvent | 31 | ok |  |
+| eventsOn | 32 | ok |  |
+| move | 35 | ok |  |
+| weekStart | 38 | ok |  |
+| heading | 39 | ok |  |
+| put | 44 | ok |  |
+| remove | 45 | ok |  |
+| create | 46 | ok |  |
+| eventMenu | 50 | ok |  |
+| say | 59 | ok |  |
+| onLoaded | 64 | ok |  |
+| Component.onCompleted | 77 | ok |  |
+| onClicked | 93 | ok |  |
+| Keys.onPressed | 101 | ok |  |
+| onAccepted | 159 | ok |  |
+| onPicked | 185 | ok |  |
+| onClicked | 234 | ok |  |
+| minutes | 251 | ok |  |
+| placed | 253 | ok |  |
+| onClicked | 329 | ok |  |
+| onClicked | 365 | ok |  |
+| onClicked | 388 | ok |  |
+| edit | 408 | ok |  |
+| done | 417 | ok |  |
+| onToggled | 437 | ok |  |
+| onClicked | 460 | ok |  |
 
 ### shell/app-capture.qml (1)
 
@@ -3145,90 +3150,90 @@ Emoji.js), docs/design/mockups (frozen copies of web/), artwork and config files
 
 | function | line | mark | note |
 |---|---|---|---|
-| matches | 24 | unchecked |  |
-| count | 33 | unchecked |  |
-| stampOf | 34 | unchecked |  |
-| shown | 35 | unchecked |  |
-| groupOf | 41 | unchecked |  |
-| update | 42 | unchecked |  |
-| change | 43 | unchecked |  |
-| remove | 44 | unchecked |  |
-| tick | 46 | unchecked |  |
-| add | 57 | unchecked |  |
-| setLists | 63 | unchecked |  |
-| deleteList | 64 | unchecked |  |
-| itemMenu | 68 | unchecked |  |
-| addList | 79 | unchecked |  |
-| onClicked | 103 | unchecked |  |
-| onClicked | 113 | unchecked |  |
-| onAccepted | 130 | unchecked |  |
-| onClicked | 164 | unchecked |  |
-| onAccepted | 197 | unchecked |  |
-| edit | 207 | unchecked |  |
-| done | 208 | unchecked |  |
+| matches | 24 | ok |  |
+| count | 33 | ok |  |
+| stampOf | 34 | ok |  |
+| shown | 35 | ok |  |
+| groupOf | 41 | ok |  |
+| update | 42 | ok |  |
+| change | 43 | ok |  |
+| remove | 44 | ok |  |
+| tick | 46 | ok |  |
+| add | 57 | ok |  |
+| setLists | 63 | ok |  |
+| deleteList | 64 | ok |  |
+| itemMenu | 68 | ok |  |
+| addList | 79 | ok |  |
+| onClicked | 103 | ok |  |
+| onClicked | 113 | ok |  |
+| onAccepted | 130 | ok |  |
+| onClicked | 164 | ok |  |
+| onAccepted | 197 | ok |  |
+| edit | 208 | ok |  |
+| done | 209 | ok |  |
 
 ### shell/app-sheets.qml (58)
 
 | function | line | mark | note |
 |---|---|---|---|
-| say | 37 | unchecked |  |
-| colName | 41 | unchecked |  |
-| cell | 42 | unchecked |  |
-| raw | 43 | unchecked |  |
-| value | 45 | unchecked |  |
-| isNumber | 56 | unchecked |  |
-| put | 60 | unchecked |  |
-| step | 78 | unchecked |  |
-| undo | 85 | unchecked |  |
-| redo | 86 | unchecked |  |
-| select | 89 | unchecked |  |
-| clearSelection | 94 | unchecked |  |
-| selectionText | 95 | unchecked |  |
-| copy | 100 | unchecked |  |
-| paste | 101 | unchecked |  |
-| totals | 108 | unchecked |  |
-| reshape | 117 | unchecked |  |
-| matrix | 125 | unchecked |  |
-| sortBy | 126 | unchecked |  |
-| onStreamFinished | 140 | unchecked |  |
-| load | 150 | unchecked |  |
-| autosize | 151 | unchecked |  |
-| colW | 160 | unchecked |  |
-| onStarted | 167 | unchecked |  |
-| onExited | 169 | unchecked |  |
-| save | 176 | unchecked |  |
-| saveAs | 181 | unchecked |  |
-| write | 182 | unchecked |  |
-| close | 203 | unchecked |  |
-| open | 204 | unchecked |  |
-| launch | 206 | unchecked |  |
-| onStreamFinished | 207 | unchecked |  |
-| Component.onCompleted | 209 | unchecked |  |
-| begin | 212 | unchecked |  |
-| commit | 218 | unchecked |  |
-| cancel | 225 | unchecked |  |
-| find | 230 | unchecked |  |
-| menuAt | 240 | unchecked |  |
-| Keys.onPressed | 259 | unchecked |  |
-| onClicked | 320 | unchecked |  |
-| onClicked | 321 | unchecked |  |
-| lefts | 351 | unchecked |  |
-| cols | 356 | unchecked |  |
-| reveal | 357 | unchecked |  |
-| colAt | 363 | unchecked |  |
-| rowAt | 364 | unchecked |  |
-| v | 376 | unchecked |  |
-| onPressed | 402 | unchecked |  |
-| onPositionChanged | 409 | unchecked |  |
-| onWheel | 411 | unchecked |  |
-| Keys.onPressed | 427 | unchecked |  |
-| onClicked | 453 | unchecked |  |
-| onPositionChanged | 457 | unchecked |  |
-| onClicked | 476 | unchecked |  |
-| onClicked | 497 | unchecked |  |
-| Keys.onEscapePressed | 514 | unchecked |  |
-| onClicked | 520 | unchecked |  |
-| onClicked | 535 | unchecked |  |
+| say | 38 | ok |  |
+| colName | 42 | ok |  |
+| cell | 43 | ok |  |
+| raw | 44 | ok |  |
+| value | 46 | ok |  |
+| isNumber | 57 | ok |  |
+| put | 61 | ok |  |
+| step | 79 | ok |  |
+| undo | 86 | ok |  |
+| redo | 87 | ok |  |
+| select | 90 | ok |  |
+| clearSelection | 95 | ok |  |
+| selectionText | 96 | ok |  |
+| copy | 101 | ok |  |
+| paste | 102 | ok |  |
+| totals | 109 | ok |  |
+| reshape | 118 | fixed | lone = was lost; row and column changes cannot be undone (unsure whether intended) |
+| matrix | 126 | ok |  |
+| sortBy | 127 | unsure | a text-only column treats its first row as a heading |
+| onStreamFinished | 141 | ok |  |
+| load | 151 | ok |  |
+| autosize | 152 | ok |  |
+| colW | 161 | ok |  |
+| onStarted | 168 | ok |  |
+| onExited | 171 | fixed | edits made during a write counted as saved |
+| save | 178 | ok |  |
+| saveAs | 184 | ok |  |
+| write | 185 | fixed | a partly read file could be written over itself |
+| close | 209 | fixed | closed by the compositor it stayed running unseen |
+| open | 210 | ok |  |
+| launch | 212 | ok |  |
+| onStreamFinished | 213 | ok |  |
+| Component.onCompleted | 215 | ok |  |
+| begin | 218 | ok |  |
+| commit | 224 | ok |  |
+| cancel | 231 | ok |  |
+| find | 236 | ok |  |
+| menuAt | 246 | ok |  |
+| Keys.onPressed | 265 | ok |  |
+| onClicked | 326 | ok |  |
+| onClicked | 327 | ok |  |
+| lefts | 357 | ok |  |
+| cols | 362 | ok |  |
+| reveal | 363 | ok |  |
+| colAt | 369 | ok |  |
+| rowAt | 370 | ok |  |
+| v | 382 | ok |  |
+| onPressed | 408 | ok |  |
+| onPositionChanged | 415 | ok |  |
+| onWheel | 417 | ok |  |
+| Keys.onPressed | 433 | ok |  |
+| onClicked | 459 | ok |  |
+| onPositionChanged | 463 | ok |  |
+| onClicked | 482 | ok |  |
+| onClicked | 503 | ok |  |
+| Keys.onEscapePressed | 520 | ok |  |
+| onClicked | 526 | ok |  |
+| onClicked | 541 | ok |  |
 
 ### shell/app-stickies.qml (22)
 
@@ -3316,41 +3321,42 @@ Emoji.js), docs/design/mockups (frozen copies of web/), artwork and config files
 | onEdited | 362 | unchecked |  |
 | onClicked | 382 | unchecked |  |
 
-### shell/app-textedit.qml (31)
+### shell/app-textedit.qml (32)
 
 | function | line | mark | note |
 |---|---|---|---|
-| isPlain | 30 | unchecked |  |
-| openPath | 31 | unchecked |  |
-| save | 36 | unchecked |  |
-| saveTo | 40 | unchecked |  |
-| makePlain | 45 | unchecked |  |
-| say | 58 | unchecked |  |
-| sel | 62 | unchecked |  |
-| toggle | 63 | unchecked |  |
-| setSize | 71 | unchecked |  |
-| setFamily | 72 | unchecked |  |
-| setInk | 73 | unchecked |  |
-| setAlign | 74 | unchecked |  |
-| bullets | 75 | unchecked |  |
-| find | 88 | unchecked |  |
-| replaceOne | 99 | unchecked |  |
-| replaceAll | 103 | unchecked |  |
-| words | 109 | unchecked |  |
-| onActivated | 140 | unchecked |  |
-| onActivated | 151 | unchecked |  |
-| onClicked | 161 | unchecked |  |
-| onClicked | 181 | unchecked |  |
-| onClicked | 185 | unchecked |  |
-| onClicked | 228 | unchecked |  |
-| onCursorRectangleChanged | 265 | unchecked |  |
-| onClicked | 272 | unchecked |  |
-| onClicked | 276 | unchecked |  |
-| onClicked | 319 | unchecked |  |
-| run | 337 | unchecked |  |
-| next | 342 | unchecked |  |
-| onExited | 349 | unchecked |  |
-| onClicked | 380 | unchecked |  |
+| isPlain | 32 | ok |  |
+| openPath | 33 | ok |  |
+| save | 38 | fixed | after cancelling the save panel on close, a later save quit the app |
+| saveAs | 42 | ok |  |
+| saveTo | 45 | ok |  |
+| makePlain | 50 | ok |  |
+| say | 62 | ok |  |
+| sel | 66 | ok |  |
+| toggle | 67 | ok |  |
+| setSize | 75 | ok |  |
+| setFamily | 76 | ok |  |
+| setInk | 77 | ok |  |
+| setAlign | 78 | ok |  |
+| bullets | 79 | ok |  |
+| find | 92 | ok |  |
+| replaceOne | 103 | ok |  |
+| replaceAll | 107 | fixed | overlapping matches |
+| words | 114 | ok |  |
+| onActivated | 145 | ok |  |
+| onActivated | 156 | ok |  |
+| onClicked | 166 | ok |  |
+| onClicked | 186 | ok |  |
+| onClicked | 190 | ok |  |
+| onClicked | 233 | ok |  |
+| onCursorRectangleChanged | 270 | ok |  |
+| onClicked | 277 | ok |  |
+| onClicked | 281 | ok |  |
+| onClicked | 324 | ok |  |
+| run | 342 | ok |  |
+| next | 347 | ok |  |
+| onExited | 354 | ok |  |
+| onClicked | 385 | ok |  |
 
 ### shell/app-voicememos.qml (37)
 
@@ -3553,104 +3559,111 @@ Emoji.js), docs/design/mockups (frozen copies of web/), artwork and config files
 
 | function | line | mark | note |
 |---|---|---|---|
-| add | 6 | unchecked |  |
-| merge | 13 | unchecked |  |
-| levels | 19 | unchecked |  |
-| usage | 30 | unchecked |  |
-| lastCharge | 39 | unchecked |  |
+| add | 6 | ok |  |
+| merge | 13 | ok |  |
+| levels | 19 | ok |  |
+| usage | 30 | ok |  |
+| lastCharge | 39 | ok |  |
 
-### shell/lib/Calc.js (13)
-
-| function | line | mark | note |
-|---|---|---|---|
-| factorial | 4 | unchecked |  |
-| evaluate | 12 | unchecked |  |
-| sum | 23 | unchecked |  |
-| product | 35 | unchecked |  |
-| unary | 45 | unchecked |  |
-| power | 50 | unchecked |  |
-| postfix | 54 | unchecked |  |
-| atom | 62 | unchecked |  |
-| format | 78 | unchecked |  |
-| show | 86 | unchecked |  |
-| read | 87 | unchecked |  |
-| operate | 88 | unchecked |  |
-| convert | 117 | unchecked |  |
-
-### shell/lib/Dates.js (16)
+### shell/lib/Calc.js (14)
 
 | function | line | mark | note |
 |---|---|---|---|
-| key | 6 | unchecked |  |
-| date | 8 | unchecked |  |
-| addDays | 9 | unchecked |  |
-| between | 10 | unchecked |  |
-| addMonths | 12 | unchecked |  |
-| next | 19 | unchecked |  |
-| occurs | 28 | unchecked |  |
-| time | 42 | unchecked |  |
-| parse | 48 | unchecked |  |
-| words | 73 | unchecked |  |
-| unfold | 79 | unchecked |  |
-| unescape | 80 | unchecked |  |
-| escape | 81 | unchecked |  |
-| stamp | 82 | unchecked |  |
-| fromIcs | 89 | unchecked |  |
-| toIcs | 113 | unchecked |  |
+| factorial | 4 | ok |  |
+| evaluate | 13 | fixed | 2e+5 read as 2x(e)+5 |
+| sum | 24 | ok |  |
+| product | 36 | ok |  |
+| unary | 46 | ok |  |
+| power | 51 | ok |  |
+| postfix | 55 | ok |  |
+| atom | 63 | ok |  |
+| format | 79 | ok |  |
+| negate | 87 | ok |  |
+| show | 97 | ok |  |
+| read | 98 | ok |  |
+| operate | 99 | ok |  |
+| convert | 128 | ok |  |
 
-### shell/lib/Formula.js (49)
+### shell/lib/Dates.js (20)
 
 | function | line | mark | note |
 |---|---|---|---|
-| Fail | 6 | unchecked |  |
-| colIndex | 8 | unchecked |  |
-| tokens | 10 | unchecked |  |
-| num | 23 | unchecked |  |
-| flat | 31 | unchecked |  |
-| numbers | 32 | unchecked |  |
-| SUM | 35 | unchecked |  |
-| AVERAGE | 36 | unchecked |  |
-| MIN | 37 | unchecked |  |
-| MAX | 38 | unchecked |  |
-| COUNT | 39 | unchecked |  |
-| COUNTA | 40 | unchecked |  |
-| MEDIAN | 41 | unchecked |  |
-| PRODUCT | 42 | unchecked |  |
-| ROUND | 43 | unchecked |  |
-| ROUNDUP | 44 | unchecked |  |
-| ROUNDDOWN | 45 | unchecked |  |
-| ABS | 46 | unchecked |  |
-| INT | 47 | unchecked |  |
-| SQRT | 48 | unchecked |  |
-| MOD | 49 | unchecked |  |
-| POWER | 50 | unchecked |  |
-| PI | 51 | unchecked |  |
-| IF | 52 | unchecked |  |
-| AND | 53 | unchecked |  |
-| OR | 54 | unchecked |  |
-| NOT | 55 | unchecked |  |
-| CONCAT | 56 | unchecked |  |
-| CONCATENATE | 57 | unchecked |  |
-| LEN | 58 | unchecked |  |
-| UPPER | 59 | unchecked |  |
-| LOWER | 60 | unchecked |  |
-| TRIM | 61 | unchecked |  |
-| LEFT | 62 | unchecked |  |
-| RIGHT | 63 | unchecked |  |
-| SUMIF | 64 | unchecked |  |
-| COUNTIF | 65 | unchecked |  |
-| TODAY | 66 | unchecked |  |
-| matcher | 69 | unchecked |  |
-| compare | 73 | unchecked |  |
-| evaluate | 80 | unchecked |  |
-| primary | 85 | unchecked |  |
-| percent | 116 | unchecked |  |
-| power | 117 | unchecked |  |
-| term | 118 | unchecked |  |
-| sum | 119 | unchecked |  |
-| join | 120 | unchecked |  |
-| comparison | 121 | unchecked |  |
-| show | 131 | unchecked |  |
+| key | 6 | ok |  |
+| date | 8 | ok |  |
+| valid | 10 | ok |  |
+| addDays | 11 | ok |  |
+| between | 12 | ok |  |
+| addMonths | 14 | ok |  |
+| next | 21 | ok |  |
+| nextDue | 31 | ok |  |
+| startOf | 37 | ok |  |
+| begins | 46 | ok |  |
+| occurs | 56 | fixed | first day of a repeat could not be deleted |
+| time | 61 | ok |  |
+| parse | 67 | ok |  |
+| words | 92 | ok |  |
+| unfold | 98 | ok |  |
+| unescape | 99 | ok |  |
+| escape | 100 | ok |  |
+| stamp | 101 | ok |  |
+| fromIcs | 108 | fixed | EXDATE ignored |
+| toIcs | 133 | fixed | deleted days came back after export |
+
+### shell/lib/Formula.js (51)
+
+| function | line | mark | note |
+|---|---|---|---|
+| Fail | 6 | ok |  |
+| colIndex | 8 | ok |  |
+| tokens | 10 | ok |  |
+| isError | 23 | ok |  |
+| num | 25 | fixed | errors in cells were lost in totals |
+| flat | 34 | ok |  |
+| numbers | 37 | fixed | same |
+| rounded | 43 | ok |  |
+| SUM | 50 | ok |  |
+| AVERAGE | 51 | ok |  |
+| MIN | 52 | ok |  |
+| MAX | 53 | ok |  |
+| COUNT | 54 | ok |  |
+| COUNTA | 55 | ok |  |
+| MEDIAN | 56 | ok |  |
+| PRODUCT | 57 | ok |  |
+| ROUND | 58 | ok |  |
+| ROUNDUP | 59 | ok |  |
+| ROUNDDOWN | 60 | ok |  |
+| ABS | 61 | ok |  |
+| INT | 62 | ok |  |
+| SQRT | 63 | ok |  |
+| MOD | 64 | ok |  |
+| POWER | 65 | ok |  |
+| PI | 66 | ok |  |
+| IF | 67 | ok |  |
+| AND | 68 | ok |  |
+| OR | 69 | ok |  |
+| NOT | 70 | ok |  |
+| CONCAT | 71 | ok |  |
+| CONCATENATE | 72 | ok |  |
+| LEN | 73 | ok |  |
+| UPPER | 74 | ok |  |
+| LOWER | 75 | ok |  |
+| TRIM | 76 | ok |  |
+| LEFT | 77 | ok |  |
+| RIGHT | 78 | ok |  |
+| SUMIF | 79 | ok |  |
+| COUNTIF | 80 | ok |  |
+| TODAY | 81 | ok |  |
+| matcher | 84 | ok |  |
+| compare | 88 | ok |  |
+| evaluate | 95 | fixed | huge ranges froze Sheets |
+| primary | 100 | ok |  |
+| percent | 131 | ok |  |
+| power | 132 | ok |  |
+| term | 133 | ok |  |
+| sum | 134 | ok |  |
+| join | 135 | ok |  |
+| comparison | 136 | ok |  |
+| show | 146 | ok |  |
 
 ### shell/lib/IslandLines.js (1)
 
@@ -3716,26 +3729,26 @@ Emoji.js), docs/design/mockups (frozen copies of web/), artwork and config files
 
 | function | line | mark | note |
 |---|---|---|---|
-| num | 8 | unchecked |  |
-| duration | 10 | unchecked |  |
-| words | 20 | unchecked |  |
-| said | 28 | unchecked |  |
-| level | 30 | unchecked |  |
-| onOff | 39 | unchecked |  |
-| handle | 42 | unchecked |  |
+| num | 8 | ok |  |
+| duration | 10 | fixed | one and a half hours set 30 minutes |
+| words | 23 | ok |  |
+| said | 31 | ok |  |
+| level | 33 | ok |  |
+| onOff | 42 | ok |  |
+| handle | 45 | fixed | reminders and notes were lower-cased |
 
 ### shell/lib/Sums.js (8)
 
 | function | line | mark | note |
 |---|---|---|---|
-| answer | 4 | unchecked |  |
-| skip | 7 | unchecked |  |
-| take | 8 | unchecked |  |
-| atom | 9 | unchecked |  |
-| after | 21 | unchecked |  |
-| power | 22 | unchecked |  |
-| part | 23 | unchecked |  |
-| sum | 24 | unchecked |  |
+| answer | 4 | ok |  |
+| skip | 7 | ok |  |
+| take | 8 | ok |  |
+| atom | 9 | ok |  |
+| after | 21 | ok |  |
+| power | 22 | ok |  |
+| part | 23 | ok |  |
+| sum | 24 | ok |  |
 
 ### shell/lib/Sun.js (6)
 
@@ -4212,7 +4225,7 @@ Emoji.js), docs/design/mockups (frozen copies of web/), artwork and config files
 
 | function | line | mark | note |
 |---|---|---|---|
-| (whole file) | 1 | unchecked |  |
+| (whole file) | 1 | ok |  |
 
 ### shell/widgets/Bar.qml (1)
 
@@ -4476,6 +4489,85 @@ Emoji.js), docs/design/mockups (frozen copies of web/), artwork and config files
 | dayWord | 15 | unchecked |  |
 | clockOf | 18 | unchecked |  |
 | onClicked | 121 | unchecked |  |
+
+### tests/js/calc.test.js (1)
+
+| function | line | mark | note |
+|---|---|---|---|
+| (whole file) | 1 | unchecked |  |
+
+### tests/js/dates.test.js (1)
+
+| function | line | mark | note |
+|---|---|---|---|
+| (whole file) | 1 | unchecked |  |
+
+### tests/js/formula.test.js (1)
+
+| function | line | mark | note |
+|---|---|---|---|
+| (whole file) | 1 | unchecked |  |
+
+### tests/js/load.js (1)
+
+| function | line | mark | note |
+|---|---|---|---|
+| (whole file) | 1 | unchecked |  |
+
+### tests/js/siri.test.js (1)
+
+| function | line | mark | note |
+|---|---|---|---|
+| (whole file) | 1 | unchecked |  |
+
+### tests/py/test_app.py (3)
+
+| function | line | mark | note |
+|---|---|---|---|
+| launch | 13 | unchecked |  |
+| test_new_document_starts_an_empty_window | 21 | unchecked |  |
+| test_plain_launch_keeps_the_running_copy | 24 | unchecked |  |
+
+### tests/py/test_fileop.py (6)
+
+| function | line | mark | note |
+|---|---|---|---|
+| (top level) | 1 | unchecked |  |
+| setUp | 12 | unchecked |  |
+| tearDown | 16 | unchecked |  |
+| run_tool | 19 | unchecked |  |
+| test_items_from_different_folders | 22 | unchecked |  |
+| test_name_that_starts_with_a_dash | 31 | unchecked |  |
+
+### tests/py/test_sheet.py (9)
+
+| function | line | mark | note |
+|---|---|---|---|
+| test_tsv_saved_as_csv_uses_commas | 13 | unchecked |  |
+| tool | 21 | unchecked |  |
+| cells | 26 | unchecked |  |
+| with_sheet | 30 | unchecked |  |
+| setUp | 46 | unchecked |  |
+| tearDown | 51 | unchecked |  |
+| test_save_as_over_another_file_replaces_it | 54 | unchecked |  |
+| test_cells_sharing_a_formula_are_read_with_their_own | 59 | unchecked |  |
+| test_replacing_the_first_cell_of_a_shared_formula_keeps_the_others | 63 | unchecked |  |
+
+### tests/qml/appstore.qml (5)
+
+| function | line | mark | note |
+|---|---|---|---|
+| add | 10 | unchecked |  |
+| check | 11 | unchecked |  |
+| onTriggered | 15 | unchecked |  |
+| onTriggered | 16 | unchecked |  |
+| onTriggered | 17 | unchecked |  |
+
+### tests/run.sh (1)
+
+| function | line | mark | note |
+|---|---|---|---|
+| (top level) | 1 | unchecked |  |
 
 ### tools/decoration/decoration.cpp (5)
 

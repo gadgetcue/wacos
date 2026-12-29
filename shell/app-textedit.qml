@@ -36,8 +36,11 @@ ShellRoot {
 			edit.textDocument.source = "file://" + p
 		}
 		function save() {
-			if (path === "") { files.save(win.fileName === "Untitled" ? "Untitled" : win.fileName, win.rich ? ["html", "md", "txt"] : ["txt", "md"], p => { win.saveTo(p); if (win.closing) Qt.quit() }); return }
+			if (path === "") { saveAs(); return }
 			edit.textDocument.save()
+		}
+		function saveAs(then) {
+			files.save(win.fileName === "Untitled" ? "Untitled" : win.fileName, win.rich ? ["html", "md", "txt"] : ["txt", "md"], p => { win.saveTo(p); if (then) then() })
 		}
 		function saveTo(p) {
 			if (!/\.[A-Za-z0-9]+$/.test(p)) p += rich ? ".html" : ".txt"
@@ -55,7 +58,6 @@ ShellRoot {
 		Timer { id: autosave; interval: 2500; onTriggered: if (win.path !== "" && edit.textDocument.modified) edit.textDocument.save() }
 		Component.onCompleted: openPath(Quickshell.env("WACOS_OPEN") || "")
 
-		property bool closing: false
 		property string flash: ""
 		function say(t) { flash = t; flashOff.restart() }
 		Timer { id: flashOff; interval: 3000; onTriggered: win.flash = "" }
@@ -104,8 +106,9 @@ ShellRoot {
 		}
 		function replaceAll() {
 			const q = findField.text.toLowerCase(); if (q === "") return
+			// From the end, so earlier places do not move; matches do not overlap.
 			let text = edit.getText(0, edit.length).toLowerCase(), at = text.lastIndexOf(q)
-			while (at >= 0) { edit.remove(at, at + q.length); edit.insert(at, replaceField.text); at = at > 0 ? text.lastIndexOf(q, at - 1) : -1 }
+			while (at >= 0) { edit.remove(at, at + q.length); edit.insert(at, replaceField.text); at = at >= q.length ? text.lastIndexOf(q, at - q.length) : -1 }
 			hits = 0
 		}
 		readonly property int words: { edit.length; const t = edit.getText(0, edit.length).trim(); return t === "" ? 0 : t.split(/\s+/).length }
@@ -136,9 +139,9 @@ ShellRoot {
 			anchors.fill: parent
 
 			Shortcut { sequence: "Ctrl+S"; onActivated: win.save() }
-			Shortcut { sequence: "Ctrl+Shift+S"; onActivated: files.save(win.fileName === "Untitled" ? "Untitled" : win.fileName, win.rich ? ["html", "md", "txt"] : ["txt", "md"], p => { win.saveTo(p); if (win.closing) Qt.quit() }) }
+			Shortcut { sequence: "Ctrl+Shift+S"; onActivated: win.saveAs() }
 			Shortcut { sequence: "Ctrl+O"; onActivated: files.open(["html", "htm", "txt", "md", "log", "json", "csv"], p => win.openPath(p)) }
-			Shortcut { sequence: "Ctrl+N"; onActivated: Quickshell.execDetached(["qs", "-p", Quickshell.shellDir + "/app-textedit.qml"]) }
+			Shortcut { sequence: "Ctrl+N"; onActivated: Quickshell.execDetached(["env", "-u", "WACOS_OPEN", "qs", "-p", Quickshell.shellDir + "/app-textedit.qml"]) }
 			Shortcut { sequence: "Ctrl+F"; onActivated: { win.findShown = true; findField.input.forceActiveFocus(); findField.input.selectAll() } }
 			Shortcut { sequence: "Ctrl+G"; onActivated: win.find(1) }
 			Shortcut { sequence: "Ctrl+Shift+G"; onActivated: win.find(-1) }
@@ -164,8 +167,8 @@ ShellRoot {
 				Tool {
 					icon: "dots"
 					onClicked: menu.popup(root.width - 240, 40, [
-						["New", () => Quickshell.execDetached(["qs", "-p", Quickshell.shellDir + "/app-textedit.qml"])], ["Open…", () => files.open(["html", "htm", "txt", "md", "log", "json", "csv"], p => win.openPath(p))], null,
-						["Save", () => win.save()], ["Save As…", () => files.save(win.fileName === "Untitled" ? "Untitled" : win.fileName, win.rich ? ["html", "md", "txt"] : ["txt", "md"], p => { win.saveTo(p); if (win.closing) Qt.quit() })], ["Export as PDF…", () => files.save(win.fileName.replace(/\.[^.]+$/, ""), ["pdf"], p => printer.run(p, false))], ["Print…", () => printer.run("", true)], null,
+						["New", () => Quickshell.execDetached(["env", "-u", "WACOS_OPEN", "qs", "-p", Quickshell.shellDir + "/app-textedit.qml"])], ["Open…", () => files.open(["html", "htm", "txt", "md", "log", "json", "csv"], p => win.openPath(p))], null,
+						["Save", () => win.save()], ["Save As…", () => win.saveAs()], ["Export as PDF…", () => files.save(win.fileName.replace(/\.[^.]+$/, ""), ["pdf"], p => printer.run(p, false))], ["Print…", () => printer.run("", true)], null,
 						[win.rich ? "Make Plain Text" : "Make Rich Text", () => win.makePlain(!win.rich)],
 						["Wrap to Page", () => { Prefs.setOpt("textedit-page", !win.wrapPage) }, win.wrapPage], null,
 						["Zoom In", () => win.zoom = Math.min(3, win.zoom + 0.1)], ["Zoom Out", () => win.zoom = Math.max(0.5, win.zoom - 0.1)], ["Actual Size", () => win.zoom = 1]])
@@ -379,7 +382,7 @@ ShellRoot {
 				Row {
 					anchors { right: parent.right; bottom: parent.bottom; margins: 16 } spacing: 8
 					UiButton { text: "Cancel"; onClicked: closeSheet.close() }
-					UiButton { text: "Save"; kind: "accent"; onClicked: { closeSheet.close(); if (win.path === "") { win.closing = true; files.save(win.fileName === "Untitled" ? "Untitled" : win.fileName, win.rich ? ["html", "md", "txt"] : ["txt", "md"], p => { win.saveTo(p); if (win.closing) Qt.quit() }) } else { edit.textDocument.save(); Qt.quit() } } }
+					UiButton { text: "Save"; kind: "accent"; onClicked: { closeSheet.close(); if (win.path === "") win.saveAs(() => Qt.quit()); else { edit.textDocument.save(); Qt.quit() } } }
 				}
 			}
 			UiFilePanel { id: files }

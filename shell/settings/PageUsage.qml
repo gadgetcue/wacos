@@ -26,5 +26,5 @@ ColumnLayout {
 		}
 	}
 	SetGroup { visible: up.devices.length === 0; atTop: true; SetRow { first: true; label: net.ready ? "Nothing has been sent or received yet" : "Looking…" } }
-	SetNote { text: net.info.uptime ? "Counted since the computer was started, " + (net.info.uptime > 7200 ? Math.round(net.info.uptime / 3600) + " hours" : Math.max(1, Math.round(net.info.uptime / 60)) + " minutes") + " ago." : "" }
+	SetNote { text: net.info.uptime ? "Counted since the computer was started, " + (net.info.uptime > 7200 ? Math.round(net.info.uptime / 3600) + " hours" : Math.max(1, Math.round(net.info.uptime / 60)) + (net.info.uptime < 90 ? " minute" : " minutes")) + " ago." : "" }
 }

@@ -787,7 +787,7 @@ ShellRoot {
 					Rectangle { width: parent.width; height: 1; color: win.sep }
 					Repeater {
 						model: [["Kind", win.kind(win.name(win.info), gi.facts.dir === true)], ["Where", win.dirOf(win.info).replace(win.home, "Home")],
-							["Contains", gi.facts.dir ? gi.facts.count + " items" : ""], ["Created", gi.facts.created || ""], ["Modified", gi.facts.modified || ""],
+							["Contains", gi.facts.dir ? gi.facts.count + (String(gi.facts.count) === "1" ? " item" : " items") : ""], ["Created", gi.facts.created || ""], ["Modified", gi.facts.modified || ""],
 							["Owner", gi.facts.owner || ""], ["Permissions", gi.facts.mode || ""]].filter(r => r[1] !== "")
 						Item {
 							required property var modelData

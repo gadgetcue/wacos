@@ -647,7 +647,7 @@ Item {
 			}
 			IslandText { x: 88; y: 31; text: mn.name; bold: true; size: 14 }
 			IslandText { x: 88; y: 51; text: Math.round(mn.lit * 100) + "% lit"; dim: true; size: 12 }
-			IslandText { x: 88; y: 68; text: mn.toFull < 1 || mn.toFull > 28.5 ? "Full moon now" : "Full moon in " + Math.round(mn.toFull) + " days"; dim: true; size: 12 }
+			IslandText { x: 88; y: 68; text: mn.toFull < 1 || mn.toFull > 28.5 ? "Full moon now" : "Full moon in " + Math.round(mn.toFull) + (Math.round(mn.toFull) === 1 ? " day" : " days"); dim: true; size: 12 }
 		}
 	}
 

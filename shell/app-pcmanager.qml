@@ -34,6 +34,7 @@ ShellRoot {
 		function say(t) { flash = t; flashOff.restart() }
 		Timer { id: flashOff; interval: 4500; onTriggered: win.flash = "" }
 		function setBusy(k, v) { const b = Object.assign({}, busy); b[k] = v; busy = b }
+		function count(n, unit) { return n + " " + unit + (n === 1 ? "" : "s") }
 		function size(b) { if (b >= 1073741824) return (b / 1073741824).toFixed(1) + " GB"; if (b >= 1048576) return (b / 1048576).toFixed(0) + " MB"; return Math.ceil(b / 1024) + " KB" }
 
 		component Job: Process {
@@ -222,7 +223,7 @@ ShellRoot {
 								spacing: 8
 								Text { text: win.status ? win.status.health : "Checking your PC…"; color: win.status && win.status.issues.length > 0 ? "#ff9f0a" : Theme.text; font { family: Theme.font; pixelSize: 24; weight: Font.ExtraBold } }
 								Text { width: parent.width; wrapMode: Text.WordWrap; visible: !!win.status; text: win.status ? win.size(win.status.memUsed) + " of " + win.size(win.status.memTotal) + " memory in use  ·  " + win.size(win.status.junk) + " of temporary files" : ""; color: Theme.text2; font { family: Theme.font; weight: Font.Medium; pixelSize: 12 } }
-								Text { visible: !!win.status; text: win.status ? "On for " + (win.status.uptime >= 86400 ? Math.floor(win.status.uptime / 86400) + " days" : win.status.uptime >= 3600 ? Math.floor(win.status.uptime / 3600) + " hours" : Math.max(1, Math.floor(win.status.uptime / 60)) + " minutes") + (win.status.battery ? "  ·  Battery " + win.status.battery.percent + "%" + (win.status.battery.health ? ", health " + win.status.battery.health + "%" : "") : "") : ""; color: Theme.text2; font { family: Theme.font; weight: Font.Medium; pixelSize: 12 } }
+								Text { visible: !!win.status; text: win.status ? "On for " + (win.status.uptime >= 86400 ? win.count(Math.floor(win.status.uptime / 86400), "day") : win.status.uptime >= 3600 ? win.count(Math.floor(win.status.uptime / 3600), "hour") : win.count(Math.max(1, Math.floor(win.status.uptime / 60)), "minute")) + (win.status.battery ? "  ·  Battery " + win.status.battery.percent + "%" + (win.status.battery.health ? ", health " + win.status.battery.health + "%" : "") : "") : ""; color: Theme.text2; font { family: Theme.font; weight: Font.Medium; pixelSize: 12 } }
 								Item { width: 1; height: 4 }
 								Row {
 									spacing: 8

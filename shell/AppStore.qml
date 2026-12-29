@@ -11,6 +11,8 @@ Item {
 	property alias items: store.items
 	property alias extra: store.extra
 	function save() { file.writeAdapter() }
+	// Read now: apps take their settings from here as they start, and would otherwise save empty ones over the file.
+	Component.onCompleted: file.waitForJob()
 	// The file is read in the background: true once its contents are in items and extra (or it turned out not to exist).
 	property bool ready: false
 	FileView {

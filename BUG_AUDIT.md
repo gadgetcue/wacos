@@ -2719,53 +2719,53 @@ Emoji.js), docs/design/mockups (frozen copies of web/), artwork and config files
 
 | function | line | mark | note |
 |---|---|---|---|
-| set | 22 | unchecked |  |
-| onStreamFinished | 53 | unchecked |  |
-| onTriggered | 58 | unchecked |  |
-| offOf | 60 | unchecked |  |
-| cityDate | 61 | unchecked |  |
-| secsOfDay | 62 | unchecked |  |
-| clockText | 63 | unchecked |  |
-| ampm | 67 | unchecked |  |
-| dayWord | 68 | unchecked |  |
-| repeatText | 82 | unchecked |  |
-| saveAlarm | 90 | unchecked |  |
-| live | 98 | unchecked |  |
-| dropAlarm | 105 | unchecked |  |
-| startTimer | 106 | unchecked |  |
-| patchTimer | 114 | unchecked |  |
-| toggleTimer | 115 | unchecked |  |
-| dropTimer | 119 | unchecked |  |
-| leftOf | 120 | unchecked |  |
-| sweep | 122 | unchecked |  |
-| span | 123 | unchecked |  |
-| spanWords | 129 | unchecked |  |
-| daemon | 133 | unchecked |  |
-| Component.onCompleted | 134 | unchecked |  |
-| readRing | 146 | unchecked |  |
-| stopRing | 147 | unchecked |  |
-| swToggle | 158 | unchecked |  |
-| swLap | 162 | unchecked |  |
-| swText | 166 | unchecked |  |
-| setTo | 216 | unchecked |  |
-| onTextEdited | 225 | unchecked |  |
-| Keys.onPressed | 261 | unchecked |  |
-| px | 292 | unchecked |  |
-| py | 293 | unchecked |  |
-| onPaint | 311 | unchecked |  |
-| onReleased | 384 | unchecked |  |
-| onClicked | 427 | unchecked |  |
-| onClicked | 620 | unchecked |  |
-| edit | 631 | unchecked |  |
-| patch | 636 | unchecked |  |
-| onClicked | 667 | unchecked |  |
-| onPicked | 675 | unchecked |  |
-| onClicked | 684 | unchecked |  |
-| onClicked | 688 | unchecked |  |
-| onClicked | 712 | unchecked |  |
-| onPicked | 723 | unchecked |  |
-| onClicked | 729 | unchecked |  |
-| addNew | 754 | unchecked |  |
+| set | 22 | ok |  |
+| onStreamFinished | 53 | ok |  |
+| onTriggered | 58 | ok |  |
+| offOf | 60 | ok |  |
+| cityDate | 61 | ok |  |
+| secsOfDay | 62 | ok |  |
+| clockText | 63 | ok |  |
+| ampm | 67 | ok |  |
+| dayWord | 68 | ok |  |
+| repeatText | 82 | ok |  |
+| saveAlarm | 90 | ok |  |
+| live | 98 | ok |  |
+| dropAlarm | 105 | ok |  |
+| startTimer | 106 | ok |  |
+| patchTimer | 114 | ok |  |
+| toggleTimer | 115 | ok |  |
+| dropTimer | 119 | ok |  |
+| leftOf | 120 | ok |  |
+| sweep | 122 | unsure | a timer that ran out while the computer slept is removed without ringing |
+| span | 123 | ok |  |
+| spanWords | 129 | ok |  |
+| daemon | 133 | ok |  |
+| Component.onCompleted | 134 | ok |  |
+| readRing | 146 | ok |  |
+| stopRing | 147 | ok |  |
+| swToggle | 158 | ok |  |
+| swLap | 162 | ok |  |
+| swText | 166 | ok |  |
+| setTo | 216 | fixed | after stepping a time box it stopped showing the alarm's time |
+| onTextEdited | 225 | ok |  |
+| Keys.onPressed | 261 | ok |  |
+| px | 292 | ok |  |
+| py | 293 | ok |  |
+| onPaint | 311 | ok |  |
+| onReleased | 384 | ok |  |
+| onClicked | 427 | ok |  |
+| onClicked | 620 | ok |  |
+| edit | 631 | ok |  |
+| patch | 636 | ok |  |
+| onClicked | 667 | ok |  |
+| onPicked | 675 | ok |  |
+| onClicked | 684 | ok |  |
+| onClicked | 688 | ok |  |
+| onClicked | 712 | ok |  |
+| onPicked | 723 | ok |  |
+| onClicked | 729 | ok |  |
+| addNew | 754 | ok |  |
 
 ### shell/app-emoji.qml (12)
 
@@ -4610,6 +4610,12 @@ Emoji.js), docs/design/mockups (frozen copies of web/), artwork and config files
 | test_save_as_over_another_file_replaces_it | 54 | unchecked |  |
 | test_cells_sharing_a_formula_are_read_with_their_own | 59 | unchecked |  |
 | test_replacing_the_first_cell_of_a_shared_formula_keeps_the_others | 63 | unchecked |  |
+
+### tests/qml/appstore-ready.qml (1)
+
+| function | line | mark | note |
+|---|---|---|---|
+| onExited | 14 | ok |  |
 
 ### tests/qml/appstore.qml (5)
 

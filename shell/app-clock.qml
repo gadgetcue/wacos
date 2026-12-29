@@ -213,7 +213,7 @@ ShellRoot {
 			signal moved(int value)
 			width: 86; height: 64; radius: 16; color: Theme.fill
 			border { width: ti.activeFocus ? 2 : 0; color: Theme.accent }
-			function setTo(v) { v = Math.max(min, Math.min(max, v)); value = v; moved(v) }
+			function setTo(v) { moved(Math.max(min, Math.min(max, v))) }     // value stays bound to what it shows
 			TextInput {
 				id: ti
 				anchors { horizontalCenter: parent.horizontalCenter; top: parent.top; topMargin: 6 }
@@ -222,7 +222,7 @@ ShellRoot {
 				color: Theme.text; selectByMouse: true; selectionColor: Theme.accent
 				validator: IntValidator { bottom: 0; top: 99 }
 				font { family: Theme.font; pixelSize: 30; weight: Font.Light; features: { "tnum": 1 } }
-				onTextEdited: { const v = parseInt(text); if (!isNaN(v) && v >= nb.min && v <= nb.max) { nb.value = v; nb.moved(v) } }
+				onTextEdited: { const v = parseInt(text); if (!isNaN(v) && v >= nb.min && v <= nb.max) nb.moved(v) }
 				onEditingFinished: text = Qt.binding(() => (nb.value < 10 ? "0" : "") + nb.value)
 				onActiveFocusChanged: if (activeFocus) selectAll()
 				Keys.onUpPressed: nb.setTo(nb.value >= nb.max ? nb.min : nb.value + 1)
@@ -353,7 +353,7 @@ ShellRoot {
 						}
 						Flow {
 							id: cards
-							width: Math.floor((parent.width + 14) / 174) * 174 - 14
+							width: Math.max(1, Math.min(win.cities.length, Math.floor((parent.width + 14) / 174))) * 174 - 14     // the row sits in the middle
 							anchors.horizontalCenter: parent.horizontalCenter
 							spacing: 14
 							Repeater {

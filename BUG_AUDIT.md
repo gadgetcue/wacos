@@ -141,10 +141,10 @@ Emoji.js), docs/design/mockups (frozen copies of web/), artwork and config files
 
 | function | line | mark | note |
 |---|---|---|---|
-| (top level) | 1 | unchecked |  |
-| say | 6 | unchecked |  |
-| ready | 8 | unchecked |  |
-| start | 9 | unchecked |  |
+| (top level) | 1 | ok |  |
+| say | 6 | ok |  |
+| ready | 8 | ok |  |
+| start | 9 | ok |  |
 
 ### rootfs-overlay/usr/bin/wacos-app (1)
 
@@ -241,19 +241,19 @@ Emoji.js), docs/design/mockups (frozen copies of web/), artwork and config files
 
 | function | line | mark | note |
 |---|---|---|---|
-| (top level) | 1 | unchecked |  |
+| (top level) | 1 | ok |  |
 
 ### rootfs-overlay/usr/bin/wacos-genie (1)
 
 | function | line | mark | note |
 |---|---|---|---|
-| (top level) | 1 | unchecked |  |
+| (top level) | 1 | ok |  |
 
 ### rootfs-overlay/usr/bin/wacos-glass (1)
 
 | function | line | mark | note |
 |---|---|---|---|
-| (top level) | 1 | unchecked |  |
+| (top level) | 1 | ok |  |
 
 ### rootfs-overlay/usr/bin/wacos-greeter (1)
 
@@ -265,10 +265,10 @@ Emoji.js), docs/design/mockups (frozen copies of web/), artwork and config files
 
 | function | line | mark | note |
 |---|---|---|---|
-| (top level) | 1 | unchecked |  |
-| free | 10 | unchecked |  |
-| one | 18 | unchecked |  |
-| main | 32 | unchecked |  |
+| (top level) | 1 | ok |  |
+| free | 10 | ok |  |
+| one | 18 | ok |  |
+| main | 32 | ok |  |
 
 ### rootfs-overlay/usr/bin/wacos-key (1)
 
@@ -363,7 +363,7 @@ Emoji.js), docs/design/mockups (frozen copies of web/), artwork and config files
 
 | function | line | mark | note |
 |---|---|---|---|
-| (top level) | 1 | unchecked |  |
+| (top level) | 1 | ok |  |
 
 ### rootfs-overlay/usr/bin/wacos-note (1)
 
@@ -375,9 +375,9 @@ Emoji.js), docs/design/mockups (frozen copies of web/), artwork and config files
 
 | function | line | mark | note |
 |---|---|---|---|
-| (top level) | 1 | unchecked |  |
-| note | 9 | unchecked |  |
-| main | 13 | unchecked |  |
+| (top level) | 1 | ok |  |
+| note | 9 | ok |  |
+| main | 13 | ok |  |
 
 ### rootfs-overlay/usr/bin/wacos-open (2)
 
@@ -390,7 +390,7 @@ Emoji.js), docs/design/mockups (frozen copies of web/), artwork and config files
 
 | function | line | mark | note |
 |---|---|---|---|
-| (top level) | 1 | unchecked |  |
+| (top level) | 1 | ok |  |
 
 ### rootfs-overlay/usr/bin/wacos-pcm (21)
 
@@ -435,12 +435,12 @@ Emoji.js), docs/design/mockups (frozen copies of web/), artwork and config files
 
 | function | line | mark | note |
 |---|---|---|---|
-| (top level) | 1 | unchecked |  |
-| out | 14 | unchecked |  |
-| battery | 21 | unchecked |  |
-| parse | 27 | unchecked |  |
-| status | 39 | unchecked |  |
-| switch | 50 | unchecked |  |
+| (top level) | 1 | ok |  |
+| out | 14 | ok |  |
+| battery | 21 | ok |  |
+| parse | 27 | ok |  |
+| status | 39 | ok |  |
+| switch | 50 | ok |  |
 
 ### rootfs-overlay/usr/bin/wacos-photos (13)
 
@@ -478,8 +478,8 @@ Emoji.js), docs/design/mockups (frozen copies of web/), artwork and config files
 
 | function | line | mark | note |
 |---|---|---|---|
-| (top level) | 1 | unchecked |  |
-| main | 12 | unchecked |  |
+| (top level) | 1 | ok |  |
+| main | 12 | ok |  |
 
 ### rootfs-overlay/usr/bin/wacos-resolve-install (5)
 
@@ -495,7 +495,7 @@ Emoji.js), docs/design/mockups (frozen copies of web/), artwork and config files
 
 | function | line | mark | note |
 |---|---|---|---|
-| (top level) | 1 | unchecked |  |
+| (top level) | 1 | ok |  |
 
 ### rootfs-overlay/usr/bin/wacos-session (1)
 
@@ -639,7 +639,7 @@ Emoji.js), docs/design/mockups (frozen copies of web/), artwork and config files
 
 | function | line | mark | note |
 |---|---|---|---|
-| (top level) | 1 | unchecked |  |
+| (top level) | 1 | ok |  |
 
 ### rootfs-overlay/usr/bin/wacos-sysinfo (46)
 
@@ -696,7 +696,7 @@ Emoji.js), docs/design/mockups (frozen copies of web/), artwork and config files
 
 | function | line | mark | note |
 |---|---|---|---|
-| (top level) | 1 | unchecked |  |
+| (top level) | 1 | ok |  |
 
 ### rootfs-overlay/usr/bin/wacos-wallpaper (18)
 
@@ -725,26 +725,26 @@ Emoji.js), docs/design/mockups (frozen copies of web/), artwork and config files
 
 | function | line | mark | note |
 |---|---|---|---|
-| (top level) | 1 | unchecked |  |
-| fail | 13 | unchecked |  |
-| fetch | 17 | unchecked |  |
-| zip_part | 22 | unchecked |  |
-| unpack | 34 | unchecked |  |
-| main | 49 | unchecked |  |
+| (top level) | 1 | ok |  |
+| fail | 13 | ok |  |
+| fetch | 17 | ok |  |
+| zip_part | 22 | ok |  |
+| unpack | 34 | ok |  |
+| main | 49 | fixed | an address ending in .. would have cleared the folder above |
 
 ### rootfs-overlay/usr/bin/wacos-websync (2)
 
 | function | line | mark | note |
 |---|---|---|---|
-| (top level) | 1 | unchecked |  |
-| auth | 11 | unchecked |  |
+| (top level) | 1 | ok |  |
+| auth | 11 | ok |  |
 
 ### rootfs-overlay/usr/bin/wacos-windows (2)
 
 | function | line | mark | note |
 |---|---|---|---|
-| (top level) | 1 | unchecked |  |
-| say | 7 | unchecked |  |
+| (top level) | 1 | ok |  |
+| say | 7 | ok |  |
 
 ### rootfs-overlay/usr/libexec/wacos-admin (12)
 
@@ -767,24 +767,24 @@ Emoji.js), docs/design/mockups (frozen copies of web/), artwork and config files
 
 | function | line | mark | note |
 |---|---|---|---|
-| (top level) | 1 | unchecked |  |
-| emit | 21 | unchecked |  |
-| name_of | 25 | unchecked |  |
-| ask | 34 | unchecked |  |
-| RequestConfirmation | 40 | unchecked |  |
-| RequestAuthorization | 44 | unchecked |  |
-| AuthorizeService | 48 | unchecked |  |
-| DisplayPasskey | 52 | unchecked |  |
-| DisplayPinCode | 56 | unchecked |  |
-| Cancel | 60 | unchecked |  |
-| Release | 66 | unchecked |  |
-| answer | 70 | unchecked |  |
+| (top level) | 1 | ok |  |
+| emit | 21 | ok |  |
+| name_of | 25 | ok |  |
+| ask | 34 | ok |  |
+| RequestConfirmation | 40 | ok |  |
+| RequestAuthorization | 44 | ok |  |
+| AuthorizeService | 48 | ok |  |
+| DisplayPasskey | 52 | ok |  |
+| DisplayPinCode | 56 | ok |  |
+| Cancel | 60 | ok |  |
+| Release | 66 | ok |  |
+| answer | 70 | ok |  |
 
 ### rootfs-overlay/usr/libexec/wacos-drivewatch (1)
 
 | function | line | mark | note |
 |---|---|---|---|
-| (top level) | 1 | unchecked |  |
+| (top level) | 1 | ok |  |
 
 ### rootfs-overlay/usr/libexec/wacos-islandd (22)
 
@@ -817,7 +817,7 @@ Emoji.js), docs/design/mockups (frozen copies of web/), artwork and config files
 
 | function | line | mark | note |
 |---|---|---|---|
-| (top level) | 1 | unchecked |  |
+| (top level) | 1 | ok |  |
 
 ### rootfs-overlay/usr/libexec/wacos-session-startup (1)
 
@@ -829,10 +829,10 @@ Emoji.js), docs/design/mockups (frozen copies of web/), artwork and config files
 
 | function | line | mark | note |
 |---|---|---|---|
-| (top level) | 1 | unchecked |  |
-| hold | 18 | unchecked |  |
-| release | 22 | unchecked |  |
-| changed | 29 | unchecked |  |
+| (top level) | 1 | ok |  |
+| hold | 18 | ok |  |
+| release | 22 | ok |  |
+| changed | 29 | ok |  |
 
 ### rootfs-overlay/usr/libexec/wacos-speechd (29)
 

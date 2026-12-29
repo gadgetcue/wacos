@@ -32,9 +32,29 @@ Singleton {
 	property bool startup: true               // the first seconds after sign-in show no pop-ups
 	Timer { interval: 4000; running: true; onTriggered: root.startup = false }
 
-	// As in macOS 27.3 (or as MacDock does it): a click on a Live Activity opens just that activity, a click on
-	// the empty Island or a pull downwards opens Search, with Siri beside it.
-	readonly property bool mac: str("island-behaviour", "macos") === "macos"
+	// MacDock's way (the default): resting the pointer on the Island opens it, and it closes when the pointer
+	// leaves. The other choice opens by click: a Live Activity alone, or Search on the empty Island.
+	readonly property bool mac: str("island-behaviour", "macdock") === "macos"
+	property bool hoverOpen: false            // opened by the pointer: clicks beside it go to what is under them
+	property bool entered: false              // the pointer has been on the opened Island
+	property bool shut: false                 // closed under the pointer: stays shut until it leaves
+	function hoverIn() {
+		if (mac || shut || open || view !== "" || live !== "") return
+		hoverOpen = true
+		show(shelf.length > 0 && tabs.indexOf("files") >= 0 ? "files" : "")    // held files show first
+		entered = true
+	}
+	onHoveringChanged: if (!hovering) shut = false; else if (open) entered = true
+	onOpenChanged: {
+		if (!open) { hoverOpen = false; entered = false }
+		else if (str("island-places", "") !== "") wifiAsk.running = true
+	}
+	// 0.3 s after the pointer leaves (4 s if it never came: opened from the menu bar or a shortcut). Typing keeps it.
+	Timer {
+		interval: root.entered ? 300 : 4000
+		running: !root.mac && root.open && !root.hovering && root.view === "" && root.tab !== "note"
+		onTriggered: root.open = false
+	}
 	property string live: ""                  // the Live Activity opened by itself: its id, or "media"
 	readonly property bool mediaLive: player !== null && on("island-media") && playing
 	// Activities side by side: the first is in the Island, the next one in its own bubble beside it.
@@ -53,8 +73,8 @@ Singleton {
 	property real reachLeft: 0
 	property real reachRight: 0
 	property string screenName: ""
-	function toggle() { live = ""; if (view !== "") { view = ""; return } open = !open; if (open) { pop = null; toast = null; openTab() } }
-	function close() { open = false; view = ""; live = ""; }
+	function toggle() { live = ""; if (view !== "") { view = ""; return } if (open && hovering) shut = true; open = !open; if (open) { pop = null; toast = null; openTab() } }
+	function close() { if (hovering) shut = true; open = false; view = ""; live = ""; }
 	function openTab(t) {
 		if (t) tab = t
 		else if (on("island-open-alerts", true)) tab = str("island-tab-default", "alerts")
@@ -248,10 +268,10 @@ Singleton {
 		command: ["nmcli", "-t", "-f", "active,ssid", "dev", "wifi"]
 		stdout: StdioCollector { onStreamFinished: { const l = text.split("\n").find(s => s.indexOf("yes:") === 0); root.wifiName = l ? l.slice(4) : "" } }
 	}
-	onOpenChanged: if (open && str("island-places", "") !== "") wifiAsk.running = true
 
 	// ---------- pop-ups ----------
 	Timer { id: popTimer; onTriggered: root.pop = null }
+	function holdPop(hold) { if (hold) popTimer.stop(); else if (pop) popTimer.restart() }
 	function showPop(p, ms) {
 		if (startup || Shell.locked || !Prefs.showIsland) return
 		if (open && p.kind !== "volume" && p.kind !== "brightness") return

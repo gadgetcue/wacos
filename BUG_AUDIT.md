@@ -5198,311 +5198,320 @@ Emoji.js), docs/design/mockups (frozen copies of web/), artwork and config files
 
 | function | line | mark | note |
 |---|---|---|---|
-| app | 4 | unchecked |  |
-| isInstalled | 5 | unchecked |  |
-| allApps | 6 | unchecked |  |
-| install | 8 | unchecked |  |
-| askInstall | 14 | unchecked |  |
-| trashFile | 34 | unchecked |  |
-| fileLook | 35 | unchecked |  |
-| openFile | 43 | unchecked |  |
-| folder | 54 | unchecked |  |
-| go | 55 | unchecked |  |
-| opener | 56 | unchecked |  |
-| draw | 57 | unchecked |  |
-| toTrash | 63 | unchecked |  |
-| putBack | 64 | unchecked |  |
-| ctx | 65 | unchecked |  |
-| open | 69 | unchecked |  |
-| done | 88 | unchecked |  |
-| filter | 114 | unchecked |  |
-| changed | 115 | unchecked |  |
-| draw | 116 | unchecked |  |
-| card | 118 | unchecked |  |
-| drawMain | 124 | unchecked |  |
-| add | 127 | unchecked |  |
-| grid | 145 | unchecked |  |
-| show | 147 | unchecked |  |
-| load | 173 | unchecked |  |
-| draw | 186 | unchecked |  |
-| evaluate | 204 | unchecked |  |
-| show | 205 | unchecked |  |
-| press | 210 | unchecked |  |
-| draw | 226 | unchecked |  |
-| print | 240 | unchecked |  |
-| dark | 247 | unchecked |  |
-| light | 248 | unchecked |  |
-| drawTabs | 272 | unchecked |  |
-| draw | 274 | unchecked |  |
-| card | 281 | unchecked |  |
-| slow | 290 | unchecked |  |
-| draw | 301 | unchecked |  |
-| apply | 328 | unchecked |  |
-| ctl | 329 | unchecked |  |
-| send | 337 | unchecked |  |
-| pos | 346 | unchecked |  |
+| app | 4 | ok |  |
+| isInstalled | 5 | ok |  |
+| allApps | 6 | ok |  |
+| install | 8 | ok |  |
+| askInstall | 14 | ok |  |
+| trashFile | 34 | ok |  |
+| fileLook | 35 | ok |  |
+| openFile | 43 | ok |  |
+| folder | 54 | ok |  |
+| go | 55 | ok |  |
+| opener | 56 | ok |  |
+| draw | 57 | ok |  |
+| toTrash | 63 | ok |  |
+| putBack | 64 | ok |  |
+| ctx | 65 | ok |  |
+| open | 69 | ok |  |
+| done | 88 | ok |  |
+| filter | 114 | ok |  |
+| changed | 115 | ok |  |
+| draw | 116 | ok |  |
+| card | 118 | ok |  |
+| drawMain | 124 | ok |  |
+| add | 127 | fixed | focus lost after each new reminder |
+| grid | 145 | ok |  |
+| show | 147 | ok |  |
+| load | 173 | fixed | typing "toString" or "constructor" as an address crashed the page |
+| draw | 186 | ok |  |
+| evaluate | 204 | fixed | a number typed with a leading zero (05, 10+08) showed Not a number |
+| show | 205 | ok |  |
+| press | 210 | ok |  |
+| draw | 226 | ok |  |
+| print | 240 | fixed | "constructor" as a command printed object text |
+| dark | 247 | ok |  |
+| light | 248 | ok |  |
+| drawTabs | 272 | ok |  |
+| draw | 274 | ok |  |
+| card | 281 | ok |  |
+| slow | 290 | ok |  |
+| draw | 301 | ok |  |
+| apply | 328 | ok |  |
+| ctl | 329 | ok |  |
+| send | 337 | ok |  |
+| pos | 346 | ok |  |
 
 ### web/js/core.js (24)
 
 | function | line | mark | note |
 |---|---|---|---|
-| h | 5 | unchecked |  |
-| put | 21 | unchecked |  |
-| ic | 22 | unchecked |  |
-| tagFor | 23 | unchecked |  |
-| save | 61 | unchecked |  |
-| on | 65 | unchecked |  |
-| emit | 66 | unchecked |  |
-| off | 67 | unchecked |  |
-| scope | 69 | unchecked |  |
-| isDark | 74 | unchecked |  |
-| applyLook | 75 | unchecked |  |
-| fmtClock | 97 | unchecked |  |
-| layerStatus | 122 | unchecked |  |
-| wakeLayer | 127 | unchecked |  |
-| layerIdleCheck | 133 | unchecked |  |
-| memoryUsed | 144 | unchecked |  |
-| fmtMem | 150 | unchecked |  |
-| notify | 155 | unchecked |  |
-| gone | 164 | unchecked |  |
-| dialog | 175 | unchecked |  |
-| close | 176 | unchecked |  |
-| range | 191 | unchecked |  |
-| fill | 193 | unchecked |  |
-| toggle | 197 | unchecked |  |
+| h | 5 | ok |  |
+| put | 21 | ok |  |
+| ic | 22 | ok |  |
+| tagFor | 23 | ok |  |
+| save | 61 | ok |  |
+| on | 65 | ok |  |
+| emit | 66 | ok |  |
+| off | 67 | ok |  |
+| scope | 69 | ok |  |
+| isDark | 74 | ok |  |
+| applyLook | 75 | ok |  |
+| fmtClock | 97 | ok |  |
+| layerStatus | 122 | ok |  |
+| wakeLayer | 127 | ok |  |
+| layerIdleCheck | 133 | ok |  |
+| memoryUsed | 144 | ok |  |
+| fmtMem | 150 | ok |  |
+| notify | 155 | ok |  |
+| gone | 164 | ok |  |
+| dialog | 175 | ok |  |
+| close | 176 | ok |  |
+| range | 191 | ok |  |
+| fill | 193 | ok |  |
+| toggle | 197 | ok |  |
 
 ### web/js/extras.js (31)
 
 | function | line | mark | note |
 |---|---|---|---|
-| stamp | 4 | unchecked |  |
-| wait | 5 | unchecked |  |
-| sheetText | 10 | unchecked |  |
-| snap | 15 | unchecked |  |
-| crop | 36 | unchecked |  |
-| keep | 41 | unchecked |  |
-| shot | 54 | unchecked |  |
-| pickArea | 68 | unchecked |  |
-| end | 73 | unchecked |  |
-| key | 74 | unchecked |  |
-| record | 83 | unchecked |  |
-| closeBar | 107 | unchecked |  |
-| shotBar | 108 | unchecked |  |
-| b | 110 | unchecked |  |
-| dictating | 122 | unchecked |  |
-| stopDictation | 123 | unchecked |  |
-| dictate | 124 | unchecked |  |
-| put2 | 140 | unchecked |  |
-| phoneSample | 153 | unchecked |  |
-| phoneLoop | 160 | unchecked |  |
-| pair | 164 | unchecked |  |
-| unpair | 170 | unchecked |  |
-| standBy | 176 | unchecked |  |
-| exit | 181 | unchecked |  |
-| go | 182 | unchecked |  |
-| key | 183 | unchecked |  |
-| hm | 187 | unchecked |  |
-| draw | 188 | unchecked |  |
-| u | 198 | unchecked |  |
-| u | 202 | unchecked |  |
-| strip | 205 | unchecked |  |
+| stamp | 4 | ok |  |
+| wait | 5 | ok |  |
+| sheetText | 10 | ok |  |
+| snap | 15 | ok |  |
+| crop | 36 | ok |  |
+| keep | 41 | ok |  |
+| shot | 54 | ok |  |
+| pickArea | 68 | ok |  |
+| end | 73 | ok |  |
+| key | 74 | ok |  |
+| record | 83 | ok |  |
+| closeBar | 107 | ok |  |
+| shotBar | 108 | ok |  |
+| b | 110 | ok |  |
+| dictating | 122 | ok |  |
+| stopDictation | 123 | ok |  |
+| dictate | 124 | ok |  |
+| put2 | 140 | ok |  |
+| phoneSample | 153 | ok |  |
+| phoneLoop | 160 | ok |  |
+| pair | 164 | ok |  |
+| unpair | 170 | ok |  |
+| standBy | 176 | ok |  |
+| exit | 181 | ok |  |
+| go | 182 | ok |  |
+| key | 183 | ok |  |
+| hm | 187 | ok |  |
+| draw | 188 | ok |  |
+| u | 198 | ok |  |
+| u | 202 | ok |  |
+| strip | 205 | ok |  |
 
 ### web/js/glass.js (8)
 
 | function | line | mark | note |
 |---|---|---|---|
-| lensMap | 18 | unchecked |  |
-| el | 37 | unchecked |  |
-| filterFor | 38 | unchecked |  |
-| fit | 56 | unchecked |  |
-| flush | 67 | unchecked |  |
-| watch | 68 | unchecked |  |
-| scan | 69 | unchecked |  |
-| start | 70 | unchecked |  |
+| lensMap | 18 | ok |  |
+| el | 37 | ok |  |
+| filterFor | 38 | ok |  |
+| fit | 56 | ok |  |
+| flush | 67 | ok |  |
+| watch | 68 | ok |  |
+| scan | 69 | ok |  |
+| start | 70 | ok |  |
 
 ### web/js/icons.js (2)
 
 | function | line | mark | note |
 |---|---|---|---|
-| svg | 87 | unchecked |  |
-| artIcon | 128 | unchecked |  |
+| svg | 87 | ok |  |
+| artIcon | 128 | ok |  |
 
 ### web/js/settings.js (19)
 
 | function | line | mark | note |
 |---|---|---|---|
-| pref | 12 | unchecked |  |
-| setPref | 13 | unchecked |  |
-| goto | 23 | unchecked |  |
-| row | 26 | unchecked |  |
-| group | 27 | unchecked |  |
-| sec | 28 | unchecked |  |
-| tog | 29 | unchecked |  |
-| real | 30 | unchecked |  |
-| val | 31 | unchecked |  |
-| pick | 32 | unchecked |  |
-| slide | 33 | unchecked |  |
-| seg | 34 | unchecked |  |
-| set | 35 | unchecked |  |
-| note | 36 | unchecked |  |
-| dev | 37 | unchecked |  |
-| drawSide | 105 | unchecked |  |
-| draw | 112 | unchecked |  |
-| nav | 114 | unchecked |  |
-| relook | 119 | unchecked |  |
+| pref | 12 | ok |  |
+| setPref | 13 | ok |  |
+| goto | 23 | ok |  |
+| row | 26 | ok |  |
+| group | 27 | ok |  |
+| sec | 28 | ok |  |
+| tog | 29 | ok |  |
+| real | 30 | ok |  |
+| val | 31 | ok |  |
+| pick | 32 | ok |  |
+| slide | 33 | ok |  |
+| seg | 34 | ok |  |
+| set | 35 | ok |  |
+| note | 36 | ok |  |
+| dev | 37 | ok |  |
+| drawSide | 105 | ok |  |
+| draw | 112 | fixed | Mute switch was separate from the mute in the menu bar |
+| nav | 114 | ok |  |
+| relook | 119 | ok |  |
 
-### web/js/shell.js (108)
+### web/js/shell.js (109)
 
 | function | line | mark | note |
 |---|---|---|---|
-| closePop | 8 | unchecked |  |
-| showPop | 9 | unchecked |  |
-| settings | 11 | unchecked |  |
-| time | 12 | unchecked |  |
-| boot | 15 | unchecked |  |
-| lock | 23 | unchecked |  |
-| tick | 28 | unchecked |  |
-| unlock | 30 | unchecked |  |
-| shutDown | 42 | unchecked |  |
-| menuEl | 49 | unchecked |  |
-| place | 52 | unchecked |  |
-| menu | 57 | unchecked |  |
-| menuAt | 58 | unchecked |  |
-| menuItems | 59 | unchecked |  |
-| drawMenuBar | 74 | unchecked |  |
-| mb | 76 | unchecked |  |
-| pb | 77 | unchecked |  |
-| stat | 78 | unchecked |  |
-| fitBar | 99 | unchecked |  |
-| over | 103 | unchecked |  |
-| tickBar | 106 | unchecked |  |
-| set | 107 | unchecked |  |
-| panel | 114 | unchecked |  |
-| head | 119 | unchecked |  |
-| lab | 120 | unchecked |  |
-| link | 121 | unchecked |  |
-| pick | 122 | unchecked |  |
-| listPanel | 123 | unchecked |  |
-| draw | 125 | unchecked |  |
-| wifiPanel | 134 | unchecked |  |
-| btPanel | 135 | unchecked |  |
-| soundPanel | 136 | unchecked |  |
-| draw | 138 | unchecked |  |
-| batteryPanel | 143 | unchecked |  |
-| draw | 145 | unchecked |  |
-| weatherPanel | 150 | unchecked |  |
-| monthGrid | 155 | unchecked |  |
-| calendarPanel | 162 | unchecked |  |
-| noteCenter | 168 | unchecked |  |
-| draw | 170 | unchecked |  |
-| noteRow | 174 | unchecked |  |
-| drawIsland | 182 | unchecked |  |
-| badge | 187 | unchecked |  |
-| playerBox | 193 | unchecked |  |
-| upd | 196 | unchecked |  |
-| assistant | 202 | unchecked |  |
-| openIsland | 214 | unchecked |  |
-| tick | 220 | unchecked |  |
-| draw | 221 | unchecked |  |
-| tu | 226 | unchecked |  |
-| stack | 249 | unchecked |  |
-| open | 251 | unchecked |  |
-| fid | 260 | unchecked |  |
-| newFolder | 261 | unchecked |  |
-| intoFolder | 269 | unchecked |  |
-| outOfFolder | 274 | unchecked |  |
-| ungroup | 278 | unchecked |  |
-| tidyFolders | 282 | unchecked |  |
-| folderPop | 283 | unchecked |  |
-| oncontextmenu | 290 | unchecked |  |
-| drawDock | 296 | unchecked |  |
-| dragProps | 301 | unchecked |  |
-| ondragstart | 302 | unchecked |  |
-| ondragend | 303 | unchecked |  |
-| folderBtn | 305 | unchecked |  |
-| oncontextmenu | 307 | unchecked |  |
-| btn | 310 | unchecked |  |
-| fileDrop | 311 | unchecked |  |
-| appBtn | 312 | unchecked |  |
-| oncontextmenu | 314 | unchecked |  |
-| oncontextmenu | 322 | unchecked |  |
-| hideDock | 354 | unchecked |  |
-| launcher | 360 | unchecked |  |
-| draw | 364 | unchecked |  |
-| spotlight | 379 | unchecked |  |
-| walk | 382 | unchecked |  |
-| draw | 383 | unchecked |  |
-| flip | 406 | unchecked |  |
-| go | 407 | unchecked |  |
-| controlCenter | 437 | unchecked |  |
-| setCC | 442 | unchecked |  |
-| fixed | 444 | unchecked |  |
-| sizeOf | 445 | unchecked |  |
-| dims | 446 | unchecked |  |
-| setSize | 447 | unchecked |  |
-| sizer | 448 | unchecked |  |
-| want | 454 | unchecked |  |
-| move | 458 | unchecked |  |
-| up | 459 | unchecked |  |
-| tileFor | 464 | unchecked |  |
-| oncontextmenu | 471 | unchecked |  |
-| draw | 483 | unchecked |  |
-| clockFace | 500 | unchecked |  |
-| upd | 503 | unchecked |  |
-| wopen | 506 | unchecked |  |
-| u | 514 | unchecked |  |
-| u | 520 | unchecked |  |
-| u | 523 | unchecked |  |
-| u | 526 | unchecked |  |
-| u | 529 | unchecked |  |
-| u | 535 | unchecked |  |
-| u | 540 | unchecked |  |
-| u | 543 | unchecked |  |
-| widgetEl | 547 | unchecked |  |
-| drawWidgets | 548 | unchecked |  |
-| editWidgets | 564 | unchecked |  |
-| draw | 570 | unchecked |  |
-| setRec | 601 | unchecked |  |
+| closePop | 8 | ok |  |
+| showPop | 9 | ok |  |
+| settings | 11 | ok |  |
+| time | 12 | ok |  |
+| boot | 15 | ok |  |
+| lock | 23 | ok |  |
+| tick | 28 | ok |  |
+| unlock | 30 | ok |  |
+| shutDown | 42 | ok |  |
+| menuEl | 49 | ok |  |
+| place | 52 | ok |  |
+| menu | 57 | ok |  |
+| menuAt | 58 | ok |  |
+| menuItems | 59 | ok |  |
+| drawMenuBar | 74 | ok |  |
+| mb | 76 | ok |  |
+| pb | 77 | ok |  |
+| stat | 78 | ok |  |
+| fitBar | 99 | ok |  |
+| over | 103 | ok |  |
+| tickBar | 106 | ok |  |
+| set | 107 | ok |  |
+| panel | 114 | ok |  |
+| head | 119 | ok |  |
+| lab | 120 | ok |  |
+| link | 121 | ok |  |
+| pick | 122 | ok |  |
+| listPanel | 123 | ok |  |
+| draw | 125 | ok |  |
+| wifiPanel | 134 | ok |  |
+| btPanel | 135 | ok |  |
+| soundPanel | 136 | fixed | moving the volume slider left the muted icon |
+| draw | 138 | ok |  |
+| batteryPanel | 143 | ok |  |
+| draw | 145 | ok |  |
+| weatherPanel | 150 | ok |  |
+| monthGrid | 155 | ok |  |
+| calendarPanel | 162 | ok |  |
+| noteCenter | 168 | ok |  |
+| draw | 170 | ok |  |
+| noteRow | 174 | ok |  |
+| drawIsland | 182 | ok |  |
+| badge | 187 | ok |  |
+| playerBox | 193 | ok |  |
+| upd | 196 | ok |  |
+| assistant | 202 | fixed | "clock" locked the screen, "display" toggled music, "pause" could start it |
+| openIsland | 215 | ok |  |
+| tick | 221 | ok |  |
+| draw | 222 | ok |  |
+| tu | 227 | ok |  |
+| stack | 250 | ok |  |
+| open | 252 | ok |  |
+| fid | 261 | ok |  |
+| newFolder | 262 | ok |  |
+| intoFolder | 270 | ok |  |
+| outOfFolder | 275 | ok |  |
+| ungroup | 279 | ok |  |
+| tidyFolders | 283 | ok |  |
+| folderPop | 284 | ok |  |
+| oncontextmenu | 291 | ok |  |
+| drawDock | 297 | ok |  |
+| dragProps | 302 | ok |  |
+| ondragstart | 303 | ok |  |
+| ondragend | 304 | ok |  |
+| folderBtn | 306 | ok |  |
+| oncontextmenu | 308 | ok |  |
+| btn | 311 | ok |  |
+| fileDrop | 312 | ok |  |
+| appBtn | 313 | ok |  |
+| oncontextmenu | 315 | ok |  |
+| oncontextmenu | 323 | ok |  |
+| hideDock | 355 | ok |  |
+| launcher | 361 | ok |  |
+| draw | 365 | ok |  |
+| spotlight | 380 | ok |  |
+| walk | 383 | ok |  |
+| draw | 384 | ok |  |
+| flip | 407 | ok |  |
+| go | 408 | ok |  |
+| controlCenter | 438 | ok |  |
+| setCC | 443 | ok |  |
+| fixed | 445 | ok |  |
+| sizeOf | 446 | ok |  |
+| dims | 447 | ok |  |
+| setSize | 448 | ok |  |
+| sizer | 449 | ok |  |
+| want | 455 | ok |  |
+| move | 459 | ok |  |
+| up | 460 | ok |  |
+| tileFor | 465 | ok |  |
+| oncontextmenu | 472 | ok |  |
+| draw | 484 | ok |  |
+| clockFace | 501 | ok |  |
+| upd | 504 | ok |  |
+| wopen | 507 | ok |  |
+| u | 515 | ok |  |
+| u | 521 | ok |  |
+| u | 524 | ok |  |
+| u | 527 | ok |  |
+| u | 530 | ok |  |
+| u | 536 | ok |  |
+| u | 539 | ok |  |
+| u | 543 | ok |  |
+| u | 546 | ok |  |
+| widgetEl | 550 | ok |  |
+| drawWidgets | 551 | ok |  |
+| editWidgets | 567 | ok |  |
+| draw | 573 | ok |  |
+| setRec | 604 | ok |  |
 
 ### web/js/wm.js (22)
 
 | function | line | mark | note |
 |---|---|---|---|
-| area | 6 | unchecked |  |
-| list | 7 | unchecked |  |
-| front | 8 | unchecked |  |
-| focus | 10 | unchecked |  |
-| show | 13 | unchecked |  |
-| close | 20 | unchecked |  |
-| minimize | 29 | unchecked |  |
-| park | 34 | unchecked |  |
-| still | 39 | unchecked |  |
-| dockSpot | 40 | unchecked |  |
-| genieOn | 44 | unchecked |  |
-| genie | 47 | unchecked |  |
-| ease | 63 | unchecked |  |
-| frame | 64 | unchecked |  |
-| layoutStage | 79 | unchecked |  |
-| zoom | 91 | unchecked |  |
-| open | 103 | unchecked |  |
-| create | 115 | unchecked |  |
-| drag | 148 | unchecked |  |
-| move | 153 | unchecked |  |
-| up | 163 | unchecked |  |
-| toggleOverview | 168 | unchecked |  |
+| area | 7 | ok |  |
+| list | 8 | ok |  |
+| front | 9 | ok |  |
+| focus | 11 | ok |  |
+| show | 14 | ok |  |
+| close | 21 | ok |  |
+| minimize | 30 | ok |  |
+| park | 35 | ok |  |
+| still | 40 | ok |  |
+| dockSpot | 41 | ok |  |
+| genieOn | 45 | ok |  |
+| genie | 48 | ok |  |
+| ease | 64 | ok |  |
+| frame | 65 | ok |  |
+| layoutStage | 80 | ok |  |
+| zoom | 92 | ok |  |
+| open | 104 | fixed | a second click while a layer started opened a second window |
+| create | 118 | ok |  |
+| drag | 151 | ok |  |
+| move | 156 | ok |  |
+| up | 166 | ok |  |
+| toggleOverview | 171 | ok |  |
 
 ### web/test/t2.py (3)
 
 | function | line | mark | note |
 |---|---|---|---|
-| (top level) | 1 | unchecked |  |
-| ok | 5 | unchecked |  |
-| dock | 17 | unchecked |  |
+| (top level) | 1 | ok |  |
+| ok | 7 | ok |  |
+| dock | 19 | ok |  |
 
 ### web/test/t3.py (3)
 
 | function | line | mark | note |
 |---|---|---|---|
-| (top level) | 1 | unchecked |  |
-| ok | 5 | unchecked |  |
-| dock | 17 | unchecked |  |
+| (top level) | 1 | ok |  |
+| ok | 7 | ok |  |
+| dock | 19 | ok |  |
+
+### web/test/t4.py (3)
+
+| function | line | mark | note |
+|---|---|---|---|
+| (top level) | 1 | ok |  |
+| ok | 7 | ok |  |
+| ask | 35 | ok |  |

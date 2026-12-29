@@ -1,11 +1,13 @@
 import sys,subprocess,time
 from playwright.sync_api import sync_playwright
-srv=subprocess.Popen(['python3','-m','http.server','8765','-d','/home/user/wacos-repo/web'],stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL)
+import os,shutil
+os.makedirs('n',exist_ok=True)   # screenshots
+srv=subprocess.Popen(['python3','-m','http.server','8765','-d',os.path.join(os.path.dirname(os.path.abspath(__file__)),'..')],stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL)
 time.sleep(1); errs=[]; log=[]
 def ok(name,cond): log.append(('PASS ' if cond else 'FAIL ')+name)
 try:
   with sync_playwright() as p:
-    b=p.chromium.launch(executable_path='/usr/bin/google-chrome',args=['--no-sandbox'])
+    b=p.chromium.launch(executable_path=shutil.which('google-chrome'),args=['--no-sandbox'])
     pg=b.new_page(viewport={'width':1440,'height':810})
     pg.on('pageerror',lambda e:errs.append('PAGEERR '+str(e)))
     pg.on('console',lambda m:errs.append('CONSOLE '+m.text+' '+str(m.location.get('url',''))) if m.type=='error' else None)

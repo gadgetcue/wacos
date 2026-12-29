@@ -100,7 +100,7 @@ app('text', { name: 'Text Editor', icon: 'doc', color: 'c7', w: 520, h: 380, mul
 } });
 
 app('notes', { name: 'Notes', icon: 'notes', color: 'c8', w: 460, h: 400, render(win) {
-  const ta = h('textarea', { 'aria-label': 'Note', class: 'sel-t', style: 'flex:1;border:0;outline:none;resize:none;padding:16px;background:none;font-size:14px;line-height:1.5', oninput: () => { state.notes = ta.value; save(); } }, state.notes);
+  const ta = h('textarea', { 'aria-label': 'Note', class: 'sel-t', style: 'flex:1;border:0;outline:none;resize:none;padding:16px;background:none;font-size:14px;line-height:1.5', oninput: () => { state.notes = ta.value; save(); emit('notetext'); } }, state.notes);
   win.body.append(ta);
 } });
 
@@ -124,7 +124,7 @@ app('reminders', { name: 'Reminders', icon: 'check', color: 'c3', w: 640, h: 440
   function drawMain() {
     const f = filter(), rows = state.reminders.filter((r) => f(r) && r.t.toLowerCase().includes(q));
     const input = h('input', { class: 'field', style: 'flex:1;height:32px', placeholder: 'New Reminder, e.g. "Call Sam tomorrow 5pm"', 'aria-label': 'New reminder' });
-    const add = (e) => { e.preventDefault(); const t = input.value.trim(); if (!t) return; state.reminders.push({ t, done: false, flag: view === 'Flagged', day: view === 'Today' || view === 'Scheduled' ? today : null, list: state.lists.includes(view) ? view : 'Reminders' }); changed(); };
+    const add = (e) => { e.preventDefault(); const t = input.value.trim(); if (!t) return; state.reminders.push({ t, done: false, flag: view === 'Flagged', day: view === 'Today' || view === 'Scheduled' ? today : null, list: state.lists.includes(view) ? view : 'Reminders' }); changed(); const next = main.querySelector('form input'); next && next.focus(); };
     put(main, h('div', { 'data-drag': true, style: 'display:flex;align-items:baseline;padding:2px 0 8px' }, h('h1', { style: 'font-size:24px' }, view), h('span', { class: 'sp' }), h('span', { style: 'font-size:24px;font-weight:600' }, rows.length)),
       ...rows.map((r) => h('div', { style: 'display:flex;align-items:center;gap:10px;padding:7px 0;border-bottom:1px solid var(--line)' },
         h('button', { 'aria-label': (r.done ? 'Mark not done: ' : 'Mark done: ') + r.t, 'aria-pressed': String(r.done), style: `width:20px;height:20px;border-radius:50%;flex:none;border:1.5px solid ${r.done ? 'var(--acc)' : 'var(--tx2)'};background:${r.done ? 'var(--acc)' : 'none'};color:#fff;display:grid;place-items:center;padding:0`, onclick: () => { r.done = !r.done; changed(); } }, r.done ? svg('check') : null),
@@ -171,9 +171,9 @@ app('browser', { name: 'Browser', icon: 'web', color: 'c7', w: 760, h: 500, mem:
   const addr = h('input', { class: 'field', style: 'flex:1', 'aria-label': 'Address', onkeydown: (e) => { if (e.key === 'Enter') load(addr.value.trim()); } });
   const view = h('div', { class: 'sel-t', style: 'padding:26px;display:flex;flex-direction:column;gap:14px;max-width:640px' });
   function load(p) {
-    const key = p.replace(/^wacos:\/\//, '') || 'start';
-    addr.value = pages[key] ? 'wacos://' + key : p;
-    put(view, ...(pages[key] ? pages[key]() : [h('h1', { style: 'font-size:22px' }, 'This page cannot be opened'), h('p', { class: 'mut', style: 'font-size:14px' }, 'The preview has no internet connection.'), h('button', { class: 'pill', style: 'align-self:flex-start', onclick: () => load('start') }, 'Go to Start Page')]));
+    const key = p.replace(/^wacos:\/\//, '') || 'start', known = Object.prototype.hasOwnProperty.call(pages, key);
+    addr.value = known ? 'wacos://' + key : p;
+    put(view, ...(known ? pages[key]() : [h('h1', { style: 'font-size:22px' }, 'This page cannot be opened'), h('p', { class: 'mut', style: 'font-size:14px' }, 'The preview has no internet connection.'), h('button', { class: 'pill', style: 'align-self:flex-start', onclick: () => load('start') }, 'Go to Start Page')]));
   }
   main.append(h('div', { class: 'tbar' }, h('button', { class: 'pill', 'aria-label': 'Start page', onclick: () => load('start') }, svg('home')), addr), view);
   load('start');
@@ -201,7 +201,7 @@ app('calc', { name: 'Calculator', icon: 'calc', color: 'c6', w: 290, h: 470, mem
   let expr = '', shown = '0', mode = 'Basic', fresh = true;
   const out = h('div', { 'aria-live': 'polite', style: 'font-size:40px;font-weight:300;text-align:right;padding:0 18px;overflow:hidden;white-space:nowrap;min-height:54px' }, '0');
   const small = h('div', { class: 'mut sm sel-t', style: 'text-align:right;padding:0 18px;min-height:34px;white-space:pre-line' });
-  const evaluate = (e) => { const js = e.replace(/×/g, '*').replace(/÷/g, '/').replace(/−/g, '-'); if (!/^[\d.+\-*/() ]+$/.test(js)) return NaN; try { const v = Function('"use strict";return (' + js + ')')(); return typeof v === 'number' ? +v.toPrecision(10) : NaN; } catch (err) { return NaN; } };
+  const evaluate = (e) => { const js = e.replace(/×/g, '*').replace(/÷/g, '/').replace(/−/g, '-').replace(/(^|[^\d.])0+(?=\d)/g, '$1'); if (!/^[\d.+\-*/() ]+$/.test(js)) return NaN; try { const v = Function('"use strict";return (' + js + ')')(); return typeof v === 'number' ? +v.toPrecision(10) : NaN; } catch (err) { return NaN; } };
   const show = () => {
     const v = parseFloat(shown);
     out.textContent = shown === 'NaN' || shown === 'Infinity' ? 'Not a number' : shown; out.style.fontSize = out.textContent.length > 11 ? '22px' : '40px';
@@ -256,7 +256,7 @@ app('terminal', { name: 'Terminal', icon: 'term', color: 'c6', w: 560, h: 340, m
     else if (c === 'clear') put(out);
     else if (c === 'echo') print(rest.join(' '));
     else if (c === 'open') { const a = allApps().find((x) => x.id === rest[0]); a ? WM.open(a.id) : print('No app called "' + (rest[0] || '') + '". Type apps to list them.'); }
-    else if (cmds[c]) print(cmds[c]());
+    else if (Object.prototype.hasOwnProperty.call(cmds, c)) print(cmds[c]());
     else print('Command not found: ' + c + '. Type help.');
     term.scrollTop = term.scrollHeight;
   });

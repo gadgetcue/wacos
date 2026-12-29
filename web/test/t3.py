@@ -1,11 +1,13 @@
 import subprocess,time
 from playwright.sync_api import sync_playwright
-srv=subprocess.Popen(['python3','-m','http.server','8765','-d','/home/user/wacos-repo/web'],stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL)
+import os,shutil
+os.makedirs('n',exist_ok=True)   # screenshots
+srv=subprocess.Popen(['python3','-m','http.server','8765','-d',os.path.join(os.path.dirname(os.path.abspath(__file__)),'..')],stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL)
 time.sleep(1); errs=[]; log=[]
 def ok(name,cond): log.append(('PASS ' if cond else 'FAIL ')+name)
 try:
   with sync_playwright() as p:
-    b=p.chromium.launch(executable_path='/usr/bin/google-chrome',args=['--no-sandbox'])
+    b=p.chromium.launch(executable_path=shutil.which('google-chrome'),args=['--no-sandbox'])
     cx=b.new_context(viewport={'width':1440,'height':810},accept_downloads=True)
     pg=cx.new_page()
     pg.add_init_script("""window.SpeechRecognition=window.webkitSpeechRecognition=function(){const r=this;r.start=()=>setTimeout(()=>{r.onresult({resultIndex:0,results:[Object.assign([{transcript:'hello from dictation'}],{isFinal:true})]});},300);r.stop=()=>setTimeout(()=>r.onend&&r.onend(),10);};""")

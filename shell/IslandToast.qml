@@ -8,7 +8,7 @@ IslandFace {
 	id: toast
 	property var n: null
 	property bool full: false
-	Connections { target: Isle; function onToastChanged() { if (Isle.toast !== null) { toast.n = Isle.toast; toast.full = false; slide.snap(0) } } }
+	Connections { target: Isle; function onToastChanged() { if (Isle.toast !== null) { gone.stop(); toast.n = Isle.toast; toast.full = false; slide.snap(0) } } }
 	readonly property string app: n ? (n.appName || "Notification") : ""
 	readonly property string who: n ? (n.summary || app) : ""
 	readonly property string what: n ? String(n.body || "").replace(/<[^>]+>/g, "") : ""

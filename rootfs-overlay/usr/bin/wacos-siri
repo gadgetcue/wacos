@@ -360,6 +360,8 @@ def cloud_voice(service, req):
             w.writeframes(pcm)
     else:
         raise Problem("This service has no voice.")
+    # the shell stops this program to stop the voice: the player must end with it
+    signal.signal(signal.SIGTERM, signal.default_int_handler)
     emit(e="playing")
     subprocess.run(["pw-play", str(out)], check=False)
     emit(e="done", model=model)

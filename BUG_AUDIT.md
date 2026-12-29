@@ -1017,13 +1017,13 @@ Emoji.js), docs/design/mockups (frozen copies of web/), artwork and config files
 
 | function | line | mark | note |
 |---|---|---|---|
-| type | 30 | unchecked |  |
-| start | 35 | unchecked |  |
-| onViewChanged | 42 | unchecked |  |
-| onHeard | 47 | unchecked |  |
-| onFinished | 51 | unchecked |  |
-| onHaveChanged | 55 | unchecked |  |
-| onClicked | 90 | unchecked |  |
+| type | 30 | ok |  |
+| start | 35 | ok |  |
+| onViewChanged | 42 | ok |  |
+| onHeard | 47 | ok |  |
+| onFinished | 51 | ok |  |
+| onHaveChanged | 55 | ok |  |
+| onClicked | 90 | fixed | the x button still typed the words in Accurate mode |
 
 ### shell/Dock.qml (37)
 
@@ -1146,37 +1146,37 @@ Emoji.js), docs/design/mockups (frozen copies of web/), artwork and config files
 
 | function | line | mark | note |
 |---|---|---|---|
-| face | 14 | unchecked |  |
-| onFaceChanged | 27 | unchecked |  |
-| onPressed | 37 | unchecked |  |
-| want | 73 | unchecked |  |
-| hoverOpens | 95 | unchecked |  |
-| onFaceChanged | 97 | unchecked |  |
-| onHoveredChanged | 166 | unchecked |  |
-| onTapped | 177 | unchecked |  |
-| onWheel | 195 | unchecked |  |
-| onActiveScaleChanged | 210 | unchecked |  |
-| onEntered | 219 | unchecked |  |
-| onDropped | 220 | unchecked |  |
-| onClicked | 268 | unchecked |  |
+| face | 14 | ok |  |
+| onFaceChanged | 27 | ok |  |
+| onPressed | 37 | ok |  |
+| want | 73 | ok |  |
+| hoverOpens | 95 | ok |  |
+| onFaceChanged | 97 | ok |  |
+| onHoveredChanged | 166 | ok |  |
+| onTapped | 177 | ok |  |
+| onWheel | 195 | ok |  |
+| onActiveScaleChanged | 210 | ok |  |
+| onEntered | 219 | ok |  |
+| onDropped | 220 | ok |  |
+| onClicked | 268 | ok |  |
 
 ### shell/IslandAvatar.qml (1)
 
 | function | line | mark | note |
 |---|---|---|---|
-| looksLikeName | 12 | unchecked |  |
+| looksLikeName | 12 | ok |  |
 
 ### shell/IslandBars.qml (1)
 
 | function | line | mark | note |
 |---|---|---|---|
-| (whole file) | 1 | unchecked |  |
+| (whole file) | 1 | ok |  |
 
 ### shell/IslandButton.qml (1)
 
 | function | line | mark | note |
 |---|---|---|---|
-| (whole file) | 1 | unchecked |  |
+| (whole file) | 1 | ok |  |
 
 ### shell/IslandCard.qml (40)
 
@@ -1266,89 +1266,89 @@ Emoji.js), docs/design/mockups (frozen copies of web/), artwork and config files
 
 | function | line | mark | note |
 |---|---|---|---|
-| (whole file) | 1 | unchecked |  |
+| (whole file) | 1 | ok |  |
 
 ### shell/IslandPinned.qml (2)
 
 | function | line | mark | note |
 |---|---|---|---|
-| onPositionChanged | 32 | unchecked |  |
-| onReleased | 33 | unchecked |  |
+| onPositionChanged | 32 | ok |  |
+| onReleased | 33 | ok |  |
 
 ### shell/IslandPop.qml (3)
 
 | function | line | mark | note |
 |---|---|---|---|
-| onPopChanged | 10 | unchecked |  |
-| set | 68 | unchecked |  |
-| onPositionChanged | 70 | unchecked |  |
+| onPopChanged | 10 | ok |  |
+| set | 68 | ok |  |
+| onPositionChanged | 70 | ok |  |
 
 ### shell/IslandPrompter.qml (3)
 
 | function | line | mark | note |
 |---|---|---|---|
-| onTriggered | 23 | unchecked |  |
-| onClicked | 29 | unchecked |  |
-| onClicked | 33 | unchecked |  |
+| onTriggered | 23 | ok |  |
+| onClicked | 29 | ok |  |
+| onClicked | 33 | ok |  |
 
 ### shell/IslandRing.qml (1)
 
 | function | line | mark | note |
 |---|---|---|---|
-| (whole file) | 1 | unchecked |  |
+| (whole file) | 1 | ok |  |
 
 ### shell/IslandSheet.qml (19)
 
 | function | line | mark | note |
 |---|---|---|---|
-| jump | 130 | unchecked |  |
-| go | 136 | unchecked |  |
-| Component.onCompleted | 138 | unchecked |  |
-| onWheel | 187 | unchecked |  |
-| onClicked | 289 | unchecked |  |
-| onClicked | 334 | unchecked |  |
-| onTapped | 339 | unchecked |  |
-| onClicked | 369 | unchecked |  |
-| onClicked | 418 | unchecked |  |
-| onClicked | 451 | unchecked |  |
-| hits | 463 | unchecked |  |
-| onTriggered | 471 | unchecked |  |
-| onAccepted | 481 | unchecked |  |
-| onClicked | 497 | unchecked |  |
-| openFile | 500 | unchecked |  |
-| onPositionChanged | 564 | unchecked |  |
-| onReleased | 565 | unchecked |  |
-| onCanceled | 573 | unchecked |  |
-| onClicked | 610 | unchecked |  |
+| jump | 130 | ok |  |
+| go | 136 | ok |  |
+| Component.onCompleted | 138 | ok |  |
+| onWheel | 187 | ok |  |
+| onClicked | 289 | ok |  |
+| onClicked | 334 | ok |  |
+| onTapped | 339 | ok |  |
+| onClicked | 369 | ok |  |
+| onClicked | 418 | ok |  |
+| onClicked | 451 | ok |  |
+| hits | 463 | ok |  |
+| onTriggered | 471 | ok |  |
+| onAccepted | 481 | ok |  |
+| onClicked | 497 | ok |  |
+| openFile | 500 | ok |  |
+| onPositionChanged | 564 | ok |  |
+| onReleased | 565 | ok |  |
+| onCanceled | 573 | ok |  |
+| onClicked | 610 | ok |  |
 
 ### shell/IslandSlider.qml (2)
 
 | function | line | mark | note |
 |---|---|---|---|
-| at | 19 | unchecked |  |
-| onPositionChanged | 21 | unchecked |  |
+| at | 19 | ok |  |
+| onPositionChanged | 21 | ok |  |
 
 ### shell/IslandSymbol.qml (1)
 
 | function | line | mark | note |
 |---|---|---|---|
-| found | 39 | unchecked |  |
+| found | 39 | ok |  |
 
 ### shell/IslandText.qml (1)
 
 | function | line | mark | note |
 |---|---|---|---|
-| (whole file) | 1 | unchecked |  |
+| (whole file) | 1 | ok |  |
 
 ### shell/IslandToast.qml (5)
 
 | function | line | mark | note |
 |---|---|---|---|
-| onToastChanged | 11 | unchecked |  |
-| onPressed | 28 | unchecked |  |
-| onPositionChanged | 29 | unchecked |  |
-| onReleased | 35 | unchecked |  |
-| onTapped | 99 | unchecked |  |
+| onToastChanged | 11 | fixed | a new notification arriving as one was swiped away vanished |
+| onPressed | 28 | ok |  |
+| onPositionChanged | 29 | ok |  |
+| onReleased | 35 | ok |  |
+| onTapped | 99 | ok |  |
 
 ### shell/Isle.qml (134)
 
@@ -1784,55 +1784,55 @@ Emoji.js), docs/design/mockups (frozen copies of web/), artwork and config files
 
 | function | line | mark | note |
 |---|---|---|---|
-| listen | 30 | unchecked |  |
-| onPartialChanged | 41 | unchecked |  |
-| onHeard | 42 | unchecked |  |
-| onStateChanged | 43 | unchecked |  |
-| Component.onCompleted | 45 | unchecked |  |
-| onTriggered | 59 | unchecked |  |
-| Component.onDestruction | 60 | unchecked |  |
-| takeAsk | 63 | unchecked |  |
-| onSiriAskChanged | 64 | unchecked |  |
-| ask | 65 | unchecked |  |
-| onStarted | 85 | unchecked |  |
-| onRead | 87 | unchecked |  |
-| finish | 97 | unchecked |  |
-| say | 102 | unchecked |  |
-| onStarted | 112 | unchecked |  |
-| reply | 116 | unchecked |  |
-| run | 117 | unchecked |  |
-| onTriggered | 156 | unchecked |  |
-| onClicked | 191 | unchecked |  |
-| onClicked | 216 | unchecked |  |
-| onClicked | 217 | unchecked |  |
-| onAccepted | 223 | unchecked |  |
-| onStarted | 230 | unchecked |  |
-| onExited | 231 | unchecked |  |
-| onClicked | 247 | unchecked |  |
-| onAccepted | 254 | unchecked |  |
+| listen | 30 | fixed | an online voice kept talking over the microphone |
+| onPartialChanged | 41 | ok |  |
+| onHeard | 42 | ok |  |
+| onStateChanged | 43 | ok |  |
+| Component.onCompleted | 45 | ok |  |
+| onTriggered | 59 | ok |  |
+| Component.onDestruction | 60 | ok |  |
+| takeAsk | 63 | ok |  |
+| onSiriAskChanged | 64 | ok |  |
+| ask | 65 | fixed | asking again while an answer streamed mixed the two |
+| onStarted | 85 | ok |  |
+| onRead | 87 | ok |  |
+| finish | 97 | ok |  |
+| say | 102 | ok |  |
+| onStarted | 112 | ok |  |
+| reply | 116 | ok |  |
+| run | 117 | ok |  |
+| onTriggered | 156 | ok |  |
+| onClicked | 191 | ok |  |
+| onClicked | 216 | ok |  |
+| onClicked | 217 | ok |  |
+| onAccepted | 223 | ok |  |
+| onStarted | 230 | ok |  |
+| onExited | 231 | ok |  |
+| onClicked | 247 | ok |  |
+| onAccepted | 254 | ok |  |
 
 ### shell/Speech.qml (18)
 
 | function | line | mark | note |
 |---|---|---|---|
-| send | 31 | unchecked |  |
-| listen | 32 | unchecked |  |
-| stop | 36 | unchecked |  |
-| cancel | 37 | unchecked |  |
-| download | 38 | unchecked |  |
-| downloadAll | 39 | unchecked |  |
-| speak | 40 | unchecked |  |
-| remove | 41 | unchecked |  |
-| shutup | 42 | unchecked |  |
-| refresh | 43 | unchecked |  |
-| megabytes | 44 | unchecked |  |
-| progress | 46 | unchecked |  |
-| setWake | 51 | unchecked |  |
-| onOptsChanged | 54 | unchecked |  |
-| onTriggered | 57 | unchecked |  |
-| onRead | 62 | unchecked |  |
-| onExited | 63 | unchecked |  |
-| event | 65 | unchecked |  |
+| send | 31 | ok |  |
+| listen | 32 | ok |  |
+| stop | 36 | ok |  |
+| cancel | 37 | ok |  |
+| download | 38 | ok |  |
+| downloadAll | 39 | ok |  |
+| speak | 40 | ok |  |
+| remove | 41 | ok |  |
+| shutup | 42 | ok |  |
+| refresh | 43 | ok |  |
+| megabytes | 44 | ok |  |
+| progress | 46 | ok |  |
+| setWake | 51 | ok |  |
+| onOptsChanged | 54 | ok |  |
+| onTriggered | 57 | ok |  |
+| onRead | 62 | ok |  |
+| onExited | 63 | unsure | if the helper crashes the wake phrase stays off until its switch is toggled |
+| event | 65 | ok |  |
 
 ### shell/Spring.qml (4)
 
@@ -3762,10 +3762,10 @@ Emoji.js), docs/design/mockups (frozen copies of web/), artwork and config files
 | function | line | mark | note |
 |---|---|---|---|
 | num | 8 | ok |  |
-| duration | 10 | fixed | one and a half hours set 30 minutes |
+| duration | 10 | fixed | twenty five minutes set five minutes |
 | words | 23 | ok |  |
 | said | 31 | ok |  |
-| level | 33 | ok |  |
+| level | 33 | fixed | down by 20 percent set 20 percent |
 | onOff | 42 | ok |  |
 | handle | 45 | fixed | reminders and notes were lower-cased |
 

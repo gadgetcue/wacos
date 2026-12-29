@@ -7,9 +7,18 @@ var NUMBERS = { a: 1, an: 1, one: 1, two: 2, three: 3, four: 4, five: 5, six: 6,
 
 function num(s) { s = String(s).trim().toLowerCase(); return NUMBERS[s] !== undefined ? NUMBERS[s] : Number(s) }
 
+var UNITS = ["zero", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten", "eleven", "twelve", "thirteen", "fourteen", "fifteen", "sixteen", "seventeen", "eighteen", "nineteen"]
+var TENS = ["twenty", "thirty", "forty", "fifty", "sixty", "seventy", "eighty", "ninety"]
+// Numbers as speech recognition writes them, in figures: "twenty five" is 25, not 5.
+function digits(s) {
+	return String(s).replace(/\b(?:a |one )?hundred\b/gi, "100")
+		.replace(new RegExp("\\b(" + TENS.join("|") + ")(?:[\\s-]+(" + UNITS.slice(1, 10).join("|") + "))?\\b", "gi"), (m, t, u) => 20 + 10 * TENS.indexOf(t.toLowerCase()) + (u ? UNITS.indexOf(u.toLowerCase()) : 0))
+		.replace(new RegExp("\\b(" + UNITS.join("|") + ")\\b", "gi"), m => UNITS.indexOf(m.toLowerCase()))
+}
+
 function duration(text) {
 	// "one and a half hours" and "an hour and a half".
-	text = String(text).replace(/\b(\d+|a|an|one|two|three|four|five|six|seven|eight|nine|ten) and a half[\s-]*(hours?|hrs?|minutes?|mins?)\b/gi, (m, n, u) => (num(n) + 0.5) + " " + u)
+	text = digits(text).replace(/\b(\d+|a|an) and a half[\s-]*(hours?|hrs?|minutes?|mins?)\b/gi, (m, n, u) => (num(n) + 0.5) + " " + u)
 		.replace(/\b(hour|minute) and a half\b/gi, "$1 and half a $1")
 	const re = /(\d+(?:\.\d+)?|a|an|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|fifteen|twenty|thirty|forty|fifty|sixty|ninety|half)[\s-]*(?:an? )?(hours?|hrs?|minutes?|mins?|seconds?|secs?)/gi
 	let m, total = 0
@@ -31,6 +40,9 @@ function words(secs) {
 function said(say, act, arg) { return { say: say, act: act || "", arg: arg } }
 
 function level(t, up, down) {
+	t = digits(t)
+	const step = t.match(/\bby (\d{1,3})\b/)
+	if (step && (up.test(t) || down.test(t))) return { by: (up.test(t) ? 1 : -1) * Math.min(100, Number(step[1])) / 100 }
 	const m = t.match(/(?:to|at) (\d{1,3})\s*(?:%|percent)?/) || t.match(/(\d{1,3})\s*(?:%|percent)/)
 	if (m) return { set: Math.min(100, Number(m[1])) / 100 }
 	if (/\b(max|maximum|full)\b/.test(t)) return { set: 1 }

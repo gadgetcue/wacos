@@ -30,7 +30,7 @@ Item {
 	function listen() {
 		if (!canHear) { need = "voice"; return }
 		need = ""; answer = ""; question = ""; heardSoFar = ""; mode = "listening"; spoken = true; intro.restart()
-		Speech.shutup()
+		Speech.shutup(); voice.running = false
 		Speech.listen("siri", "zipformer", "en", true)
 		silence.restart()
 	}
@@ -66,6 +66,8 @@ Item {
 		const t = String(text).trim()
 		if (t === "") { mode = "idle"; return }
 		question = t.charAt(0).toUpperCase() + t.slice(1); heardSoFar = ""; answer = ""; copyText = ""; need = ""
+		// an answer still being written for the last question is dropped
+		if (brain.running) { brain.replaced = true; brain.running = false }
 		const local = Local.handle(t, e => Isle.calc(e))
 		if (local !== null) { run(local); return }
 		mode = "thinking"
@@ -74,24 +76,28 @@ Item {
 		brain.request = JSON.stringify({ service: service, model: service === "device" ? Isle.str("siri-model", "qwen") : Isle.str("siri-cloud-model-" + service, Isle.str("siri-model-name", "")),
 			messages: messages, instructions: Isle.str("siri-instructions", ""), web: Isle.on("siri-web", false) })
 		brain.stdinEnabled = true
-		brain.running = false
 		brain.running = true
 	}
 	Process {
 		id: brain
 		property string request: ""
+		property bool replaced: false          // being stopped: what it still says belongs to an earlier question
 		command: ["wacos-siri", "ask"]
 		stdinEnabled: true
 		onStarted: { write(request); stdinEnabled = false }
 		stdout: SplitParser {
 			onRead: line => {
+				if (brain.replaced) return
 				let e; try { e = JSON.parse(line) } catch (x) { return }
 				if (e.e === "delta") { siri.answer += e.text; siri.mode = "answer" }
 				else if (e.e === "error") { siri.answer = e.msg; siri.need = e.need || ""; siri.mode = "answer" }
 				else if (e.e === "done") siri.finish(siri.answer)
 			}
 		}
-		onExited: if (siri.mode === "thinking") { siri.answer = "Siri could not answer."; siri.mode = "answer" }
+		onExited: {
+			if (replaced) { replaced = false; return }
+			if (siri.mode === "thinking") { siri.answer = "Siri could not answer."; siri.mode = "answer" }
+		}
 	}
 
 	function finish(text) {

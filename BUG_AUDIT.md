@@ -2045,91 +2045,91 @@ Emoji.js), docs/design/mockups (frozen copies of web/), artwork and config files
 
 | function | line | mark | note |
 |---|---|---|---|
-| any | 48 | unchecked |  |
-| onPaint | 104 | unchecked |  |
-| onClicked | 134 | unchecked |  |
+| any | 48 | ok |  |
+| onPaint | 104 | ok |  |
+| onClicked | 134 | ok |  |
 
 ### shell/WallVideo.qml (3)
 
 | function | line | mark | note |
 |---|---|---|---|
-| onErrorOccurred | 16 | unchecked |  |
-| sync | 19 | unchecked |  |
-| onSourceChanged | 21 | unchecked |  |
+| onErrorOccurred | 16 | ok |  |
+| sync | 19 | ok |  |
+| onSourceChanged | 21 | ok |  |
 
 ### shell/Wallpaper.qml (7)
 
 | function | line | mark | note |
 |---|---|---|---|
-| onLoaded | 48 | unchecked |  |
-| key | 58 | unchecked |  |
-| show | 59 | unchecked |  |
-| go | 75 | unchecked |  |
-| onFinished | 82 | unchecked |  |
-| onNowChanged | 91 | unchecked |  |
-| onClicked | 98 | unchecked |  |
+| onLoaded | 48 | ok |  |
+| key | 58 | ok |  |
+| show | 59 | ok |  |
+| go | 75 | ok |  |
+| onFinished | 82 | ok |  |
+| onNowChanged | 91 | ok |  |
+| onClicked | 98 | ok |  |
 
 ### shell/Walls.qml (57)
 
 | function | line | mark | note |
 |---|---|---|---|
-| dlRoot | 27 | unchecked |  |
-| pathOf | 28 | unchecked |  |
-| design | 37 | unchecked |  |
-| mode | 46 | unchecked |  |
-| dayPart | 55 | unchecked |  |
-| previewDay | 59 | unchecked |  |
-| onTriggered | 61 | unchecked |  |
-| now | 64 | unchecked |  |
-| clipFile | 83 | unchecked |  |
-| use | 91 | unchecked |  |
-| useStill | 97 | unchecked |  |
-| useDaySet | 98 | unchecked |  |
-| useClip | 99 | unchecked |  |
-| useOnline | 100 | unchecked |  |
-| useFile | 101 | unchecked |  |
-| useColour | 102 | unchecked |  |
-| setMode | 103 | unchecked |  |
-| themeOf | 153 | unchecked |  |
-| load | 157 | unchecked |  |
-| set | 197 | unchecked |  |
-| onStreamFinished | 202 | unchecked |  |
-| scan | 213 | unchecked |  |
-| hasRef | 216 | unchecked |  |
-| stillReady | 217 | unchecked |  |
-| setReady | 218 | unchecked |  |
-| clipReady | 219 | unchecked |  |
-| previewOf | 220 | unchecked |  |
-| tileOf | 222 | unchecked |  |
-| clipStill | 226 | unchecked |  |
-| jobOf | 235 | unchecked |  |
-| fileState | 237 | unchecked |  |
-| percent | 243 | unchecked |  |
-| groupState | 249 | unchecked |  |
-| groupPercent | 255 | unchecked |  |
-| setJob | 257 | unchecked |  |
-| fetchRows | 258 | unchecked |  |
-| fetchClip | 266 | unchecked |  |
-| clipState | 274 | unchecked |  |
-| clipPercent | 279 | unchecked |  |
-| clipError | 280 | unchecked |  |
-| cancel | 282 | unchecked |  |
-| cancelClip | 289 | unchecked |  |
-| pump | 291 | unchecked |  |
-| onRead | 311 | unchecked |  |
-| onExited | 317 | unchecked |  |
-| removeRows | 325 | unchecked |  |
-| removeClip | 331 | unchecked |  |
-| removeOnline | 337 | unchecked |  |
-| wantPreview | 343 | unchecked |  |
-| flushPreviews | 351 | unchecked |  |
-| onRead | 358 | unchecked |  |
-| onTriggered | 365 | unchecked |  |
-| stamp | 374 | unchecked |  |
-| onStreamFinished | 378 | unchecked |  |
-| pool | 382 | unchecked |  |
-| next | 399 | unchecked |  |
-| autoTick | 410 | unchecked |  |
+| dlRoot | 27 | ok |  |
+| pathOf | 28 | ok |  |
+| design | 37 | ok |  |
+| mode | 46 | ok |  |
+| dayPart | 55 | ok |  |
+| previewDay | 59 | ok |  |
+| onTriggered | 61 | ok |  |
+| now | 64 | ok |  |
+| clipFile | 83 | ok |  |
+| use | 91 | ok |  |
+| useStill | 97 | ok |  |
+| useDaySet | 98 | ok |  |
+| useClip | 99 | ok |  |
+| useOnline | 100 | ok |  |
+| useFile | 101 | ok |  |
+| useColour | 102 | ok |  |
+| setMode | 103 | ok |  |
+| themeOf | 153 | ok |  |
+| load | 157 | ok |  |
+| set | 197 | ok |  |
+| onStreamFinished | 202 | ok |  |
+| scan | 213 | ok |  |
+| hasRef | 216 | ok |  |
+| stillReady | 217 | ok |  |
+| setReady | 218 | ok |  |
+| clipReady | 219 | ok |  |
+| previewOf | 220 | ok |  |
+| tileOf | 222 | ok |  |
+| clipStill | 226 | ok |  |
+| jobOf | 235 | ok |  |
+| fileState | 237 | ok |  |
+| percent | 243 | ok |  |
+| groupState | 249 | ok |  |
+| groupPercent | 255 | ok |  |
+| setJob | 257 | ok |  |
+| fetchRows | 258 | ok |  |
+| fetchClip | 266 | ok |  |
+| clipState | 274 | ok |  |
+| clipPercent | 279 | ok |  |
+| clipError | 280 | ok |  |
+| cancel | 282 | ok |  |
+| cancelClip | 289 | ok |  |
+| pump | 291 | ok |  |
+| onRead | 311 | ok |  |
+| onExited | 317 | ok |  |
+| removeRows | 325 | ok |  |
+| removeClip | 331 | ok |  |
+| removeOnline | 337 | ok |  |
+| wantPreview | 343 | ok |  |
+| flushPreviews | 351 | ok |  |
+| onRead | 358 | ok |  |
+| onTriggered | 365 | ok |  |
+| stamp | 374 | ok |  |
+| onStreamFinished | 378 | fixed | Auto change from an empty folder re-listed it without end |
+| pool | 382 | ok |  |
+| next | 399 | ok |  |
+| autoTick | 410 | ok |  |
 
 ### shell/WeatherFeed.qml (5)
 
@@ -2548,50 +2548,50 @@ Emoji.js), docs/design/mockups (frozen copies of web/), artwork and config files
 
 | function | line | mark | note |
 |---|---|---|---|
-| setHidden | 35 | unchecked |  |
-| onGalleryOpenChanged | 40 | unchecked |  |
-| openGallery | 41 | unchecked |  |
-| done | 42 | unchecked |  |
-| expand | 45 | unchecked |  |
-| collapse | 46 | unchecked |  |
-| settle | 77 | unchecked |  |
-| seed | 86 | unchecked |  |
-| newId | 94 | unchecked |  |
-| byId | 95 | unchecked |  |
-| face | 97 | unchecked |  |
-| change | 102 | unchecked |  |
-| setData | 104 | unchecked |  |
-| free | 113 | unchecked |  |
-| snap | 124 | unchecked |  |
-| firstFree | 146 | unchecked |  |
-| add | 159 | unchecked |  |
-| remove | 169 | unchecked |  |
-| resize | 170 | unchecked |  |
-| move | 175 | unchecked |  |
-| arrange | 177 | unchecked |  |
-| cardsOf | 188 | unchecked |  |
-| stack | 189 | unchecked |  |
-| turn | 196 | unchecked |  |
-| unstack | 198 | unchecked |  |
-| removeCard | 210 | unchecked |  |
-| band | 219 | unchecked |  |
-| used | 220 | unchecked |  |
-| usesOf | 221 | unchecked |  |
-| smartPick | 223 | unchecked |  |
-| list | 232 | unchecked |  |
-| setList | 233 | unchecked |  |
-| gallery | 237 | unchecked |  |
-| hide | 238 | unchecked |  |
-| add | 239 | unchecked |  |
-| remove | 240 | unchecked |  |
-| resize | 241 | unchecked |  |
-| expand | 242 | unchecked |  |
-| collapse | 243 | unchecked |  |
-| clear | 244 | unchecked |  |
-| stack | 245 | unchecked |  |
-| turn | 246 | unchecked |  |
-| edit | 247 | unchecked |  |
-| list | 248 | unchecked |  |
+| setHidden | 35 | ok |  |
+| onGalleryOpenChanged | 40 | ok |  |
+| openGallery | 41 | ok |  |
+| done | 42 | ok |  |
+| expand | 45 | ok |  |
+| collapse | 46 | ok |  |
+| settle | 77 | ok |  |
+| seed | 86 | ok |  |
+| newId | 94 | ok |  |
+| byId | 95 | ok |  |
+| face | 97 | ok |  |
+| change | 102 | ok |  |
+| setData | 104 | ok |  |
+| free | 113 | ok |  |
+| snap | 124 | ok |  |
+| firstFree | 146 | ok |  |
+| add | 159 | ok |  |
+| remove | 169 | ok |  |
+| resize | 170 | ok |  |
+| move | 175 | ok |  |
+| arrange | 177 | ok |  |
+| cardsOf | 188 | ok |  |
+| stack | 189 | ok |  |
+| turn | 196 | ok |  |
+| unstack | 198 | ok |  |
+| removeCard | 210 | ok |  |
+| band | 219 | ok |  |
+| used | 220 | ok |  |
+| usesOf | 221 | ok |  |
+| smartPick | 223 | ok |  |
+| list | 232 | ok |  |
+| setList | 233 | ok |  |
+| gallery | 237 | ok |  |
+| hide | 238 | ok |  |
+| add | 239 | ok |  |
+| remove | 240 | ok |  |
+| resize | 241 | ok |  |
+| expand | 242 | ok |  |
+| collapse | 243 | ok |  |
+| clear | 244 | ok |  |
+| stack | 245 | ok |  |
+| turn | 246 | ok |  |
+| edit | 247 | ok |  |
+| list | 248 | ok |  |
 
 ### shell/Widgets.qml (11)
 
@@ -3782,12 +3782,12 @@ Emoji.js), docs/design/mockups (frozen copies of web/), artwork and config files
 
 | function | line | mark | note |
 |---|---|---|---|
-| find | 22 | unchecked |  |
-| place | 32 | unchecked |  |
-| dayOfYear | 36 | unchecked |  |
-| times | 39 | unchecked |  |
-| part | 52 | unchecked |  |
-| clock | 70 | unchecked |  |
+| find | 22 | ok |  |
+| place | 32 | ok |  |
+| dayOfYear | 36 | ok |  |
+| times | 39 | ok |  |
+| part | 52 | ok |  |
+| clock | 70 | ok |  |
 
 ### shell/lib/Tags.js (1)
 
@@ -4102,39 +4102,39 @@ Emoji.js), docs/design/mockups (frozen copies of web/), artwork and config files
 
 | function | line | mark | note |
 |---|---|---|---|
-| Component.onCompleted | 17 | unchecked |  |
-| isSelected | 22 | unchecked |  |
-| stateOf | 30 | unchecked |  |
-| percentOf | 36 | unchecked |  |
-| picturesOf | 40 | unchecked |  |
-| press | 47 | unchecked |  |
-| menuFor | 63 | unchecked |  |
-| onPicked | 86 | unchecked |  |
-| firstError | 94 | unchecked |  |
-| megabytes | 101 | unchecked |  |
-| missingRows | 102 | unchecked |  |
-| onClicked | 130 | unchecked |  |
-| onClicked | 136 | unchecked |  |
-| asItems | 180 | unchecked |  |
-| categories | 181 | unchecked |  |
-| open | 186 | unchecked |  |
-| onClicked | 293 | unchecked |  |
-| onDone | 308 | unchecked |  |
-| onToggled | 344 | unchecked |  |
-| onToggled | 384 | unchecked |  |
-| onPicked | 388 | unchecked |  |
-| onPicked | 395 | unchecked |  |
-| onDone | 401 | unchecked |  |
-| browse | 436 | unchecked |  |
-| onStreamFinished | 440 | unchecked |  |
-| onRead | 450 | unchecked |  |
-| select | 457 | unchecked |  |
-| onPicked | 472 | unchecked |  |
-| size | 516 | unchecked |  |
-| onToggled | 521 | unchecked |  |
-| onPicked | 525 | unchecked |  |
-| onPicked | 529 | unchecked |  |
-| groups | 591 | unchecked |  |
+| Component.onCompleted | 17 | ok |  |
+| isSelected | 22 | ok |  |
+| stateOf | 30 | ok |  |
+| percentOf | 36 | ok |  |
+| picturesOf | 40 | ok |  |
+| press | 47 | ok |  |
+| menuFor | 63 | ok |  |
+| onPicked | 86 | ok |  |
+| firstError | 94 | ok |  |
+| megabytes | 101 | ok |  |
+| missingRows | 102 | ok |  |
+| onClicked | 130 | ok |  |
+| onClicked | 136 | ok |  |
+| asItems | 180 | ok |  |
+| categories | 181 | ok |  |
+| open | 186 | ok |  |
+| onClicked | 293 | ok |  |
+| onDone | 308 | ok |  |
+| onToggled | 344 | ok |  |
+| onToggled | 384 | ok |  |
+| onPicked | 388 | ok |  |
+| onPicked | 395 | ok |  |
+| onDone | 401 | ok |  |
+| browse | 436 | ok |  |
+| onStreamFinished | 440 | ok |  |
+| onRead | 450 | ok |  |
+| select | 457 | ok |  |
+| onPicked | 472 | ok |  |
+| size | 516 | ok |  |
+| onToggled | 521 | ok |  |
+| onPicked | 525 | ok |  |
+| onPicked | 529 | ok |  |
+| groups | 591 | ok |  |
 
 ### shell/settings/PageWeather.qml (3)
 

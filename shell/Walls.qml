@@ -375,7 +375,7 @@ Singleton {
 	Process {
 		id: folderLister
 		command: ["wacos-wallpaper", "folder", String(Prefs.opt("wallpaper-auto-folder", ""))]
-		stdout: StdioCollector { onStreamFinished: { root.folderFiles = text.split("\n").filter(l => /\.(jpe?g|png|bmp|webp)$/i.test(l)); if (root.pendingNext) { root.pendingNext = false; root.next() } } }
+		stdout: StdioCollector { onStreamFinished: { root.folderFiles = text.split("\n").filter(l => /\.(jpe?g|png|bmp|webp)$/i.test(l)); if (root.pendingNext) { if (root.folderFiles.length > 0) root.next(); root.pendingNext = false } } }
 	}
 	property bool pendingNext: false
 	// Everything the next picture may be, as choice lines, in a stable order. Only pictures that are here.

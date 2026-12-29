@@ -31,8 +31,8 @@ Emoji.js), docs/design/mockups (frozen copies of web/), artwork and config files
 
 | function | line | mark | note |
 |---|---|---|---|
-| (top level) | 1 | unchecked |  |
-| rename_app | 44 | unchecked |  |
+| (top level) | 1 | ok |  |
+| rename_app | 44 | ok |  |
 
 ### build/darling-build.sh (2)
 
@@ -1865,21 +1865,21 @@ Emoji.js), docs/design/mockups (frozen copies of web/), artwork and config files
 
 | function | line | mark | note |
 |---|---|---|---|
-| night | 27 | unchecked |  |
-| hm | 36 | unchecked |  |
-| go | 38 | unchecked |  |
-| nextFace | 39 | unchecked |  |
-| key | 45 | unchecked |  |
-| tap | 52 | unchecked |  |
-| wheel | 53 | unchecked |  |
-| onNowChanged | 77 | unchecked |  |
-| onLoaded | 148 | unchecked |  |
-| onDigitChanged | 180 | unchecked |  |
-| part | 260 | unchecked |  |
-| onPaint | 267 | unchecked |  |
-| onPaint | 301 | unchecked |  |
-| player | 376 | unchecked |  |
-| onPaint | 438 | unchecked |  |
+| night | 27 | ok |  |
+| hm | 36 | fixed | 12-hour clocks showed 14:05 for 2:05 |
+| go | 38 | ok |  |
+| nextFace | 39 | ok |  |
+| key | 45 | ok |  |
+| tap | 52 | ok |  |
+| wheel | 53 | ok |  |
+| onNowChanged | 77 | ok |  |
+| onLoaded | 148 | ok |  |
+| onDigitChanged | 180 | ok |  |
+| part | 260 | ok |  |
+| onPaint | 267 | ok |  |
+| onPaint | 301 | ok |  |
+| player | 376 | ok |  |
+| onPaint | 438 | ok |  |
 
 ### shell/StatusGlyph.qml (1)
 
@@ -2622,11 +2622,11 @@ Emoji.js), docs/design/mockups (frozen copies of web/), artwork and config files
 
 | function | line | mark | note |
 |---|---|---|---|
-| real | 26 | unchecked |  |
-| model | 31 | unchecked |  |
-| graphics | 39 | unchecked |  |
-| onStreamFinished | 66 | unchecked |  |
-| onClicked | 164 | unchecked |  |
+| real | 26 | ok |  |
+| model | 31 | ok |  |
+| graphics | 39 | ok |  |
+| onStreamFinished | 66 | ok |  |
+| onClicked | 164 | ok |  |
 
 ### shell/app-activity.qml (18)
 
@@ -2877,8 +2877,8 @@ Emoji.js), docs/design/mockups (frozen copies of web/), artwork and config files
 | send | 25 | ok |  |
 | add | 26 | ok |  |
 | drop | 27 | ok |  |
-| offer | 29 | unchecked |  |
-| add | 31 | unchecked |  |
+| offer | 29 | ok |  |
+| add | 31 | ok |  |
 | launch | 33 | ok |  |
 | onRead | 40 | ok |  |
 | onPaint | 75 | ok |  |

@@ -10,6 +10,6 @@ Text {
 	elide: Text.ElideRight
 	verticalAlignment: Text.AlignVCenter
 	horizontalAlignment: align === 1 ? Text.AlignHCenter : align === 2 ? Text.AlignRight : Text.AlignLeft
-	font { family: Theme.font; pixelSize: Math.max(1, px); weight: bold ? Font.DemiBold : Font.Normal }
+	font { family: Theme.font; pixelSize: Math.max(1, px); weight: bold ? Font.Bold : Font.Medium }
 	renderType: Text.NativeRendering
 }

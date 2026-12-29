@@ -41,12 +41,12 @@ Item {
 		Layout.fillWidth: true
 		Layout.topMargin: 22
 		implicitHeight: 24
-		Text { anchors { left: parent.left; leftMargin: 4; bottom: parent.bottom; bottomMargin: 4 } text: head.title; color: Theme.text; font { family: Theme.font; pixelSize: 14; weight: Font.DemiBold } }
+		Text { anchors { left: parent.left; leftMargin: 4; bottom: parent.bottom; bottomMargin: 4 } text: head.title; color: Theme.text; font { family: Theme.font; pixelSize: 14; weight: Font.Bold } }
 		Text {
 			visible: head.more.length > 0
 			anchors { right: parent.right; rightMargin: 4; bottom: parent.bottom; bottomMargin: 4 }
 			text: head.more; color: mma.containsMouse ? Theme.text : Theme.text2
-			font { family: Theme.font; pixelSize: 12 }
+			font { family: Theme.font; weight: Font.Medium; pixelSize: 12 }
 			MouseArea { id: mma; anchors { fill: parent; margins: -6 } hoverEnabled: true; onClicked: head.moreClicked() }
 		}
 	}

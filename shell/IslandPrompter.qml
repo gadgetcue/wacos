@@ -14,7 +14,7 @@ Column {
 			id: script
 			width: parent.width; wrapMode: Text.WordWrap; horizontalAlignment: Text.AlignHCenter
 			text: Isle.str("island-prompter-text", "Copy your script, then press Paste script.")
-			color: "#ffffff"; font { family: Theme.font; pixelSize: Isle.num("island-prompter-size", 20); weight: Font.Medium }
+			color: "#ffffff"; font { family: Theme.font; pixelSize: Isle.num("island-prompter-size", 20); weight: Font.DemiBold }
 		}
 		FrameAnimation {
 			running: p.rolling

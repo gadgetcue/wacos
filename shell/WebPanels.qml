@@ -29,18 +29,18 @@ Item {
 		color: lma.containsMouse && !dim ? Theme.fill : "transparent"
 		opacity: dim ? 0.4 : 1
 		Ico { x: 10; anchors.verticalCenter: parent.verticalCenter; name: line.icon; size: 16; color: line.check ? Theme.accent : Theme.text }
-		Text { x: 38; anchors.verticalCenter: parent.verticalCenter; width: parent.width - 48 - val.implicitWidth; elide: Text.ElideRight; text: line.label; color: Theme.text; font { family: Theme.font; pixelSize: 13 } }
-		Text { id: val; anchors { right: parent.right; rightMargin: 10; verticalCenter: parent.verticalCenter } text: line.value; color: Theme.text2; font { family: Theme.font; pixelSize: 12 } }
+		Text { x: 38; anchors.verticalCenter: parent.verticalCenter; width: parent.width - 48 - val.implicitWidth; elide: Text.ElideRight; text: line.label; color: Theme.text; font { family: Theme.font; weight: Font.Medium; pixelSize: 13 } }
+		Text { id: val; anchors { right: parent.right; rightMargin: 10; verticalCenter: parent.verticalCenter } text: line.value; color: Theme.text2; font { family: Theme.font; weight: Font.Medium; pixelSize: 12 } }
 		MouseArea { id: lma; anchors.fill: parent; hoverEnabled: true; onClicked: if (!line.dim) line.clicked() }
 	}
 	component Rule: Item { width: parent ? parent.width : 0; height: 9; Rectangle { anchors.centerIn: parent; width: parent.width - 16; height: 1; color: Theme.line } }
-	component Head: Text { leftPadding: 10; topPadding: 4; bottomPadding: 6; color: Theme.text; font { family: Theme.font; pixelSize: 14; weight: Font.Bold } }
+	component Head: Text { leftPadding: 10; topPadding: 4; bottomPadding: 6; color: Theme.text; font { family: Theme.font; pixelSize: 14; weight: Font.ExtraBold } }
 	component Pill: Rectangle {
 		property string label
 		property bool primary: false
 		signal clicked()
 		width: pl.implicitWidth + 28; height: 30; radius: 15; color: primary ? Theme.accent : Theme.fill
-		Text { id: pl; anchors.centerIn: parent; text: parent.label; color: parent.primary ? "#ffffff" : Theme.text; font { family: Theme.font; pixelSize: 13; weight: parent.primary ? Font.DemiBold : Font.Normal } }
+		Text { id: pl; anchors.centerIn: parent; text: parent.label; color: parent.primary ? "#ffffff" : Theme.text; font { family: Theme.font; pixelSize: 13; weight: parent.primary ? Font.Bold : Font.Medium } }
 		MouseArea { anchors.fill: parent; onClicked: parent.clicked() }
 	}
 
@@ -64,7 +64,7 @@ Item {
 							width: 30; height: 30; radius: 15; color: modelData[1]
 							readonly property bool lit: (panels.store.opt("readerTheme") === "auto" ? (Theme.dark ? "night" : "white") : panels.store.opt("readerTheme")) === modelData[0]
 							border { width: lit ? 2.5 : 0; color: Theme.accent }
-							Text { anchors.centerIn: parent; text: "A"; color: parent.modelData[2]; font { family: Theme.font; pixelSize: 13; weight: Font.DemiBold } }
+							Text { anchors.centerIn: parent; text: "A"; color: parent.modelData[2]; font { family: Theme.font; pixelSize: 13; weight: Font.Bold } }
 							MouseArea { anchors.fill: parent; onClicked: { panels.store.setOpt("readerTheme", parent.modelData[0]); panels.page.restyleReader() } }
 						}
 					}
@@ -93,13 +93,13 @@ Item {
 			Item {
 				width: parent.width; height: 38
 				Ico { x: 10; anchors.verticalCenter: parent.verticalCenter; name: "textsize"; size: 16 }
-				Text { x: 38; anchors.verticalCenter: parent.verticalCenter; text: "Page Zoom"; color: Theme.text; font { family: Theme.font; pixelSize: 13 } }
+				Text { x: 38; anchors.verticalCenter: parent.verticalCenter; text: "Page Zoom"; color: Theme.text; font { family: Theme.font; weight: Font.Medium; pixelSize: 13 } }
 				Row {
 					anchors { right: parent.right; rightMargin: 6; verticalCenter: parent.verticalCenter } spacing: 4
 					WTool { size: 28; glyph: 12; icon: "minus"; dim: !panels.page; onClicked: panels.page.setZoom(panels.page.view.zoomFactor - 0.1) }
 					Rectangle {
 						width: 54; height: 28; radius: 14; color: Theme.fill
-						Text { anchors.centerIn: parent; text: panels.page ? Math.round(panels.page.view.zoomFactor * 100) + "%" : "100%"; color: Theme.text; font { family: Theme.font; pixelSize: 12 } }
+						Text { anchors.centerIn: parent; text: panels.page ? Math.round(panels.page.view.zoomFactor * 100) + "%" : "100%"; color: Theme.text; font { family: Theme.font; weight: Font.Medium; pixelSize: 12 } }
 						MouseArea { anchors.fill: parent; onClicked: if (panels.page) panels.page.setZoom(panels.store.opt("zoom")) }
 					}
 					WTool { size: 28; glyph: 14; icon: "plus"; dim: !panels.page; onClicked: panels.page.setZoom(panels.page.view.zoomFactor + 0.1) }
@@ -158,13 +158,13 @@ Item {
 					width: parent.width; height: 50; radius: 12; color: dma.containsMouse ? Theme.fill : "transparent"
 					MouseArea { id: dma; anchors.fill: parent; hoverEnabled: true; onDoubleClicked: if (dl.done) Quickshell.execDetached(["xdg-open", dl.path]) }
 					Ico { x: 10; anchors.verticalCenter: parent.verticalCenter; name: "doc"; size: 22; stroke: 1.4; color: Theme.text2 }
-					Text { x: 42; y: 8; width: parent.width - 110; elide: Text.ElideMiddle; text: dl.modelData.downloadFileName; color: Theme.text; font { family: Theme.font; pixelSize: 13 } }
+					Text { x: 42; y: 8; width: parent.width - 110; elide: Text.ElideMiddle; text: dl.modelData.downloadFileName; color: Theme.text; font { family: Theme.font; weight: Font.Medium; pixelSize: 13 } }
 					Rectangle {
 						visible: dl.going; x: 42; y: 29; width: parent.width - 116; height: 4; radius: 2; color: Theme.fillStrong
 						Rectangle { height: 4; radius: 2; color: Theme.accent; width: parent.width * (dl.modelData.totalBytes > 0 ? dl.modelData.receivedBytes / dl.modelData.totalBytes : 0.05) }
 					}
 					Text {
-						x: 42; y: dl.going ? 35 : 27; color: Theme.text2; font { family: Theme.font; pixelSize: 10 }
+						x: 42; y: dl.going ? 35 : 27; color: Theme.text2; font { family: Theme.font; weight: Font.Medium; pixelSize: 10 }
 						text: dl.going ? panels.store.size(dl.modelData.receivedBytes) + (dl.modelData.totalBytes > 0 ? " of " + panels.store.size(dl.modelData.totalBytes) : "") + (dl.modelData.isPaused ? " — paused" : "")
 							: dl.done ? panels.store.size(dl.modelData.receivedBytes) : dl.modelData.state === WebEngineDownloadRequest.DownloadCancelled ? "Cancelled" : "Failed — " + dl.modelData.interruptReasonString
 					}
@@ -176,7 +176,7 @@ Item {
 					}
 				}
 			}
-			Text { visible: panels.store.downloads.length === 0; width: parent.width; height: 40; horizontalAlignment: Text.AlignHCenter; verticalAlignment: Text.AlignVCenter; text: "No downloads"; color: Theme.text2; font { family: Theme.font; pixelSize: 12 } }
+			Text { visible: panels.store.downloads.length === 0; width: parent.width; height: 40; horizontalAlignment: Text.AlignHCenter; verticalAlignment: Text.AlignVCenter; text: "No downloads"; color: Theme.text2; font { family: Theme.font; weight: Font.Medium; pixelSize: 12 } }
 		}
 	}
 
@@ -190,7 +190,7 @@ Item {
 			Head { leftPadding: 0; text: panels.cur && panels.store.isMarked(panels.cur.url) ? "Edit Bookmark" : "Add Bookmark" }
 			Rectangle {
 				width: parent.width; height: 32; radius: 16; color: Theme.fill; border { width: markName.activeFocus ? 2 : 0; color: Theme.accent }
-				TextInput { id: markName; anchors { fill: parent; leftMargin: 14; rightMargin: 14 } verticalAlignment: TextInput.AlignVCenter; clip: true; selectByMouse: true; color: Theme.text; selectionColor: Theme.accent; font { family: Theme.font; pixelSize: 13 } onAccepted: addMark.clicked() }
+				TextInput { id: markName; anchors { fill: parent; leftMargin: 14; rightMargin: 14 } verticalAlignment: TextInput.AlignVCenter; clip: true; selectByMouse: true; color: Theme.text; selectionColor: Theme.accent; font { family: Theme.font; weight: Font.Medium; pixelSize: 13 } onAccepted: addMark.clicked() }
 			}
 			WSeg { model: [["Favourites", "Favourites", "star"], ["Bookmarks", "Bookmarks", "book"]]; value: panels.markWhere; onPicked: v => panels.markWhere = v }
 			Flow {
@@ -201,7 +201,7 @@ Item {
 					Rectangle {
 						required property string modelData
 						width: ft.implicitWidth + 22; height: 26; radius: 13; color: panels.markFolder === modelData ? Theme.accent : Theme.fill
-						Text { id: ft; anchors.centerIn: parent; text: parent.modelData === "" ? "No Folder" : parent.modelData; color: panels.markFolder === parent.modelData ? "#ffffff" : Theme.text; font { family: Theme.font; pixelSize: 12 } }
+						Text { id: ft; anchors.centerIn: parent; text: parent.modelData === "" ? "No Folder" : parent.modelData; color: panels.markFolder === parent.modelData ? "#ffffff" : Theme.text; font { family: Theme.font; weight: Font.Medium; pixelSize: 12 } }
 						MouseArea { anchors.fill: parent; onClicked: panels.markFolder = parent.modelData }
 					}
 				}
@@ -234,11 +234,11 @@ Item {
 				Rectangle { width: 44; height: 44; radius: 22; color: Theme.accent; Ico { anchors.centerIn: parent; name: "shield"; size: 22; color: "#ffffff" } }
 				Column {
 					anchors.verticalCenter: parent.verticalCenter
-					Text { text: (panels.page ? panels.page.trackers.length : 0) + (panels.page && panels.page.trackers.length === 1 ? " tracker stopped" : " trackers stopped"); color: Theme.text; font { family: Theme.font; pixelSize: 16; weight: Font.Bold } }
-					Text { text: "on this page"; color: Theme.text2; font { family: Theme.font; pixelSize: 12 } }
+					Text { text: (panels.page ? panels.page.trackers.length : 0) + (panels.page && panels.page.trackers.length === 1 ? " tracker stopped" : " trackers stopped"); color: Theme.text; font { family: Theme.font; pixelSize: 16; weight: Font.ExtraBold } }
+					Text { text: "on this page"; color: Theme.text2; font { family: Theme.font; weight: Font.Medium; pixelSize: 12 } }
 				}
 			}
-			Text { width: parent.width; wrapMode: Text.Wrap; text: panels.store.opt("trackers") || win.priv ? "Web stops known trackers from following you from site to site." : "Tracker blocking is off. Turn on “Prevent cross-site tracking” in Settings, Privacy."; color: Theme.text2; font { family: Theme.font; pixelSize: 12 } }
+			Text { width: parent.width; wrapMode: Text.Wrap; text: panels.store.opt("trackers") || win.priv ? "Web stops known trackers from following you from site to site." : "Tracker blocking is off. Turn on “Prevent cross-site tracking” in Settings, Privacy."; color: Theme.text2; font { family: Theme.font; weight: Font.Medium; pixelSize: 12 } }
 			Column {
 				width: parent.width
 				Repeater {
@@ -247,12 +247,12 @@ Item {
 						required property string modelData
 						width: parent.width; height: 26
 						Ico { x: 2; anchors.verticalCenter: parent.verticalCenter; name: "eyeoff"; size: 14; color: Theme.text2 }
-						Text { x: 26; anchors.verticalCenter: parent.verticalCenter; text: parent.modelData; color: Theme.text; font { family: Theme.font; pixelSize: 13 } }
+						Text { x: 26; anchors.verticalCenter: parent.verticalCenter; text: parent.modelData; color: Theme.text; font { family: Theme.font; weight: Font.Medium; pixelSize: 13 } }
 					}
 				}
 			}
 			Rule {}
-			Text { text: panels.store.blockedWeek + " stopped in the last seven days"; color: Theme.text2; font { family: Theme.font; pixelSize: 12 } }
+			Text { text: panels.store.blockedWeek + " stopped in the last seven days"; color: Theme.text2; font { family: Theme.font; weight: Font.Medium; pixelSize: 12 } }
 		}
 	}
 
@@ -284,7 +284,7 @@ Item {
 				}
 			}
 			Rule {}
-			Text { x: 10; width: parent.width - 20; bottomPadding: 6; wrapMode: Text.Wrap; text: "The page's text is sent to " + panels.store.trService + " to be translated. Choose the service in Web Settings."; color: Theme.text2; font { family: Theme.font; pixelSize: 11 } }
+			Text { x: 10; width: parent.width - 20; bottomPadding: 6; wrapMode: Text.Wrap; text: "The page's text is sent to " + panels.store.trService + " to be translated. Choose the service in Web Settings."; color: Theme.text2; font { family: Theme.font; weight: Font.Medium; pixelSize: 11 } }
 		}
 	}
 
@@ -299,7 +299,7 @@ Item {
 				model: panels.page && !win.priv ? panels.store.loginsFor(panels.page.host) : []
 				Line { required property var modelData; icon: "key"; label: modelData.u || "(no name)"; value: "Fill"; onClicked: { win.pop = ""; panels.page.fillLogin(modelData.u) } }
 			}
-			Text { visible: !!panels.page && panels.store.loginsFor(panels.page.host).length === 0; x: 10; width: parent.width - 20; bottomPadding: 6; wrapMode: Text.Wrap; text: win.priv ? "Saved passwords are not offered in Private Browsing." : "No password saved for this website yet. Sign in and Web offers to save it."; color: Theme.text2; font { family: Theme.font; pixelSize: 12 } }
+			Text { visible: !!panels.page && panels.store.loginsFor(panels.page.host).length === 0; x: 10; width: parent.width - 20; bottomPadding: 6; wrapMode: Text.Wrap; text: win.priv ? "Saved passwords are not offered in Private Browsing." : "No password saved for this website yet. Sign in and Web offers to save it."; color: Theme.text2; font { family: Theme.font; weight: Font.Medium; pixelSize: 12 } }
 			Rule {}
 			Line { icon: "lock"; label: "Suggest Strong Password"; dim: !panels.page || !panels.page.loginFields; onClicked: { win.pop = ""; panels.page.fillStrong() } }
 			Line { icon: "person"; label: "AutoFill Contact Info"; dim: !panels.page || !panels.store.hasContact; onClicked: { win.pop = ""; panels.page.fillContact() } }
@@ -325,7 +325,7 @@ Item {
 					onClicked: { if (modelData.popup !== "") panels.extPopup = modelData }
 				}
 			}
-			Text { visible: panels.store.extList.length === 0; x: 10; width: parent.width - 20; bottomPadding: 6; wrapMode: Text.Wrap; text: "No extensions yet."; color: Theme.text2; font { family: Theme.font; pixelSize: 12 } }
+			Text { visible: panels.store.extList.length === 0; x: 10; width: parent.width - 20; bottomPadding: 6; wrapMode: Text.Wrap; text: "No extensions yet."; color: Theme.text2; font { family: Theme.font; weight: Font.Medium; pixelSize: 12 } }
 			Rule {}
 			Line { icon: "general"; label: "Manage Extensions…"; onClicked: { win.pop = ""; win.openSettings("extensions") } }
 		}
@@ -334,7 +334,7 @@ Item {
 			Item {
 				width: parent.width; height: 30
 				WTool { size: 28; plain: true; glyph: 14; icon: "back"; onClicked: panels.extPopup = null }
-				Text { x: 34; anchors.verticalCenter: parent.verticalCenter; width: parent.width - 40; elide: Text.ElideRight; text: panels.extPopup ? panels.extPopup.name : ""; color: Theme.text; font { family: Theme.font; pixelSize: 14; weight: Font.Bold } }
+				Text { x: 34; anchors.verticalCenter: parent.verticalCenter; width: parent.width - 40; elide: Text.ElideRight; text: panels.extPopup ? panels.extPopup.name : ""; color: Theme.text; font { family: Theme.font; pixelSize: 14; weight: Font.ExtraBold } }
 			}
 			Loader {
 				width: parent.width; height: 460
@@ -359,8 +359,8 @@ Item {
 					required property var modelData
 					width: parent.width; height: 34; radius: 10; color: pm.containsMouse ? Theme.fill : "transparent"
 					Rectangle { x: 10; anchors.verticalCenter: parent.verticalCenter; width: 18; height: 18; radius: 9; color: pr.modelData.color; Ico { anchors.centerIn: parent; name: "person"; size: 11; stroke: 2; color: "#ffffff" } }
-					Text { x: 38; anchors.verticalCenter: parent.verticalCenter; width: parent.width - 130; elide: Text.ElideRight; text: pr.modelData.name; color: Theme.text; font { family: Theme.font; pixelSize: 13; weight: pr.modelData.id === panels.store.pid ? Font.DemiBold : Font.Normal } }
-					Text { anchors { right: parent.right; rightMargin: 10; verticalCenter: parent.verticalCenter } text: "New Window"; color: Theme.text2; font { family: Theme.font; pixelSize: 12 } }
+					Text { x: 38; anchors.verticalCenter: parent.verticalCenter; width: parent.width - 130; elide: Text.ElideRight; text: pr.modelData.name; color: Theme.text; font { family: Theme.font; pixelSize: 13; weight: pr.modelData.id === panels.store.pid ? Font.Bold : Font.Medium } }
+					Text { anchors { right: parent.right; rightMargin: 10; verticalCenter: parent.verticalCenter } text: "New Window"; color: Theme.text2; font { family: Theme.font; weight: Font.Medium; pixelSize: 12 } }
 					MouseArea { id: pm; anchors.fill: parent; hoverEnabled: true; onClicked: { win.pop = ""; win.wantWindow({ prof: pr.modelData.id }) } }
 				}
 			}
@@ -376,7 +376,7 @@ Item {
 		Column {
 			width: parent.width; spacing: 12
 			Head { leftPadding: 0; text: "Clear History" }
-			Text { width: parent.width; wrapMode: Text.Wrap; text: "Clearing history removes the pages you visited" + (panels.clearRange === 3 ? ", recently closed tabs and stored page files." : " in that time."); color: Theme.text2; font { family: Theme.font; pixelSize: 12 } }
+			Text { width: parent.width; wrapMode: Text.Wrap; text: "Clearing history removes the pages you visited" + (panels.clearRange === 3 ? ", recently closed tabs and stored page files." : " in that time."); color: Theme.text2; font { family: Theme.font; weight: Font.Medium; pixelSize: 12 } }
 			WSeg { model: [[0, "Last Hour"], [1, "Today"], [2, "Two Days"], [3, "All History"]]; value: panels.clearRange; onPicked: v => panels.clearRange = v }
 			Row {
 				anchors.right: parent.right; spacing: 8

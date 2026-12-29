@@ -493,20 +493,20 @@ ShellRoot {
 					readonly property var n: modelData.n || null
 					readonly property bool on: n !== null && win.current === n.id
 					width: ListView.view.width; height: n ? 62 : 30
-					Text { visible: !row.n; x: 8; anchors.verticalCenter: parent.verticalCenter; text: row.modelData.head || ""; color: Theme.text; font { family: Theme.font; pixelSize: 13; weight: Font.Bold } }
+					Text { visible: !row.n; x: 8; anchors.verticalCenter: parent.verticalCenter; text: row.modelData.head || ""; color: Theme.text; font { family: Theme.font; pixelSize: 13; weight: Font.ExtraBold } }
 					Rectangle { visible: !!row.n; width: parent.width; height: 58; radius: 8; color: row.on ? win.chosen : rma.containsMouse ? Theme.fill : "transparent" }
 					Rectangle { visible: !!row.n && !!row.n.tint; x: 10; y: 12; width: 10; height: 10; radius: 5; color: row.n && row.n.tint ? row.n.tint : "transparent" }
 					Ico { visible: !!row.n && !!row.n.pinned; x: 9; y: 10; name: "pin"; size: 12; stroke: 1.9; color: row.on ? Theme.text : win.folderInk }
 					Text {
 						visible: !!row.n; x: row.n && (row.n.pinned || row.n.tint) ? 26 : 10; y: 8; width: parent.width - x - 10; elide: Text.ElideRight
 						text: row.n ? win.titleOf(row.n) : ""; color: Theme.text
-						font { family: Theme.font; pixelSize: 13; weight: Font.DemiBold }
+						font { family: Theme.font; pixelSize: 13; weight: Font.Bold }
 					}
 					Text {
 						visible: !!row.n; x: 10; y: 32; width: parent.width - 20; elide: Text.ElideRight
 						text: row.n ? win.when(win.inTrash ? row.n.deleted : row.n.at) + "  " + win.restOf(row.n) : ""
 						color: row.on ? Theme.text : Theme.text2
-						font { family: Theme.font; pixelSize: 12 }
+						font { family: Theme.font; weight: Font.Medium; pixelSize: 12 }
 					}
 					MouseArea {
 						id: rma
@@ -538,7 +538,7 @@ ShellRoot {
 					}
 				}
 			}
-			Text { visible: win.shown.length === 0; anchors.horizontalCenter: parent.horizontalCenter; y: 24; text: "No Notes"; color: Theme.text2; font { family: Theme.font; pixelSize: 14 } }
+			Text { visible: win.shown.length === 0; anchors.horizontalCenter: parent.horizontalCenter; y: 24; text: "No Notes"; color: Theme.text2; font { family: Theme.font; weight: Font.Medium; pixelSize: 14 } }
 		}
 		// The divider runs the whole height of the window.
 		Rectangle { x: win.sideW + win.listW; width: 1; height: parent.height; color: win.sep }
@@ -564,7 +564,7 @@ ShellRoot {
 			Text {
 				visible: tool.label !== ""; anchors.centerIn: parent; anchors.verticalCenterOffset: tool.label === "U" ? -1 : 0
 				text: tool.label; color: Theme.text
-				font { family: Theme.font; pixelSize: 15; weight: tool.label === "B" ? Font.Bold : Font.Normal; italic: tool.label === "I"; underline: tool.label === "U"; strikeout: tool.label === "S" }
+				font { family: Theme.font; pixelSize: 15; weight: tool.label === "B" ? Font.ExtraBold : Font.Medium; italic: tool.label === "I"; underline: tool.label === "U"; strikeout: tool.label === "S" }
 			}
 			MouseArea { id: tma; anchors.fill: parent; hoverEnabled: true; onClicked: if (!tool.dim) tool.clicked() }
 		}
@@ -625,7 +625,7 @@ ShellRoot {
 					id: search
 					anchors { fill: parent; leftMargin: 31; rightMargin: 12 }
 					verticalAlignment: TextInput.AlignVCenter; clip: true; selectByMouse: true
-					color: Theme.text; selectionColor: Theme.accent; font { family: Theme.font; pixelSize: 13 }
+					color: Theme.text; selectionColor: Theme.accent; font { family: Theme.font; weight: Font.Medium; pixelSize: 13 }
 					onTextChanged: { win.flush(); win.query = text.trim(); if (!win.shown.some(n => n.id === win.current)) win.openFirst() }
 					Text { visible: parent.text === ""; anchors.verticalCenter: parent.verticalCenter; text: "Search"; color: Theme.text2; font: parent.font }
 				}
@@ -638,7 +638,7 @@ ShellRoot {
 			x: win.sideW + win.listW + 1; y: win.barH; width: parent.width - x; height: parent.height - y
 			Text {
 				visible: win.note === null; anchors.centerIn: parent
-				text: win.inTrash ? "No note selected" : "Select a note, or press Ctrl+N."; color: Theme.text2; font { family: Theme.font; pixelSize: 14 }
+				text: win.inTrash ? "No note selected" : "Select a note, or press Ctrl+N."; color: Theme.text2; font { family: Theme.font; weight: Font.Medium; pixelSize: 14 }
 			}
 			// Pictures and files dropped on the page go in where they are dropped.
 			DropArea {
@@ -676,7 +676,7 @@ ShellRoot {
 					Text {
 						anchors.horizontalCenter: parent.horizontalCenter; y: 6
 						text: win.note ? (win.inTrash ? "Deleted " : "") + new Date(win.inTrash ? win.note.deleted : win.note.at).toLocaleString(Qt.locale(), "d MMMM yyyy 'at' h:mm AP") : ""
-						color: Theme.text2; font { family: Theme.font; pixelSize: 12 }
+						color: Theme.text2; font { family: Theme.font; weight: Font.Medium; pixelSize: 12 }
 					}
 					// A click below the last line goes to the end of the note.
 					MouseArea { anchors.fill: parent; enabled: win.editable; cursorShape: Qt.IBeamCursor; onClicked: { editor.forceActiveFocus(); editor.cursorPosition = editor.length } }
@@ -689,7 +689,7 @@ ShellRoot {
 						opacity: win.inTrash ? 0.6 : 1
 						selectByMouse: true; persistentSelection: true
 						color: Theme.text; selectionColor: Theme.dark ? "#8a6d1c" : "#ffe08a"; selectedTextColor: Theme.text
-						font { family: Theme.font; pixelSize: 15 }
+						font { family: Theme.font; weight: Font.Medium; pixelSize: 15 }
 						tabStopDistance: 28
 						onCursorPositionChanged: { doc.cursor = cursorPosition; Qt.callLater(page.reveal) }
 						onSelectionStartChanged: doc.selectionStart = selectionStart
@@ -753,7 +753,7 @@ ShellRoot {
 								x: mk.lx; width: 22; height: mk.first.height
 								horizontalAlignment: Text.AlignRight; verticalAlignment: Text.AlignVCenter
 								text: mk.modelData.kind === "bullet" ? "\u2022" : mk.modelData.kind === "dash" ? "\u2013" : mk.modelData.label
-								color: Theme.text; font { family: Theme.font; pixelSize: mk.modelData.size; features: { "tnum": 1 } }
+								color: Theme.text; font { family: Theme.font; weight: Font.Medium; pixelSize: mk.modelData.size; features: { "tnum": 1 } }
 							}
 							Rectangle {
 								visible: mk.modelData.kind === "check"
@@ -805,7 +805,7 @@ ShellRoot {
 					height: 30
 					Rectangle { anchors { fill: parent; rightMargin: 2 } radius: 8; color: cell.toggle && win.formatOpen && win.on(cell.name) ? Theme.fillStrong : cm.containsMouse ? Theme.fill : "transparent" }
 					Ico { visible: cell.icon !== ""; anchors.centerIn: parent; name: cell.icon; size: 16; color: Theme.text }
-					Text { visible: cell.label !== ""; anchors.centerIn: parent; text: cell.label; color: Theme.text; font { family: Theme.font; pixelSize: 15; weight: cell.label === "B" ? Font.Bold : Font.Normal; italic: cell.label === "I"; underline: cell.label === "U"; strikeout: cell.label === "S" } }
+					Text { visible: cell.label !== ""; anchors.centerIn: parent; text: cell.label; color: Theme.text; font { family: Theme.font; pixelSize: 15; weight: cell.label === "B" ? Font.ExtraBold : Font.Medium; italic: cell.label === "I"; underline: cell.label === "U"; strikeout: cell.label === "S" } }
 					MouseArea { id: cm; anchors.fill: parent; hoverEnabled: true; onClicked: win.format(cell.name) }   // the toggles leave the popover open
 				}
 				component Choice: Item {
@@ -813,7 +813,7 @@ ShellRoot {
 					property string name
 					property string label
 					property int px: 13
-					property int weight: Font.Normal
+					property int weight: Font.Medium
 					property string face: Theme.font
 					width: fmtCol.width; height: Math.max(26, px + 13)
 					Rectangle { anchors.fill: parent; radius: 7; color: chm.containsMouse ? Theme.accent : "transparent" }
@@ -850,9 +850,9 @@ ShellRoot {
 						}
 					}
 					Rule {}
-					Choice { name: "title"; label: "Title"; px: 20; weight: Font.Bold }
-					Choice { name: "heading"; label: "Heading"; px: 16; weight: Font.Bold }
-					Choice { name: "subheading"; label: "Subheading"; px: 14; weight: Font.DemiBold }
+					Choice { name: "title"; label: "Title"; px: 20; weight: Font.ExtraBold }
+					Choice { name: "heading"; label: "Heading"; px: 16; weight: Font.ExtraBold }
+					Choice { name: "subheading"; label: "Subheading"; px: 14; weight: Font.Bold }
 					Choice { name: "body"; label: "Body" }
 					Choice { name: "mono"; label: "Monostyled"; face: "JetBrains Mono" }
 					Rule {}
@@ -895,7 +895,7 @@ ShellRoot {
 							width: popCol.width; height: modelData ? 24 : 9
 							Rectangle { visible: !mi.modelData; anchors.centerIn: parent; width: parent.width - 16; height: 1; color: win.sep }
 							Rectangle { visible: !!mi.modelData && !mi.off && mm.containsMouse; anchors.fill: parent; radius: 6; color: Theme.accent }
-							Text { visible: !!mi.modelData; x: 10; width: parent.width - 20; elide: Text.ElideRight; anchors.verticalCenter: parent.verticalCenter; text: mi.modelData ? mi.modelData[0] : ""; color: mm.containsMouse && !mi.off ? "#ffffff" : Theme.text; opacity: mi.off ? 0.35 : 1; font { family: Theme.font; pixelSize: 13 } }
+							Text { visible: !!mi.modelData; x: 10; width: parent.width - 20; elide: Text.ElideRight; anchors.verticalCenter: parent.verticalCenter; text: mi.modelData ? mi.modelData[0] : ""; color: mm.containsMouse && !mi.off ? "#ffffff" : Theme.text; opacity: mi.off ? 0.35 : 1; font { family: Theme.font; weight: Font.Medium; pixelSize: 13 } }
 							MouseArea { id: mm; enabled: !!mi.modelData; anchors.fill: parent; hoverEnabled: true; onClicked: { if (mi.off) return; const run = mi.modelData[1]; win.menu = null; run() } }
 						}
 					}
@@ -909,7 +909,7 @@ ShellRoot {
 				width: Math.min(220, ghost.implicitWidth + 28); height: 30; radius: 15
 				color: win.chosen; opacity: 0.94
 				border { width: 1; color: win.sep }
-				Text { id: ghost; anchors { fill: parent; leftMargin: 14; rightMargin: 14 } verticalAlignment: Text.AlignVCenter; elide: Text.ElideRight; text: win.drag ? win.drag.title : ""; color: Theme.text; font { family: Theme.font; pixelSize: 13; weight: Font.DemiBold } }
+				Text { id: ghost; anchors { fill: parent; leftMargin: 14; rightMargin: 14 } verticalAlignment: Text.AlignVCenter; elide: Text.ElideRight; text: win.drag ? win.drag.title : ""; color: Theme.text; font { family: Theme.font; pixelSize: 13; weight: Font.Bold } }
 			}
 
 			// Choosing a picture or file to attach.
@@ -937,7 +937,7 @@ ShellRoot {
 				border { width: 1; color: win.sep }
 				MouseArea { anchors.fill: parent; acceptedButtons: Qt.AllButtons }
 				FolderListModel { id: entries; folder: "file://" + chooser.dir; showDirsFirst: true; showHidden: false; sortField: FolderListModel.Name }
-				Text { x: 18; y: 16; text: "Attach a picture or file"; color: Theme.text; font { family: Theme.font; pixelSize: 14; weight: Font.Bold } }
+				Text { x: 18; y: 16; text: "Attach a picture or file"; color: Theme.text; font { family: Theme.font; pixelSize: 14; weight: Font.ExtraBold } }
 				Row {
 					x: 18; y: 46; spacing: 6
 					Repeater {
@@ -949,7 +949,7 @@ ShellRoot {
 							readonly property bool on: chooser.dir === path
 							width: placeText.implicitWidth + 22; height: 26; radius: 13
 							color: on ? Theme.accent : Theme.fill
-							Text { id: placeText; anchors.centerIn: parent; text: place.modelData; color: place.on ? "#ffffff" : Theme.text; font { family: Theme.font; pixelSize: 12; weight: Font.Medium } }
+							Text { id: placeText; anchors.centerIn: parent; text: place.modelData; color: place.on ? "#ffffff" : Theme.text; font { family: Theme.font; pixelSize: 12; weight: Font.DemiBold } }
 							MouseArea { anchors.fill: parent; onClicked: chooser.go(place.path) }
 						}
 					}
@@ -960,7 +960,7 @@ ShellRoot {
 						Ico { anchors.centerIn: parent; name: "chevron"; size: 13; rotation: 180; color: Theme.text }
 						MouseArea { id: upArea; anchors.fill: parent; hoverEnabled: true; onClicked: { const up = chooser.dir.replace(/\/[^\/]*$/, ""); chooser.go(up === "" ? "/" : up) } }
 					}
-					Text { x: 32; width: parent.width - 32; anchors.verticalCenter: parent.verticalCenter; elide: Text.ElideMiddle; text: chooser.dir === win.home ? "Home" : chooser.dir.replace(win.home + "/", ""); color: Theme.text2; font { family: Theme.font; pixelSize: 12 } }
+					Text { x: 32; width: parent.width - 32; anchors.verticalCenter: parent.verticalCenter; elide: Text.ElideMiddle; text: chooser.dir === win.home ? "Home" : chooser.dir.replace(win.home + "/", ""); color: Theme.text2; font { family: Theme.font; weight: Font.Medium; pixelSize: 12 } }
 				}
 				Rectangle {
 					x: 18; y: 112; width: parent.width - 36; height: parent.height - y - 62; radius: 12
@@ -978,7 +978,7 @@ ShellRoot {
 							width: ListView.view.width; height: 30
 							Rectangle { anchors.fill: parent; radius: 8; color: entry.on ? Theme.accent : entryArea.containsMouse ? Theme.fillStrong : "transparent" }
 							Ico { x: 8; anchors.verticalCenter: parent.verticalCenter; size: 16; name: entry.fileIsDir ? "folder" : /\.(png|jpe?g|gif|webp|bmp|svg)$/i.test(entry.fileName) ? "image" : "doc"; color: entry.on ? "#ffffff" : entry.fileIsDir ? win.folderInk : Theme.text2 }
-							Text { x: 32; width: parent.width - 40; anchors.verticalCenter: parent.verticalCenter; elide: Text.ElideMiddle; text: entry.fileName; color: entry.on ? "#ffffff" : Theme.text; font { family: Theme.font; pixelSize: 13 } }
+							Text { x: 32; width: parent.width - 40; anchors.verticalCenter: parent.verticalCenter; elide: Text.ElideMiddle; text: entry.fileName; color: entry.on ? "#ffffff" : Theme.text; font { family: Theme.font; weight: Font.Medium; pixelSize: 13 } }
 							MouseArea {
 								id: entryArea
 								anchors.fill: parent; hoverEnabled: true
@@ -987,7 +987,7 @@ ShellRoot {
 							}
 						}
 					}
-					Text { visible: entries.count === 0; anchors.centerIn: parent; text: "Nothing here"; color: Theme.text2; font { family: Theme.font; pixelSize: 13 } }
+					Text { visible: entries.count === 0; anchors.centerIn: parent; text: "Nothing here"; color: Theme.text2; font { family: Theme.font; weight: Font.Medium; pixelSize: 13 } }
 				}
 				Row {
 					anchors { right: parent.right; bottom: parent.bottom; rightMargin: 18; bottomMargin: 16 }
@@ -1025,8 +1025,8 @@ ShellRoot {
 				Column {
 					id: shCol
 					x: 18; y: 18; width: parent.width - 36; spacing: 10
-					Text { width: parent.width; wrapMode: Text.Wrap; text: sh.s ? sh.s.title : ""; color: Theme.text; font { family: Theme.font; pixelSize: 14; weight: Font.Bold } }
-					Text { visible: text !== ""; width: parent.width; wrapMode: Text.Wrap; text: sh.s ? sh.s.message || "" : ""; color: Theme.text2; font { family: Theme.font; pixelSize: 12 } }
+					Text { width: parent.width; wrapMode: Text.Wrap; text: sh.s ? sh.s.title : ""; color: Theme.text; font { family: Theme.font; pixelSize: 14; weight: Font.ExtraBold } }
+					Text { visible: text !== ""; width: parent.width; wrapMode: Text.Wrap; text: sh.s ? sh.s.message || "" : ""; color: Theme.text2; font { family: Theme.font; weight: Font.Medium; pixelSize: 12 } }
 					Rectangle {
 						visible: !!sh.s && sh.s.field !== undefined
 						width: parent.width; height: 30; radius: 15; color: Theme.fill
@@ -1035,14 +1035,14 @@ ShellRoot {
 							id: name
 							anchors { fill: parent; leftMargin: 12; rightMargin: 12 }
 							verticalAlignment: TextInput.AlignVCenter; clip: true; selectByMouse: true
-							color: Theme.text; selectionColor: Theme.accent; font { family: Theme.font; pixelSize: 13 }
+							color: Theme.text; selectionColor: Theme.accent; font { family: Theme.font; weight: Font.Medium; pixelSize: 13 }
 							onAccepted: sh.accept()
 						}
 					}
 					Row {
 						visible: !!sh.s && !!sh.s.where
 						spacing: 8
-						Text { anchors.verticalCenter: parent.verticalCenter; text: "Where:"; color: Theme.text2; font { family: Theme.font; pixelSize: 12 } }
+						Text { anchors.verticalCenter: parent.verticalCenter; text: "Where:"; color: Theme.text2; font { family: Theme.font; weight: Font.Medium; pixelSize: 12 } }
 						Rectangle {
 							width: whereRow.width + 4; height: 28; radius: 14; color: Theme.fill
 							Row {
@@ -1055,7 +1055,7 @@ ShellRoot {
 										required property string modelData
 										width: wt.implicitWidth + 18; height: 24; radius: 12
 										color: sh.where === modelData ? (Theme.dark ? Qt.rgba(1, 1, 1, 0.22) : "#ffffff") : "transparent"
-										Text { id: wt; anchors.centerIn: parent; text: wb.modelData; color: Theme.text; font { family: Theme.font; pixelSize: 12; weight: sh.where === wb.modelData ? Font.DemiBold : Font.Normal } }
+										Text { id: wt; anchors.centerIn: parent; text: wb.modelData; color: Theme.text; font { family: Theme.font; pixelSize: 12; weight: sh.where === wb.modelData ? Font.Bold : Font.Medium } }
 										MouseArea { anchors.fill: parent; onClicked: sh.where = wb.modelData }
 									}
 								}
@@ -1075,7 +1075,7 @@ ShellRoot {
 							width: Math.max(76, bt.implicitWidth + 28); height: 30; radius: 15
 							color: main ? (danger ? "#ff453a" : Theme.accent) : Theme.fillStrong
 							opacity: bm.pressed ? 0.8 : 1
-							Text { id: bt; anchors.centerIn: parent; text: btn.label; color: btn.main ? "#ffffff" : Theme.text; font { family: Theme.font; pixelSize: 13; weight: btn.main ? Font.DemiBold : Font.Medium } }
+							Text { id: bt; anchors.centerIn: parent; text: btn.label; color: btn.main ? "#ffffff" : Theme.text; font { family: Theme.font; pixelSize: 13; weight: btn.main ? Font.Bold : Font.DemiBold } }
 							MouseArea { id: bm; anchors.fill: parent; onClicked: btn.clicked() }
 						}
 						Btn { visible: !!sh.s && !!sh.s.other; label: sh.s && sh.s.other ? sh.s.other : ""; onClicked: { const s = win.sheet; win.sheet = null; if (s && s.alt) s.alt() } }

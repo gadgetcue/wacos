@@ -23,7 +23,7 @@ Rectangle {
 		clip: true; selectByMouse: true
 		echoMode: f.secret ? TextInput.Password : TextInput.Normal
 		color: Theme.text; selectionColor: Theme.highlight; selectedTextColor: Theme.text
-		font { family: Theme.font; pixelSize: 13 }
+		font { family: Theme.font; weight: Font.Medium; pixelSize: 13 }
 		onAccepted: f.accepted()
 		onEditingFinished: f.edited()
 		Text { visible: !parent.text && !parent.preeditText; anchors.verticalCenter: parent.verticalCenter; text: f.placeholder; color: Theme.text2; opacity: 0.7; font: parent.font }

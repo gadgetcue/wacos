@@ -25,7 +25,7 @@ function run(w, rect, opening) {
 	var s = Math.max(0.06, Math.min(sx, sy));                 // never from nothing
 	var dx = rect.x + rect.width / 2 - (g.x + g.width / 2);
 	var dy = rect.y + rect.height / 2 - (g.y + g.height / 2);
-	var ms = animationTime(effect.readConfig("Duration", 260)) * (opening ? 1 : 0.8);
+	var ms = animationTime(effect.readConfig("Duration", 220)) * (opening ? 1 : 0.82);
 	var small = { value1: s, value2: s }, full = { value1: 1, value2: 1 };
 	var away = { value1: dx, value2: dy }, home = { value1: 0, value2: 0 };
 	animate({

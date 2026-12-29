@@ -49,9 +49,9 @@ ColumnLayout {
 		SetRow { visible: !sp.sink; first: true; label: "No sound output was found" }
 		SetRow {
 			visible: sp.vols.length > 1; label: "Balance"
-			Text { anchors.verticalCenter: parent.verticalCenter; text: "Left"; color: SetUi.dim; font { family: Theme.font; pixelSize: SetUi.caption } }
+			Text { anchors.verticalCenter: parent.verticalCenter; text: "Left"; color: SetUi.dim; font { family: Theme.font; weight: Font.Medium; pixelSize: SetUi.caption } }
 			WSlider { value: (sp.balance + 1) / 2; onMoved: v => sp.setBalance(v * 2 - 1) }
-			Text { anchors.verticalCenter: parent.verticalCenter; text: "Right"; color: SetUi.dim; font { family: Theme.font; pixelSize: SetUi.caption } }
+			Text { anchors.verticalCenter: parent.verticalCenter; text: "Right"; color: SetUi.dim; font { family: Theme.font; weight: Font.Medium; pixelSize: SetUi.caption } }
 		}
 	}
 	SetGroup {

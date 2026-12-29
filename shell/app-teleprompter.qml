@@ -115,13 +115,13 @@ ShellRoot {
 						wrapMode: Text.WordWrap
 						horizontalAlignment: Text.AlignHCenter
 						color: win.words.trim() === "" ? "#8e8e93" : "#ffffff"
-						font { family: Theme.font; pixelSize: win.words.trim() === "" ? 18 : win.size; weight: Font.DemiBold }
+						font { family: Theme.font; pixelSize: win.words.trim() === "" ? 18 : win.size; weight: Font.Bold }
 						transform: Scale { origin.x: label.width / 2; xScale: win.mirror ? -1 : 1 }
 					}
 					// Fade the text out at the top and bottom.
 					Rectangle { width: parent.width; height: 28; gradient: Gradient { GradientStop { position: 0; color: "#000000" } GradientStop { position: 1; color: "transparent" } } }
 					Rectangle { anchors.bottom: parent.bottom; width: parent.width; height: 40; gradient: Gradient { GradientStop { position: 0; color: "transparent" } GradientStop { position: 1; color: "#000000" } } }
-					Text { anchors.centerIn: parent; visible: win.count > 0; text: win.count; color: "#ffffff"; style: Text.Outline; styleColor: "#000000"; font { family: Theme.font; pixelSize: 90; weight: Font.Bold } }
+					Text { anchors.centerIn: parent; visible: win.count > 0; text: win.count; color: "#ffffff"; style: Text.Outline; styleColor: "#000000"; font { family: Theme.font; pixelSize: 90; weight: Font.ExtraBold } }
 					MouseArea {
 						anchors.fill: parent
 						onClicked: { root.forceActiveFocus(); if (win.words.trim() === "") win.edit(); else win.play() }
@@ -141,7 +141,7 @@ ShellRoot {
 							id: editor
 							width: fl.width; height: Math.max(fl.height, implicitHeight)
 							color: "#ffffff"; selectionColor: Theme.accent; selectByMouse: true; wrapMode: TextEdit.Wrap
-							font { family: Theme.font; pixelSize: 15 }
+							font { family: Theme.font; weight: Font.Medium; pixelSize: 15 }
 							onCursorRectangleChanged: { const r = cursorRectangle; if (r.y < fl.contentY) fl.contentY = r.y; else if (r.y + r.height > fl.contentY + fl.height) fl.contentY = r.y + r.height - fl.height }
 							Keys.onEscapePressed: win.done()
 						}
@@ -161,7 +161,7 @@ ShellRoot {
 						height: 32; width: label !== "" ? t.implicitWidth + 24 : 32; radius: 16
 						color: on ? "#3a3a3c" : bm.containsMouse ? "#2c2c2e" : "transparent"
 						Ico { anchors.centerIn: parent; visible: b.label === ""; name: b.icon; size: 16; color: "#ffffff"; filled: b.icon === "playfill" || b.icon === "pausefill" }
-						Text { id: t; anchors.centerIn: parent; text: b.label; color: "#ffffff"; font { family: Theme.font; pixelSize: 12; weight: Font.DemiBold } }
+						Text { id: t; anchors.centerIn: parent; text: b.label; color: "#ffffff"; font { family: Theme.font; pixelSize: 12; weight: Font.Bold } }
 						MouseArea { id: bm; anchors.fill: parent; hoverEnabled: true; onClicked: b.hit() }
 					}
 					Row {
@@ -170,7 +170,7 @@ ShellRoot {
 						Btn { icon: win.playing || win.count > 0 ? "pausefill" : "playfill"; onHit: win.play() }
 						Btn { icon: "restart"; onHit: { win.at = 0; win.playing = false } }
 						Btn { icon: "minus"; onHit: win.faster(-10) }
-						Text { anchors.verticalCenter: parent.verticalCenter; text: Math.round(win.wpm) + " wpm"; color: "#ffffff"; font { family: Theme.font; pixelSize: 12; features: { "tnum": 1 } } }
+						Text { anchors.verticalCenter: parent.verticalCenter; text: Math.round(win.wpm) + " wpm"; color: "#ffffff"; font { family: Theme.font; weight: Font.Medium; pixelSize: 12; features: { "tnum": 1 } } }
 						Btn { icon: "plus"; onHit: win.faster(10) }
 						Btn { label: "A−"; onHit: win.bigger(-3) }
 						Btn { label: "A+"; onHit: win.bigger(3) }
@@ -179,7 +179,7 @@ ShellRoot {
 					}
 					Row {
 						anchors.right: parent.right; spacing: 4
-						Text { anchors.verticalCenter: parent.verticalCenter; visible: !win.editing && win.wordCount > 0; text: win.clock(win.speed > 0 ? Math.max(0, (win.length - win.at) / win.speed) : 0); color: "#8e8e93"; rightPadding: 4; font { family: Theme.font; pixelSize: 12; features: { "tnum": 1 } } }
+						Text { anchors.verticalCenter: parent.verticalCenter; visible: !win.editing && win.wordCount > 0; text: win.clock(win.speed > 0 ? Math.max(0, (win.length - win.at) / win.speed) : 0); color: "#8e8e93"; rightPadding: 4; font { family: Theme.font; weight: Font.Medium; pixelSize: 12; features: { "tnum": 1 } } }
 						Btn { visible: !win.editing; icon: "pen"; onHit: win.edit() }
 						Btn { visible: !win.editing; icon: "folder"; onHit: files.open(["txt", "md"], p => { opener.path = p; opener.reload() }) }
 						Btn { visible: win.editing; label: "Done"; on: true; onHit: win.done() }

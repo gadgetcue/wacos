@@ -146,7 +146,7 @@ Family {
 					Para { visible: fam.type === "news"; x: 8; y: 20; width: parent.width - 16; height: 36; px: 13.5; bold: true; text: modelData.name }
 					T { visible: fam.type === "cricket"; x: 8; y: 4; width: parent.width - 70; height: 16; px: 11.5; bold: true; color: WidgetStore.dim; text: modelData.name }
 					Rectangle { visible: fam.type === "cricket" && modelData.change > 0; x: parent.width - 50; y: 4; width: 42; height: 16; radius: 8; color: W.red; T { anchors.fill: parent; px: 9.5; bold: true; align: 1; text: "LIVE" } }
-					Text { visible: fam.type === "cricket"; x: 8; y: 22; width: parent.width - 16; color: WidgetStore.ink; font.family: Theme.font; font.pixelSize: 15; font.weight: Font.DemiBold; lineHeight: 1.15; text: modelData.value; maximumLineCount: 2; elide: Text.ElideRight }
+					Text { visible: fam.type === "cricket"; x: 8; y: 22; width: parent.width - 16; color: WidgetStore.ink; font.family: Theme.font; font.pixelSize: 15; font.weight: Font.Bold; lineHeight: 1.15; text: modelData.value; maximumLineCount: 2; elide: Text.ElideRight }
 					T { visible: fam.type === "cricket"; x: 8; y: 68; width: parent.width - 16; height: 18; px: 11.5; color: WidgetStore.dim; text: modelData.sub || "" }
 					T { visible: !parent.story; x: 8; y: 4; width: parent.width * 0.55; height: 20; px: 14; bold: true; text: modelData.name }
 					T { visible: !parent.story; x: 8; y: 24; width: parent.width * 0.55; height: 16; px: 11.5; color: WidgetStore.dim; text: modelData.sub || "" }

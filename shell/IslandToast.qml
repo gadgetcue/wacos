@@ -75,7 +75,7 @@ IslandFace {
 					width: parent.width; visible: text !== ""
 					text: toast.what; textFormat: Text.PlainText
 					wrapMode: Text.Wrap; maximumLineCount: toast.full ? 14 : 6; elide: Text.ElideRight
-					color: Qt.rgba(1, 1, 1, toast.full ? 0.84 : 0.65); font { family: Theme.font; pixelSize: 13 }
+					color: Qt.rgba(1, 1, 1, toast.full ? 0.84 : 0.65); font { family: Theme.font; weight: Font.Medium; pixelSize: 13 }
 				}
 			}
 		}

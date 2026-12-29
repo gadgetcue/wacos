@@ -41,7 +41,7 @@ ColumnLayout {
 							}
 						}
 					}
-					Text { anchors.horizontalCenter: parent.horizontalCenter; y: 70; text: look.modelData.name; color: look.on ? SetUi.text : SetUi.dim; font { family: Theme.font; pixelSize: 13; weight: look.on ? Font.DemiBold : Font.Normal } }
+					Text { anchors.horizontalCenter: parent.horizontalCenter; y: 70; text: look.modelData.name; color: look.on ? SetUi.text : SetUi.dim; font { family: Theme.font; pixelSize: 13; weight: look.on ? Font.Bold : Font.Medium } }
 					MouseArea { anchors.fill: parent; onClicked: { Prefs.setOpt("appearance-auto", look.modelData.auto === true); if (!look.modelData.auto) Prefs.dark = look.modelData.dark } }
 				}
 			}
@@ -80,9 +80,9 @@ ColumnLayout {
 		SetRow {
 			label: "Transparency"
 			detail: "Toward Tinted: more blur and a stronger tint."
-			Text { anchors.verticalCenter: parent.verticalCenter; text: "Clear"; color: SetUi.dim; font { family: Theme.font; pixelSize: SetUi.caption } }
+			Text { anchors.verticalCenter: parent.verticalCenter; text: "Clear"; color: SetUi.dim; font { family: Theme.font; weight: Font.Medium; pixelSize: SetUi.caption } }
 			WSlider { value: Prefs.glassLevel / 100; onMoved: v => Prefs.glassLevel = Math.round(v * 100) }
-			Text { anchors.verticalCenter: parent.verticalCenter; text: "Tinted"; color: SetUi.dim; font { family: Theme.font; pixelSize: SetUi.caption } }
+			Text { anchors.verticalCenter: parent.verticalCenter; text: "Tinted"; color: SetUi.dim; font { family: Theme.font; weight: Font.Medium; pixelSize: SetUi.caption } }
 		}
 		SetRow {
 			label: "Edge bending"

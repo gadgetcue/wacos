@@ -53,3 +53,9 @@ Active=false
 
 [Xwayland]
 Scale=1
+
+# Windows open and close as in MacDock: 220 ms in, 180 out, from 95% of their size.
+[Effect-scale]
+Duration=220
+InScale=0.95
+OutScale=0.95

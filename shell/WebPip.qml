@@ -123,8 +123,8 @@ PanelWindow {
 				Knob { id: playBtn; width: 46; height: 46; radius: 23; glyph: 20; icon: pip.paused ? "playfill" : "pausefill"; onClicked: pip.page.run(Scripts.pipToggle, p => { if (p !== null) pip.paused = p }) }
 				Knob { id: fwdBtn; anchors.verticalCenter: parent.verticalCenter; icon: "ffwd"; onClicked: pip.page.run(Scripts.pipSeek(10)) }
 			}
-			Text { x: 14; anchors { bottom: parent.bottom; bottomMargin: 16 } visible: pip.length > 0; text: pip.clock(pip.at); color: "#ffffff"; font { family: Theme.font; pixelSize: 11 } }
-			Text { anchors { right: parent.right; rightMargin: 14; bottom: parent.bottom; bottomMargin: 16 } visible: pip.length > 0; text: pip.clock(pip.length); color: "#ffffff"; font { family: Theme.font; pixelSize: 11 } }
+			Text { x: 14; anchors { bottom: parent.bottom; bottomMargin: 16 } visible: pip.length > 0; text: pip.clock(pip.at); color: "#ffffff"; font { family: Theme.font; weight: Font.Medium; pixelSize: 11 } }
+			Text { anchors { right: parent.right; rightMargin: 14; bottom: parent.bottom; bottomMargin: 16 } visible: pip.length > 0; text: pip.clock(pip.length); color: "#ffffff"; font { family: Theme.font; weight: Font.Medium; pixelSize: 11 } }
 			Rectangle {
 				visible: pip.length > 0
 				x: 14; width: parent.width - 28; height: 3; radius: 1.5; anchors { bottom: parent.bottom; bottomMargin: 9 } color: Qt.rgba(1, 1, 1, 0.3)

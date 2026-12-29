@@ -21,6 +21,6 @@ Rectangle {
 	Behavior on scale { NumberAnimation { duration: Theme.fast; easing.type: Easing.OutCubic } }
 	Behavior on color { ColorAnimation { duration: Theme.fast } }
 	Ico { visible: b.icon !== ""; anchors.centerIn: parent; name: b.icon; size: Math.round(b.size * 0.56); color: b.tint; filled: b.filled }
-	Text { id: text; visible: b.label !== ""; anchors.centerIn: parent; text: b.label; color: b.tint; font { family: Theme.font; pixelSize: 12; weight: Font.Medium } }
+	Text { id: text; visible: b.label !== ""; anchors.centerIn: parent; text: b.label; color: b.tint; font { family: Theme.font; pixelSize: 12; weight: Font.DemiBold } }
 	MouseArea { id: area; anchors.fill: parent; hoverEnabled: true; onClicked: b.clicked() }
 }

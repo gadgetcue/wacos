@@ -43,7 +43,7 @@ Flickable {
 			horizontalAlignment: Text.AlignHCenter
 			text: "No results for “" + view.query + "”"; color: SetUi.dim
 			elide: Text.ElideRight
-			font { family: Theme.font; pixelSize: 17; weight: Font.DemiBold }
+			font { family: Theme.font; pixelSize: 17; weight: Font.Bold }
 		}
 	}
 }

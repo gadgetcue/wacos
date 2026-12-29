@@ -99,7 +99,7 @@ Item {
 				readonly property real reach: dial.shape === "round" ? dial.r * 0.72 : Math.min((dial.width / 2 - dial.r * 0.32) / Math.max(0.0001, Math.abs(Math.sin(a))), (dial.height / 2 - dial.r * 0.32) / Math.max(0.0001, Math.abs(Math.cos(a))))
 				text: index + 1
 				color: sb.plain
-				font { family: Theme.font; pixelSize: dial.r * 0.17; weight: Font.DemiBold }
+				font { family: Theme.font; pixelSize: dial.r * 0.17; weight: Font.Bold }
 				x: dial.width / 2 + Math.sin(a) * reach - width / 2
 				y: dial.height / 2 - Math.cos(a) * reach - height / 2
 			}
@@ -117,11 +117,11 @@ Item {
 		readonly property int first: new Date(d.getFullYear(), d.getMonth(), 1).getDay()
 		readonly property int days: new Date(d.getFullYear(), d.getMonth() + 1, 0).getDate()
 		readonly property real cell: Math.min(width / 7, height / 8)
-		Text { id: mname; text: Qt.formatDate(month.d, "MMMM").toUpperCase(); color: sb.night ? "#ff3b30" : "#ff453a"; font { family: Theme.font; pixelSize: month.cell * 0.5; weight: Font.Bold; letterSpacing: 1 } }
+		Text { id: mname; text: Qt.formatDate(month.d, "MMMM").toUpperCase(); color: sb.night ? "#ff3b30" : "#ff453a"; font { family: Theme.font; pixelSize: month.cell * 0.5; weight: Font.ExtraBold; letterSpacing: 1 } }
 		Grid {
 			y: month.cell
 			columns: 7
-			Repeater { model: ["S", "M", "T", "W", "T", "F", "S"]; Text { required property string modelData; width: month.cell; height: month.cell * 0.8; text: modelData; color: sb.soft; horizontalAlignment: Text.AlignHCenter; font { family: Theme.font; pixelSize: month.cell * 0.36; weight: Font.DemiBold } } }
+			Repeater { model: ["S", "M", "T", "W", "T", "F", "S"]; Text { required property string modelData; width: month.cell; height: month.cell * 0.8; text: modelData; color: sb.soft; horizontalAlignment: Text.AlignHCenter; font { family: Theme.font; pixelSize: month.cell * 0.36; weight: Font.Bold } } }
 			Repeater {
 				model: month.first + month.days
 				Item {
@@ -130,7 +130,7 @@ Item {
 					readonly property bool today: day === month.d.getDate()
 					width: month.cell; height: month.cell
 					Rectangle { anchors.centerIn: parent; visible: parent.today; width: month.cell * 0.86; height: width; radius: width / 2; color: sb.night ? "#ff3b30" : "#ff453a" }
-					Text { anchors.centerIn: parent; visible: parent.day > 0; text: parent.day; color: parent.today ? (sb.night ? "#000000" : "#ffffff") : sb.plain; font { family: Theme.font; pixelSize: month.cell * 0.46; weight: Font.DemiBold } }
+					Text { anchors.centerIn: parent; visible: parent.day > 0; text: parent.day; color: parent.today ? (sb.night ? "#000000" : "#ffffff") : sb.plain; font { family: Theme.font; pixelSize: month.cell * 0.46; weight: Font.Bold } }
 				}
 			}
 		}
@@ -151,20 +151,20 @@ Item {
 		Column {
 			anchors { fill: parent; margins: sb.u * 6 }
 			spacing: sb.u * 1.5
-			Text { text: sb.weather && sb.weather.place ? String(sb.weather.place.name || sb.weather.place) : "Weather"; color: sb.plain; font { family: Theme.font; pixelSize: sb.u * 5; weight: Font.DemiBold } }
+			Text { text: sb.weather && sb.weather.place ? String(sb.weather.place.name || sb.weather.place) : "Weather"; color: sb.plain; font { family: Theme.font; pixelSize: sb.u * 5; weight: Font.Bold } }
 			Text { text: parent.parent.cur && parent.parent.cur.temperature_2m !== undefined ? Math.round(parent.parent.cur.temperature_2m) + "°" : "--"; color: sb.ink; font { family: Theme.font; pixelSize: sb.u * 22; weight: Font.Light } }
-			Text { width: parent.width; wrapMode: Text.Wrap; text: parent.parent.cur ? "Feels like " + Math.round(parent.parent.cur.apparent_temperature !== undefined ? parent.parent.cur.apparent_temperature : parent.parent.cur.temperature_2m) + "°" : "Open Weather once to fill this in."; color: sb.soft; font { family: Theme.font; pixelSize: sb.u * 4 } }
+			Text { width: parent.width; wrapMode: Text.Wrap; text: parent.parent.cur ? "Feels like " + Math.round(parent.parent.cur.apparent_temperature !== undefined ? parent.parent.cur.apparent_temperature : parent.parent.cur.temperature_2m) + "°" : "Open Weather once to fill this in."; color: sb.soft; font { family: Theme.font; weight: Font.Medium; pixelSize: sb.u * 4 } }
 		}
 	}
 	component DateCard: Card {
 		Column {
 			anchors.centerIn: parent
-			Text { anchors.horizontalCenter: parent.horizontalCenter; text: Qt.formatDate(sb.now, "dddd").toUpperCase(); color: sb.night ? "#ff3b30" : "#ff453a"; font { family: Theme.font; pixelSize: sb.u * 6; weight: Font.Bold; letterSpacing: 2 } }
-			Text { anchors.horizontalCenter: parent.horizontalCenter; text: sb.now.getDate(); color: sb.plain; font { family: Theme.font; pixelSize: sb.u * 40; weight: Font.DemiBold } }
+			Text { anchors.horizontalCenter: parent.horizontalCenter; text: Qt.formatDate(sb.now, "dddd").toUpperCase(); color: sb.night ? "#ff3b30" : "#ff453a"; font { family: Theme.font; pixelSize: sb.u * 6; weight: Font.ExtraBold; letterSpacing: 2 } }
+			Text { anchors.horizontalCenter: parent.horizontalCenter; text: sb.now.getDate(); color: sb.plain; font { family: Theme.font; pixelSize: sb.u * 40; weight: Font.Bold } }
 		}
 	}
 	component DigitalCard: Card {
-		Text { anchors.centerIn: parent; text: sb.hm(sb.now); color: sb.ink; fontSizeMode: Text.HorizontalFit; width: parent.width * 0.86; horizontalAlignment: Text.AlignHCenter; font { family: Theme.font; pixelSize: sb.u * 30; weight: Font.DemiBold; features: { "tnum": 1 } } }
+		Text { anchors.centerIn: parent; text: sb.hm(sb.now); color: sb.ink; fontSizeMode: Text.HorizontalFit; width: parent.width * 0.86; horizontalAlignment: Text.AlignHCenter; font { family: Theme.font; pixelSize: sb.u * 30; weight: Font.Bold; features: { "tnum": 1 } } }
 	}
 
 	// A digit that rolls up into the next one.
@@ -179,8 +179,8 @@ Item {
 		onDigitChanged: { if (!sb.anim) { shown = digit; return } old = shown; shown = digit; slide.restart() }
 		property real t: 1
 		NumberAnimation { id: slide; target: roll; property: "t"; from: 0; to: 1; duration: 260; easing.type: Easing.OutCubic }
-		Text { y: -roll.t * roll.height; width: roll.width; horizontalAlignment: Text.AlignHCenter; text: roll.old; color: sb.ink; opacity: 1 - roll.t; font { family: Theme.font; pixelSize: roll.size; weight: Font.DemiBold } }
-		Text { y: (1 - roll.t) * roll.height; width: roll.width; horizontalAlignment: Text.AlignHCenter; text: roll.shown; color: sb.ink; font { family: Theme.font; pixelSize: roll.size; weight: Font.DemiBold } }
+		Text { y: -roll.t * roll.height; width: roll.width; horizontalAlignment: Text.AlignHCenter; text: roll.old; color: sb.ink; opacity: 1 - roll.t; font { family: Theme.font; pixelSize: roll.size; weight: Font.Bold } }
+		Text { y: (1 - roll.t) * roll.height; width: roll.width; horizontalAlignment: Text.AlignHCenter; text: roll.shown; color: sb.ink; font { family: Theme.font; pixelSize: roll.size; weight: Font.Bold } }
 	}
 
 	// A coarse map of the land, one letter per 5 degrees ("#" is land). Drawn for WacOS.
@@ -231,8 +231,8 @@ Item {
 	}
 
 	Component { id: fDigital; Item {
-		Text { anchors.centerIn: parent; anchors.verticalCenterOffset: -sb.u * 4; text: sb.hm(sb.now); color: sb.ink; font { family: Theme.font; pixelSize: sb.u * 52; weight: Font.DemiBold; features: { "tnum": 1 } } }
-		Text { anchors { horizontalCenter: parent.horizontalCenter; bottom: parent.bottom; bottomMargin: sb.u * 12 } text: Qt.formatDate(sb.now, "dddd, d MMMM"); color: sb.soft; font { family: Theme.font; pixelSize: sb.u * 6; weight: Font.Medium } }
+		Text { anchors.centerIn: parent; anchors.verticalCenterOffset: -sb.u * 4; text: sb.hm(sb.now); color: sb.ink; font { family: Theme.font; pixelSize: sb.u * 52; weight: Font.Bold; features: { "tnum": 1 } } }
+		Text { anchors { horizontalCenter: parent.horizontalCenter; bottom: parent.bottom; bottomMargin: sb.u * 12 } text: Qt.formatDate(sb.now, "dddd, d MMMM"); color: sb.soft; font { family: Theme.font; pixelSize: sb.u * 6; weight: Font.DemiBold } }
 	} }
 	Component { id: fRolling; Item {
 		readonly property string t: Qt.formatTime(sb.now, sb.h24 ? "HHmmss" : "hhmmss")
@@ -244,7 +244,7 @@ Item {
 					required property int index
 					readonly property bool colon: index === 2 || index === 5
 					width: colon ? sb.u * 10 : sb.u * 22; height: sb.u * 40
-					Text { visible: parent.colon; anchors.centerIn: parent; text: ":"; color: sb.soft; font { family: Theme.font; pixelSize: sb.u * 30; weight: Font.DemiBold } }
+					Text { visible: parent.colon; anchors.centerIn: parent; text: ":"; color: sb.soft; font { family: Theme.font; pixelSize: sb.u * 30; weight: Font.Bold } }
 					Roll { visible: !parent.colon; anchors.centerIn: parent; size: sb.u * 34; digit: parent.colon ? "0" : parent.parent.parent.t[parent.index - (parent.index > 5 ? 2 : parent.index > 2 ? 1 : 0)] }
 				}
 			}
@@ -278,16 +278,16 @@ Item {
 				c.beginPath(); c.arc(sx, sy, h * 0.035, 0, 2 * Math.PI); c.fill()
 			}
 		}
-		Text { anchors { horizontalCenter: parent.horizontalCenter; top: parent.top; topMargin: sb.u * 34 } text: sb.hm(sb.now); color: sb.plain; font { family: Theme.font; pixelSize: sb.u * 22; weight: Font.DemiBold } }
-		Text { anchors { left: parent.left; leftMargin: parent.width * 0.1; bottom: parent.bottom; bottomMargin: sb.u * 14 } text: "Sunrise " + sb.hm(solar.t.rise); color: sb.soft; font { family: Theme.font; pixelSize: sb.u * 5 } }
-		Text { anchors { right: parent.right; rightMargin: parent.width * 0.1; bottom: parent.bottom; bottomMargin: sb.u * 14 } text: "Sunset " + sb.hm(solar.t.set); color: sb.soft; font { family: Theme.font; pixelSize: sb.u * 5 } }
+		Text { anchors { horizontalCenter: parent.horizontalCenter; top: parent.top; topMargin: sb.u * 34 } text: sb.hm(sb.now); color: sb.plain; font { family: Theme.font; pixelSize: sb.u * 22; weight: Font.Bold } }
+		Text { anchors { left: parent.left; leftMargin: parent.width * 0.1; bottom: parent.bottom; bottomMargin: sb.u * 14 } text: "Sunrise " + sb.hm(solar.t.rise); color: sb.soft; font { family: Theme.font; weight: Font.Medium; pixelSize: sb.u * 5 } }
+		Text { anchors { right: parent.right; rightMargin: parent.width * 0.1; bottom: parent.bottom; bottomMargin: sb.u * 14 } text: "Sunset " + sb.hm(solar.t.set); color: sb.soft; font { family: Theme.font; weight: Font.Medium; pixelSize: sb.u * 5 } }
 	} }
 	Component { id: fNumeral; Item {
-		Text { anchors { verticalCenter: parent.verticalCenter; left: parent.left; leftMargin: parent.width * 0.08 } text: Qt.formatTime(sb.now, sb.h24 ? "HH" : "h"); color: sb.ink; font { family: Theme.font; pixelSize: sb.u * 78; weight: Font.Bold } }
+		Text { anchors { verticalCenter: parent.verticalCenter; left: parent.left; leftMargin: parent.width * 0.08 } text: Qt.formatTime(sb.now, sb.h24 ? "HH" : "h"); color: sb.ink; font { family: Theme.font; pixelSize: sb.u * 78; weight: Font.ExtraBold } }
 		Column {
 			anchors { verticalCenter: parent.verticalCenter; right: parent.right; rightMargin: parent.width * 0.1 }
-			Text { anchors.right: parent.right; text: Qt.formatTime(sb.now, "mm"); color: sb.plain; font { family: Theme.font; pixelSize: sb.u * 34; weight: Font.DemiBold } }
-			Text { anchors.right: parent.right; text: Qt.formatDate(sb.now, "ddd d MMM"); color: sb.soft; font { family: Theme.font; pixelSize: sb.u * 7; weight: Font.Medium } }
+			Text { anchors.right: parent.right; text: Qt.formatTime(sb.now, "mm"); color: sb.plain; font { family: Theme.font; pixelSize: sb.u * 34; weight: Font.Bold } }
+			Text { anchors.right: parent.right; text: Qt.formatDate(sb.now, "ddd d MMM"); color: sb.soft; font { family: Theme.font; pixelSize: sb.u * 7; weight: Font.DemiBold } }
 		}
 	} }
 	Component { id: fMap; Item {
@@ -313,7 +313,7 @@ Item {
 				}
 			}
 		}
-		Text { anchors { horizontalCenter: parent.horizontalCenter; bottom: parent.bottom; bottomMargin: sb.u * 5 } text: sb.hm(sb.now); color: sb.ink; font { family: Theme.font; pixelSize: sb.u * 14; weight: Font.DemiBold } }
+		Text { anchors { horizontalCenter: parent.horizontalCenter; bottom: parent.bottom; bottomMargin: sb.u * 5 } text: sb.hm(sb.now); color: sb.ink; font { family: Theme.font; pixelSize: sb.u * 14; weight: Font.Bold } }
 	} }
 	Component { id: fWorld; Item {
 		readonly property var places: [["Local", null], ["London", 0], ["New York", -5], ["Tokyo", 9], ["Sydney", 10], ["Dubai", 4]]
@@ -325,12 +325,12 @@ Item {
 				Column {
 					required property var modelData
 					readonly property date t: modelData[1] === null ? sb.now : new Date(sb.now.getTime() + (sb.now.getTimezoneOffset() + modelData[1] * 60) * 60000)
-					Text { text: modelData[0]; color: sb.soft; font { family: Theme.font; pixelSize: sb.u * 5; weight: Font.Medium } }
-					Text { text: sb.hm(parent.t); color: modelData[1] === null ? sb.ink : sb.plain; font { family: Theme.font; pixelSize: sb.u * 17; weight: Font.DemiBold } }
+					Text { text: modelData[0]; color: sb.soft; font { family: Theme.font; pixelSize: sb.u * 5; weight: Font.DemiBold } }
+					Text { text: sb.hm(parent.t); color: modelData[1] === null ? sb.ink : sb.plain; font { family: Theme.font; pixelSize: sb.u * 17; weight: Font.Bold } }
 				}
 			}
 		}
-		Text { anchors { horizontalCenter: parent.horizontalCenter; bottom: parent.bottom; bottomMargin: sb.u * 5 } text: "Standard time, without summer time"; color: sb.soft; font { family: Theme.font; pixelSize: sb.u * 3 } }
+		Text { anchors { horizontalCenter: parent.horizontalCenter; bottom: parent.bottom; bottomMargin: sb.u * 5 } text: "Standard time, without summer time"; color: sb.soft; font { family: Theme.font; weight: Font.Medium; pixelSize: sb.u * 3 } }
 	} }
 	Component { id: fFloat; Item {
 		Text {
@@ -353,8 +353,8 @@ Item {
 		Column {
 			anchors.centerIn: parent
 			spacing: -sb.u * 9
-			Text { anchors.horizontalCenter: parent.horizontalCenter; text: Qt.formatTime(sb.now, sb.h24 ? "HH" : "hh"); color: sb.ink; font { family: Theme.font; pixelSize: sb.u * 52; weight: Font.Bold } }
-			Text { anchors.horizontalCenter: parent.horizontalCenter; text: Qt.formatTime(sb.now, "mm"); color: sb.plain; font { family: Theme.font; pixelSize: sb.u * 52; weight: Font.Bold } }
+			Text { anchors.horizontalCenter: parent.horizontalCenter; text: Qt.formatTime(sb.now, sb.h24 ? "HH" : "hh"); color: sb.ink; font { family: Theme.font; pixelSize: sb.u * 52; weight: Font.ExtraBold } }
+			Text { anchors.horizontalCenter: parent.horizontalCenter; text: Qt.formatTime(sb.now, "mm"); color: sb.plain; font { family: Theme.font; pixelSize: sb.u * 52; weight: Font.ExtraBold } }
 		}
 	} }
 	Component { id: fMinimal; Item {
@@ -385,9 +385,9 @@ Item {
 			Column {
 				anchors.verticalCenter: parent.verticalCenter
 				width: sb.u * 70; spacing: sb.u * 2
-				Text { width: parent.width; elide: Text.ElideRight; text: parent.parent.parent.player ? (parent.parent.parent.player.trackTitle || "Not Playing") : "Not Playing"; color: sb.plain; font { family: Theme.font; pixelSize: sb.u * 8; weight: Font.DemiBold } }
-				Text { width: parent.width; elide: Text.ElideRight; text: parent.parent.parent.player ? (parent.parent.parent.player.trackArtist || "") : ""; color: sb.soft; font { family: Theme.font; pixelSize: sb.u * 5.5 } }
-				Text { text: sb.hm(sb.now); color: sb.ink; font { family: Theme.font; pixelSize: sb.u * 14; weight: Font.DemiBold } }
+				Text { width: parent.width; elide: Text.ElideRight; text: parent.parent.parent.player ? (parent.parent.parent.player.trackTitle || "Not Playing") : "Not Playing"; color: sb.plain; font { family: Theme.font; pixelSize: sb.u * 8; weight: Font.Bold } }
+				Text { width: parent.width; elide: Text.ElideRight; text: parent.parent.parent.player ? (parent.parent.parent.player.trackArtist || "") : ""; color: sb.soft; font { family: Theme.font; weight: Font.Medium; pixelSize: sb.u * 5.5 } }
+				Text { text: sb.hm(sb.now); color: sb.ink; font { family: Theme.font; pixelSize: sb.u * 14; weight: Font.Bold } }
 			}
 		}
 	} }
@@ -414,11 +414,11 @@ Item {
 		Rectangle { anchors { left: parent.left; right: parent.right; bottom: parent.bottom } height: parent.height * 0.45; gradient: Gradient { GradientStop { position: 0; color: "transparent" } GradientStop { position: 1; color: Qt.rgba(0, 0, 0, 0.7) } } }
 		Column {
 			anchors { left: parent.left; bottom: parent.bottom; margins: sb.u * 8 }
-			Text { text: sb.hm(sb.now); color: sb.plain; font { family: Theme.font; pixelSize: sb.u * 22; weight: Font.DemiBold } }
+			Text { text: sb.hm(sb.now); color: sb.plain; font { family: Theme.font; pixelSize: sb.u * 22; weight: Font.Bold } }
 			Text {
 				visible: Saver.sw("standby-captions")
 				text: Qt.formatDate(sb.now, "dddd, d MMMM") + (ph.files.length > 0 ? "  ·  " + Saver.photoFolder.split("/").pop() : "")
-				color: sb.soft; font { family: Theme.font; pixelSize: sb.u * 4.5; weight: Font.Medium }
+				color: sb.soft; font { family: Theme.font; pixelSize: sb.u * 4.5; weight: Font.DemiBold }
 			}
 		}
 	} }
@@ -442,7 +442,7 @@ Item {
 				c.beginPath(); c.arc(r, r, r * 0.8, -Math.PI / 2, -Math.PI / 2 + 2 * Math.PI * Math.max(0.02, level)); c.stroke()
 			}
 		}
-		Text { anchors.centerIn: parent; text: Math.round((UPower.displayDevice ? UPower.displayDevice.percentage : 0) * 100); color: sb.plain; font { family: Theme.font; pixelSize: sb.u * 3; weight: Font.DemiBold } }
+		Text { anchors.centerIn: parent; text: Math.round((UPower.displayDevice ? UPower.displayDevice.percentage : 0) * 100); color: sb.plain; font { family: Theme.font; pixelSize: sb.u * 3; weight: Font.Bold } }
 	}
 	// Page dots, shown for a moment after a change.
 	Row {

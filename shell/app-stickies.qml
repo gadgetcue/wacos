@@ -193,7 +193,7 @@ ShellRoot {
 						wrapMode: TextEdit.Wrap
 						selectByMouse: true
 						color: win.ink; selectionColor: Qt.rgba(0, 0.35, 0.9, 0.3); selectedTextColor: win.ink
-						font { family: Theme.font; pixelSize: 14 }
+						font { family: Theme.font; weight: Font.Medium; pixelSize: 14 }
 						onTextChanged: win.stash()
 						onCursorRectangleChanged: flick.follow(cursorRectangle)
 						Keys.onPressed: e => {
@@ -257,7 +257,7 @@ ShellRoot {
 						color: Theme.dark ? "#2a2c34" : "#ffffff"
 						scale: ask.shown ? 1 : 0.95
 						Behavior on scale { NumberAnimation { duration: Theme.fast; easing.type: Easing.OutCubic } }
-						Text { x: 14; y: 16; width: parent.width - 28; horizontalAlignment: Text.AlignHCenter; wrapMode: Text.WordWrap; text: "Delete this sticky note?"; color: Theme.text; font { family: Theme.font; pixelSize: 13; weight: Font.DemiBold } }
+						Text { x: 14; y: 16; width: parent.width - 28; horizontalAlignment: Text.AlignHCenter; wrapMode: Text.WordWrap; text: "Delete this sticky note?"; color: Theme.text; font { family: Theme.font; pixelSize: 13; weight: Font.Bold } }
 						Row {
 							anchors { horizontalCenter: parent.horizontalCenter; bottom: parent.bottom; bottomMargin: 14 } spacing: 8
 							UiButton { text: "Cancel"; height: 30; onClicked: ask.shown = false }

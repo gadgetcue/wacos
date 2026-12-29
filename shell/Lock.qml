@@ -73,8 +73,8 @@ Scope {
 				anchors.horizontalCenter: parent.horizontalCenter
 				y: parent.height * 0.12
 				spacing: 2
-				Text { anchors.horizontalCenter: parent.horizontalCenter; text: Qt.formatDate(clock.date, "dddd, d MMMM"); color: "#ffffff"; opacity: 0.9; font { family: Theme.font; pixelSize: 22; weight: Font.Medium } }
-				Text { anchors.horizontalCenter: parent.horizontalCenter; text: Prefs.opt("lock-clock-24h", false) === true ? Qt.formatTime(clock.date, "HH:mm") : Qt.formatTime(clock.date, "h:mm AP").replace(/ ?[AP]M$/i, ""); color: "#ffffff"; font { family: Theme.font; pixelSize: 108; weight: Font.DemiBold } }
+				Text { anchors.horizontalCenter: parent.horizontalCenter; text: Qt.formatDate(clock.date, "dddd, d MMMM"); color: "#ffffff"; opacity: 0.9; font { family: Theme.font; pixelSize: 22; weight: Font.DemiBold } }
+				Text { anchors.horizontalCenter: parent.horizontalCenter; text: Prefs.opt("lock-clock-24h", false) === true ? Qt.formatTime(clock.date, "HH:mm") : Qt.formatTime(clock.date, "h:mm AP").replace(/ ?[AP]M$/i, ""); color: "#ffffff"; font { family: Theme.font; pixelSize: 108; weight: Font.Bold } }
 			}
 
 			Column {
@@ -83,7 +83,7 @@ Scope {
 				anchors.bottomMargin: parent.height * 0.14
 				spacing: 12
 				Avatar { anchors.horizontalCenter: parent.horizontalCenter; size: 72 }
-				Text { anchors.horizontalCenter: parent.horizontalCenter; text: Shell.userName; color: "#ffffff"; font { family: Theme.font; pixelSize: 16; weight: Font.DemiBold } }
+				Text { anchors.horizontalCenter: parent.horizontalCenter; text: Shell.userName; color: "#ffffff"; font { family: Theme.font; pixelSize: 16; weight: Font.Bold } }
 				Rectangle {
 					anchors.horizontalCenter: parent.horizontalCenter
 					width: 240; height: 36; radius: 18
@@ -93,7 +93,7 @@ Scope {
 						anchors { fill: parent; leftMargin: 16; rightMargin: 16 }
 						verticalAlignment: TextInput.AlignVCenter
 						echoMode: TextInput.Password
-						color: "#ffffff"; font { family: Theme.font; pixelSize: 14 }
+						color: "#ffffff"; font { family: Theme.font; weight: Font.Medium; pixelSize: 14 }
 						focus: true
 						enabled: !root.busy
 						clip: true
@@ -102,8 +102,8 @@ Scope {
 						Text { visible: !pw.text; anchors.verticalCenter: parent.verticalCenter; text: root.busy ? "Checking…" : "Enter Password"; color: Qt.rgba(1, 1, 1, 0.6); font: pw.font }
 					}
 				}
-				Text { anchors.horizontalCenter: parent.horizontalCenter; text: root.error; visible: text.length > 0; color: "#ffd0cc"; font { family: Theme.font; pixelSize: 13 } }
-				Text { anchors.horizontalCenter: parent.horizontalCenter; text: String(Prefs.opt("lock-message", "")); visible: text.length > 0; color: "#ffffff"; opacity: 0.85; font { family: Theme.font; pixelSize: 13 } }
+				Text { anchors.horizontalCenter: parent.horizontalCenter; text: root.error; visible: text.length > 0; color: "#ffd0cc"; font { family: Theme.font; weight: Font.Medium; pixelSize: 13 } }
+				Text { anchors.horizontalCenter: parent.horizontalCenter; text: String(Prefs.opt("lock-message", "")); visible: text.length > 0; color: "#ffffff"; opacity: 0.85; font { family: Theme.font; weight: Font.Medium; pixelSize: 13 } }
 			}
 		}
 	}

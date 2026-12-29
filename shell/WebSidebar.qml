@@ -41,7 +41,7 @@ Item {
 		model: [["groups", "", "tabs"], ["bookmarks", "", "book"], ["reading", "", "glasses"], ["history", "", "clock"]]
 		value: win.sideTab; onPicked: v => { win.sideTab = v; side.query = ""; find.text = "" }
 	}
-	Text { x: 24; y: 92; text: ({ groups: "Tabs", bookmarks: "Bookmarks", reading: "Reading List", history: "History" })[win.sideTab]; color: Theme.text; font { family: Theme.font; pixelSize: 17; weight: Font.Bold } }
+	Text { x: 24; y: 92; text: ({ groups: "Tabs", bookmarks: "Bookmarks", reading: "Reading List", history: "History" })[win.sideTab]; color: Theme.text; font { family: Theme.font; pixelSize: 17; weight: Font.ExtraBold } }
 	SideSearch {
 		id: find
 		visible: win.sideTab !== "groups"; y: 122
@@ -78,7 +78,7 @@ Item {
 						TextInput {
 							visible: side.renaming === ge.modelData.id
 							anchors { fill: parent; leftMargin: ge.textX; rightMargin: 18 } verticalAlignment: TextInput.AlignVCenter; clip: true
-							color: ge.on ? "#ffffff" : Theme.text; selectionColor: Theme.fillStrong; font { family: Theme.font; pixelSize: 13 }
+							color: ge.on ? "#ffffff" : Theme.text; selectionColor: Theme.fillStrong; font { family: Theme.font; weight: Font.Medium; pixelSize: 13 }
 							onVisibleChanged: if (visible) { text = ge.modelData.name; forceActiveFocus(); selectAll() }
 							onAccepted: { if (text.trim() !== "") side.store.saveGroup(ge.modelData.id, text.trim(), ge.modelData.tabs); side.renaming = "" }
 							onActiveFocusChanged: if (!activeFocus && visible) side.renaming = ""
@@ -150,7 +150,7 @@ Item {
 					TextInput {
 						id: nf
 						x: addFolder.textX; width: parent.width - x - 18; height: parent.height; verticalAlignment: TextInput.AlignVCenter; clip: true
-						color: Theme.text; font { family: Theme.font; pixelSize: 14; weight: Font.DemiBold }
+						color: Theme.text; font { family: Theme.font; pixelSize: 14; weight: Font.Bold }
 						onAccepted: { side.store.addFolder(text); text = ""; focus = false }
 						Text { visible: parent.text === ""; anchors.verticalCenter: parent.verticalCenter; text: "New Folder"; color: Theme.text2; font: parent.font }
 					}
@@ -169,9 +169,9 @@ Item {
 						required property var modelData
 						x: 10; width: parent.width - 20; height: 66; radius: 9; color: rma.containsMouse ? Theme.fill : "transparent"
 						Rectangle { visible: !re.modelData.read; x: 4; y: 13; width: 7; height: 7; radius: 3.5; color: Theme.accent }
-						Text { x: 16; y: 8; width: parent.width - 26; elide: Text.ElideRight; text: re.modelData.t; color: Theme.text; font { family: Theme.font; pixelSize: 13; weight: Font.DemiBold } }
-						Text { x: 16; y: 27; width: parent.width - 26; elide: Text.ElideRight; text: side.store.host(re.modelData.u); color: Theme.text2; font { family: Theme.font; pixelSize: 11 } }
-						Text { x: 16; y: 43; width: parent.width - 26; elide: Text.ElideRight; text: re.modelData.d; color: Theme.text2; opacity: 0.8; font { family: Theme.font; pixelSize: 11 } }
+						Text { x: 16; y: 8; width: parent.width - 26; elide: Text.ElideRight; text: re.modelData.t; color: Theme.text; font { family: Theme.font; pixelSize: 13; weight: Font.Bold } }
+						Text { x: 16; y: 27; width: parent.width - 26; elide: Text.ElideRight; text: side.store.host(re.modelData.u); color: Theme.text2; font { family: Theme.font; weight: Font.Medium; pixelSize: 11 } }
+						Text { x: 16; y: 43; width: parent.width - 26; elide: Text.ElideRight; text: re.modelData.d; color: Theme.text2; opacity: 0.8; font { family: Theme.font; weight: Font.Medium; pixelSize: 11 } }
 						MouseArea {
 							id: rma; anchors.fill: parent; hoverEnabled: true; acceptedButtons: Qt.LeftButton | Qt.RightButton | Qt.MiddleButton
 							onClicked: m => {
@@ -182,7 +182,7 @@ Item {
 						}
 					}
 				}
-				Text { visible: side.store.reading.length === 0; width: parent.width; topPadding: 30; horizontalAlignment: Text.AlignHCenter; wrapMode: Text.Wrap; text: "Save pages to read later with Share, Add to Reading List."; color: Theme.text2; font { family: Theme.font; pixelSize: 12 } }
+				Text { visible: side.store.reading.length === 0; width: parent.width; topPadding: 30; horizontalAlignment: Text.AlignHCenter; wrapMode: Text.Wrap; text: "Save pages to read later with Share, Add to Reading List."; color: Theme.text2; font { family: Theme.font; weight: Font.Medium; pixelSize: 12 } }
 			}
 
 			// ----- History -----
@@ -218,7 +218,7 @@ Item {
 						}
 					}
 				}
-				Text { visible: side.store.history.length === 0; width: parent.width; topPadding: 30; horizontalAlignment: Text.AlignHCenter; text: "No history"; color: Theme.text2; font { family: Theme.font; pixelSize: 12 } }
+				Text { visible: side.store.history.length === 0; width: parent.width; topPadding: 30; horizontalAlignment: Text.AlignHCenter; text: "No history"; color: Theme.text2; font { family: Theme.font; weight: Font.Medium; pixelSize: 12 } }
 			}
 		}
 	}
@@ -227,7 +227,7 @@ Item {
 		visible: win.sideTab === "history" && side.store.history.length > 0
 		anchors { left: parent.left; right: parent.right; bottom: parent.bottom; leftMargin: 20; rightMargin: 12; bottomMargin: 18 }
 		height: 30; radius: 15; color: Theme.fill
-		Text { anchors.centerIn: parent; text: "Clear History…"; color: Theme.text; font { family: Theme.font; pixelSize: 12 } }
+		Text { anchors.centerIn: parent; text: "Clear History…"; color: Theme.text; font { family: Theme.font; weight: Font.Medium; pixelSize: 12 } }
 		MouseArea { anchors.fill: parent; onClicked: win.pop = "clear" }
 	}
 }

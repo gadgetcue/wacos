@@ -50,8 +50,8 @@ ShellRoot {
 						width: parent.width; height: 66; radius: 22; color: win.card
 						Column {
 							x: 18; anchors.verticalCenter: parent.verticalCenter; spacing: 3
-							Text { text: "Phone Notifications"; color: Theme.text; font { family: Theme.font; pixelSize: 14; weight: Font.DemiBold } }
-							Text { text: win.on ? "This computer is visible as “" + win.computer + "”" : "Off. Nothing is listening."; color: Theme.text2; font { family: Theme.font; pixelSize: 11 } }
+							Text { text: "Phone Notifications"; color: Theme.text; font { family: Theme.font; pixelSize: 14; weight: Font.Bold } }
+							Text { text: win.on ? "This computer is visible as “" + win.computer + "”" : "Off. Nothing is listening."; color: Theme.text2; font { family: Theme.font; weight: Font.Medium; pixelSize: 11 } }
 						}
 						UiSwitch { anchors { right: parent.right; rightMargin: 18; verticalCenter: parent.verticalCenter } on: win.on; onToggled: v => win.set(v) }
 					}
@@ -62,11 +62,11 @@ ShellRoot {
 							id: how
 							x: 18; y: 16; width: parent.width - 36
 							wrapMode: Text.WordWrap; lineHeight: 1.35
-							color: Theme.text2; font { family: Theme.font; pixelSize: 12 }
+							color: Theme.text2; font { family: Theme.font; weight: Font.Medium; pixelSize: 12 }
 							text: "1. Install KDE Connect on your phone (free, Android and iPhone).\n2. Connect the phone to the same Wi-Fi as this computer.\n3. Switch on Phone Notifications here.\n4. Choose this computer in the phone app, or press Pair below when your phone appears.\n5. On the phone, allow KDE Connect to read notifications (Android). iPhone notifications do not come through this way; an iPhone shares files, ring and battery while the app is open."
 						}
 					}
-					Text { visible: win.on && win.devices.length === 0; anchors.horizontalCenter: parent.horizontalCenter; text: "Looking for phones…"; color: Theme.text2; font { family: Theme.font; pixelSize: 12 } }
+					Text { visible: win.on && win.devices.length === 0; anchors.horizontalCenter: parent.horizontalCenter; text: "Looking for phones…"; color: Theme.text2; font { family: Theme.font; weight: Font.Medium; pixelSize: 12 } }
 					Repeater {
 						model: win.devices
 						delegate: Rectangle {
@@ -76,9 +76,9 @@ ShellRoot {
 							Ico { x: 18; y: 18; name: "phone"; size: 22; color: Theme.accent }
 							Column {
 								x: 52; y: 14; spacing: 3
-								Text { text: dev.modelData.name; color: Theme.text; font { family: Theme.font; pixelSize: 14; weight: Font.DemiBold } }
+								Text { text: dev.modelData.name; color: Theme.text; font { family: Theme.font; pixelSize: 14; weight: Font.Bold } }
 								Text {
-									color: Theme.text2; font { family: Theme.font; pixelSize: 11 }
+									color: Theme.text2; font { family: Theme.font; weight: Font.Medium; pixelSize: 11 }
 									text: (dev.modelData.paired ? (dev.modelData.reachable ? "Connected" : "Not nearby") : "Not paired") + (dev.modelData.battery !== null ? " · Battery " + dev.modelData.battery + "%" : "")
 								}
 							}
@@ -91,7 +91,7 @@ ShellRoot {
 							}
 						}
 					}
-					Text { width: parent.width; visible: win.status !== ""; horizontalAlignment: Text.AlignHCenter; wrapMode: Text.WordWrap; text: win.status; color: Theme.text; font { family: Theme.font; pixelSize: 12 } }
+					Text { width: parent.width; visible: win.status !== ""; horizontalAlignment: Text.AlignHCenter; wrapMode: Text.WordWrap; text: win.status; color: Theme.text; font { family: Theme.font; weight: Font.Medium; pixelSize: 12 } }
 				}
 			}
 			UiFilePanel { id: picker }

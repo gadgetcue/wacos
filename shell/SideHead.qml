@@ -8,5 +8,5 @@ Text {
 	topPadding: 14; bottomPadding: 5
 	elide: Text.ElideRight
 	color: SetUi.dim
-	font { family: Theme.font; pixelSize: 12; weight: Font.DemiBold }
+	font { family: Theme.font; pixelSize: 12; weight: Font.Bold }
 }

@@ -169,8 +169,8 @@ Scope {
 						Rectangle {
 							visible: mi.plain; anchors.fill: parent; radius: 7
 							color: mi.on ? Theme.accent : "transparent"
-							Text { visible: !!mi.modelData.check; x: 8; anchors.verticalCenter: parent.verticalCenter; text: "✓"; color: mi.on ? Theme.accentText : Theme.text; font { family: Theme.font; pixelSize: 12; weight: Font.DemiBold } }
-							Text { x: 24; width: parent.width - 34; anchors.verticalCenter: parent.verticalCenter; text: mi.modelData.text || ""; elide: Text.ElideRight; color: mi.on ? Theme.accentText : Theme.text; font { family: Theme.font; pixelSize: 13 } }
+							Text { visible: !!mi.modelData.check; x: 8; anchors.verticalCenter: parent.verticalCenter; text: "✓"; color: mi.on ? Theme.accentText : Theme.text; font { family: Theme.font; pixelSize: 12; weight: Font.Bold } }
+							Text { x: 24; width: parent.width - 34; anchors.verticalCenter: parent.verticalCenter; text: mi.modelData.text || ""; elide: Text.ElideRight; color: mi.on ? Theme.accentText : Theme.text; font { family: Theme.font; weight: Font.Medium; pixelSize: 13 } }
 							MouseArea { id: mma; anchors.fill: parent; hoverEnabled: true; onClicked: { if (blinker.running) return; blinker.row = mi.index; blinker.run = mi.modelData.action || null; blinker.restart() } }
 						}
 					}

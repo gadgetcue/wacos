@@ -30,7 +30,7 @@ Item {
 	function tint(s) { let h = 0; for (let i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) % 360; return Qt.hsla(h / 360, 0.55, 0.52, 1) }
 	function open(u, m) { if (m && (m.button === Qt.MiddleButton || (m.modifiers & Qt.ControlModifier))) win.newTab(u, { next: true, background: true }); else win.go(u) }
 
-	component Title: Text { color: start.ink; font { family: Theme.font; pixelSize: 20; weight: Font.Bold } bottomPadding: 12; topPadding: 26 }
+	component Title: Text { color: start.ink; font { family: Theme.font; pixelSize: 20; weight: Font.ExtraBold } bottomPadding: 12; topPadding: 26 }
 
 	// a site as a rounded tile with its icon, or its first letter, and its name beneath
 	component Tile: Item {
@@ -49,9 +49,9 @@ Item {
 			scale: tma.pressed ? 0.94 : tma.containsMouse ? 1.04 : 1
 			Behavior on scale { NumberAnimation { duration: Theme.fast; easing.type: Easing.OutCubic } }
 			Image { id: icon; anchors.centerIn: parent; width: 36; height: 36; sourceSize: Qt.size(72, 72); source: face.known; asynchronous: true; visible: face.known !== "" }
-			Text { visible: face.known === ""; anchors.centerIn: parent; text: (tile.modelData.t || "?").charAt(0).toUpperCase(); color: "#ffffff"; font { family: Theme.font; pixelSize: 30; weight: Font.DemiBold } }
+			Text { visible: face.known === ""; anchors.centerIn: parent; text: (tile.modelData.t || "?").charAt(0).toUpperCase(); color: "#ffffff"; font { family: Theme.font; pixelSize: 30; weight: Font.Bold } }
 		}
-		Text { anchors { top: face.bottom; topMargin: 7; horizontalCenter: parent.horizontalCenter } width: 92; horizontalAlignment: Text.AlignHCenter; elide: Text.ElideRight; text: tile.modelData.t; color: start.ink; font { family: Theme.font; pixelSize: 12 } }
+		Text { anchors { top: face.bottom; topMargin: 7; horizontalCenter: parent.horizontalCenter } width: 92; horizontalAlignment: Text.AlignHCenter; elide: Text.ElideRight; text: tile.modelData.t; color: start.ink; font { family: Theme.font; weight: Font.Medium; pixelSize: 12 } }
 		MouseArea {
 			id: tma; anchors.fill: parent; hoverEnabled: true; acceptedButtons: Qt.LeftButton | Qt.RightButton | Qt.MiddleButton
 			onClicked: m => {
@@ -80,8 +80,8 @@ Item {
 				Ico { x: 24; anchors.verticalCenter: parent.verticalCenter; name: "hand"; size: 34; stroke: 1.5; color: Theme.text }
 				Column {
 					x: 76; width: parent.width - 100; anchors.verticalCenter: parent.verticalCenter; spacing: 4
-					Text { text: "Private Browsing"; color: Theme.text; font { family: Theme.font; pixelSize: 18; weight: Font.Bold } }
-					Text { width: parent.width; wrapMode: Text.Wrap; text: "Web won’t remember the pages you visit, what you search for or what you fill in once you close this window. Known trackers are always stopped."; color: Theme.text2; font { family: Theme.font; pixelSize: 12 } }
+					Text { text: "Private Browsing"; color: Theme.text; font { family: Theme.font; pixelSize: 18; weight: Font.ExtraBold } }
+					Text { width: parent.width; wrapMode: Text.Wrap; text: "Web won’t remember the pages you visit, what you search for or what you fill in once you close this window. Known trackers are always stopped."; color: Theme.text2; font { family: Theme.font; weight: Font.Medium; pixelSize: 12 } }
 				}
 			}
 
@@ -107,12 +107,12 @@ Item {
 				visible: start.store.opt("startPrivacy")
 				width: parent.width; height: 76; radius: 22; color: start.cardFill
 				Ico { x: 22; anchors.verticalCenter: parent.verticalCenter; name: "shield"; size: 28; stroke: 1.5; color: start.ink }
-				Text { id: big; x: 64; anchors.verticalCenter: parent.verticalCenter; text: start.store.blockedWeek; color: start.ink; font { family: Theme.font; pixelSize: 28; weight: Font.Bold } }
+				Text { id: big; x: 64; anchors.verticalCenter: parent.verticalCenter; text: start.store.blockedWeek; color: start.ink; font { family: Theme.font; pixelSize: 28; weight: Font.ExtraBold } }
 				Text {
 					x: big.x + big.width + 14; width: parent.width - x - 20; anchors.verticalCenter: parent.verticalCenter; wrapMode: Text.Wrap
 					text: start.store.blockedWeek === 0 ? "In the last seven days, Web has not met any known trackers. It stops them from following you across sites."
 						: "In the last seven days, Web stopped " + start.store.blockedWeek + (start.store.blockedWeek === 1 ? " tracker" : " trackers") + " from following you" + (start.store.topTrackers.length > 0 ? ". Seen most: " + start.store.topTrackers.slice(0, 3).map(t => t.name).join(", ") + "." : ".")
-					color: start.ink2; font { family: Theme.font; pixelSize: 13 }
+					color: start.ink2; font { family: Theme.font; weight: Font.Medium; pixelSize: 13 }
 				}
 			}
 
@@ -127,9 +127,9 @@ Item {
 						id: rc
 						required property var modelData
 						width: (readRow.width - 24) / 3; height: 76; radius: 18; color: rma.containsMouse ? Qt.lighter(start.cardFill, 1.3) : start.cardFill
-						Rectangle { x: 12; anchors.verticalCenter: parent.verticalCenter; width: 44; height: 44; radius: 12; color: start.tint(start.store.host(rc.modelData.u)); Text { anchors.centerIn: parent; text: start.store.host(rc.modelData.u).charAt(0).toUpperCase(); color: "#ffffff"; font { family: Theme.font; pixelSize: 20; weight: Font.DemiBold } } }
-						Text { x: 68; y: 14; width: parent.width - 80; elide: Text.ElideRight; maximumLineCount: 2; wrapMode: Text.Wrap; text: rc.modelData.t; color: start.ink; font { family: Theme.font; pixelSize: 12; weight: Font.DemiBold } }
-						Text { x: 68; anchors { bottom: parent.bottom; bottomMargin: 12 } width: parent.width - 80; elide: Text.ElideRight; text: start.store.host(rc.modelData.u); color: start.ink2; font { family: Theme.font; pixelSize: 11 } }
+						Rectangle { x: 12; anchors.verticalCenter: parent.verticalCenter; width: 44; height: 44; radius: 12; color: start.tint(start.store.host(rc.modelData.u)); Text { anchors.centerIn: parent; text: start.store.host(rc.modelData.u).charAt(0).toUpperCase(); color: "#ffffff"; font { family: Theme.font; pixelSize: 20; weight: Font.Bold } } }
+						Text { x: 68; y: 14; width: parent.width - 80; elide: Text.ElideRight; maximumLineCount: 2; wrapMode: Text.Wrap; text: rc.modelData.t; color: start.ink; font { family: Theme.font; pixelSize: 12; weight: Font.Bold } }
+						Text { x: 68; anchors { bottom: parent.bottom; bottomMargin: 12 } width: parent.width - 80; elide: Text.ElideRight; text: start.store.host(rc.modelData.u); color: start.ink2; font { family: Theme.font; weight: Font.Medium; pixelSize: 11 } }
 						MouseArea { id: rma; anchors.fill: parent; hoverEnabled: true; acceptedButtons: Qt.LeftButton | Qt.MiddleButton; onClicked: m => { start.store.markRead(rc.modelData.u, true); start.open(rc.modelData.u, m) } }
 					}
 				}
@@ -147,7 +147,7 @@ Item {
 						required property var modelData
 						width: Math.min(260, ct.implicitWidth + 46); height: 32; radius: 16; color: cma.containsMouse ? Qt.lighter(start.cardFill, 1.3) : start.cardFill
 						Ico { x: 12; anchors.verticalCenter: parent.verticalCenter; name: "clock"; size: 14; color: start.ink2 }
-						Text { id: ct; x: 34; width: Math.min(implicitWidth, 214); anchors.verticalCenter: parent.verticalCenter; elide: Text.ElideRight; text: cc.modelData.t || start.store.host(cc.modelData.u); color: start.ink; font { family: Theme.font; pixelSize: 12 } }
+						Text { id: ct; x: 34; width: Math.min(implicitWidth, 214); anchors.verticalCenter: parent.verticalCenter; elide: Text.ElideRight; text: cc.modelData.t || start.store.host(cc.modelData.u); color: start.ink; font { family: Theme.font; weight: Font.Medium; pixelSize: 12 } }
 						MouseArea { id: cma; anchors.fill: parent; hoverEnabled: true; acceptedButtons: Qt.LeftButton | Qt.MiddleButton; onClicked: m => start.open(cc.modelData.u, m) }
 					}
 				}
@@ -164,7 +164,7 @@ Item {
 		Row {
 			anchors.centerIn: parent; spacing: 6
 			Ico { name: "general"; size: 14; color: start.editing ? "#ffffff" : start.ink; anchors.verticalCenter: parent.verticalCenter }
-			Text { text: "Edit"; color: start.editing ? "#ffffff" : start.ink; font { family: Theme.font; pixelSize: 12; weight: Font.Medium } }
+			Text { text: "Edit"; color: start.editing ? "#ffffff" : start.ink; font { family: Theme.font; pixelSize: 12; weight: Font.DemiBold } }
 		}
 		MouseArea { anchors.fill: parent; onClicked: start.editing = !start.editing }
 	}
@@ -173,17 +173,17 @@ Item {
 		ax: start.width - 18; ay: Math.max(8, start.height - 62 - 356); align: 1; panelWidth: 300; pad: 14
 		Column {
 			width: parent.width; spacing: 4
-			Text { text: "Customise Start Page"; color: Theme.text; bottomPadding: 6; font { family: Theme.font; pixelSize: 14; weight: Font.Bold } }
+			Text { text: "Customise Start Page"; color: Theme.text; bottomPadding: 6; font { family: Theme.font; pixelSize: 14; weight: Font.ExtraBold } }
 			Repeater {
 				model: [["startFavs", "Favourites"], ["startFrequent", "Frequently Visited"], ["startPrivacy", "Privacy Report"], ["startReading", "Reading List"], ["startClosed", "Recently Closed Tabs"]]
 				Item {
 					required property var modelData
 					width: parent.width; height: 34
-					Text { anchors.verticalCenter: parent.verticalCenter; text: parent.modelData[1]; color: Theme.text; font { family: Theme.font; pixelSize: 13 } }
+					Text { anchors.verticalCenter: parent.verticalCenter; text: parent.modelData[1]; color: Theme.text; font { family: Theme.font; weight: Font.Medium; pixelSize: 13 } }
 					WToggle { anchors { right: parent.right; verticalCenter: parent.verticalCenter } on: start.store.opt(parent.modelData[0]); onToggled: v => start.store.setOpt(parent.modelData[0], v) }
 				}
 			}
-			Text { text: "Background"; color: Theme.text2; topPadding: 10; bottomPadding: 6; font { family: Theme.font; pixelSize: 11; weight: Font.DemiBold } }
+			Text { text: "Background"; color: Theme.text2; topPadding: 10; bottomPadding: 6; font { family: Theme.font; pixelSize: 11; weight: Font.Bold } }
 			Flow {
 				width: parent.width; spacing: 8
 				Repeater {
@@ -196,7 +196,7 @@ Item {
 							GradientStop { position: 0; color: start.looks[modelData][0] || (Theme.dark ? "#2a2a2f" : "#e9e9ee") }
 							GradientStop { position: 1; color: start.looks[modelData][1] || (Theme.dark ? "#2a2a2f" : "#e9e9ee") }
 						}
-						Text { visible: parent.modelData === "none"; anchors.centerIn: parent; text: "Glass"; color: Theme.text2; font { family: Theme.font; pixelSize: 11 } }
+						Text { visible: parent.modelData === "none"; anchors.centerIn: parent; text: "Glass"; color: Theme.text2; font { family: Theme.font; weight: Font.Medium; pixelSize: 11 } }
 						MouseArea { anchors.fill: parent; onClicked: start.store.setOpt("startBg", parent.modelData) }
 					}
 				}

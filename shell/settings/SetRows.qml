@@ -94,7 +94,7 @@ ColumnLayout {
 								Text {
 									visible: !!orow.r.step || !!orow.r.unit
 									anchors.verticalCenter: parent.verticalCenter
-									text: Math.round(Number(orow.v)) + (orow.r.unit || ""); color: SetUi.dim; font { family: Theme.font; pixelSize: SetUi.second; features: ({ tnum: 1 }) }
+									text: Math.round(Number(orow.v)) + (orow.r.unit || ""); color: SetUi.dim; font { family: Theme.font; weight: Font.Medium; pixelSize: SetUi.second; features: ({ tnum: 1 }) }
 								}
 								WSlider {
 									width: 230

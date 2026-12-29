@@ -24,7 +24,7 @@ Rectangle {
 		TextInput {
 			id: field
 			anchors { fill: parent; leftMargin: 34; rightMargin: 12 }
-			verticalAlignment: TextInput.AlignVCenter; clip: true; color: Theme.text; selectionColor: Theme.accent; font { family: Theme.font; pixelSize: 13 }
+			verticalAlignment: TextInput.AlignVCenter; clip: true; color: Theme.text; selectionColor: Theme.accent; font { family: Theme.font; weight: Font.Medium; pixelSize: 13 }
 			onTextEdited: ov.query = text
 			onAccepted: if (ov.shown.length > 0) { win.overview = false; win.select(win.tabs.indexOf(ov.shown[0])) }
 			Text { visible: parent.text === ""; anchors.verticalCenter: parent.verticalCenter; text: "Search Tabs"; color: Theme.text2; font: parent.font }
@@ -33,7 +33,7 @@ Rectangle {
 	Text {
 		anchors { right: parent.right; rightMargin: 24; verticalCenter: search.verticalCenter }
 		text: win.tabs.length + (win.tabs.length === 1 ? " Tab" : " Tabs") + (win.groupId !== "" && win.store.group(win.groupId) ? " — " + win.store.group(win.groupId).name : win.priv ? " — Private" : "")
-		color: Theme.text2; font { family: Theme.font; pixelSize: 12 }
+		color: Theme.text2; font { family: Theme.font; weight: Font.Medium; pixelSize: 12 }
 	}
 	Flickable {
 		anchors { fill: parent; topMargin: 66 }
@@ -76,7 +76,7 @@ Rectangle {
 					Text {
 						anchors { top: pic.bottom; topMargin: 8; horizontalCenter: parent.horizontalCenter } width: parent.width - 10; horizontalAlignment: Text.AlignHCenter; elide: Text.ElideRight
 						text: (card.modelData.pinned ? "• " : "") + (card.modelData.url === "" ? "Start Page" : card.modelData.title || win.store.host(card.modelData.url))
-						color: Theme.text; font { family: Theme.font; pixelSize: 12; weight: card.active ? Font.DemiBold : Font.Normal }
+						color: Theme.text; font { family: Theme.font; pixelSize: 12; weight: card.active ? Font.Bold : Font.Medium }
 					}
 				}
 			}

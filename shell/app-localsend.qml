@@ -61,10 +61,10 @@ ShellRoot {
 			signal picked()
 			width: t.implicitWidth + 28; height: 30; radius: 15
 			color: primary ? Theme.accent : pm.containsMouse ? Theme.fillStrong : Theme.fill
-			Text { id: t; anchors.centerIn: parent; text: pill.text; color: pill.primary ? "#ffffff" : Theme.text; font { family: Theme.font; pixelSize: 13; weight: Font.Medium } }
+			Text { id: t; anchors.centerIn: parent; text: pill.text; color: pill.primary ? "#ffffff" : Theme.text; font { family: Theme.font; pixelSize: 13; weight: Font.DemiBold } }
 			MouseArea { id: pm; anchors.fill: parent; hoverEnabled: true; onClicked: pill.picked() }
 		}
-		component Heading: Text { color: Theme.text2; font { family: Theme.font; pixelSize: 12; weight: Font.DemiBold } }
+		component Heading: Text { color: Theme.text2; font { family: Theme.font; pixelSize: 12; weight: Font.Bold } }
 
 		DropArea {
 			anchors.fill: parent
@@ -72,19 +72,19 @@ ShellRoot {
 		}
 		Item {
 			anchors { fill: parent; margins: 20; topMargin: 8 }
-			Text { text: win.alias ? "This computer appears as “" + win.alias + "”" : ""; color: Theme.text2; font { family: Theme.font; pixelSize: 12 } }
+			Text { text: win.alias ? "This computer appears as “" + win.alias + "”" : ""; color: Theme.text2; font { family: Theme.font; weight: Font.Medium; pixelSize: 12 } }
 
 			Heading { y: 30; text: "Files to send" }
 			Rectangle {
 				y: 50; width: parent.width; height: 130; radius: 14; color: Theme.fill
-				Text { visible: win.files.length === 0; anchors.centerIn: parent; text: "Drop files here"; color: Theme.text2; font { family: Theme.font; pixelSize: 13 } }
+				Text { visible: win.files.length === 0; anchors.centerIn: parent; text: "Drop files here"; color: Theme.text2; font { family: Theme.font; weight: Font.Medium; pixelSize: 13 } }
 				ListView {
 					anchors { fill: parent; margins: 8 }
 					clip: true; model: win.files
 					delegate: Item {
 						required property string modelData
 						width: ListView.view.width; height: 26
-						Text { x: 6; width: parent.width - 40; elide: Text.ElideMiddle; anchors.verticalCenter: parent.verticalCenter; text: win.name(modelData); color: Theme.text; font { family: Theme.font; pixelSize: 13 } }
+						Text { x: 6; width: parent.width - 40; elide: Text.ElideMiddle; anchors.verticalCenter: parent.verticalCenter; text: win.name(modelData); color: Theme.text; font { family: Theme.font; weight: Font.Medium; pixelSize: 13 } }
 						Text { anchors { right: parent.right; rightMargin: 8; verticalCenter: parent.verticalCenter } text: "✕"; color: Theme.text2; font.pixelSize: 12
 							MouseArea { anchors { fill: parent; margins: -8 } onClicked: win.files = win.files.filter(f => f !== modelData) } }
 					}
@@ -99,7 +99,7 @@ ShellRoot {
 			Heading { y: 238; text: "Nearby devices" }
 			Text {
 				anchors.right: parent.right; y: 238
-				text: "Search Again"; color: Theme.accent; font { family: Theme.font; pixelSize: 12 }
+				text: "Search Again"; color: Theme.accent; font { family: Theme.font; weight: Font.Medium; pixelSize: 12 }
 				MouseArea { anchors { fill: parent; margins: -6 } onClicked: win.tell({ cmd: "scan" }) }
 			}
 			ListView {
@@ -109,15 +109,15 @@ ShellRoot {
 					required property var modelData
 					width: ListView.view.width; height: 40; radius: 12
 					color: rm.containsMouse ? Theme.fillStrong : Theme.fill
-					Text { x: 14; anchors.verticalCenter: parent.verticalCenter; text: modelData.alias; color: Theme.text; font { family: Theme.font; pixelSize: 13; weight: Font.Medium } }
-					Text { anchors { right: parent.right; rightMargin: 14; verticalCenter: parent.verticalCenter } text: win.files.length ? "Send" : modelData.ip; color: win.files.length ? Theme.accent : Theme.text2; font { family: Theme.font; pixelSize: 12 } }
+					Text { x: 14; anchors.verticalCenter: parent.verticalCenter; text: modelData.alias; color: Theme.text; font { family: Theme.font; pixelSize: 13; weight: Font.DemiBold } }
+					Text { anchors { right: parent.right; rightMargin: 14; verticalCenter: parent.verticalCenter } text: win.files.length ? "Send" : modelData.ip; color: win.files.length ? Theme.accent : Theme.text2; font { family: Theme.font; weight: Font.Medium; pixelSize: 12 } }
 					MouseArea { id: rm; anchors.fill: parent; hoverEnabled: true; onClicked: if (win.files.length && win.part < 0) win.tell({ cmd: "send", to: modelData.id, files: win.files }) }
 				}
-				Text { visible: win.peers.length === 0; y: 6; width: parent.width; wrapMode: Text.WordWrap; text: "Open LocalSend on the other device, on the same network."; color: Theme.text2; font { family: Theme.font; pixelSize: 12 } }
+				Text { visible: win.peers.length === 0; y: 6; width: parent.width; wrapMode: Text.WordWrap; text: "Open LocalSend on the other device, on the same network."; color: Theme.text2; font { family: Theme.font; weight: Font.Medium; pixelSize: 12 } }
 			}
 			UiField { id: address; y: parent.height - 84; width: parent.width - 90; hint: "Add by address, e.g. 192.168.1.20"; onAccepted: text => { if (text.trim()) win.tell({ cmd: "add", ip: text.trim() }) } }
 			Pill { anchors.right: parent.right; y: parent.height - 84; text: "Add"; onPicked: if (address.text.trim()) win.tell({ cmd: "add", ip: address.text.trim() }) }
-			Text { y: parent.height - 40; width: parent.width - (win.part >= 0 ? 90 : 0); elide: Text.ElideRight; text: win.status; color: Theme.text; font { family: Theme.font; pixelSize: 12 } }
+			Text { y: parent.height - 40; width: parent.width - (win.part >= 0 ? 90 : 0); elide: Text.ElideRight; text: win.status; color: Theme.text; font { family: Theme.font; weight: Font.Medium; pixelSize: 12 } }
 			Pill { visible: win.part >= 0; anchors.right: parent.right; y: parent.height - 46; text: "Cancel"; onPicked: { win.tell({ cmd: "cancel" }); win.part = -1; win.status = "Cancelled" } }
 			Rectangle {
 				visible: win.part >= 0
@@ -132,8 +132,8 @@ ShellRoot {
 			// Closing the question any other way is a no.
 			onDismissed: if (win.offer) { win.tell({ cmd: "answer", id: win.offer.id, ok: false }); win.offer = null }
 			cardWidth: 360; cardHeight: 210
-			Text { x: 20; y: 18; width: parent.width - 40; wrapMode: Text.WordWrap; text: win.offer ? "“" + win.offer.from + "” wants to send you " + win.offer.count + (win.offer.count === 1 ? " file" : " files") + " (" + win.size(win.offer.size) + ")" : ""; color: Theme.text; font { family: Theme.font; pixelSize: 14; weight: Font.DemiBold } }
-			Text { x: 20; y: 70; width: parent.width - 40; elide: Text.ElideMiddle; maximumLineCount: 3; wrapMode: Text.WrapAnywhere; text: win.offer ? win.offer.files.join(", ") : ""; color: Theme.text2; font { family: Theme.font; pixelSize: 12 } }
+			Text { x: 20; y: 18; width: parent.width - 40; wrapMode: Text.WordWrap; text: win.offer ? "“" + win.offer.from + "” wants to send you " + win.offer.count + (win.offer.count === 1 ? " file" : " files") + " (" + win.size(win.offer.size) + ")" : ""; color: Theme.text; font { family: Theme.font; pixelSize: 14; weight: Font.Bold } }
+			Text { x: 20; y: 70; width: parent.width - 40; elide: Text.ElideMiddle; maximumLineCount: 3; wrapMode: Text.WrapAnywhere; text: win.offer ? win.offer.files.join(", ") : ""; color: Theme.text2; font { family: Theme.font; weight: Font.Medium; pixelSize: 12 } }
 			Row {
 				anchors.right: parent.right; anchors.rightMargin: 20; y: 160; spacing: 8
 				Pill { text: "Decline"; onPicked: { win.tell({ cmd: "answer", id: win.offer.id, ok: false }); win.offer = null } }

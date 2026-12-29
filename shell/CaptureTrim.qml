@@ -73,7 +73,7 @@ AppWindow {
 		width: Math.max(82, l.implicitWidth + 26); height: 30; radius: 15
 		color: primary ? Theme.accent : bm.containsMouse ? Theme.fillStrong : Theme.fill
 		opacity: enabled ? (bm.pressed ? 0.8 : 1) : 0.45
-		Text { id: l; anchors.centerIn: parent; text: b.text; color: b.primary ? "#ffffff" : Theme.text; font { family: Theme.font; pixelSize: 13; weight: Font.Medium } }
+		Text { id: l; anchors.centerIn: parent; text: b.text; color: b.primary ? "#ffffff" : Theme.text; font { family: Theme.font; pixelSize: 13; weight: Font.DemiBold } }
 		MouseArea { id: bm; anchors.fill: parent; hoverEnabled: true; onClicked: b.picked() }
 	}
 
@@ -136,8 +136,8 @@ AppWindow {
 				}
 			}
 		}
-		Text { x: 20; y: 412; text: win.time(win.from * win.length) + " – " + win.time(win.to * win.length); color: Theme.text2; font { family: Theme.font; pixelSize: 12; features: ({ tnum: 1 }) } }
-		Text { anchors.right: parent.right; anchors.rightMargin: 20; y: 412; text: win.status; color: Theme.text2; font { family: Theme.font; pixelSize: 12 } }
+		Text { x: 20; y: 412; text: win.time(win.from * win.length) + " – " + win.time(win.to * win.length); color: Theme.text2; font { family: Theme.font; weight: Font.Medium; pixelSize: 12; features: ({ tnum: 1 }) } }
+		Text { anchors.right: parent.right; anchors.rightMargin: 20; y: 412; text: win.status; color: Theme.text2; font { family: Theme.font; weight: Font.Medium; pixelSize: 12 } }
 		Row {
 			x: 20; y: 440; spacing: 8
 			Btn { text: "Rotate"; onPicked: win.turn = (win.turn + 90) % 360 }

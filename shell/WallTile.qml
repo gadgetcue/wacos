@@ -73,7 +73,7 @@ Item {
 				x: 6; y: parent.height - height - 6
 				width: tagText.implicitWidth + 12; height: 17; radius: 8.5
 				color: Qt.rgba(0, 0, 0, 0.55)
-				Text { id: tagText; anchors.centerIn: parent; text: tile.tag; color: "#ffffff"; font { family: Theme.font; pixelSize: 10; weight: Font.DemiBold } }
+				Text { id: tagText; anchors.centerIn: parent; text: tile.tag; color: "#ffffff"; font { family: Theme.font; pixelSize: 10; weight: Font.Bold } }
 			}
 			// Play mark on a clip that is here.
 			Rectangle {
@@ -125,7 +125,7 @@ Item {
 		horizontalAlignment: Text.AlignHCenter
 		elide: Text.ElideRight
 		color: tile.selected ? Theme.text : Theme.text2
-		font { family: Theme.font; pixelSize: 11; weight: tile.selected ? Font.DemiBold : Font.Normal }
+		font { family: Theme.font; pixelSize: 11; weight: tile.selected ? Font.Bold : Font.Medium }
 	}
 	MouseArea {
 		id: ma

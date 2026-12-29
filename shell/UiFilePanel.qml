@@ -33,11 +33,11 @@ Item {
 		id: sheet
 		cardWidth: 640; cardHeight: 440
 		Keys.onReturnPressed: root.accept()
-		Text { x: 20; y: 16; text: root.folders ? "Choose Folder" : root.saving ? "Save" : "Open"; color: Theme.text; font { family: Theme.font; pixelSize: 15; weight: Font.DemiBold } }
+		Text { x: 20; y: 16; text: root.folders ? "Choose Folder" : root.saving ? "Save" : "Open"; color: Theme.text; font { family: Theme.font; pixelSize: 15; weight: Font.Bold } }
 		Row {
 			visible: root.saving
 			x: 110; y: 12; spacing: 8
-			Text { text: "Save As:"; color: Theme.text2; anchors.verticalCenter: parent.verticalCenter; font { family: Theme.font; pixelSize: 13 } }
+			Text { text: "Save As:"; color: Theme.text2; anchors.verticalCenter: parent.verticalCenter; font { family: Theme.font; weight: Font.Medium; pixelSize: 13 } }
 			UiField { id: nameField; width: 250; onAccepted: root.accept() }
 			UiSeg { visible: root.endings.length > 1; model: root.endings.map(e => "." + e); pad: 8; fontSize: 11; current: root.kind; onPicked: i => root.kind = i; anchors.verticalCenter: parent.verticalCenter }
 		}
@@ -60,7 +60,7 @@ Item {
 		Row {
 			x: 188; y: 54; spacing: 6
 			UiButton { round: true; height: 26; icon: "back"; kind: "ghost"; enabled: root.folder !== "/"; onClicked: { root.folder = root.folder.replace(/\/[^/]*$/, "") || "/"; root.chosen = "" } }
-			Text { anchors.verticalCenter: parent.verticalCenter; text: root.folder === root.home ? "Home" : root.folder.split("/").pop() || "/"; color: Theme.text; font { family: Theme.font; pixelSize: 13; weight: Font.DemiBold } }
+			Text { anchors.verticalCenter: parent.verticalCenter; text: root.folder === root.home ? "Home" : root.folder.split("/").pop() || "/"; color: Theme.text; font { family: Theme.font; pixelSize: 13; weight: Font.Bold } }
 		}
 		FolderListModel {
 			id: model
@@ -81,7 +81,7 @@ Item {
 				color: root.chosen === filePath ? Theme.accent : rm.containsMouse ? Theme.fill : "transparent"
 				opacity: root.saving && !fileIsDir ? 0.5 : 1
 				Ico { x: 8; anchors.verticalCenter: parent.verticalCenter; name: row.fileIsDir ? "folder" : "doc"; size: 15; color: root.chosen === row.filePath ? "#ffffff" : row.fileIsDir ? Theme.accent : Theme.text2 }
-				Text { x: 30; width: parent.width - 40; elide: Text.ElideMiddle; anchors.verticalCenter: parent.verticalCenter; text: row.fileName; color: root.chosen === row.filePath ? "#ffffff" : Theme.text; font { family: Theme.font; pixelSize: 13 } }
+				Text { x: 30; width: parent.width - 40; elide: Text.ElideMiddle; anchors.verticalCenter: parent.verticalCenter; text: row.fileName; color: root.chosen === row.filePath ? "#ffffff" : Theme.text; font { family: Theme.font; weight: Font.Medium; pixelSize: 13 } }
 				MouseArea {
 					id: rm
 					anchors.fill: parent; hoverEnabled: true
@@ -89,7 +89,7 @@ Item {
 					onDoubleClicked: { if (row.fileIsDir) { root.folder = row.filePath; root.chosen = "" } else if (!root.saving) root.finish(row.filePath) }
 				}
 			}
-			Text { visible: list.count === 0; anchors.centerIn: parent; text: "Nothing here"; color: Theme.text2; font { family: Theme.font; pixelSize: 12 } }
+			Text { visible: list.count === 0; anchors.centerIn: parent; text: "Nothing here"; color: Theme.text2; font { family: Theme.font; weight: Font.Medium; pixelSize: 12 } }
 		}
 		Row {
 			anchors { right: parent.right; bottom: parent.bottom; margins: 14 } spacing: 8

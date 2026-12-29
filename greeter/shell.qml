@@ -68,8 +68,8 @@ ShellRoot {
 				anchors.horizontalCenter: parent.horizontalCenter
 				y: parent.height * 0.12
 				spacing: 2
-				Text { anchors.horizontalCenter: parent.horizontalCenter; text: Qt.formatDate(clock.date, "dddd, d MMMM"); color: "#ffffff"; opacity: 0.9; font { family: Theme.font; pixelSize: 22; weight: Font.Medium } }
-				Text { anchors.horizontalCenter: parent.horizontalCenter; text: Qt.formatTime(clock.date, "h:mm AP").replace(/ ?[AP]M$/i, ""); color: "#ffffff"; font { family: Theme.font; pixelSize: 108; weight: Font.DemiBold } }
+				Text { anchors.horizontalCenter: parent.horizontalCenter; text: Qt.formatDate(clock.date, "dddd, d MMMM"); color: "#ffffff"; opacity: 0.9; font { family: Theme.font; pixelSize: 22; weight: Font.DemiBold } }
+				Text { anchors.horizontalCenter: parent.horizontalCenter; text: Qt.formatTime(clock.date, "h:mm AP").replace(/ ?[AP]M$/i, ""); color: "#ffffff"; font { family: Theme.font; pixelSize: 108; weight: Font.Bold } }
 			}
 
 			Column {
@@ -87,7 +87,7 @@ ShellRoot {
 					anchors.horizontalCenter: parent.horizontalCenter
 					spacing: 8
 					Text { visible: root.users.length > 1; text: "‹"; color: "#ffffff"; opacity: 0.7; font.pixelSize: 20; MouseArea { anchors.fill: parent; anchors.margins: -8; onClicked: { root.current = (root.current + root.users.length - 1) % root.users.length; root.error = "" } } }
-					Text { text: root.person ? root.person.name : ""; color: "#ffffff"; font { family: Theme.font; pixelSize: 16; weight: Font.DemiBold } }
+					Text { text: root.person ? root.person.name : ""; color: "#ffffff"; font { family: Theme.font; pixelSize: 16; weight: Font.Bold } }
 					Text { visible: root.users.length > 1; text: "›"; color: "#ffffff"; opacity: 0.7; font.pixelSize: 20; MouseArea { anchors.fill: parent; anchors.margins: -8; onClicked: { root.current = (root.current + 1) % root.users.length; root.error = "" } } }
 				}
 				Rectangle {
@@ -99,7 +99,7 @@ ShellRoot {
 						anchors { fill: parent; leftMargin: 16; rightMargin: 16 }
 						verticalAlignment: TextInput.AlignVCenter
 						echoMode: TextInput.Password
-						color: "#ffffff"; font { family: Theme.font; pixelSize: 14 }
+						color: "#ffffff"; font { family: Theme.font; weight: Font.Medium; pixelSize: 14 }
 						focus: true
 						clip: true
 						enabled: Greetd.state === GreetdState.Inactive
@@ -108,7 +108,7 @@ ShellRoot {
 						Text { visible: !pw.text; anchors.verticalCenter: parent.verticalCenter; text: Greetd.state === GreetdState.Inactive ? "Enter Password" : "Signing in…"; color: Qt.rgba(1, 1, 1, 0.6); font: pw.font }
 					}
 				}
-				Text { anchors.horizontalCenter: parent.horizontalCenter; text: root.error; visible: text.length > 0; color: "#ffd0cc"; font { family: Theme.font; pixelSize: 13 } }
+				Text { anchors.horizontalCenter: parent.horizontalCenter; text: root.error; visible: text.length > 0; color: "#ffd0cc"; font { family: Theme.font; weight: Font.Medium; pixelSize: 13 } }
 			}
 
 			Row {
@@ -131,7 +131,7 @@ ShellRoot {
 							Ico { anchors.centerIn: parent; name: act.modelData.icon; color: "#ffffff"; size: 19 }
 							MouseArea { id: ama; anchors.fill: parent; hoverEnabled: true; onClicked: Quickshell.execDetached(act.modelData.cmd) }
 						}
-						Text { anchors.horizontalCenter: parent.horizontalCenter; text: act.modelData.label; color: "#ffffff"; opacity: 0.85; font { family: Theme.font; pixelSize: 11 } }
+						Text { anchors.horizontalCenter: parent.horizontalCenter; text: act.modelData.label; color: "#ffffff"; opacity: 0.85; font { family: Theme.font; weight: Font.Medium; pixelSize: 11 } }
 					}
 				}
 			}

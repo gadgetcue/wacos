@@ -293,7 +293,7 @@ ShellRoot {
 					anchors.centerIn: parent; visible: bar.width > 760
 					width: Math.min(implicitWidth, bar.width - 640); elide: Text.ElideMiddle
 					text: win.flash !== "" ? win.flash : viewer.open && viewer.item ? viewer.item.p.split("/").pop() : win.picked.length > 1 ? win.picked.length + " selected" : win.heading
-					color: Theme.text; opacity: 0.88; font { family: Theme.font; pixelSize: 13; weight: Font.DemiBold }
+					color: Theme.text; opacity: 0.88; font { family: Theme.font; pixelSize: 13; weight: Font.Bold }
 				}
 				Row {
 					anchors { right: parent.right; rightMargin: 12 } y: 8; spacing: 8
@@ -362,8 +362,8 @@ ShellRoot {
 					width: grid.width
 					height: modelData.kind === "head" ? 50 : modelData.kind === "year" ? 236 : win.cell + 4 + (win.names ? 18 : 0)
 					// Month heading
-					Text { visible: line.modelData.kind === "head"; x: 2; y: 18; text: line.modelData.label || ""; color: Theme.text; font { family: Theme.font; pixelSize: 19; weight: Font.Bold } }
-					Text { visible: line.modelData.kind === "head"; anchors { right: parent.right; rightMargin: 8 } y: 24; text: line.modelData.n + (line.modelData.n === 1 ? " item" : " items"); color: Theme.text2; font { family: Theme.font; pixelSize: 12 } }
+					Text { visible: line.modelData.kind === "head"; x: 2; y: 18; text: line.modelData.label || ""; color: Theme.text; font { family: Theme.font; pixelSize: 19; weight: Font.ExtraBold } }
+					Text { visible: line.modelData.kind === "head"; anchors { right: parent.right; rightMargin: 8 } y: 24; text: line.modelData.n + (line.modelData.n === 1 ? " item" : " items"); color: Theme.text2; font { family: Theme.font; weight: Font.Medium; pixelSize: 12 } }
 					// Year card
 					Loader {
 						active: line.modelData.kind === "year"
@@ -376,8 +376,8 @@ ShellRoot {
 							Rectangle { id: cardMask; anchors.fill: parent; radius: 22; visible: false; layer.enabled: true }
 							Thumb { anchors.fill: parent; item: win.shown[line.modelData.from]; layer.enabled: true; layer.effect: MultiEffect { maskEnabled: true; maskSource: cardMask } }
 							Rectangle { anchors.fill: parent; radius: 22; gradient: Gradient { GradientStop { position: 0; color: Qt.rgba(0, 0, 0, 0.45) } GradientStop { position: 0.5; color: "transparent" } } }
-							Text { x: 20; y: 14; text: line.modelData.year; color: "#ffffff"; font { family: Theme.font; pixelSize: 30; weight: Font.Bold } }
-							Text { x: 21; y: 52; text: line.modelData.n + (line.modelData.n === 1 ? " item" : " items"); color: Qt.rgba(1, 1, 1, 0.85); font { family: Theme.font; pixelSize: 12; weight: Font.Medium } }
+							Text { x: 20; y: 14; text: line.modelData.year; color: "#ffffff"; font { family: Theme.font; pixelSize: 30; weight: Font.ExtraBold } }
+							Text { x: 21; y: 52; text: line.modelData.n + (line.modelData.n === 1 ? " item" : " items"); color: Qt.rgba(1, 1, 1, 0.85); font { family: Theme.font; pixelSize: 12; weight: Font.DemiBold } }
 							MouseArea { id: ym; anchors.fill: parent; onClicked: { const from = line.modelData.from; win.mode = 1; win.keep(); Qt.callLater(() => { const at = root.rows.findIndex(r => r.kind === "head" && r.from === from); if (at >= 0) grid.positionViewAtIndex(at, ListView.Beginning) }) } }
 						}
 					}
@@ -404,9 +404,9 @@ ShellRoot {
 								Rectangle {
 									visible: !!slot.item && win.isVideo(slot.item)
 									anchors { right: face.right; bottom: face.bottom; margins: 5 } height: 18; width: dur.implicitWidth + 12; radius: 9; color: Qt.rgba(0, 0, 0, 0.55)
-									Text { id: dur; anchors.centerIn: parent; text: slot.item && slot.item.d ? Math.floor(slot.item.d / 60) + ":" + String(Math.floor(slot.item.d % 60)).padStart(2, "0") : "Video"; color: "#ffffff"; font { family: Theme.font; pixelSize: 10; weight: Font.DemiBold } }
+									Text { id: dur; anchors.centerIn: parent; text: slot.item && slot.item.d ? Math.floor(slot.item.d / 60) + ":" + String(Math.floor(slot.item.d % 60)).padStart(2, "0") : "Video"; color: "#ffffff"; font { family: Theme.font; pixelSize: 10; weight: Font.Bold } }
 								}
-								Text { visible: win.names; y: win.cell + 2; width: win.cell; horizontalAlignment: Text.AlignHCenter; elide: Text.ElideMiddle; text: slot.item ? slot.item.p.split("/").pop() : ""; color: Theme.text2; font { family: Theme.font; pixelSize: 11 } }
+								Text { visible: win.names; y: win.cell + 2; width: win.cell; horizontalAlignment: Text.AlignHCenter; elide: Text.ElideMiddle; text: slot.item ? slot.item.p.split("/").pop() : ""; color: Theme.text2; font { family: Theme.font; weight: Font.Medium; pixelSize: 11 } }
 								MouseArea {
 									anchors.fill: parent; acceptedButtons: Qt.LeftButton | Qt.RightButton
 									onPressed: e => {
@@ -424,9 +424,9 @@ ShellRoot {
 			Column {
 				anchors.centerIn: grid; spacing: 8; visible: !win.loading && win.shown.length === 0
 				Ico { anchors.horizontalCenter: parent.horizontalCenter; name: "photos"; size: 44; color: Theme.text2 }
-				Text { anchors.horizontalCenter: parent.horizontalCenter; text: win.query !== "" ? "No results" : win.section === "library" ? "No photos here. Import some, or add them to your Pictures folder." : "Nothing here yet"; color: Theme.text2; font { family: Theme.font; pixelSize: 13 } }
+				Text { anchors.horizontalCenter: parent.horizontalCenter; text: win.query !== "" ? "No results" : win.section === "library" ? "No photos here. Import some, or add them to your Pictures folder." : "Nothing here yet"; color: Theme.text2; font { family: Theme.font; weight: Font.Medium; pixelSize: 13 } }
 			}
-			Text { anchors.centerIn: grid; visible: win.loading; text: "Loading your library…"; color: Theme.text2; font { family: Theme.font; pixelSize: 13 } }
+			Text { anchors.centerIn: grid; visible: win.loading; text: "Loading your library…"; color: Theme.text2; font { family: Theme.font; weight: Font.Medium; pixelSize: 13 } }
 
 			// ---- Viewer: the picture grows out of its thumbnail ----
 			Item {
@@ -498,7 +498,7 @@ ShellRoot {
 							width: Math.min(460, parent.width - 40); height: 44; radius: 22; color: Qt.rgba(0.1, 0.1, 0.12, 0.72); border { width: 1; color: Qt.rgba(1, 1, 1, 0.14) }
 							UiTool { x: 8; anchors.verticalCenter: parent.verticalCenter; icon: player.playbackState === MediaPlayer.PlayingState ? "pausefill" : "playfill"; onClicked: viewer.playPause() }
 							UiSlider { anchors { left: parent.left; right: clockText.left; leftMargin: 46; rightMargin: 8; verticalCenter: parent.verticalCenter } from: 0; to: Math.max(1, player.duration); value: player.position; onMoved: v => player.position = v }
-							Text { id: clockText; anchors { right: parent.right; rightMargin: 14; verticalCenter: parent.verticalCenter } text: Math.floor(player.position / 60000) + ":" + String(Math.floor(player.position / 1000) % 60).padStart(2, "0"); color: "#ffffff"; font { family: Theme.font; pixelSize: 12 } }
+							Text { id: clockText; anchors { right: parent.right; rightMargin: 14; verticalCenter: parent.verticalCenter } text: Math.floor(player.position / 60000) + ":" + String(Math.floor(player.position / 1000) % 60).padStart(2, "0"); color: "#ffffff"; font { family: Theme.font; weight: Font.Medium; pixelSize: 12 } }
 						}
 					}
 					// Crop frame, shown on the Crop page of the editor.
@@ -601,16 +601,16 @@ ShellRoot {
 					Column {
 						id: infoCol
 						x: 16; y: 14; width: parent.width - 32; spacing: 6
-						Text { width: parent.width; text: viewer.item ? viewer.item.p.split("/").pop() : ""; wrapMode: Text.WrapAnywhere; color: Theme.text; font { family: Theme.font; pixelSize: 14; weight: Font.DemiBold } }
-						Text { text: viewer.item ? new Date(viewer.item.t * 1000).toLocaleString(Qt.locale(), "dddd, d MMMM yyyy  h:mm AP") : ""; color: Theme.text2; font { family: Theme.font; pixelSize: 12 } }
+						Text { width: parent.width; text: viewer.item ? viewer.item.p.split("/").pop() : ""; wrapMode: Text.WrapAnywhere; color: Theme.text; font { family: Theme.font; pixelSize: 14; weight: Font.Bold } }
+						Text { text: viewer.item ? new Date(viewer.item.t * 1000).toLocaleString(Qt.locale(), "dddd, d MMMM yyyy  h:mm AP") : ""; color: Theme.text2; font { family: Theme.font; weight: Font.Medium; pixelSize: 12 } }
 						Rectangle { width: parent.width; height: 1; color: Theme.line }
 						Repeater {
 							model: !viewer.item ? [] : [["Kind", ({ photo: "Photo", video: "Video", recording: "Screen Recording", screenshot: "Screenshot", animated: "Animated picture", panorama: "Panorama", raw: "RAW photo" })[viewer.item.k]], ["Dimensions", viewer.item.w > 0 ? viewer.item.w + " × " + viewer.item.h : "Unknown"], ["Size", win.size(viewer.item.s)], ["Where", viewer.item.p.replace(/\/[^/]*$/, "").replace(win.home, "Home")]]
 							Item {
 								required property var modelData
 								width: infoCol.width; height: Math.max(16, val.implicitHeight)
-								Text { text: modelData[0]; color: Theme.text2; font { family: Theme.font; pixelSize: 12 } }
-								Text { id: val; x: 86; width: parent.width - 86; text: modelData[1]; wrapMode: Text.WrapAnywhere; color: Theme.text; font { family: Theme.font; pixelSize: 12 } }
+								Text { text: modelData[0]; color: Theme.text2; font { family: Theme.font; weight: Font.Medium; pixelSize: 12 } }
+								Text { id: val; x: 86; width: parent.width - 86; text: modelData[1]; wrapMode: Text.WrapAnywhere; color: Theme.text; font { family: Theme.font; weight: Font.Medium; pixelSize: 12 } }
 							}
 						}
 					}
@@ -690,11 +690,11 @@ ShellRoot {
 						property real from: -100
 						property real to: 100
 						width: panel.width - 32; height: 40
-						Text { text: kn.label; color: Theme.text; font { family: Theme.font; pixelSize: 12 } }
-						Text { anchors.right: parent.right; text: Math.round(edit.ed[kn.key]); color: Theme.text2; font { family: Theme.font; pixelSize: 12 } }
+						Text { text: kn.label; color: Theme.text; font { family: Theme.font; weight: Font.Medium; pixelSize: 12 } }
+						Text { anchors.right: parent.right; text: Math.round(edit.ed[kn.key]); color: Theme.text2; font { family: Theme.font; weight: Font.Medium; pixelSize: 12 } }
 						UiSlider { y: 16; width: parent.width; from: kn.from; to: kn.to; neutral: 0; value: edit.ed[kn.key]; onMoved: v => edit.change(kn.key, Math.round(v)) }
 					}
-					component Head: Text { topPadding: 10; bottomPadding: 6; color: Theme.text; font { family: Theme.font; pixelSize: 13; weight: Font.DemiBold } }
+					component Head: Text { topPadding: 10; bottomPadding: 6; color: Theme.text; font { family: Theme.font; pixelSize: 13; weight: Font.Bold } }
 					Flickable {
 						anchors { fill: parent; margins: 16; topMargin: 8 }
 						contentHeight: [adjustCol.height, filterCol.height, cropCol.height][edit.page]; clip: true; boundsBehavior: Flickable.StopAtBounds
@@ -736,7 +736,7 @@ ShellRoot {
 										layer.effect: MultiEffect { saturation: -1; contrast: fc.modelData[0] === "noir" ? 0.4 : 0; brightness: fc.modelData[0] === "silver" ? 0.12 : 0 }
 									}
 									Rectangle { x: 5; y: 5; width: 109; height: 78; radius: 4; visible: ["warm", "cool"].indexOf(fc.modelData[0]) >= 0; opacity: 0.22; color: ({ warm: "#ff9f0a", cool: "#0a84ff" })[fc.modelData[0]] || "transparent" }
-									Text { y: 92; width: 119; horizontalAlignment: Text.AlignHCenter; text: fc.modelData[1]; color: edit.ed.filter === fc.modelData[0] ? Theme.text : Theme.text2; font { family: Theme.font; pixelSize: 12; weight: Font.Medium } }
+									Text { y: 92; width: 119; horizontalAlignment: Text.AlignHCenter; text: fc.modelData[1]; color: edit.ed.filter === fc.modelData[0] ? Theme.text : Theme.text2; font { family: Theme.font; pixelSize: 12; weight: Font.DemiBold } }
 									MouseArea { anchors.fill: parent; onClicked: edit.change("filter", fc.modelData[0]) }
 								}
 							}
@@ -764,7 +764,7 @@ ShellRoot {
 									}
 								}
 							}
-							Text { topPadding: 4; text: "Or drag on the photo to crop."; color: Theme.text2; font { family: Theme.font; pixelSize: 12 } }
+							Text { topPadding: 4; text: "Or drag on the photo to crop."; color: Theme.text2; font { family: Theme.font; weight: Font.Medium; pixelSize: 12 } }
 							Head { text: "Straighten" }
 							Knob { label: "Angle"; key: "straighten"; from: -45; to: 45 }
 							Head { text: "Turn" }
@@ -800,7 +800,7 @@ ShellRoot {
 				}
 				Slide { id: a; opacity: show.flip ? 0 : 1 }
 				Slide { id: b; opacity: show.flip ? 1 : 0 }
-				Text { anchors { bottom: parent.bottom; bottomMargin: 18; horizontalCenter: parent.horizontalCenter } text: "Click or press Esc to end the slideshow"; color: Qt.rgba(1, 1, 1, 0.55); font { family: Theme.font; pixelSize: 12 } }
+				Text { anchors { bottom: parent.bottom; bottomMargin: 18; horizontalCenter: parent.horizontalCenter } text: "Click or press Esc to end the slideshow"; color: Qt.rgba(1, 1, 1, 0.55); font { family: Theme.font; weight: Font.Medium; pixelSize: 12 } }
 				MouseArea { anchors.fill: parent; enabled: show.running; onClicked: show.stop() }
 			}
 
@@ -817,8 +817,8 @@ ShellRoot {
 				property var list: []
 				property bool forever: false
 				cardWidth: 380; cardHeight: 170
-				Text { x: 20; y: 18; width: parent.width - 40; wrapMode: Text.WordWrap; text: confirm.forever ? "Delete " + (confirm.list.length === 1 ? "“" + confirm.list[0].p.split("/").pop() + "”" : confirm.list.length + " items") + " permanently?" : "Move " + (confirm.list.length === 1 ? "“" + confirm.list[0].p.split("/").pop() + "”" : confirm.list.length + " items") + " to the Trash?"; color: Theme.text; font { family: Theme.font; pixelSize: 15; weight: Font.DemiBold } }
-				Text { x: 20; y: 78; width: parent.width - 40; wrapMode: Text.WordWrap; text: confirm.forever ? "You can’t undo this action." : "You can put it back from the Trash."; color: Theme.text2; font { family: Theme.font; pixelSize: 12 } }
+				Text { x: 20; y: 18; width: parent.width - 40; wrapMode: Text.WordWrap; text: confirm.forever ? "Delete " + (confirm.list.length === 1 ? "“" + confirm.list[0].p.split("/").pop() + "”" : confirm.list.length + " items") + " permanently?" : "Move " + (confirm.list.length === 1 ? "“" + confirm.list[0].p.split("/").pop() + "”" : confirm.list.length + " items") + " to the Trash?"; color: Theme.text; font { family: Theme.font; pixelSize: 15; weight: Font.Bold } }
+				Text { x: 20; y: 78; width: parent.width - 40; wrapMode: Text.WordWrap; text: confirm.forever ? "You can’t undo this action." : "You can put it back from the Trash."; color: Theme.text2; font { family: Theme.font; weight: Font.Medium; pixelSize: 12 } }
 				Row {
 					anchors { right: parent.right; bottom: parent.bottom; margins: 16 } spacing: 8
 					UiButton { text: "Cancel"; onClicked: confirm.close() }
@@ -828,7 +828,7 @@ ShellRoot {
 			UiSheet {
 				id: discard
 				cardWidth: 360; cardHeight: 150
-				Text { x: 20; y: 20; width: parent.width - 40; wrapMode: Text.WordWrap; text: "Discard the changes to this photo?"; color: Theme.text; font { family: Theme.font; pixelSize: 15; weight: Font.DemiBold } }
+				Text { x: 20; y: 20; width: parent.width - 40; wrapMode: Text.WordWrap; text: "Discard the changes to this photo?"; color: Theme.text; font { family: Theme.font; pixelSize: 15; weight: Font.Bold } }
 				Row {
 					anchors { right: parent.right; bottom: parent.bottom; margins: 16 } spacing: 8
 					UiButton { text: "Keep Editing"; onClicked: discard.close() }
@@ -841,8 +841,8 @@ ShellRoot {
 				cardWidth: 360; cardHeight: 176
 				onOpenChanged: if (open) { albumName.text = ""; albumName.input.forceActiveFocus() }
 				function make() { if (win.newAlbum(albumName.text, list)) close(); else win.say("Choose another name") }
-				Text { x: 20; y: 18; text: "New Album"; color: Theme.text; font { family: Theme.font; pixelSize: 15; weight: Font.DemiBold } }
-				Text { x: 20; y: 44; text: albumSheet.list.length > 0 ? "Name this album. " + albumSheet.list.length + (albumSheet.list.length === 1 ? " item goes in it." : " items go in it.") : "Name this album."; color: Theme.text2; font { family: Theme.font; pixelSize: 12 } }
+				Text { x: 20; y: 18; text: "New Album"; color: Theme.text; font { family: Theme.font; pixelSize: 15; weight: Font.Bold } }
+				Text { x: 20; y: 44; text: albumSheet.list.length > 0 ? "Name this album. " + albumSheet.list.length + (albumSheet.list.length === 1 ? " item goes in it." : " items go in it.") : "Name this album."; color: Theme.text2; font { family: Theme.font; weight: Font.Medium; pixelSize: 12 } }
 				UiField { id: albumName; x: 20; y: 72; width: parent.width - 40; hint: "Album name"; onAccepted: albumSheet.make() }
 				Row {
 					anchors { right: parent.right; bottom: parent.bottom; margins: 16 } spacing: 8

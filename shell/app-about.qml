@@ -125,13 +125,13 @@ ShellRoot {
 			horizontalAlignment: Text.AlignHCenter; verticalAlignment: Text.AlignVCenter
 			text: win.model; color: Theme.text
 			fontSizeMode: Text.HorizontalFit; minimumPixelSize: 13; elide: Text.ElideRight
-			font { family: Theme.font; pixelSize: 21; weight: Font.DemiBold }
+			font { family: Theme.font; pixelSize: 21; weight: Font.Bold }
 		}
 		Text {
 			x: 14; y: 254; width: 252; height: 16
 			horizontalAlignment: Text.AlignHCenter; verticalAlignment: Text.AlignVCenter
 			text: win.maker; color: Theme.text2; elide: Text.ElideRight
-			font { family: Theme.font; pixelSize: 11 }
+			font { family: Theme.font; weight: Font.Medium; pixelSize: 11 }
 		}
 		Repeater {
 			model: win.rows
@@ -143,12 +143,12 @@ ShellRoot {
 				Text {
 					width: 88; horizontalAlignment: Text.AlignRight
 					text: row.modelData[0]; color: Theme.text
-					font { family: Theme.font; pixelSize: 11; weight: Font.Medium }
+					font { family: Theme.font; pixelSize: 11; weight: Font.DemiBold }
 				}
 				Text {
 					x: 98; width: 174; elide: Text.ElideRight
 					text: row.modelData[1]; color: Theme.text2
-					font { family: Theme.font; pixelSize: 11 }
+					font { family: Theme.font; weight: Font.Medium; pixelSize: 11 }
 				}
 			}
 		}
@@ -158,7 +158,7 @@ ShellRoot {
 			y: 380; width: moreText.implicitWidth + 24; height: 22; radius: 11
 			color: Theme.dark ? Qt.rgba(1, 1, 1, moreArea.pressed ? 0.36 : moreArea.containsMouse ? 0.29 : 0.23)
 				: Qt.rgba(0, 0, 0, moreArea.pressed ? 0.16 : moreArea.containsMouse ? 0.12 : 0.085)
-			Text { id: moreText; anchors.centerIn: parent; text: "More Info…"; color: Theme.text; font { family: Theme.font; pixelSize: 13 } }
+			Text { id: moreText; anchors.centerIn: parent; text: "More Info…"; color: Theme.text; font { family: Theme.font; weight: Font.Medium; pixelSize: 13 } }
 			MouseArea {
 				id: moreArea; anchors.fill: parent; hoverEnabled: true
 				onClicked: { Quickshell.execDetached(["wacos-settings", "about"]); win.closeNow() }
@@ -167,7 +167,7 @@ ShellRoot {
 		Text {
 			y: 436; width: 280; horizontalAlignment: Text.AlignHCenter
 			text: "WacOS"; color: Theme.text2
-			font { family: Theme.font; pixelSize: 11 }
+			font { family: Theme.font; weight: Font.Medium; pixelSize: 11 }
 		}
 	}
 }

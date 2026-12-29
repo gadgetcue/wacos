@@ -39,7 +39,7 @@ IslandFace {
 		id: timeLabel
 		visible: !pill.hasContent && !pill.sky && pill.idleShape === "time"
 		anchors.centerIn: parent
-		text: pill.timeText; color: "#ffffff"; font { family: Theme.font; pixelSize: 12; weight: Font.DemiBold }
+		text: pill.timeText; color: "#ffffff"; font { family: Theme.font; pixelSize: 12; weight: Font.Bold }
 	}
 
 	Row {
@@ -47,7 +47,7 @@ IslandFace {
 		visible: pill.sky
 		anchors.centerIn: parent; spacing: 6
 		Ico { anchors.verticalCenter: parent.verticalCenter; name: pill.sky ? Isle.weatherIcon(Isle.weather.code) : "cloud"; size: 14; color: "#ffffff" }
-		Text { anchors.verticalCenter: parent.verticalCenter; text: pill.sky ? Math.round(Isle.weather.temp) + "°" : ""; color: "#ffffff"; font { family: Theme.font; pixelSize: 12; weight: Font.DemiBold } }
+		Text { anchors.verticalCenter: parent.verticalCenter; text: pill.sky ? Math.round(Isle.weather.temp) + "°" : ""; color: "#ffffff"; font { family: Theme.font; pixelSize: 12; weight: Font.Bold } }
 	}
 
 	// leading: artwork, or the activity's icon
@@ -73,7 +73,7 @@ IslandFace {
 			y: (parent.height - height) / 2 + shift
 			property real shift: 0
 			elide: Text.ElideRight
-			color: "#ffffff"; font { family: Theme.font; pixelSize: 12; weight: Font.Medium }
+			color: "#ffffff"; font { family: Theme.font; pixelSize: 12; weight: Font.DemiBold }
 			Component.onCompleted: text = want
 			onWantChanged: if (!Theme.motion || !pill.lit) text = want; else swap.restart()
 			SequentialAnimation {
@@ -95,7 +95,7 @@ IslandFace {
 		id: trail
 		anchors { right: parent.right; rightMargin: 9; verticalCenter: parent.verticalCenter }
 		spacing: 6
-		Text { id: valueLabel; visible: pill.value !== ""; anchors.verticalCenter: parent.verticalCenter; text: pill.value; color: pill.act ? (pill.act.tint || "#ffffff") : "#ffffff"; font { family: Theme.font; pixelSize: 12; weight: Font.DemiBold; features: { "tnum": 1 } } }
+		Text { id: valueLabel; visible: pill.value !== ""; anchors.verticalCenter: parent.verticalCenter; text: pill.value; color: pill.act ? (pill.act.tint || "#ffffff") : "#ffffff"; font { family: Theme.font; pixelSize: 12; weight: Font.Bold; features: { "tnum": 1 } } }
 		IslandRing { visible: pill.act !== null && pill.act.progress >= 0; anchors.verticalCenter: parent.verticalCenter; size: 14; line: 2.4; value: pill.act && pill.act.progress >= 0 ? pill.act.progress : 0; color: pill.act ? (pill.act.tint || "#ffffff") : "#ffffff" }
 		IslandBars { visible: pill.music && pill.act === null; anchors.verticalCenter: parent.verticalCenter; running: Isle.playing && pill.lit }
 		Row {

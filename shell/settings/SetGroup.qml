@@ -18,7 +18,7 @@ ColumnLayout {
 		Layout.bottomMargin: 8
 		Layout.leftMargin: 2
 		text: group.title; color: SetUi.text; wrapMode: Text.Wrap
-		font { family: Theme.font; pixelSize: SetUi.heading; weight: Font.Bold }
+		font { family: Theme.font; pixelSize: SetUi.heading; weight: Font.ExtraBold }
 	}
 	Rectangle {
 		Layout.fillWidth: true
@@ -34,6 +34,6 @@ ColumnLayout {
 		Layout.topMargin: 8
 		Layout.leftMargin: 2; Layout.rightMargin: 2
 		text: group.note; color: SetUi.dim; wrapMode: Text.Wrap
-		font { family: Theme.font; pixelSize: SetUi.caption }
+		font { family: Theme.font; weight: Font.Medium; pixelSize: SetUi.caption }
 	}
 }

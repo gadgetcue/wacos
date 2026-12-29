@@ -207,7 +207,7 @@ Item {
 				width: parent.width; wrapMode: TextEdit.Wrap; readOnly: true; selectByMouse: true
 				text: siri.answer; textFormat: TextEdit.PlainText
 				color: "#ffffff"; selectionColor: Theme.accent
-				font { family: Theme.font; pixelSize: 15 }
+				font { family: Theme.font; weight: Font.Medium; pixelSize: 15 }
 			}
 		}
 		Row {

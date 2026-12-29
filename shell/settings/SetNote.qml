@@ -10,5 +10,5 @@ Text {
 	Layout.rightMargin: 2
 	wrapMode: Text.Wrap
 	color: SetUi.dim
-	font { family: Theme.font; pixelSize: SetUi.caption }
+	font { family: Theme.font; weight: Font.Medium; pixelSize: SetUi.caption }
 }

@@ -22,7 +22,7 @@ Rectangle {
 		clip: true; selectByMouse: true
 		echoMode: f.secret ? TextInput.Password : TextInput.Normal
 		color: "#ffffff"; selectionColor: Theme.accent
-		font { family: Theme.font; pixelSize: 13 }
+		font { family: Theme.font; weight: Font.Medium; pixelSize: 13 }
 		onAccepted: f.accepted(text)
 		onTextEdited: f.edited(text)
 	}

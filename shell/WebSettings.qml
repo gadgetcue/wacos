@@ -24,7 +24,7 @@ Rectangle {
 		TextInput {
 			id: tin
 			anchors { fill: parent; leftMargin: 14; rightMargin: 14 } verticalAlignment: TextInput.AlignVCenter; clip: true; selectByMouse: true
-			color: Theme.text; selectionColor: Theme.accent; font { family: Theme.font; pixelSize: 13 }
+			color: Theme.text; selectionColor: Theme.accent; font { family: Theme.font; weight: Font.Medium; pixelSize: 13 }
 			echoMode: ty.secret ? TextInput.Password : TextInput.Normal
 			text: ty.value
 			onEditingFinished: ty.done(text)
@@ -47,8 +47,8 @@ Rectangle {
 		Column {
 			id: words
 			x: 14; width: parent.width - slot.childrenRect.width - 44; anchors.verticalCenter: parent.verticalCenter; spacing: 2
-			Text { width: parent.width; wrapMode: Text.Wrap; text: r.label; color: Theme.text; font { family: Theme.font; pixelSize: 13 } }
-			Text { visible: r.note !== ""; width: parent.width; wrapMode: Text.Wrap; text: r.note; color: Theme.text2; font { family: Theme.font; pixelSize: 11 } }
+			Text { width: parent.width; wrapMode: Text.Wrap; text: r.label; color: Theme.text; font { family: Theme.font; weight: Font.Medium; pixelSize: 13 } }
+			Text { visible: r.note !== ""; width: parent.width; wrapMode: Text.Wrap; text: r.note; color: Theme.text2; font { family: Theme.font; weight: Font.Medium; pixelSize: 11 } }
 		}
 		Item { id: slot; anchors { right: parent.right; rightMargin: 14; verticalCenter: parent.verticalCenter } width: childrenRect.width; height: childrenRect.height }
 		Rectangle { anchors { left: parent.left; right: parent.right; bottom: parent.bottom; leftMargin: 14 } height: 1; color: Theme.line; opacity: 0.6 }
@@ -58,7 +58,7 @@ Rectangle {
 		width: parent ? parent.width : 0; height: inner.height; radius: 16; color: win.card; clip: true
 		Column { id: inner; width: parent.width }
 	}
-	component Caption: Text { leftPadding: 14; topPadding: 14; bottomPadding: 6; color: Theme.text2; font { family: Theme.font; pixelSize: 11; weight: Font.DemiBold; capitalization: Font.AllUppercase; letterSpacing: 0.4 } }
+	component Caption: Text { leftPadding: 14; topPadding: 14; bottomPadding: 6; color: Theme.text2; font { family: Theme.font; pixelSize: 11; weight: Font.Bold; capitalization: Font.AllUppercase; letterSpacing: 0.4 } }
 	component Flip: WToggle { property string key; on: st.store.opt(key); onToggled: v => st.store.setOpt(key, v) }
 	component Pick: WSeg { property string key; value: st.store.opt(key); onPicked: v => st.store.setOpt(key, v) }
 	component Btn: Rectangle {
@@ -66,7 +66,7 @@ Rectangle {
 		property bool danger: false
 		signal clicked()
 		width: bl.implicitWidth + 28; height: 30; radius: 15; color: Theme.fill
-		Text { id: bl; anchors.centerIn: parent; text: parent.label; color: parent.danger ? "#ff453a" : Theme.text; font { family: Theme.font; pixelSize: 13 } }
+		Text { id: bl; anchors.centerIn: parent; text: parent.label; color: parent.danger ? "#ff453a" : Theme.text; font { family: Theme.font; weight: Font.Medium; pixelSize: 13 } }
 		MouseArea { anchors.fill: parent; onClicked: parent.clicked() }
 	}
 	component Entry: Rectangle {
@@ -76,7 +76,7 @@ Rectangle {
 		TextInput {
 			id: ti
 			anchors { fill: parent; leftMargin: 14; rightMargin: 14 } verticalAlignment: TextInput.AlignVCenter; clip: true; selectByMouse: true
-			color: Theme.text; selectionColor: Theme.accent; font { family: Theme.font; pixelSize: 13 }
+			color: Theme.text; selectionColor: Theme.accent; font { family: Theme.font; weight: Font.Medium; pixelSize: 13 }
 			text: st.store.opt(parent.key)
 			onEditingFinished: st.store.setOpt(parent.key, text.trim())
 			Text { visible: parent.text === ""; anchors.verticalCenter: parent.verticalCenter; text: parent.parent.hint; color: Theme.text2; font: parent.font }
@@ -103,7 +103,7 @@ Rectangle {
 					readonly property bool lit: st.pane === modelData[0]
 					width: 70; height: 54; radius: 14; color: lit ? Theme.fillStrong : tm.containsMouse ? Theme.fill : "transparent"
 					Ico { anchors.horizontalCenter: parent.horizontalCenter; y: 8; name: tb.modelData[2]; size: 20; color: tb.lit ? Theme.accent : Theme.text2 }
-					Text { anchors { horizontalCenter: parent.horizontalCenter; bottom: parent.bottom; bottomMargin: 7 } text: tb.modelData[1]; color: tb.lit ? Theme.accent : Theme.text2; font { family: Theme.font; pixelSize: 11; weight: tb.lit ? Font.DemiBold : Font.Normal } }
+					Text { anchors { horizontalCenter: parent.horizontalCenter; bottom: parent.bottom; bottomMargin: 7 } text: tb.modelData[1]; color: tb.lit ? Theme.accent : Theme.text2; font { family: Theme.font; pixelSize: 11; weight: tb.lit ? Font.Bold : Font.Medium } }
 					MouseArea { id: tm; anchors.fill: parent; hoverEnabled: true; onClicked: { win.settingsPane = tb.modelData[0]; flick.contentY = 0 } }
 				}
 			}
@@ -185,7 +185,7 @@ Rectangle {
 							Row { spacing: 8; Typed { id: newProf; width: 200; hint: "Work, School…"; onDone: t => {} } Btn { label: "Create"; onClicked: { if (newProf.text.trim() === "") return; st.store.addProfile(newProf.text); newProf.clear(); win.say("Profile created") } } }
 						}
 					}
-					Text { width: parent.width; topPadding: 10; leftPadding: 14; rightPadding: 14; wrapMode: Text.Wrap; color: Theme.text2; font { family: Theme.font; pixelSize: 11 }
+					Text { width: parent.width; topPadding: 10; leftPadding: 14; rightPadding: 14; wrapMode: Text.Wrap; color: Theme.text2; font { family: Theme.font; weight: Font.Medium; pixelSize: 11 }
 						text: "Each profile keeps its own favourites, bookmarks, history, Tab Groups, cookies and sign-ins, saved passwords and extensions. Settings are shared. Deleting a profile closes its windows and removes everything it kept." }
 				}
 
@@ -258,7 +258,7 @@ Rectangle {
 						}
 						Row2 { label: "Find extensions"; Btn { label: "Open Chrome Web Store"; onClicked: { win.settingsOpen = false; win.newTab("https://chromewebstore.google.com/category/extensions", {}) } } }
 					}
-					Text { width: parent.width; topPadding: 10; leftPadding: 14; rightPadding: 14; wrapMode: Text.Wrap; color: Theme.text2; font { family: Theme.font; pixelSize: 11 }
+					Text { width: parent.width; topPadding: 10; leftPadding: 14; rightPadding: 14; wrapMode: Text.Wrap; color: Theme.text2; font { family: Theme.font; weight: Font.Medium; pixelSize: 11 }
 						text: "Web runs extensions made for Chrome, not Safari's own. The engine supports the common parts (scripts and styles added to pages, an extension's own panel and options, storage, messaging); extensions that need other parts of Chrome may not work fully. Extensions are off in Private Browsing." }
 				}
 
@@ -278,7 +278,7 @@ Rectangle {
 							Btn { label: "Sync Now"; onClicked: { if (st.store.sync.on) st.store.sync.now(); else win.say("Choose a folder or a server first") } }
 						}
 					}
-					Text { width: parent.width; topPadding: 10; leftPadding: 14; rightPadding: 14; wrapMode: Text.Wrap; color: Theme.text2; font { family: Theme.font; pixelSize: 11 }
+					Text { width: parent.width; topPadding: 10; leftPadding: 14; rightPadding: 14; wrapMode: Text.Wrap; color: Theme.text2; font { family: Theme.font; weight: Font.Medium; pixelSize: 11 }
 						text: "Favourites, bookmarks, the Reading List and Tab Groups are kept the same on every computer that uses the same folder or server, and the sidebar lists the tabs open on the others. For each of these the copy changed last wins. Passwords and history stay on this computer. This is Web's own sync, not iCloud: it works between WacOS computers, not with Safari on a Mac or iPhone." }
 				}
 

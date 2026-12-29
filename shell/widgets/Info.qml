@@ -94,7 +94,7 @@ Family {
 					width: ListView.view.width; height: body.implicitHeight + 24; radius: 16
 					color: Qt.rgba(1, 1, 1, index === fam.tipAt ? 0.14 : 0.07)
 					T { x: 14; y: 12; width: 26; height: 18; px: 13; bold: true; color: W.yellow; text: index + 1 }
-					Text { id: body; x: 42; y: 12; width: parent.width - 58; wrapMode: Text.Wrap; color: WidgetStore.ink; font.family: Theme.font; font.pixelSize: 14; lineHeight: 1.15; text: modelData }
+					Text { id: body; x: 42; y: 12; width: parent.width - 58; wrapMode: Text.Wrap; color: WidgetStore.ink; font.family: Theme.font; font.weight: Font.Medium; font.pixelSize: 14; lineHeight: 1.15; text: modelData }
 				}
 			}
 		}

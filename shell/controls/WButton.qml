@@ -29,7 +29,7 @@ Rectangle {
 		anchors.centerIn: parent
 		text: b.text
 		color: b.primary ? Theme.accentText : (b.destructive ? "#ff453a" : Theme.text)
-		font { family: Theme.font; pixelSize: 13 }
+		font { family: Theme.font; weight: Font.Medium; pixelSize: 13 }
 	}
 	Rectangle { visible: b.activeFocus; anchors { fill: parent; margins: -3 } radius: height / 2; color: "transparent"; border { width: 2; color: Qt.alpha(Theme.accent, 0.7) } }
 	MouseArea { id: ma; anchors.fill: parent; hoverEnabled: true; onClicked: b.clicked() }

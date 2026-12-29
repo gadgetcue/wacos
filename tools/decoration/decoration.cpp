@@ -7,6 +7,7 @@
 #include <KDecoration3/DecoratedWindow>
 #include <KDecoration3/Decoration>
 #include <KDecoration3/DecorationButton>
+#include <KDecoration3/DecorationSettings>
 #include <KDecoration3/DecorationShadow>
 #include <KPluginFactory>
 
@@ -22,6 +23,7 @@
 #include <QPainter>
 #include <QPainterPath>
 
+#include <algorithm>
 #include <cmath>
 #include <memory>
 
@@ -30,7 +32,6 @@ using namespace KDecoration3;
 namespace
 {
 constexpr qreal TitleHeight = 30;
-constexpr qreal Corner = 16;
 // The window buttons, as in shell/TrafficLights.qml: 15 px discs, 26 px from centre to centre, 18 px in from the corner.
 constexpr qreal ButtonSize = 15;
 constexpr qreal ButtonGap = 11;
@@ -47,6 +48,7 @@ bool isDark(const QColor &c)
 struct GlassPrefs {
     bool dark = true;
     qreal solid = 0.764;
+    qreal corner = 16; // System Settings > Appearance > Window corners
 };
 GlassPrefs glassPrefs()
 {
@@ -62,6 +64,7 @@ GlassPrefs glassPrefs()
             prefs.dark = o.value(QStringLiteral("dark")).toBool(true);
             const QString mode = o.value(QStringLiteral("appGlass")).toString(QStringLiteral("liquid"));
             const int level = o.value(QStringLiteral("glassLevel")).toInt(20);
+            prefs.corner = std::clamp(o.value(QStringLiteral("opts")).toObject().value(QStringLiteral("win-radius")).toDouble(16), 0.0, 30.0);
             prefs.solid = mode == QLatin1String("off") ? 1.0 : mode == QLatin1String("frosted") ? 0.90 : 0.72 + 0.22 * level / 100.0;
         }
     }
@@ -69,7 +72,7 @@ GlassPrefs glassPrefs()
 }
 
 // One shadow picture for all windows of a kind (active or not).
-std::shared_ptr<DecorationShadow> makeShadow(bool active)
+std::shared_ptr<DecorationShadow> makeShadow(bool active, qreal corner)
 {
     const int size = ShadowSize;
     const int side = size * 2 + 64;
@@ -86,17 +89,18 @@ std::shared_ptr<DecorationShadow> makeShadow(bool active)
         const qreal alpha = strength * std::pow(t, 2.4) / steps * 6.0;
         const qreal inset = i;
         p.setBrush(QColor(0, 0, 0, std::clamp(int(alpha * 255), 0, 255)));
-        p.drawRoundedRect(QRectF(inset, inset + ShadowOffset, side - 2 * inset, side - 2 * inset), Corner + size - inset, Corner + size - inset);
+        p.drawRoundedRect(QRectF(inset, inset + ShadowOffset, side - 2 * inset, side - 2 * inset), corner + size - inset, corner + size - inset);
     }
     // The window covers the middle, so cut it out to keep translucent windows clean.
     p.setCompositionMode(QPainter::CompositionMode_Clear);
     p.setBrush(Qt::black);
-    p.drawRoundedRect(QRectF(size, size, side - 2 * size, side - 2 * size), Corner, Corner);
+    p.drawRoundedRect(QRectF(size, size, side - 2 * size, side - 2 * size), corner, corner);
     p.end();
 
     auto shadow = std::make_shared<DecorationShadow>();
     shadow->setPadding(QMarginsF(size, size, size, size + ShadowOffset));
-    shadow->setInnerShadowRect(QRectF(size + 16, size + 16, side - 2 * size - 32, side - 2 * size - 32));
+    // The corners of the picture are never stretched, so the stretched part starts past the widest corner (30).
+    shadow->setInnerShadowRect(QRectF(size + 31, size + 31, side - 2 * size - 62, side - 2 * size - 62));
     shadow->setShadow(image);
     return shadow;
 }
@@ -153,6 +157,7 @@ public:
         connect(w, &DecoratedWindow::maximizedChanged, this, &WacosDecoration::refresh);
         connect(w, &DecoratedWindow::widthChanged, this, &WacosDecoration::refresh);
         connect(w, &DecoratedWindow::heightChanged, this, &WacosDecoration::layout);
+        connect(settings().get(), &DecorationSettings::reconfigured, this, &WacosDecoration::refresh);
         refresh();
         return true;
     }
@@ -193,6 +198,7 @@ public:
         auto w = window();
         const bool flat = w->isMaximized();
         const QColor bar = barColor();
+        const qreal corner = glassPrefs().corner;
         const QRectF top(0, 0, size().width(), TitleHeight);
 
         painter->save();
@@ -206,10 +212,10 @@ public:
         } else {
             // Rounded at the top, square where the bar meets the window content.
             QPainterPath path;
-            path.setFillRule(Qt::WindingFill);
-            path.addRoundedRect(top, Corner, Corner);
-            path.addRect(QRectF(0, TitleHeight - Corner, size().width(), Corner));
-            painter->drawPath(path.simplified());
+            path.addRoundedRect(QRectF(0, 0, size().width(), TitleHeight + 2 * corner), corner, corner);
+            painter->setClipRect(top);
+            painter->drawPath(path);
+            painter->setClipping(false);
         }
         painter->setCompositionMode(QPainter::CompositionMode_SourceOver);
 
@@ -263,21 +269,28 @@ private:
         setResizeOnlyBorders(flat ? QMarginsF() : QMarginsF(6, 6, 6, 6));
         setOpaque(false);
         layout();
-                if (flat) {
+        if (flat) {
             setBorderRadius(BorderRadius());
             setBorderOutline(BorderOutline());
             setShadow(nullptr);
         } else {
             // The bar draws its own top corners; KWin rounds the bottom of the content.
-            setBorderRadius(own ? BorderRadius(Corner) : BorderRadius(0, 0, Corner, Corner));
+            const qreal corner = glassPrefs().corner;
+            setBorderRadius(own ? BorderRadius(corner) : BorderRadius(0, 0, corner, corner));
             const bool dark = isDark(barColor());
             Q_UNUSED(dark)
             setBorderOutline(BorderOutline()); // no line around windows, as in MacDock; the shadow sets them apart
             static std::shared_ptr<DecorationShadow> activeShadow;
             static std::shared_ptr<DecorationShadow> idleShadow;
+            static qreal drawnFor = 0;
+            if (drawnFor != corner) {
+                drawnFor = corner;
+                activeShadow.reset();
+                idleShadow.reset();
+            }
             auto &shadow = w->isActive() ? activeShadow : idleShadow;
             if (!shadow) {
-                shadow = makeShadow(w->isActive());
+                shadow = makeShadow(w->isActive(), corner);
             }
             setShadow(shadow);
         }

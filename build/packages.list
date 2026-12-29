@@ -11,13 +11,17 @@ libgl1-mesa-dri mesa-vulkan-drivers libegl1 libgles2 libvulkan1 vulkan-tools mes
 kwin-wayland kwin-common kwin-data xwayland quickshell greetd plasma-integration polkit-kde-agent-1
 qt6-wayland qt6-svg-plugins qml6-module-qtquick-effects qml6-module-qt5compat-graphicaleffects
 qml6-module-qtquick-controls qml6-module-qtquick-layouts qml6-module-qtquick-window qml6-module-qtquick-shapes
-qml6-module-qtquick-dialogs qml6-module-qt-labs-platform qml6-module-qtcore
+qml6-module-qtquick-dialogs qml6-module-qt-labs-platform qml6-module-qtcore qml6-module-qt-labs-folderlistmodel qml6-module-qtquick-pdf qml6-module-qtmultimedia
 xdg-desktop-portal xdg-desktop-portal-kde xdg-utils xdg-user-dirs kde-cli-tools
 breeze papirus-icon-theme
 fonts-inter fonts-inter-variable fonts-noto-core fonts-noto-cjk fonts-noto-color-emoji fonts-jetbrains-mono
 wl-clipboard desktop-file-utils brightnessctl playerctl grim libnotify-bin
 # Everyday apps
-dolphin konsole kwrite gwenview ark epiphany-browser
+dolphin konsole kwrite gwenview ark
+# The engine of Web, our browser (shell/app-web.qml)
+qml6-module-qtwebengine qml6-module-qtwebchannel
+# Web keeps passwords in the system keyring, unlocked by the sign-in password (libpam-gnome-keyring)
+libsecret-tools gnome-keyring libpam-gnome-keyring
 # App layers
 flatpak waydroid winetricks cabextract gamemode
 libfuse2t64 fuse3 libjpeg8 ffmpeg libgif7 libpulse0
@@ -27,7 +31,7 @@ squashfs-tools rsync parted dosfstools e2fsprogs btrfs-progs cryptsetup
 # Tools
 curl ca-certificates nano less bash-completion pciutils usbutils
 # App helpers
-7zip python3 python3-pil efibootmgr qml6-module-org-kde-milou
+7zip python3 python3-pil python3-numpy ydotool wtype espeak-ng llama.cpp-tools tesseract-ocr efibootmgr qml6-module-org-kde-milou
 # Libraries the Mac app layer loads for 3D graphics (OpenGL helper, and LLVM for its Metal layer)
 libglu1-mesa libllvm21 libfmt10 zip unzip
 # Hardware that should just work: USB drives and Windows-formatted disks, laptop sound,
@@ -38,3 +42,12 @@ libkf6config-bin libkscreen-bin ufw wf-recorder slurp
 qml6-module-qtquick-pdf
 libarchive-tools
 # Wine comes from WineHQ (build/wine.sh), the NVIDIA packages from build/nvidia.sh
+
+# System Settings: language names, the screen reader, OpenVPN files, sound samples for alerts
+iso-codes orca network-manager-openvpn sound-theme-freedesktop pipewire-bin python3-dbus python3-gi
+# The menu bar's Edit and View menus press keys for the app in front
+ydotool
+python3-qrcode
+kdeconnect
+# Screen recording: the portal hands the screen to GStreamer (wf-recorder cannot record under KWin)
+gstreamer1.0-tools gstreamer1.0-pipewire gstreamer1.0-plugins-good gstreamer1.0-plugins-ugly gstreamer1.0-plugins-bad gstreamer1.0-libav gstreamer1.0-pulseaudio pulseaudio-utils

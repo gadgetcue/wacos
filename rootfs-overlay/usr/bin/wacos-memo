@@ -1,0 +1,160 @@
+#!/usr/bin/env python3
+"""Helper for Voice Memos. Recordings are 16-bit mono WAV files.
+
+  wacos-memo record FILE [--at SECONDS]   record from the microphone; with --at, record over FILE from that point
+                                           (prints the loudness 20 times a second; "p" on stdin pauses or
+                                           resumes, "q" or end of input finishes)
+  wacos-memo peaks FILE COUNT             print { duration, peaks: [0..1 x COUNT], quiet: [[from, to], ...] } as JSON
+  wacos-memo trim FILE FROM TO keep|cut   keep only, or cut out, the part between two times (seconds)
+  wacos-memo enhance FILE OUT             less noise, even loudness
+  wacos-memo transcribe FILE              print the words spoken, when a speech model is installed
+"""
+import array, json, math, os, select, shutil, struct, subprocess, sys, time, wave
+
+RATE = 44100
+
+
+def source():
+    """The microphone as raw 16-bit mono samples on a pipe."""
+    if os.environ.get("WACOS_MEMO_FAKE"):   # a test tone, for machines without a microphone
+        return subprocess.Popen(["ffmpeg", "-v", "quiet", "-re", "-f", "lavfi", "-i", "sine=frequency=330:sample_rate=%d,tremolo=f=3:d=0.9" % RATE, "-ac", "1", "-f", "s16le", "-"], stdout=subprocess.PIPE)
+    for cmd in (["pw-record", "--format", "s16", "--rate", str(RATE), "--channels", "1", "-"],
+                ["parecord", "--raw", "--format=s16le", "--rate=%d" % RATE, "--channels=1"],
+                ["arecord", "-q", "-t", "raw", "-f", "S16_LE", "-r", str(RATE), "-c", "1"]):
+        if shutil.which(cmd[0]):
+            return subprocess.Popen(cmd, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL)
+    sys.exit("no recorder found")
+
+
+def header(f, frames):
+    f.seek(0)
+    f.write(b"RIFF" + struct.pack("<I", 36 + frames * 2) + b"WAVEfmt " + struct.pack("<IHHIIHH", 16, 1, 1, RATE, RATE * 2, 2, 16) + b"data" + struct.pack("<I", frames * 2))
+
+
+def load(path):
+    """Any sound file as samples at our rate."""
+    r = subprocess.run(["ffmpeg", "-v", "quiet", "-i", path, "-ac", "1", "-ar", str(RATE), "-f", "s16le", "-"], capture_output=True)
+    a = array.array("h")
+    a.frombytes(r.stdout[:len(r.stdout) // 2 * 2])
+    return a
+
+
+def store(path, samples):
+    tmp = path + ".part"
+    with open(tmp, "wb") as f:
+        header(f, len(samples))
+        f.seek(44)
+        f.write(samples.tobytes())
+    os.replace(tmp, path)
+
+
+def record(path, at):
+    old = load(path) if at is not None and os.path.exists(path) else array.array("h")
+    start = min(len(old), int((at or 0) * RATE))
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    src = source()
+    out = open(path, "r+b" if os.path.exists(path) and at is not None else "wb")
+    header(out, len(old))
+    out.seek(44 + start * 2)
+    written, paused, chunk = 0, False, RATE // 20 * 2
+    fd = src.stdout.fileno()
+    try:
+        while True:
+            ready, _, _ = select.select([fd, sys.stdin], [], [], 1.0)
+            if sys.stdin in ready:
+                line = sys.stdin.readline()
+                if line == "" or line.strip() == "q":
+                    break
+                if line.strip() == "p":
+                    paused = not paused
+            if fd in ready:
+                data = b""
+                while len(data) < chunk:
+                    more = os.read(fd, chunk - len(data))
+                    if not more:
+                        break
+                    data += more
+                if not data:
+                    break
+                if paused:
+                    continue
+                a = array.array("h")
+                a.frombytes(data[:len(data) // 2 * 2])
+                out.write(a.tobytes())
+                written += len(a)
+                peak = max(max(a), -min(a)) / 32768.0 if a else 0
+                print("%.3f %.2f" % (peak, (start + written) / RATE), flush=True)
+    except KeyboardInterrupt:
+        pass
+    src.terminate()
+    header(out, max(len(old), start + written))
+    out.close()
+
+
+def peaks(path, count):
+    a = load(path)
+    n = len(a)
+    step = max(1, n // count)
+    out = []
+    for i in range(count):
+        part = a[i * step:(i + 1) * step:max(1, step // 200)]
+        out.append(round(max(max(part), -min(part)) / 32768.0, 3) if part else 0)
+    # Quiet stretches longer than 0.7 s, for Skip Silence.
+    win, quiet, begin = RATE // 10, [], None
+    for i in range(0, n, win):
+        part = a[i:i + win:8]
+        loud = max(max(part), -min(part)) / 32768.0 if part else 0
+        if loud < 0.02:
+            if begin is None:
+                begin = i
+        else:
+            if begin is not None and i - begin > RATE * 0.7:
+                quiet.append([round(begin / RATE + 0.15, 2), round(i / RATE - 0.15, 2)])
+            begin = None
+    if begin is not None and n - begin > RATE * 0.7:
+        quiet.append([round(begin / RATE + 0.15, 2), round(n / RATE, 2)])
+    print(json.dumps({"duration": round(n / RATE, 2), "peaks": out, "quiet": quiet}))
+
+
+def trim(path, a, b, how):
+    s = load(path)
+    i, j = max(0, int(float(a) * RATE)), min(len(s), int(float(b) * RATE))
+    store(path, s[i:j] if how == "keep" else s[:i] + s[j:])
+
+
+def enhance(path, out):
+    tmp = out + ".part.wav"
+    r = subprocess.run(["ffmpeg", "-v", "quiet", "-y", "-i", path, "-af", "highpass=f=80,afftdn=nf=-25,dynaudnorm=f=250:g=15,alimiter=limit=0.95", "-ac", "1", "-ar", str(RATE), "-c:a", "pcm_s16le", tmp])
+    if r.returncode != 0:
+        sys.exit(1)
+    os.replace(tmp, out)
+
+
+def transcribe(path):
+    # The speech model belongs to dictation; use it when it is there.
+    for tool in ("wacos-transcribe", "whisper-cli", "whisper-cpp"):
+        if shutil.which(tool):
+            r = subprocess.run([tool, path] if tool == "wacos-transcribe" else [tool, "-nt", "-np", "-f", path], capture_output=True, text=True)
+            print(r.stdout.strip())
+            sys.exit(r.returncode)
+    sys.exit(3)
+
+
+def main():
+    a = sys.argv[1:]
+    if len(a) >= 2 and a[0] == "record":
+        record(a[1], float(a[3]) if len(a) == 4 and a[2] == "--at" else None)
+    elif len(a) == 3 and a[0] == "peaks":
+        peaks(a[1], int(a[2]))
+    elif len(a) == 5 and a[0] == "trim":
+        trim(a[1], a[2], a[3], a[4])
+    elif len(a) == 3 and a[0] == "enhance":
+        enhance(a[1], a[2])
+    elif len(a) == 2 and a[0] == "transcribe":
+        transcribe(a[1])
+    else:
+        sys.exit(__doc__)
+
+
+if __name__ == "__main__":
+    main()

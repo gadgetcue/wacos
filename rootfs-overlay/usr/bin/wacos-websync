@@ -1,0 +1,31 @@
+#!/bin/sh
+# Carries the Web app's sync file to and from the place chosen in Web Settings > Sync.
+#   wacos-websync get folder <folder> <name>        prints the file (nothing when there is none yet)
+#   wacos-websync put folder <folder> <name>        writes standard input to the file
+#   wacos-websync get dav <address> <name>          the same over WebDAV (Nextcloud, ownCloud, any WebDAV server)
+#   wacos-websync put dav <address> <name>
+# For WebDAV the sign-in comes in the WACOS_SYNC_AUTH variable as name:password, so it never shows in a process list.
+op="$1"; kind="$2"; where="$3"; name="$4"
+[ -n "$name" ] || { echo "usage: wacos-websync get|put folder|dav <place> <name>" >&2; exit 2; }
+case "$name" in */*|.*) echo "bad name" >&2; exit 2 ;; esac
+auth() { if [ -n "$WACOS_SYNC_AUTH" ]; then printf 'user = "%s"\n' "$(printf '%s' "$WACOS_SYNC_AUTH" | sed 's/\\/\\\\/g; s/"/\\"/g')"; fi; }
+case "$kind:$op" in
+folder:get) case "$where" in "~"*) where="$HOME${where#\~}" ;; esac
+            [ -d "$where" ] || { echo "The folder $where does not exist." >&2; exit 1; }
+            [ -f "$where/$name" ] && cat "$where/$name"; exit 0 ;;
+folder:put) case "$where" in "~"*) where="$HOME${where#\~}" ;; esac
+            [ -d "$where" ] || { echo "The folder $where does not exist." >&2; exit 1; }
+            cat > "$where/.$name.part" && mv "$where/.$name.part" "$where/$name" ;;
+dav:get)    case "$where" in https://*|http://localhost*|http://127.*) ;; *) echo "The address must start with https://" >&2; exit 1 ;; esac
+            t=$(mktemp) || exit 1
+            code=$(auth | curl -sS -K - -m 40 -o "$t" -w '%{http_code}' "${where%/}/$name") || { rm -f "$t"; exit 1; }
+            case "$code" in 200) cat "$t"; rm -f "$t" ;; 404) rm -f "$t" ;;
+              401|403) rm -f "$t"; echo "The server did not accept the name and password." >&2; exit 1 ;;
+              *) rm -f "$t"; echo "The server answered $code." >&2; exit 1 ;; esac ;;
+dav:put)    case "$where" in https://*|http://localhost*|http://127.*) ;; *) echo "The address must start with https://" >&2; exit 1 ;; esac
+            t=$(mktemp) && cat > "$t" || exit 1
+            code=$(auth | curl -sS -K - -m 40 -o /dev/null -w '%{http_code}' -T "$t" "${where%/}/$name"); rc=$?; rm -f "$t"
+            [ $rc -eq 0 ] || exit 1
+            case "$code" in 200|201|204) ;; 401|403) echo "The server did not accept the name and password." >&2; exit 1 ;; *) echo "The server answered $code." >&2; exit 1 ;; esac ;;
+*)          echo "usage: wacos-websync get|put folder|dav <place> <name>" >&2; exit 2 ;;
+esac

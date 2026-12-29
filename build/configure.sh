@@ -14,6 +14,7 @@ chmod 440 "$ROOT/etc/sudoers.d/90-wacos-live"
 install -Dm755 "$HERE/tools/windowd/target/release/wacos-windowd" "$ROOT/usr/libexec/wacos-windowd"
 bash "$HERE/build/decoration.sh"
 bash "$HERE/build/glass.sh"
+bash "$HERE/build/web.sh"
 bash "$HERE/build/genie.sh"
 
 echo wacos > "$ROOT/etc/hostname"
@@ -69,10 +70,11 @@ rename_app org.kde.ark "Archive Utility"
 rename_app org.kde.kate "Code Editor"
 rename_app org.kde.kwrite "Text Editor"
 rename_app org.kde.konsole "Terminal"
-rename_app org.gnome.Epiphany "Web"
 rename_app winetricks "Windows App Tools"
 rename_app Waydroid "Android"
 rename_app calamares "Install WacOS" hide
+# KDE Connect only works for the Phone app (shell/app-phone.qml), so its own launchers stay out of sight.
+for app in app sms nonplasma; do rename_app org.kde.kdeconnect.$app "KDE Connect" hide; done
 # WacOS pointer in GTK programs as well
 for f in "$ROOT"/etc/gtk-3.0/settings.ini; do
 	[ -f "$f" ] && ! grep -q '^gtk-cursor-theme-name' "$f" && sed -i '/^\[Settings\]/a gtk-cursor-theme-name = WacOS' "$f"

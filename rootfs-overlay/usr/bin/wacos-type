@@ -1,0 +1,26 @@
+#!/bin/sh
+# Type text into the app that has the keyboard, as dictation does.
+# usage: wacos-type [--terminal] TEXT      (--terminal: the app is a terminal, which pastes with Ctrl+Shift+V)
+term=0
+[ "$1" = "--terminal" ] && { term=1; shift; }
+text="$1"
+[ -n "$text" ] || exit 0
+
+# Compositors with the virtual keyboard protocol take the text directly.
+if command -v wtype >/dev/null 2>&1 && wtype -s 80 -- "$text" 2>/dev/null; then exit 0; fi
+
+# Otherwise: put the text on the clipboard, press paste through a virtual keyboard, then give the clipboard back.
+command -v ydotool >/dev/null 2>&1 || { echo "wacos-type: no way to type here" >&2; exit 1; }
+export YDOTOOL_SOCKET="${XDG_RUNTIME_DIR:-/tmp}/wacos-ydotool.sock"
+if [ ! -S "$YDOTOOL_SOCKET" ]; then
+	ydotoold --socket-path="$YDOTOOL_SOCKET" >/dev/null 2>&1 &
+	for i in 1 2 3 4 5 6 7 8 9 10; do [ -S "$YDOTOOL_SOCKET" ] && break; sleep 0.1; done
+	sleep 0.3
+fi
+old="$(wl-paste --no-newline 2>/dev/null)"
+printf '%s' "$text" | wl-copy
+sleep 0.06
+if [ "$term" = 1 ]; then ydotool key 29:1 42:1 47:1 47:0 42:0 29:0; else ydotool key 29:1 47:1 47:0 29:0; fi
+sleep 0.25
+[ -n "$old" ] && printf '%s' "$old" | wl-copy
+exit 0

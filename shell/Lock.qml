@@ -61,7 +61,7 @@ Scope {
 			// A tiny copy of the desktop picture scaled up is a cheap, smooth blur.
 			Image {
 				anchors.fill: parent
-				source: Shell.wallpaper
+				source: Prefs.opt("lock-picture", "") !== "" ? "file://" + Prefs.opt("lock-picture", "") : Shell.wallpaper
 				fillMode: Image.PreserveAspectCrop
 				sourceSize.width: Prefs.opt("lock-blur", true) === false ? 1920 : 48
 				smooth: true
@@ -82,12 +82,7 @@ Scope {
 				anchors.bottom: parent.bottom
 				anchors.bottomMargin: parent.height * 0.14
 				spacing: 12
-				Rectangle {
-					anchors.horizontalCenter: parent.horizontalCenter
-					width: 72; height: 72; radius: 36
-					color: Qt.rgba(1, 1, 1, 0.18); border.width: 1; border.color: Qt.rgba(1, 1, 1, 0.3)
-					Ico { anchors.centerIn: parent; name: "user"; color: "#ffffff"; size: 34 }
-				}
+				Avatar { anchors.horizontalCenter: parent.horizontalCenter; size: 72 }
 				Text { anchors.horizontalCenter: parent.horizontalCenter; text: Shell.userName; color: "#ffffff"; font { family: Theme.font; pixelSize: 16; weight: Font.DemiBold } }
 				Rectangle {
 					anchors.horizontalCenter: parent.horizontalCenter

@@ -1,0 +1,10 @@
+[Unit]
+Description=WacOS Clock alarms and timers
+PartOf=graphical-session.target
+
+[Service]
+ExecStart=/usr/bin/wacos-clockd
+Restart=on-failure
+
+[Install]
+WantedBy=default.target

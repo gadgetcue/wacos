@@ -1,0 +1,95 @@
+#!/usr/bin/env python3
+"""Answer Bluetooth pairing requests from the Dynamic Island.
+Prints {"e":"pair","name":..,"code":..,"ask":..} and {"e":"done"} lines; reads "yes" or "no" on stdin."""
+import json
+import os
+import sys
+
+import dbus
+import dbus.mainloop.glib
+import dbus.service
+from gi.repository import GLib
+
+PATH = "/org/wacos/btagent"
+waiting = None  # (reply, error) of the request shown
+
+
+class Rejected(dbus.DBusException):
+    _dbus_error_name = "org.bluez.Error.Rejected"
+
+
+def emit(**event):
+    print(json.dumps(event), flush=True)
+
+
+def name_of(bus, device):
+    try:
+        props = dbus.Interface(bus.get_object("org.bluez", device), "org.freedesktop.DBus.Properties")
+        return str(props.Get("org.bluez.Device1", "Alias"))
+    except dbus.DBusException:
+        return "Bluetooth device"
+
+
+class Agent(dbus.service.Object):
+    def ask(self, device, code, reply, error):
+        global waiting
+        waiting = (reply, error)
+        emit(e="pair", name=name_of(self.connection, device), code=code, ask=True)
+
+    @dbus.service.method("org.bluez.Agent1", in_signature="ou", async_callbacks=("reply", "error"))
+    def RequestConfirmation(self, device, passkey, reply, error):
+        self.ask(device, "%06d" % passkey, reply, error)
+
+    @dbus.service.method("org.bluez.Agent1", in_signature="o", async_callbacks=("reply", "error"))
+    def RequestAuthorization(self, device, reply, error):
+        self.ask(device, "", reply, error)
+
+    @dbus.service.method("org.bluez.Agent1", in_signature="os", async_callbacks=("reply", "error"))
+    def AuthorizeService(self, device, uuid, reply, error):
+        self.ask(device, "", reply, error)
+
+    @dbus.service.method("org.bluez.Agent1", in_signature="ouq")
+    def DisplayPasskey(self, device, passkey, entered):
+        emit(e="pair", name=name_of(self.connection, device), code="%06d" % passkey, ask=False)
+
+    @dbus.service.method("org.bluez.Agent1", in_signature="os")
+    def DisplayPinCode(self, device, pincode):
+        emit(e="pair", name=name_of(self.connection, device), code=str(pincode), ask=False)
+
+    @dbus.service.method("org.bluez.Agent1", in_signature="")
+    def Cancel(self):
+        global waiting
+        waiting = None
+        emit(e="done")
+
+    @dbus.service.method("org.bluez.Agent1", in_signature="")
+    def Release(self):
+        emit(e="done")
+
+
+def answer(channel, condition):
+    global waiting
+    line = os.read(0, 64).decode()
+    if not line:
+        loop.quit()
+        return False
+    if waiting:
+        reply, error = waiting
+        waiting = None
+        reply() if line.strip() == "yes" else error(Rejected("refused"))
+    return True
+
+
+dbus.mainloop.glib.DBusGMainLoop(set_as_default=True)
+loop = GLib.MainLoop()
+try:
+    bus = dbus.SystemBus()
+    agent = Agent(bus, PATH)
+    manager = dbus.Interface(bus.get_object("org.bluez", "/org/bluez"), "org.bluez.AgentManager1")
+    manager.RegisterAgent(PATH, "DisplayYesNo")
+    manager.RequestDefaultAgent(PATH)
+except dbus.DBusException as err:
+    print(err, file=sys.stderr)
+    sys.exit(0)  # no Bluetooth here: nothing to answer
+GLib.io_add_watch(0, GLib.IO_IN | GLib.IO_HUP, answer)
+loop.run()

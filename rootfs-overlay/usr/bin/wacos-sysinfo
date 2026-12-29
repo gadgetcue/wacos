@@ -1,0 +1,598 @@
+#!/usr/bin/env python3
+"""Lists and actions for System Settings that are more than one value (see wacos-setting for single values).
+
+usage: wacos-sysinfo <topic>              print the facts of a topic as JSON
+       wacos-sysinfo do <action> [args]   carry out one action; prints {"ok": true} or {"ok": false, "error": "..."}
+
+topics:  network  vpn  wifi-saved  battery  machine  login  storage  backups  layouts  controllers  sun  drives
+         hotspot  firmware  screens
+actions: connection-up/down <uuid>  forget <uuid>  ip-manual <uuid> <address> <mask> <router> <dns>  ip-auto <uuid>
+         dns <uuid> <servers>  metered <uuid> true|false  hotspot true|false [name password]  vpn-import <file>
+         warp true|false  login-set <id> true|false  login-add/remove <id>  uninstall <id>  backup  restore <file>
+         eject <disk>  screen <name> main|arrange|mode|hdr|wcg|auto-brightness|brightness|icc <value>  face <picture>  lid/power-button <action>  locale LANG|FORMATS <code>  delete-user <name>
+         password, add-user <name> standard|admin <full name>  (the new password is read from standard input)
+"""
+import configparser
+import glob
+import ipaddress
+import json
+import math
+import os
+import re
+import shutil
+import subprocess
+import sys
+import tarfile
+import time
+from pathlib import Path
+
+HOME = Path.home()
+CONFIG = Path(os.environ.get("XDG_CONFIG_HOME") or HOME / ".config")
+BACKUPS = HOME / "Documents" / "WacOS Backups"
+# What a settings backup holds: the shell's choices and the files the compositor and apps read.
+KEPT = ["wacos/settings.json", "kwinrc", "kdeglobals", "kcminputrc", "kxkbrc", "kaccessrc", "kglobalshortcutsrc", "mimeapps.list", "autostart"]
+
+
+class Problem(Exception):
+    """A failure the person should read."""
+
+
+def run(*cmd, text=None, check=False, wait=25):
+    try:
+        done = subprocess.run(cmd, input=text, capture_output=True, text=True, timeout=wait, env=dict(os.environ, LC_ALL="C.UTF-8"))
+    except (OSError, subprocess.SubprocessError) as err:
+        if check:
+            raise Problem(str(err))
+        return ""
+    if check and done.returncode:
+        lines = (done.stderr or done.stdout).strip().split("\n")
+        raise Problem(re.sub(r"^(Error: |wacos-admin: )", "", lines[-1]) or "It did not work.")
+    return done.stdout.strip()
+
+
+def admin(*args, text=None):
+    done = subprocess.run(("pkexec", "/usr/libexec/wacos-admin") + args, input=text, capture_output=True, text=True)
+    if done.returncode in (126, 127):
+        raise Problem("The administrator password was not given.")
+    if done.returncode:
+        raise Problem(re.sub(r"^wacos-admin: ", "", done.stderr.strip().split("\n")[-1]))
+    return done.stdout
+
+
+def read(path, fallback=""):
+    try:
+        return Path(path).read_text(errors="replace").strip()
+    except OSError:
+        return fallback
+
+
+def terse(line):
+    """Split one line of nmcli -t output, where a colon inside a value is written \\:"""
+    return [p.replace("\\:", ":").replace("\\\\", "\\") for p in re.split(r"(?<!\\):", line)]
+
+
+def nm_fields(uuid, *names):
+    out = run("nmcli", "-t", "-e", "no", "-g", ",".join(names), "connection", "show", uuid).split("\n")
+    return dict(zip(names, out + [""] * len(names)))
+
+
+# ---------- facts ----------
+
+def counters():
+    out = {}
+    for line in read("/proc/net/dev").split("\n")[2:]:
+        name, rest = line.split(":", 1)
+        n = rest.split()
+        out[name.strip()] = (int(n[0]), int(n[8]))
+    return out
+
+
+def network():
+    rows, seen = [], counters()
+    for line in run("nmcli", "-t", "-f", "DEVICE,TYPE,STATE,CONNECTION,CON-UUID", "device").split("\n"):
+        f = terse(line)
+        if len(f) < 5 or f[1] in ("loopback", "wifi-p2p", "bridge", "tun"):
+            continue
+        rx, tx = seen.get(f[0], (0, 0))
+        row = {"device": f[0], "type": f[1], "connected": f[2] == "connected", "name": f[3], "uuid": f[4], "rx": rx, "tx": tx}
+        if f[4]:
+            live = {}
+            for l in run("nmcli", "-t", "-f", "IP4.ADDRESS,IP4.GATEWAY,IP4.DNS,GENERAL.HWADDR", "device", "show", f[0]).split("\n"):
+                k, _, v = l.partition(":")
+                live.setdefault(re.sub(r"\[\d+\]", "", k), []).append(v.replace("\\:", ":"))
+            address = (live.get("IP4.ADDRESS") or [""])[0]
+            row["address"] = address.split("/")[0]
+            row["mask"] = str(ipaddress.ip_interface(address).netmask) if "/" in address else ""
+            row["gateway"] = (live.get("IP4.GATEWAY") or [""])[0]
+            row["dns"] = ", ".join(live.get("IP4.DNS") or [])
+            row["mac"] = (live.get("GENERAL.HWADDR") or [""])[0]
+            kept = nm_fields(f[4], "ipv4.method", "ipv4.ignore-auto-dns", "connection.metered")
+            row["automatic"] = kept["ipv4.method"] != "manual"
+            row["dnsAutomatic"] = kept["ipv4.ignore-auto-dns"] != "yes" and row["automatic"]
+            row["metered"] = kept["connection.metered"] in ("yes", "guess-yes")
+        rows.append(row)
+    up = float(read("/proc/uptime", "0").split()[0])
+    return {"devices": rows, "uptime": up}
+
+
+def connections(*types):
+    rows = []
+    for line in run("nmcli", "-t", "-f", "UUID,TYPE,NAME,ACTIVE,TIMESTAMP", "connection").split("\n"):
+        f = terse(line)
+        if len(f) >= 5 and f[1] in types:
+            rows.append({"uuid": f[0], "type": f[1], "name": f[2], "active": f[3] == "yes", "used": int(f[4] or 0)})
+    return rows
+
+
+def vpn():
+    warp = shutil.which("warp-cli") is not None
+    return {"list": connections("vpn", "wireguard"), "warp": warp,
+            "warpOn": warp and "Connected" in run("warp-cli", "status"),
+            "openvpn": bool(glob.glob("/usr/lib/NetworkManager/VPN/*openvpn*"))}
+
+
+def battery():
+    folder = next(iter(sorted(glob.glob("/sys/class/power_supply/BAT*"))), None)
+    if not folder:
+        return {"present": False}
+    val = lambda n: read(os.path.join(folder, n))
+    num = lambda n: float(val(n) or 0)
+    # Batteries report energy (µWh) or charge (µAh); the share of the design value is the same.
+    unit, full, design = "Wh", num("energy_full"), num("energy_full_design")
+    if not full:
+        unit, full, design = "Ah", num("charge_full"), num("charge_full_design")
+    history = []
+    for path in glob.glob("/var/lib/upower/history-charge-*.dat"):
+        if "generic_id" in path:
+            continue
+        for line in read(path).split("\n"):
+            f = line.split()
+            if len(f) == 3 and f[2] != "unknown" and int(f[0]) > time.time() - 86400:
+                history.append([int(f[0]), round(float(f[1])), f[2] == "charging"])
+    health = round(100 * full / design) if design else 0
+    return {"present": True, "full": full / 1e6, "design": design / 1e6, "unit": unit, "health": min(health, 100),
+            "condition": "" if not health else "Normal" if health >= 80 else "Service recommended",
+            "cycles": int(num("cycle_count")), "maker": val("manufacturer"), "model": val("model_name"),
+            "kind": val("technology"), "history": sorted(history)}
+
+
+def machine():
+    dmi = lambda n: read("/sys/class/dmi/id/" + n)
+    junk = ("", "To Be Filled By O.E.M.", "System Product Name", "Default string", "Not Specified", "None")
+    pick = lambda *names: next((dmi(n) for n in names if dmi(n) not in junk), "")
+    who = run("getent", "passwd", str(os.getuid())).split(":")
+    return {"maker": pick("sys_vendor", "board_vendor"), "model": pick("product_version", "product_name", "board_name"),
+            "arch": os.uname().machine, "kernel": os.uname().release, "uptime": float(read("/proc/uptime", "0").split()[0]),
+            "user": who[4].split(",")[0] or who[0] if len(who) > 4 else "", "login": who[0],
+            "bios": dmi("bios_version"), "uefi": os.path.isdir("/sys/firmware/efi"),
+            "disk": run("findmnt", "-no", "SOURCE,FSTYPE", "/"), "graphics": [
+                re.sub(r"^.*?: ", "", l) for l in run("lspci").split("\n") if re.search(r"VGA|3D|Display", l)]}
+
+
+def desktop_file(path):
+    ini = configparser.RawConfigParser(strict=False, interpolation=None)
+    ini.optionxform = str
+    try:
+        ini.read(path, encoding="utf-8")
+        return dict(ini["Desktop Entry"])
+    except (configparser.Error, KeyError, UnicodeDecodeError):
+        return {}
+
+
+def login():
+    rows = []
+    for path in sorted((CONFIG / "autostart").glob("*.desktop")):
+        d = desktop_file(path)
+        rows.append({"id": path.stem, "name": d.get("Name", path.stem), "icon": d.get("Icon", ""), "command": d.get("Exec", ""),
+                     "on": d.get("Hidden", "false") != "true" and d.get("X-GNOME-Autostart-enabled", "true") != "false"})
+    return {"list": rows}
+
+
+def size(*paths):
+    here = [str(p) for p in paths if os.path.exists(str(p))]
+    if not here:
+        return 0
+    out = run("du", "-sxB1", "--total", "--", *here, wait=90)
+    m = re.search(r"^(\d+)\s+total$", out, re.M)
+    return int(m.group(1)) if m else 0
+
+
+def storage():
+    s = os.statvfs(str(HOME))
+    total, free = s.f_blocks * s.f_frsize, s.f_bavail * s.f_frsize
+    parts = [
+        ("Applications", size("/opt", "/var/lib/flatpak", HOME / ".local/share/flatpak", HOME / "Applications")),
+        ("Documents", size(HOME / "Documents", HOME / "Desktop")),
+        ("Downloads", size(HOME / "Downloads")),
+        ("Photos", size(HOME / "Pictures")),
+        ("Music", size(HOME / "Music")),
+        ("Videos", size(HOME / "Videos")),
+        ("Mac apps", size(HOME / ".darling")),
+        ("Windows apps", size(HOME / ".wine", HOME / ".local/share/wineprefixes")),
+        ("Trash", size(HOME / ".local/share/Trash")),
+    ]
+    known = sum(b for _, b in parts)
+    parts.append(("System and other files", max(0, total - free - known)))
+    return {"total": total, "free": free, "parts": [{"name": n, "bytes": b} for n, b in parts if b > 100000]}
+
+
+def backups():
+    return {"list": [{"path": str(p), "name": p.stem.replace(".tar", ""), "time": int(p.stat().st_mtime)} for p in sorted(BACKUPS.glob("*.tar.gz"), reverse=True)]}
+
+
+def layouts():
+    rows, part = [], ""
+    for line in read("/usr/share/X11/xkb/rules/base.lst").split("\n"):
+        if line.startswith("!"):
+            part = line[1:].strip()
+        elif part == "layout" and line.strip():
+            code, _, name = line.strip().partition(" ")
+            if code != "custom":
+                rows.append([code, name.strip()])
+    return {"list": sorted(rows, key=lambda r: r[1])}
+
+
+def controllers():
+    rows = []
+    for block in read("/proc/bus/input/devices").split("\n\n"):
+        if re.search(r"H: Handlers=.*\bjs\d", block):
+            m = re.search(r'N: Name="(.*)"', block)
+            rows.append(m.group(1) if m else "Controller")
+    return {"list": rows}
+
+
+def sun():
+    """Sunrise and sunset today, in minutes after midnight, at the city that names the time zone."""
+    zone = os.path.realpath("/etc/localtime").split("zoneinfo/")[-1]
+    spot = None
+    for line in read("/usr/share/zoneinfo/zone1970.tab").split("\n") + read("/usr/share/zoneinfo/zone.tab").split("\n"):
+        f = line.split("\t")
+        if len(f) > 2 and f[2] == zone:
+            m = re.match(r"([+-]\d+)([+-]\d+)", f[1])
+            deg = lambda s, n: (1 if s[0] == "+" else -1) * (int(s[1:1 + n]) + int(s[1 + n:3 + n]) / 60)
+            spot = (deg(m.group(1), 2), deg(m.group(2), 3))
+            break
+    if not spot:
+        return {"rise": 7 * 60, "set": 19 * 60, "known": False}
+    now = time.localtime()
+    turn = 2 * math.pi / 365 * (now.tm_yday - 1)
+    eq = 229.18 * (0.000075 + 0.001868 * math.cos(turn) - 0.032077 * math.sin(turn) - 0.014615 * math.cos(2 * turn) - 0.040849 * math.sin(2 * turn))
+    tilt = 0.006918 - 0.399912 * math.cos(turn) + 0.070257 * math.sin(turn) - 0.006758 * math.cos(2 * turn) + 0.000907 * math.sin(2 * turn)
+    lat = math.radians(spot[0])
+    c = (math.cos(math.radians(90.833)) - math.sin(lat) * math.sin(tilt)) / (math.cos(lat) * math.cos(tilt))
+    if abs(c) > 1:  # midnight sun or polar night
+        return {"rise": 0 if c < -1 else 720, "set": 1439 if c < -1 else 720, "known": True}
+    half = 4 * math.degrees(math.acos(c))
+    noon = 720 - 4 * spot[1] - eq + now.tm_gmtoff / 60
+    return {"rise": round(noon - half) % 1440, "set": round(noon + half) % 1440, "known": True}
+
+
+def drives():
+    rows = []
+    try:
+        disks = json.loads(run("lsblk", "-J", "-b", "-o", "NAME,PATH,LABEL,SIZE,RM,HOTPLUG,MOUNTPOINT,FSTYPE,MODEL,TYPE") or "{}").get("blockdevices", [])
+    except ValueError:
+        disks = []
+    for d in disks:
+        if d["type"] != "disk" or not (d["rm"] or d["hotplug"]):
+            continue
+        for p in d.get("children") or [d]:
+            if p.get("fstype"):
+                rows.append({"disk": d["path"], "path": p["path"], "name": p.get("label") or (d.get("model") or "").strip() or p["name"], "size": p["size"], "mounted": p.get("mountpoint") or ""})
+    return {"list": rows}
+
+
+# ---------- actions ----------
+
+def uuid(text):
+    if not re.fullmatch(r"[0-9a-f-]{36}", text):
+        raise Problem("This connection is not known.")
+    return text
+
+
+def nm_apply(ident):
+    run("nmcli", "connection", "up", ident, check=True, wait=40)
+
+
+def ip_manual(ident, address, mask, gateway, dns):
+    try:
+        net = ipaddress.ip_interface("%s/%s" % (address, mask))
+        ipaddress.ip_address(gateway)
+        servers = [str(ipaddress.ip_address(s)) for s in re.split(r"[,\s]+", dns.strip()) if s]
+    except ValueError:
+        raise Problem("One of the addresses is not right. An address looks like 192.168.1.20.")
+    run("nmcli", "connection", "modify", uuid(ident), "ipv4.method", "manual", "ipv4.addresses", str(net), "ipv4.gateway", gateway, "ipv4.dns", " ".join(servers), check=True)
+    nm_apply(ident)
+
+
+def ip_auto(ident):
+    run("nmcli", "connection", "modify", uuid(ident), "ipv4.method", "auto", "ipv4.addresses", "", "ipv4.gateway", "", check=True)
+    nm_apply(ident)
+
+
+def dns(ident, servers):
+    try:
+        found = [str(ipaddress.ip_address(s)) for s in re.split(r"[,\s]+", servers.strip()) if s]
+    except ValueError:
+        raise Problem("A DNS server is a number such as 1.1.1.1. Put a comma between two.")
+    four = " ".join(s for s in found if ":" not in s)
+    six = " ".join(s for s in found if ":" in s)
+    run("nmcli", "connection", "modify", uuid(ident), "ipv4.dns", four, "ipv6.dns", six,
+        "ipv4.ignore-auto-dns", "yes" if found else "no", "ipv6.ignore-auto-dns", "yes" if found else "no", check=True)
+    nm_apply(ident)
+
+
+def metered(ident, on):
+    run("nmcli", "connection", "modify", uuid(ident), "connection.metered", "yes" if on == "true" else "no", check=True)
+
+
+def hotspot(on, name="", word=""):
+    if on != "true":
+        run("nmcli", "connection", "down", "WacOS Hotspot", check=True)
+        return
+    if not name or len(word) < 8:
+        raise Problem("The hotspot needs a name and a password of 8 characters or more.")
+    run("nmcli", "device", "wifi", "hotspot", "con-name", "WacOS Hotspot", "ssid", name, "password", word, check=True, wait=40)
+
+
+def hotspot_state():
+    live = any(c["name"] == "WacOS Hotspot" and c["active"] for c in connections("802-11-wireless"))
+    f = nm_fields("WacOS Hotspot", "802-11-wireless.ssid")
+    adapter = "wifi" in [terse(l)[-1] for l in run("nmcli", "-t", "-f", "TYPE", "device").split("\n")]
+    return {"on": live, "name": f["802-11-wireless.ssid"] or os.uname().nodename, "adapter": adapter}
+
+
+def vpn_import(path):
+    path = path.replace("file://", "")
+    kind = "wireguard" if path.endswith(".conf") else "openvpn"
+    if not os.path.isfile(path):
+        raise Problem("The file was not found.")
+    run("nmcli", "connection", "import", "type", kind, "file", path, check=True)
+
+
+def login_set(ident, on):
+    path = CONFIG / "autostart" / (os.path.basename(ident) + ".desktop")
+    if not path.exists():
+        raise Problem("This item is gone.")
+    lines = [l for l in path.read_text().split("\n") if not l.startswith("Hidden=")]
+    at = next((i for i, l in enumerate(lines) if l.strip() == "[Desktop Entry]"), 0) + 1
+    lines.insert(at, "Hidden=" + ("false" if on == "true" else "true"))
+    path.write_text("\n".join(lines))
+
+
+def app_file(ident):
+    name = os.path.basename(ident) + ".desktop"
+    for folder in (HOME / ".local/share/applications", Path("/usr/local/share/applications"), Path("/usr/share/applications"), Path("/var/lib/flatpak/exports/share/applications")):
+        if (folder / name).exists():
+            return folder / name
+    raise Problem("This app was not found.")
+
+
+def login_add(ident):
+    (CONFIG / "autostart").mkdir(parents=True, exist_ok=True)
+    shutil.copy(app_file(ident), CONFIG / "autostart" / (os.path.basename(ident) + ".desktop"))
+
+
+def login_remove(ident):
+    (CONFIG / "autostart" / (os.path.basename(ident) + ".desktop")).unlink(missing_ok=True)
+
+
+def uninstall(ident):
+    path = app_file(ident)
+    d = desktop_file(path)
+    if ident.startswith("org.wacos."):
+        raise Problem("This app is part of WacOS.")
+    if "X-Flatpak" in d:
+        run("flatpak", "uninstall", "-y", "--", d["X-Flatpak"], check=True, wait=300)
+        return
+    if "/usr/local/" in str(path):  # our renamed copy: the package owns the original
+        path = Path("/usr/share/applications") / path.name
+    if str(path).startswith(str(HOME)):
+        raise Problem("Remove this app where it was installed: Mac apps in Applications, Windows apps in Windows Apps.")
+    owner = run("dpkg", "-S", str(path)).split(":")[0]
+    if not owner:
+        raise Problem("This app did not come from a package.")
+    admin("remove-package", owner)
+
+
+def backup():
+    BACKUPS.mkdir(parents=True, exist_ok=True)
+    out = BACKUPS / time.strftime("Settings %Y-%m-%d at %H.%M.%S.tar.gz")
+    with tarfile.open(out, "w:gz") as tar:
+        for name in KEPT:
+            if (CONFIG / name).exists():
+                tar.add(CONFIG / name, arcname=name)
+
+
+def restore(path):
+    if Path(path).parent != BACKUPS or not os.path.isfile(path):
+        raise Problem("The backup was not found.")
+    with tarfile.open(path) as tar:
+        for item in tar.getmembers():
+            if item.name not in KEPT and not re.fullmatch(r"autostart/[^/]+\.desktop", item.name) or not (item.isfile() or item.isdir()):
+                raise Problem("This file is not a settings backup.")
+        tar.extractall(CONFIG, filter="data")
+    run("wacos-setting", "restore")
+
+
+def eject(disk):
+    if disk not in [d["disk"] for d in drives()["list"]]:
+        raise Problem("The drive is already gone.")
+    for d in drives()["list"]:
+        if d["disk"] == disk and d["mounted"]:
+            run("udisksctl", "unmount", "-b", d["path"], check=True)
+    run("udisksctl", "power-off", "-b", disk, check=True)
+
+
+def password(word):
+    admin("password", run("id", "-un"), text=word)
+
+
+def face(path):
+    """Keep a round 512 px copy of a photo as the account's picture (~/.face, which sign-in screens read too)."""
+    from PIL import Image, ImageDraw, ImageOps
+    try:
+        with Image.open(path) as photo:
+            photo = ImageOps.fit(ImageOps.exif_transpose(photo).convert("RGB"), (512, 512))
+    except (OSError, ValueError) as err:
+        raise Problem("This file is not a picture that can be opened.") from err
+    mask = Image.new("L", (2048, 2048), 0)
+    ImageDraw.Draw(mask).ellipse((0, 0, 2047, 2047), fill=255)
+    photo.save(HOME / ".face", "PNG")
+    photo.putalpha(mask.resize((512, 512)))
+    photo.save(HOME / ".face.png", "PNG")
+
+
+def screens_raw():
+    if not shutil.which("kscreen-doctor"):
+        return []
+    try:
+        return json.loads(run("kscreen-doctor", "-j") or "{}").get("outputs", [])
+    except ValueError:
+        return []
+
+
+def screens():
+    """The connected displays. A choice a display cannot do is left out, so that System Settings does not offer it."""
+    outs = [o for o in screens_raw() if o.get("connected", True)]
+    main = min((o for o in outs if o.get("enabled")), key=lambda o: o.get("priority") or 99, default=None)
+    found = []
+    for o in outs:
+        row = {"name": o["name"], "enabled": bool(o.get("enabled")), "main": main is not None and o["id"] == main["id"],
+               "mirrors": bool(o.get("replicationSource")), "x": o.get("pos", {}).get("x", 0), "y": o.get("pos", {}).get("y", 0)}
+        for key in ("hdr", "wcg", "brightness", "autoBrightness"):
+            if key in o:
+                row[key] = o[key]
+        if "iccProfilePath" in o:
+            row["icc"] = o["iccProfilePath"]
+        found.append(row)
+    arrange, mode = "right", "extend"
+    on = [o for o in outs if o.get("enabled")]
+    others = [o for o in outs if main and o["id"] != main["id"]]
+    if len(outs) > 1 and len(on) == 1:
+        mode = "only:" + on[0]["name"]
+    elif others and main:
+        second = others[0]
+        dx = second.get("pos", {}).get("x", 0) - main.get("pos", {}).get("x", 0)
+        dy = second.get("pos", {}).get("y", 0) - main.get("pos", {}).get("y", 0)
+        arrange = ("left" if dx < 0 else "right") if abs(dx) >= abs(dy) else ("above" if dy < 0 else "below")
+        if second.get("replicationSource"):
+            mode = "duplicate"
+    return {"list": found, "arrange": arrange, "mode": mode}
+
+
+def logical_size(o):
+    size = o.get("size") or {}
+    w, h = size.get("width", 0), size.get("height", 0)
+    if o.get("rotation") in (2, 8):
+        w, h = h, w
+    scale = o.get("scale") or 1
+    return round(w / scale), round(h / scale)
+
+
+def screen(name, what, value):
+    outs = [o for o in screens_raw() if o.get("connected", True)]
+    this = next((o for o in outs if o["name"] == name), None)
+    if this is None:
+        raise Problem("That display is no longer connected.")
+    live = [o for o in outs if o.get("enabled")]
+    main = min(live, key=lambda o: o.get("priority") or 99, default=this)
+    others = [o for o in outs if o["id"] != main["id"]]
+    args = []
+    if what == "main":
+        if not this.get("enabled"):
+            args.append("output.%s.enable" % name)
+        args.append("output.%s.priority.1" % name)
+        rank = 2
+        for o in outs:
+            if o["name"] != name:
+                args.append("output.%s.priority.%d" % (o["name"], rank))
+                rank += 1
+    elif what == "arrange" and value in ("left", "right", "above", "below"):
+        if this["id"] == main["id"]:
+            raise Problem("Choose where the other display is.")
+        mw, mh = logical_size(main)
+        w, h = logical_size(this)
+        x, y = {"left": (0, 0), "right": (mw, 0), "above": (0, 0), "below": (0, mh)}[value]
+        mx, my = {"left": (w, 0), "right": (0, 0), "above": (0, h), "below": (0, 0)}[value]
+        args += ["output.%s.position.%d,%d" % (main["name"], mx, my), "output.%s.position.%d,%d" % (name, x, y)]
+    elif what == "mode" and value in ("extend", "duplicate", "only"):
+        if not others:
+            raise Problem("Only one display is connected.")
+        if value == "only":
+            args += ["output.%s.enable" % name, "output.%s.priority.1" % name, "output.%s.mirror.none" % name]
+            args += ["output.%s.disable" % o["name"] for o in outs if o["name"] != name]
+        else:
+            args += ["output.%s.enable" % o["name"] for o in outs]
+            args += ["output.%s.mirror.%s" % (o["name"], main["name"] if value == "duplicate" else "none") for o in others]
+            if value == "extend":
+                x = logical_size(main)[0]
+                args.append("output.%s.position.0,0" % main["name"])
+                for o in others:
+                    args.append("output.%s.position.%d,0" % (o["name"], x))
+                    x += logical_size(o)[0]
+    elif what in ("hdr", "wcg") and what in this:
+        args.append("output.%s.%s.%s" % (name, what, "enable" if value == "true" else "disable"))
+    elif what == "auto-brightness" and "autoBrightness" in this:
+        args.append("output.%s.autoBrightness.%s" % (name, "enable" if value == "true" else "disable"))
+    elif what == "brightness" and "brightness" in this:
+        args.append("output.%s.brightness.%d" % (name, max(1, min(100, int(float(value))))))
+    elif what == "icc" and "iccProfilePath" in this:
+        if value == "none":
+            args.append("output.%s.colorProfileSource.EDID" % name)
+        else:
+            if not (os.path.isfile(value) and value.lower().endswith((".icc", ".icm"))):
+                raise Problem("Choose a colour profile file (.icc or .icm).")
+            args += ["output.%s.iccprofile.%s" % (name, value), "output.%s.colorProfileSource.ICC" % name]
+    else:
+        raise Problem("This display cannot do that.")
+    run("kscreen-doctor", *args, check=True)
+
+
+def firmware():
+    return dict(l.split("=", 1) for l in admin("firmware").strip().split("\n") if "=" in l)
+
+
+TOPICS = {"network": network, "vpn": vpn, "wifi-saved": lambda: {"list": connections("802-11-wireless")}, "battery": battery,
+          "machine": machine, "login": login, "storage": storage, "backups": backups, "layouts": layouts, "controllers": controllers,
+          "sun": sun, "screens": screens, "drives": drives, "hotspot": hotspot_state, "firmware": firmware}
+ACTIONS = {
+    "connection-up": lambda i: nm_apply(uuid(i)),
+    "connection-down": lambda i: run("nmcli", "connection", "down", uuid(i), check=True),
+    "forget": lambda i: run("nmcli", "connection", "delete", uuid(i), check=True),
+    "ip-manual": ip_manual, "ip-auto": ip_auto, "dns": dns, "metered": metered, "hotspot": hotspot, "vpn-import": vpn_import,
+    "warp": lambda on: run("warp-cli", "connect" if on == "true" else "disconnect", check=True),
+    "login-set": login_set, "login-add": login_add, "login-remove": login_remove, "uninstall": uninstall,
+    "backup": backup, "restore": restore, "eject": eject, "screen": screen, "face": face,
+    "lid": lambda v: admin("lid", v) and None, "power-button": lambda v: admin("power-button", v) and None,
+    "locale": lambda part, v: admin("locale", part, v) and None,
+    "delete-user": lambda who: admin("delete-user", who) and None,
+    # The password arrives on standard input, so that it never shows in the list of running programs.
+    "password": lambda: password(sys.stdin.readline().rstrip("\n")),
+    "add-user": lambda who, kind, name: admin("add-user", who, kind, name, text=sys.stdin.readline().rstrip("\n")) and None,
+}
+
+
+def main(a):
+    if len(a) == 1 and a[0] in TOPICS:
+        try:
+            print(json.dumps(TOPICS[a[0]]()))
+        except Problem as err:
+            print(json.dumps({"error": str(err)}))
+        return 0
+    if len(a) >= 2 and a[0] == "do" and a[1] in ACTIONS:
+        try:
+            ACTIONS[a[1]](*a[2:])
+            print(json.dumps({"ok": True}))
+        except Problem as err:
+            print(json.dumps({"ok": False, "error": str(err)}))
+        except TypeError:
+            print(__doc__, file=sys.stderr)
+            return 2
+        return 0
+    print(__doc__, file=sys.stderr)
+    return 2
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))

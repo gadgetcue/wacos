@@ -1,0 +1,406 @@
+#!/usr/bin/env python3
+"""Siri's answers: an online service with your own key, a model server on this computer, or a small model
+that runs on this computer with llama.cpp. Everyday commands (timers, volume, apps) are handled by the shell
+and never reach this program.
+
+usage:
+  wacos-siri ask             request as JSON on stdin, events as JSON lines on stdout
+  wacos-siri setkey SERVICE  the API key on stdin (empty removes it); kept in a file only you can read
+  wacos-siri keys            which services have a key
+  wacos-siri models SERVICE  the models the service offers
+  wacos-siri voice SERVICE   text as JSON on stdin, spoken by the service's own voice (OpenAI, Gemini)
+  wacos-siri device status|get MODEL|delete MODEL|stop
+
+ask request: {"service", "model", "messages": [{"role", "content"}], "instructions", "web": bool}
+events:      {"e": "delta", "text"} ... {"e": "done", "model"}   or {"e": "error", "msg", "need": "key"|"model"}
+             {"e": "download", "done", "total", "what"}  {"e": "downloaded", "ok", "msg"}
+"""
+import base64
+import json
+import os
+import shutil
+import signal
+import subprocess
+import sys
+import time
+import urllib.error
+import urllib.request
+import wave
+from pathlib import Path
+
+CONF = Path(os.environ.get("XDG_CONFIG_HOME") or Path.home() / ".config") / "wacos"
+DATA = Path(os.environ.get("XDG_DATA_HOME") or Path.home() / ".local/share") / "wacos" / "siri"
+RUN = Path(os.environ.get("XDG_RUNTIME_DIR") or "/tmp")
+KEYS = CONF / "siri-keys.json"
+PORT = 17641
+
+# id: (kind, base address, words that pick the default model out of the service's own list)
+SERVICES = {
+    "gemini": ("gemini", "https://generativelanguage.googleapis.com/v1beta/", "flash-latest|flash"),
+    "openai": ("openai", "https://api.openai.com/v1/", "mini|gpt"),
+    "anthropic": ("anthropic", "https://api.anthropic.com/v1/", "haiku|sonnet"),
+    "groq": ("openai", "https://api.groq.com/openai/v1/", "gpt-oss|llama"),
+    "openrouter": ("openai", "https://openrouter.ai/api/v1/", "openrouter/auto"),
+    "mistral": ("openai", "https://api.mistral.ai/v1/", "small-latest|small"),
+    "deepseek": ("openai", "https://api.deepseek.com/", "chat|deepseek"),
+    "xai": ("openai", "https://api.x.ai/v1/", "mini|grok"),
+    "ollama": ("openai", "http://127.0.0.1:11434/v1/", ""),
+    "lmstudio": ("openai", "http://127.0.0.1:1234/v1/", ""),
+    "device": ("openai", f"http://127.0.0.1:{PORT}/v1/", ""),
+}
+LOCAL = {"ollama", "lmstudio", "device"}
+
+# Small models for this computer: name -> (file address, size in MB)
+DEVICE_MODELS = {
+    "qwen": ("https://huggingface.co/Qwen/Qwen2.5-1.5B-Instruct-GGUF/resolve/main/qwen2.5-1.5b-instruct-q4_k_m.gguf", 1120),
+    "gemma": ("https://huggingface.co/ggml-org/gemma-3-1b-it-GGUF/resolve/main/gemma-3-1b-it-Q4_K_M.gguf", 806),
+    "smollm": ("https://huggingface.co/HuggingFaceTB/SmolLM2-360M-Instruct-GGUF/resolve/main/smollm2-360m-instruct-q8_0.gguf", 386),
+}
+
+
+def emit(**e):
+    sys.stdout.write(json.dumps(e) + "\n")
+    sys.stdout.flush()
+
+
+def keys():
+    try:
+        return json.loads(KEYS.read_text())
+    except (OSError, ValueError):
+        return {}
+
+
+def set_key(service, value):
+    d = keys()
+    if value:
+        d[service] = value
+    else:
+        d.pop(service, None)
+    CONF.mkdir(parents=True, exist_ok=True)
+    fd = os.open(KEYS, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
+    with os.fdopen(fd, "w") as f:
+        json.dump(d, f)
+    os.chmod(KEYS, 0o600)
+
+
+class Problem(Exception):
+    def __init__(self, msg, need=""):
+        super().__init__(msg)
+        self.need = need
+
+
+def headers(service, key):
+    kind = SERVICES[service][0]
+    h = {"Content-Type": "application/json", "User-Agent": "WacOS Siri"}
+    if kind == "anthropic":
+        h.update({"x-api-key": key, "anthropic-version": "2023-06-01"})
+    elif kind == "gemini":
+        h["x-goog-api-key"] = key
+    elif key:
+        h["Authorization"] = "Bearer " + key
+    return h
+
+
+def request(service, path, body=None, timeout=60):
+    key = keys().get(service, "")
+    if not key and service not in LOCAL:
+        raise Problem("Add your API key in Settings, Siri.", "key")
+    base = SERVICES[service][1]
+    data = json.dumps(body).encode() if body is not None else None
+    try:
+        return urllib.request.urlopen(urllib.request.Request(base + path, data=data, headers=headers(service, key)), timeout=timeout)
+    except urllib.error.HTTPError as err:
+        detail = ""
+        try:
+            j = json.loads(err.read())
+            detail = (j.get("error") or {}).get("message", "") if isinstance(j.get("error"), dict) else str(j.get("error") or j.get("message") or "")
+        except (ValueError, OSError):
+            pass
+        if err.code in (401, 403):
+            raise Problem("The service did not accept your API key.", "key")
+        if err.code == 404:
+            raise Problem("The service does not have that model. Pick another in Settings, Siri.", "model")
+        if err.code == 429:
+            raise Problem("The service says you have used up your limit. Try again later.")
+        raise Problem(f"The service answered with an error ({err.code}). {detail[:160]}".strip())
+    except (urllib.error.URLError, OSError):
+        if service == "ollama":
+            raise Problem("Ollama is not running on this computer.")
+        if service == "lmstudio":
+            raise Problem("LM Studio's server is not running on this computer.")
+        raise Problem("No connection. Check the internet and try again.")
+
+
+def list_models(service):
+    kind = SERVICES[service][0]
+    with request(service, "models?pageSize=200" if kind == "gemini" else "models", timeout=20) as r:
+        j = json.load(r)
+    if kind == "gemini":
+        return [m["name"].split("/", 1)[-1] for m in j.get("models", []) if "generateContent" in m.get("supportedGenerationMethods", [])]
+    return [m["id"] for m in j.get("data", []) if "id" in m]
+
+
+def choose_model(service, wanted):
+    if wanted:
+        return wanted
+    prefer = SERVICES[service][2]
+    names = list_models(service)
+    skip = ("embed", "tts", "audio", "image", "realtime", "transcribe", "moderation", "whisper", "vision-preview", "live")
+    names = [n for n in names if not any(s in n.lower() for s in skip)] or names
+    for word in prefer.split("|") if prefer else []:
+        hits = sorted((n for n in names if word in n.lower()), reverse=True)
+        if hits:
+            return hits[0]
+    if not names:
+        raise Problem("The service lists no model.", "model")
+    return names[0]
+
+
+def sse(resp):
+    """The data objects of a server-sent event stream."""
+    for raw in resp:
+        line = raw.decode("utf-8", "replace").strip()
+        if line.startswith("data:"):
+            data = line[5:].strip()
+            if data == "[DONE]":
+                return
+            try:
+                yield json.loads(data)
+            except ValueError:
+                continue
+
+
+def answer(req):
+    service = req.get("service") or "device"
+    if service not in SERVICES:
+        raise Problem("Unknown service.")
+    kind = SERVICES[service][0]
+    turns = [{"role": m["role"], "content": m["content"]} for m in req.get("messages", [])][-12:]
+    system = ("You are Siri, the assistant of the WacOS computer. Answer in a few short sentences of plain text "
+              "without markdown, unless asked for more. Today is " + time.strftime("%A, %d %B %Y, %H:%M") + ".")
+    if req.get("instructions"):
+        system += " " + req["instructions"]
+    web = bool(req.get("web"))
+    got = False
+
+    if service == "device":
+        ensure_device(req.get("model") or "qwen")
+        model = req.get("model") or "qwen"
+    else:
+        model = choose_model(service, req.get("model", ""))
+
+    if kind == "anthropic":
+        body = {"model": model, "max_tokens": 1024, "system": system, "messages": turns, "stream": True}
+        if web:
+            body["tools"] = [{"type": "web_search_20250305", "name": "web_search", "max_uses": 3}]
+        with request(service, "messages", body) as r:
+            for j in sse(r):
+                if j.get("type") == "content_block_delta" and j["delta"].get("type") == "text_delta":
+                    got = True
+                    emit(e="delta", text=j["delta"]["text"])
+    elif kind == "gemini":
+        body = {"system_instruction": {"parts": [{"text": system}]},
+                "contents": [{"role": "model" if t["role"] == "assistant" else "user", "parts": [{"text": t["content"]}]} for t in turns]}
+        if web:
+            body["tools"] = [{"google_search": {}}]
+        with request(service, f"models/{model}:streamGenerateContent?alt=sse", body) as r:
+            for j in sse(r):
+                for cand in j.get("candidates", [])[:1]:
+                    for part in cand.get("content", {}).get("parts", []):
+                        if part.get("text") and not part.get("thought"):
+                            got = True
+                            emit(e="delta", text=part["text"])
+    elif web and service == "openai":
+        body = {"model": model, "instructions": system, "input": turns, "tools": [{"type": "web_search"}]}
+        with request(service, "responses", body) as r:
+            j = json.load(r)
+        for item in j.get("output", []):
+            for c in item.get("content", []) if item.get("type") == "message" else []:
+                if c.get("text"):
+                    got = True
+                    emit(e="delta", text=c["text"])
+    else:
+        body = {"model": model, "messages": [{"role": "system", "content": system}] + turns, "stream": True}
+        if service == "device":
+            body["max_tokens"] = 400
+        with request(service, "chat/completions", body, timeout=180) as r:
+            for j in sse(r):
+                for ch in j.get("choices", [])[:1]:
+                    text = (ch.get("delta") or {}).get("content")
+                    if text:
+                        got = True
+                        emit(e="delta", text=text)
+    if not got:
+        raise Problem("No answer came back. Try again.")
+    emit(e="done", model=model)
+
+
+# ---------------------------------------------------------------- the model on this computer
+
+def model_dir():
+    """Where this computer's models are kept: the folder chosen in Settings, else our own."""
+    try:
+        chosen = json.loads((CONF / "settings.json").read_text())["opts"].get("siri-model-dir", "").strip()
+    except (OSError, ValueError, KeyError):
+        chosen = ""
+    return Path(os.path.expanduser(chosen)) if chosen else DATA / "models"
+
+
+def model_file(name):
+    return model_dir() / (name + ".gguf")
+
+
+def server_binary():
+    return shutil.which("llama-server")
+
+
+def device_status():
+    return {"server": server_binary() is not None, "models": {n: model_file(n).exists() for n in DEVICE_MODELS},
+            "sizes": {n: s for n, (_, s) in DEVICE_MODELS.items()}}
+
+
+def fetch(url, dest, what):
+    part = dest.with_suffix(dest.suffix + ".part")
+    dest.parent.mkdir(parents=True, exist_ok=True)
+    req = urllib.request.Request(url, headers={"User-Agent": "WacOS Siri"})
+    with urllib.request.urlopen(req, timeout=30) as r, open(part, "wb") as f:
+        total, done, last = int(r.headers.get("Content-Length") or 0), 0, 0.0
+        while chunk := r.read(1 << 18):
+            f.write(chunk)
+            done += len(chunk)
+            if time.monotonic() - last > 0.3:
+                last = time.monotonic()
+                emit(e="download", what=what, done=done, total=total)
+    part.replace(dest)
+
+
+def get_device(name):
+    if name not in DEVICE_MODELS:
+        raise Problem("Unknown model.")
+    try:
+        if not model_file(name).exists():
+            fetch(DEVICE_MODELS[name][0], model_file(name), name)
+    except (urllib.error.URLError, OSError) as err:
+        raise Problem("The disk is full." if "No space" in str(err) else "No connection. Check the internet and try again.")
+    emit(e="downloaded", ok=True, msg="")
+
+
+def server_up():
+    try:
+        with urllib.request.urlopen(f"http://127.0.0.1:{PORT}/health", timeout=1) as r:
+            return r.status == 200
+    except OSError:
+        return False
+
+
+def stop_device():
+    try:
+        os.kill(int((RUN / "wacos-llama.pid").read_text()), signal.SIGTERM)
+    except (OSError, ValueError):
+        pass
+
+
+def ensure_device(name):
+    stamp = RUN / "wacos-llama.used"
+    if not (server_binary() and model_file(name).exists()):
+        raise Problem("Download the model for this computer in Settings, Siri.", "model")
+    stamp.write_text(str(time.time()))
+    loaded = RUN / "wacos-llama.model"
+    if server_up() and loaded.exists() and loaded.read_text() == name:
+        return
+    stop_device()
+    time.sleep(0.3)
+    binary = server_binary()
+    proc = subprocess.Popen([binary, "-m", str(model_file(name)), "-c", "4096", "--host", "127.0.0.1", "--port", str(PORT)],
+                            stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True)
+    (RUN / "wacos-llama.pid").write_text(str(proc.pid))
+    loaded.write_text(name)
+    # a small watcher stops the server after five idle minutes, so it does not hold memory
+    subprocess.Popen(["sh", "-c", 'while kill -0 "$1" 2>/dev/null; do sleep 30; a=$(stat -c %Y "$2"); [ $(($(date +%s) - a)) -gt 300 ] && kill "$1"; done',
+                      "sh", str(proc.pid), str(stamp)], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True)
+    for _ in range(240):
+        if server_up():
+            return
+        if proc.poll() is not None:
+            break
+        time.sleep(0.25)
+    raise Problem("The model on this computer could not start. It may need more memory.")
+
+
+# ---------------------------------------------------------------- online voices
+
+def cloud_voice(service, req):
+    text = req.get("text", "")[:1500]
+    RUN.mkdir(parents=True, exist_ok=True)
+    out = RUN / "wacos-siri-voice.wav"
+    speakers = [n for n in list_models(service) if "tts" in n.lower()]
+    if not speakers:
+        raise Problem("The service lists no speech model.", "model")
+    model = sorted(speakers)[-1]
+    if service == "openai":
+        body = {"model": model, "voice": req.get("voice") or "alloy", "input": text, "response_format": "wav"}
+        if model.startswith("tts-1"):
+            body["speed"] = req.get("speed", 1.0)
+        elif req.get("style"):
+            body["instructions"] = req["style"]
+        with request(service, "audio/speech", body) as r:
+            out.write_bytes(r.read())
+    elif service == "gemini":
+        say = (req["style"] + ": " if req.get("style") else "") + text
+        body = {"contents": [{"parts": [{"text": say}]}], "generationConfig": {
+            "responseModalities": ["AUDIO"], "speechConfig": {"voiceConfig": {"prebuiltVoiceConfig": {"voiceName": req.get("voice") or "Kore"}}}}}
+        with request(service, f"models/{model}:generateContent", body) as r:
+            pcm = base64.b64decode(json.load(r)["candidates"][0]["content"]["parts"][0]["inlineData"]["data"])
+        with wave.open(str(out), "wb") as w:
+            w.setnchannels(1)
+            w.setsampwidth(2)
+            w.setframerate(24000)
+            w.writeframes(pcm)
+    else:
+        raise Problem("This service has no voice.")
+    emit(e="playing")
+    subprocess.run(["pw-play", str(out)], check=False)
+    emit(e="done", model=model)
+
+
+def main():
+    args = sys.argv[1:]
+    cmd = args[0] if args else ""
+    try:
+        if cmd == "ask":
+            answer(json.load(sys.stdin))
+        elif cmd == "setkey" and len(args) == 2 and args[1] in SERVICES:
+            set_key(args[1], sys.stdin.read().strip())
+        elif cmd == "keys":
+            print(json.dumps(sorted(keys())))
+        elif cmd == "models" and len(args) == 2 and args[1] in SERVICES:
+            print(json.dumps(list_models(args[1])))
+        elif cmd == "voice" and len(args) == 2:
+            cloud_voice(args[1], json.load(sys.stdin))
+        elif cmd == "device" and args[1:2] == ["status"]:
+            print(json.dumps(device_status()))
+        elif cmd == "device" and args[1:2] == ["get"] and len(args) == 3:
+            get_device(args[2])
+        elif cmd == "device" and args[1:2] == ["dir"]:
+            print(model_dir())
+        elif cmd == "device" and args[1:2] == ["delete"] and len(args) == 3 and args[2] in DEVICE_MODELS:
+            stop_device()
+            model_file(args[2]).unlink(missing_ok=True)
+        elif cmd == "device" and args[1:2] == ["stop"]:
+            stop_device()
+        else:
+            print(__doc__, file=sys.stderr)
+            return 2
+    except Problem as err:
+        emit(e="error", msg=str(err), need=err.need)
+        return 1
+    except (BrokenPipeError, KeyboardInterrupt):
+        return 1
+    except Exception as err:  # an answer the service shaped differently: say so plainly
+        emit(e="error", msg=f"Something went wrong: {type(err).__name__}", need="")
+        return 1
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

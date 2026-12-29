@@ -11,7 +11,11 @@ Singleton {
 
 	// "" or one of: launchpad, spotlight, cc, menu
 	property string panel: ""
-	function toggle(name) { panel = (panel === name) ? "" : name }
+	function toggle(name) {
+		// "spot-island": the Search key opens search in the Dynamic Island.
+		if (name === "spotlight" && Prefs.opt("spot-island", false) === true && Prefs.showIsland) { if (Isle.view === "search") Isle.close(); else Isle.pull(); return }
+		panel = (panel === name) ? "" : name
+	}
 	function close() { panel = "" }
 
 	property var notifications: []
@@ -198,7 +202,7 @@ Singleton {
 	property real netUp: 0
 	property int temp: 0       // °C, 0 = no sensor
 	property var _netPrev: null
-	readonly property bool wantExtra: Prefs.opt("bar-disk", false) === true || Prefs.opt("bar-net", false) === true || Prefs.opt("bar-temp", false) === true
+	readonly property bool wantExtra: Prefs.opt("bar-disk", false) === true || Prefs.opt("bar-net", false) === true || Prefs.opt("bar-temp", false) === true || Isle.wantNet > 0 || Isle.open
 	Process {
 		id: extraProc
 		command: ["sh", "-c", "df --output=pcent / | tail -1 | tr -dc 0-9; echo; awk 'NR>2 && $1 !~ /^lo:/ {d+=$2; u+=$10} END {print d+0, u+0}' /proc/net/dev; cat /sys/class/thermal/thermal_zone*/temp 2>/dev/null | sort -n | tail -1"]

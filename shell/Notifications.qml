@@ -15,9 +15,21 @@ Scope {
 		keepOnReload: true
 		onNotification: n => {
 			n.tracked = true
-			if (Prefs.opt("notif-on", true) === false) root.expire(n)
-			else if (Prefs.opt("notif-sound", true) !== false && !Shell.doNotDisturb) Quickshell.execDetached(["pw-play", "/usr/share/sounds/freedesktop/stereo/message.oga"])
+			root.remember(n)
+			const its = root.choice(n)
+			const quiet = Shell.doNotDisturb || (Prefs.opt("game-quiet", true) !== false && !!Shell.activeWindow && Shell.activeWindow.fullscreen)
+			if (Prefs.opt("notif-on", true) === false || its.show === false || quiet) root.expire(n)
+			else if (Prefs.opt("notif-sound", true) !== false && its.sound !== false)
+				Quickshell.execDetached(["pw-play", "--volume=" + (Number(Prefs.opt("alert-volume", 100)) / 100).toFixed(2), "/usr/share/sounds/freedesktop/stereo/" + Prefs.opt("alert-sound", "message") + ".oga"])
 		}
+	}
+	// Settings > Notifications has a page for every app that has sent one: { name: { show, sound, lock, icon } }.
+	function choice(n) { return (Prefs.opt("notif-apps", {}) || {})[n.appName] || {} }
+	function remember(n) {
+		const all = Object.assign({}, Prefs.opt("notif-apps", {}))
+		if (!n.appName || all[n.appName]) return
+		all[n.appName] = { icon: n.appIcon || (Shell.entryFor(n.desktopEntry) || {}).icon || "" }
+		Prefs.setOpt("notif-apps", all)
 	}
 	// Banners are the live notifications that have not timed out yet.
 	property var expired: ({})
@@ -28,7 +40,10 @@ Scope {
 
 	PanelWindow {
 		id: pw
-		visible: Shell.banners.length > 0 && !Shell.doNotDisturb && (!Shell.locked || Prefs.opt("notif-lock", false) === true)
+		// With the Island showing notifications itself ("island" style) there are no banners.
+		readonly property bool banners: Isle.str("notif-style", "island") !== "island" || !Prefs.showIsland || !Isle.on("island-notifs")
+		readonly property var shown: Shell.locked ? (Prefs.opt("notif-lock", false) === true ? Shell.banners.filter(n => root.choice(n).lock !== false) : []) : Shell.banners
+		visible: banners && shown.length > 0 && !Shell.doNotDisturb
 		anchors { top: true; right: true }
 		margins { top: Theme.barHeight + 8; right: 10 }
 		implicitWidth: 360
@@ -45,7 +60,7 @@ Scope {
 			width: parent.width
 			spacing: 8
 			Repeater {
-				model: Shell.banners.slice(-4)
+				model: pw.shown.slice(-4)
 				Glass {
 					id: card
 					required property var modelData

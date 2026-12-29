@@ -1681,22 +1681,22 @@ Emoji.js), docs/design/mockups (frozen copies of web/), artwork and config files
 
 | function | line | mark | note |
 |---|---|---|---|
-| on | 15 | unchecked |  |
-| daylight | 23 | unchecked |  |
-| onStreamFinished | 33 | unchecked |  |
-| sleepMinutes | 38 | unchecked |  |
-| onRead | 50 | unchecked |  |
-| onRead | 59 | unchecked |  |
-| play | 68 | unchecked |  |
-| onVolumeChanged | 72 | unchecked |  |
-| onNotificationsChanged | 88 | unchecked |  |
-| onLoaded | 133 | unchecked |  |
-| onTriggered | 140 | unchecked |  |
-| onWantSavingChanged | 154 | unchecked |  |
-| onLoaded | 177 | unchecked |  |
-| onTriggered | 184 | unchecked |  |
-| onActiveWindowChanged | 193 | unchecked |  |
-| limit | 195 | unchecked |  |
+| on | 15 | ok |  |
+| daylight | 23 | ok |  |
+| onStreamFinished | 33 | ok |  |
+| sleepMinutes | 38 | ok |  |
+| onRead | 50 | ok |  |
+| onRead | 59 | ok |  |
+| play | 68 | ok |  |
+| onVolumeChanged | 72 | ok |  |
+| onNotificationsChanged | 88 | ok |  |
+| onLoaded | 133 | ok |  |
+| onTriggered | 140 | ok |  |
+| onWantSavingChanged | 154 | ok |  |
+| onLoaded | 177 | ok |  |
+| onTriggered | 184 | ok |  |
+| onActiveWindowChanged | 193 | ok |  |
+| limit | 195 | ok |  |
 
 ### shell/Shell.qml (51)
 
@@ -2472,7 +2472,7 @@ Emoji.js), docs/design/mockups (frozen copies of web/), artwork and config files
 | answer | 869 | ok |  |
 | done | 942 | ok |  |
 
-### shell/WidgetData.qml (66)
+### shell/WidgetData.qml (67)
 
 | function | line | mark | note |
 |---|---|---|---|
@@ -2513,35 +2513,36 @@ Emoji.js), docs/design/mockups (frozen copies of web/), artwork and config files
 | onStreamFinished | 193 | ok |  |
 | uptimeText | 218 | ok |  |
 | freeUp | 225 | ok |  |
-| onLoaded | 234 | ok |  |
-| onTriggered | 238 | ok |  |
-| screenDay | 255 | ok |  |
-| onStreamFinished | 269 | ok |  |
-| setWifi | 276 | ok |  |
-| setBt | 277 | ok |  |
-| onStreamFinished | 284 | fixed | Recent files with & or ' in the name kept &amp; |
-| onStreamFinished | 298 | ok |  |
-| album | 300 | ok |  |
-| relist | 305 | ok |  |
-| wallStep | 325 | ok |  |
-| open | 331 | ok |  |
-| openUrl | 332 | ok |  |
-| app | 333 | ok |  |
-| get | 337 | ok |  |
-| getJson | 342 | ok |  |
-| onLoaded | 354 | ok |  |
-| deg | 356 | ok |  |
-| fetchWeather | 359 | ok |  |
-| onWeatherCityChanged | 379 | ok |  |
-| weatherHour | 382 | ok |  |
-| turnOn | 406 | ok |  |
-| turnOff | 407 | ok |  |
-| refresh | 408 | ok |  |
-| done | 409 | fixed | An empty result counted as offline |
-| feed | 413 | ok |  |
-| onTriggered | 414 | ok |  |
-| quote | 417 | ok |  |
-| money | 422 | ok |  |
+| onLoaded | 236 | fixed | Widgets and Settings saved Screen Time over each other (same file, two forms) |
+| onLoaded | 242 | ok |  |
+| onTriggered | 252 | ok |  |
+| screenDay | 269 | ok |  |
+| onStreamFinished | 283 | ok |  |
+| setWifi | 290 | ok |  |
+| setBt | 291 | ok |  |
+| onStreamFinished | 298 | fixed | Recent files with & or ' in the name kept &amp; |
+| onStreamFinished | 312 | ok |  |
+| album | 314 | ok |  |
+| relist | 319 | ok |  |
+| wallStep | 339 | ok |  |
+| open | 345 | ok |  |
+| openUrl | 346 | ok |  |
+| app | 347 | ok |  |
+| get | 351 | ok |  |
+| getJson | 356 | ok |  |
+| onLoaded | 368 | ok |  |
+| deg | 370 | ok |  |
+| fetchWeather | 373 | ok |  |
+| onWeatherCityChanged | 393 | ok |  |
+| weatherHour | 396 | ok |  |
+| turnOn | 420 | ok |  |
+| turnOff | 421 | ok |  |
+| refresh | 422 | ok |  |
+| done | 423 | fixed | An empty result counted as offline |
+| feed | 427 | ok |  |
+| onTriggered | 428 | ok |  |
+| quote | 431 | ok |  |
+| money | 436 | ok |  |
 
 ### shell/WidgetStore.qml (44)
 
@@ -3731,12 +3732,12 @@ Emoji.js), docs/design/mockups (frozen copies of web/), artwork and config files
 
 | function | line | mark | note |
 |---|---|---|---|
-| key | 4 | unchecked |  |
-| add | 6 | unchecked |  |
-| seconds | 17 | unchecked |  |
-| total | 18 | unchecked |  |
-| apps | 19 | unchecked |  |
-| text | 23 | unchecked |  |
+| key | 4 | ok |  |
+| add | 6 | ok |  |
+| seconds | 17 | ok |  |
+| total | 18 | ok |  |
+| apps | 19 | ok |  |
+| text | 23 | ok |  |
 
 ### shell/lib/SettingsPages.js (9)
 
@@ -4062,12 +4063,12 @@ Emoji.js), docs/design/mockups (frozen copies of web/), artwork and config files
 
 | function | line | mark | note |
 |---|---|---|---|
-| date | 18 | unchecked |  |
-| last7 | 20 | unchecked |  |
-| used | 22 | unchecked |  |
-| limit | 29 | unchecked |  |
-| onLoaded | 34 | unchecked |  |
-| onPicked | 49 | unchecked |  |
+| date | 18 | ok |  |
+| last7 | 20 | ok |  |
+| used | 22 | ok |  |
+| limit | 29 | ok |  |
+| onLoaded | 34 | ok |  |
+| onPicked | 49 | ok |  |
 
 ### shell/settings/PageUpdate.qml (2)
 
@@ -4649,6 +4650,13 @@ Emoji.js), docs/design/mockups (frozen copies of web/), artwork and config files
 | function | line | mark | note |
 |---|---|---|---|
 | onTriggered | 23 | unchecked |  |
+
+### tests/qml/screentime-files.qml (2)
+
+| function | line | mark | note |
+|---|---|---|---|
+| onExited | 13 | unchecked |  |
+| onTriggered | 17 | unchecked |  |
 
 ### tests/qml/widgetdata-ready.qml (1)
 

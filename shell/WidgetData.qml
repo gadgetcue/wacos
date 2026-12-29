@@ -227,11 +227,25 @@ Singleton {
 	// ---- screen time: counted here, on this computer, from the window in front ----
 	readonly property bool screenOn: Prefs.opt("screen-time", true) !== false
 	property var screen: ({})            // "yyyy-MM-dd" -> { apps: { name: seconds }, hours: [24 x seconds] }
+	// The widgets' own count. screentime.json is Settings' Screen Time record (SettingsAgent.qml), in another
+	// form: sharing it, each saved over the other's history.
 	FileView {
 		id: screenFile
-		path: root.dataDir + "screentime.json"
+		path: root.dataDir + "screentime-widgets.json"
 		blockLoading: true; printErrors: false
 		onLoaded: { try { root.screen = JSON.parse(text()) || {} } catch (e) { root.screen = {} } }
+		onLoadFailed: oldScreen.path = root.dataDir + "screentime.json"   // take over what was counted before
+	}
+	FileView {
+		id: oldScreen
+		printErrors: false
+		onLoaded: {
+			try {
+				const old = JSON.parse(text()), days = {}
+				for (const k in old) if (/^\d{4}-\d\d-\d\d$/.test(k)) days[k] = old[k]
+				root.screen = Object.assign(days, root.screen)
+			} catch (e) {}
+		}
 	}
 	Timer {
 		interval: 10000; repeat: true; running: root.screenOn && !Shell.locked

@@ -406,7 +406,7 @@ ShellRoot {
 								Text { text: win.gameOn ? "Game Boost is on" : "Game Boost is off."; color: Theme.text; font { family: Theme.font; pixelSize: 17; weight: Font.Bold } }
 								Text { width: parent.width; wrapMode: Text.WordWrap; text: "Best performance power mode, and free memory before you play. Stop to go back to your usual power mode."; color: Theme.text2; font { family: Theme.font; weight: Font.Medium; pixelSize: 12 } }
 							}
-							UiSwitch { anchors { right: parent.right; rightMargin: 24; verticalCenter: parent.verticalCenter } on: win.gameOn; onToggled: { gameJob.want = !win.gameOn; win.working = "Working…"; win.start(gameJob, ["game", gameJob.want ? "on" : "off"]); if (gameJob.want) win.start(boostJob, ["boost"]) } }
+							UiSwitch { anchors { right: parent.right; rightMargin: 24; verticalCenter: parent.verticalCenter } on: win.gameOn; onToggled: { gameJob.want = !win.gameOn; win.working = "Working…"; win.start(gameJob, ["game", gameJob.want ? "on" : "off"]); if (gameJob.want) win.start(boostJob, ["boost"]); on = Qt.binding(() => gameJob.running ? gameJob.want : win.gameOn) } }
 						}
 						Text { width: parent.width; wrapMode: Text.WordWrap; text: "Nothing is closed for you. Use the Processes page to quit apps you don't need."; color: Theme.text2; font { family: Theme.font; weight: Font.Medium; pixelSize: 12 } }
 					}

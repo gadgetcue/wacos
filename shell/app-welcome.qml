@@ -77,8 +77,8 @@ ShellRoot {
 				Column {
 					visible: !!win.p.options
 					anchors.horizontalCenter: parent.horizontalCenter; spacing: 12
-					Choice { label: "Appearance"; options: ["Light", "Dark"]; current: Prefs.dark ? 1 : 0; onPicked: i => Prefs.setOpt("dark", i === 1) }
-					Choice { label: "Dock magnification"; options: ["Off", "On"]; current: Prefs.magnify ? 1 : 0; onPicked: i => Prefs.setOpt("magnify", i === 1) }
+					Choice { label: "Appearance"; options: ["Light", "Dark"]; current: Prefs.dark ? 1 : 0; onPicked: i => { Prefs.setOpt("appearance-auto", false); Prefs.dark = i === 1 } }
+					Choice { label: "Dock magnification"; options: ["Off", "On"]; current: Prefs.magnify ? 1 : 0; onPicked: i => Prefs.magnify = i === 1 }
 					Choice { label: "Dock hiding"; options: ["Stays", "Hides"]; current: Prefs.opt("dock-autohide", false) === true ? 1 : 0; onPicked: i => Prefs.setOpt("dock-autohide", i === 1) }
 				}
 			}

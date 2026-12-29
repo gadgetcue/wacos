@@ -7,7 +7,7 @@ Item {
 	property real to: 1
 	property real value: 0
 	property real neutral: from     // the fill starts here (the middle for a two-sided slider)
-	signal moved(real value)
+	signal moved(real value)      // the owner changes what "value" is bound to; writing it here would cut that binding
 	implicitWidth: 160; implicitHeight: 22
 	readonly property real pos: (value - from) / (to - from)
 	readonly property real zero: (neutral - from) / (to - from)
@@ -23,9 +23,9 @@ Item {
 	MouseArea {
 		id: ma
 		anchors.fill: parent
-		function at(x) { const v = root.from + Math.max(0, Math.min(1, (x - 8) / track.width)) * (root.to - root.from); root.value = v; root.moved(v) }
+		function at(x) { const v = root.from + Math.max(0, Math.min(1, (x - 8) / track.width)) * (root.to - root.from); root.moved(v) }
 		onPressed: e => at(e.x)
 		onPositionChanged: e => { if (pressed) at(e.x) }
-		onDoubleClicked: { root.value = root.neutral; root.moved(root.neutral) }
+		onDoubleClicked: root.moved(root.neutral)
 	}
 }

@@ -39,6 +39,9 @@ def qml(text):
         for m in re.finditer(r"\bfunction\s+(\w+)\s*\(|\b((?:Keys\.|Component\.)?on[A-Z]\w*)\s*:\s*(?:\(?[\w, ]*\)?\s*=>\s*)?\{|\bproperty\s+[\w<>]+\s+(\w+)\s*:\s*\{|^\s*(\w+)\s*(?:=|:)\s*(?:async\s*)?(?:function\s*\(|\([\w, ]*\)\s*=>\s*\{)", line):
             name = m.group(1) or m.group(2) or m.group(3) or m.group(4)
             out.append((n, name))
+        # methods hung on a prototype, and arrow functions kept in a name
+        for m in re.finditer(r"\b\w+\.prototype\.(\w+)\s*=\s*(?:async\s*)?function|\b(?:const|let|var)\s+(\w+)\s*=\s*(?:async\s*)?(?:\([^()]*\)|\w+)\s*=>", line):
+            out.append((n, m.group(1) or m.group(2)))
     return out
 
 
@@ -112,6 +115,10 @@ def main():
             rows = marks.get((path, name), [])
             mark, note = rows[i] if i < len(rows) else ("unchecked", "")
             body.append(f"| {name} | {line} | {mark} | {note} |")
+        # rows added by hand for a bug outside any listed function
+        for (at, name), rows in marks.items():
+            if at == path and name.startswith("(line "):
+                body.extend(f"| {name} | {name[6:-1]} | {mark} | {note} |" for mark, note in rows)
     (ROOT / "BUG_AUDIT.md").write_text("\n".join(head) + "\n\n## Functions\n" + "\n".join(body) + "\n")
 
 

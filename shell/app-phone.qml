@@ -53,7 +53,7 @@ ShellRoot {
 							Text { text: "Phone Notifications"; color: Theme.text; font { family: Theme.font; pixelSize: 14; weight: Font.Bold } }
 							Text { text: win.on ? "This computer is visible as “" + win.computer + "”" : "Off. Nothing is listening."; color: Theme.text2; font { family: Theme.font; weight: Font.Medium; pixelSize: 11 } }
 						}
-						UiSwitch { anchors { right: parent.right; rightMargin: 18; verticalCenter: parent.verticalCenter } on: win.on; onToggled: v => win.set(v) }
+						UiSwitch { anchors { right: parent.right; rightMargin: 18; verticalCenter: parent.verticalCenter } on: win.on; onToggled: v => { win.set(v); on = Qt.binding(() => win.on) } }
 					}
 					Rectangle {
 						width: parent.width; height: how.implicitHeight + 32; radius: 22; color: win.card

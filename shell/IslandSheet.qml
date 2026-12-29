@@ -1,4 +1,5 @@
 import QtQuick
+import "lib/Widgets.js" as W
 import Quickshell
 import Quickshell.Io
 import Quickshell.Widgets
@@ -36,7 +37,7 @@ Item {
 				SystemClock { id: now; precision: SystemClock.Minutes }
 				Column {
 					x: 6; visible: Isle.view === "" && Isle.on("island-top-clock"); spacing: -2
-					IslandText { text: Qt.formatTime(now.date, "h:mm"); size: 25; bold: true }
+					IslandText { text: W.clock(now.date, Prefs.opt("clock-24h", false) === true); size: 25; bold: true }
 					IslandText { x: 2; text: Qt.formatDate(now.date, "ddd, d MMM"); size: 12; dim: true }
 				}
 				Row {

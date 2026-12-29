@@ -917,12 +917,12 @@ Emoji.js), docs/design/mockups (frozen copies of web/), artwork and config files
 
 | function | line | mark | note |
 |---|---|---|---|
-| refresh | 23 | unchecked |  |
-| setMode | 24 | unchecked |  |
-| onStreamFinished | 36 | unchecked |  |
-| setExtreme | 58 | unchecked |  |
-| refreshPhones | 81 | unchecked |  |
-| onStreamFinished | 86 | unchecked |  |
+| refresh | 23 | ok |  |
+| setMode | 24 | ok |  |
+| onStreamFinished | 36 | ok |  |
+| setExtreme | 58 | ok |  |
+| refreshPhones | 81 | ok |  |
+| onStreamFinished | 86 | ok |  |
 
 ### shell/BatteryGlyph.qml (1)
 
@@ -1070,17 +1070,17 @@ Emoji.js), docs/design/mockups (frozen copies of web/), artwork and config files
 
 | function | line | mark | note |
 |---|---|---|---|
-| grab | 25 | unchecked |  |
-| onClicked | 64 | unchecked |  |
+| grab | 25 | ok |  |
+| onClicked | 64 | ok |  |
 
 ### shell/DockStack.qml (4)
 
 | function | line | mark | note |
 |---|---|---|---|
-| read | 20 | unchecked |  |
-| onStackPathChanged | 26 | unchecked |  |
-| open | 39 | unchecked |  |
-| openFolder | 40 | unchecked |  |
+| read | 20 | ok |  |
+| onStackPathChanged | 26 | ok |  |
+| open | 39 | ok |  |
+| openFolder | 40 | ok |  |
 
 ### shell/Extra.qml (15)
 
@@ -1491,37 +1491,37 @@ Emoji.js), docs/design/mockups (frozen copies of web/), artwork and config files
 
 | function | line | mark | note |
 |---|---|---|---|
-| back | 37 | unchecked |  |
-| folderOf | 44 | unchecked |  |
-| move | 46 | unchecked |  |
-| rename | 53 | unchecked |  |
-| menuFor | 65 | unchecked |  |
-| onExited | 96 | unchecked |  |
-| matches | 121 | unchecked |  |
-| sections | 126 | unchecked |  |
-| onClicked | 205 | unchecked |  |
-| onShownChanged | 219 | unchecked |  |
-| onClicked | 298 | unchecked |  |
-| onClicked | 349 | unchecked |  |
-| onClicked | 375 | unchecked |  |
+| back | 37 | ok |  |
+| folderOf | 44 | ok |  |
+| move | 46 | ok |  |
+| rename | 53 | ok |  |
+| menuFor | 65 | ok |  |
+| onExited | 96 | ok |  |
+| matches | 121 | ok |  |
+| sections | 126 | ok |  |
+| onClicked | 205 | ok |  |
+| onShownChanged | 219 | ok |  |
+| onClicked | 298 | ok |  |
+| onClicked | 349 | ok |  |
+| onClicked | 375 | ok |  |
 
 ### shell/Lock.qml (4)
 
 | function | line | mark | note |
 |---|---|---|---|
-| onCompleted | 18 | unchecked |  |
-| onError | 24 | unchecked |  |
-| submit | 26 | unchecked |  |
-| onAccepted | 104 | unchecked |  |
+| onCompleted | 18 | ok |  |
+| onError | 24 | ok |  |
+| submit | 26 | ok |  |
+| onAccepted | 104 | ok |  |
 
 ### shell/MacInstall.qml (4)
 
 | function | line | mark | note |
 |---|---|---|---|
-| onExited | 35 | unchecked |  |
-| onExited | 45 | unchecked |  |
-| install | 51 | unchecked |  |
-| onReleased | 126 | unchecked |  |
+| onExited | 35 | ok |  |
+| onExited | 45 | ok |  |
+| install | 51 | ok |  |
+| onReleased | 126 | ok |  |
 
 ### shell/MenuBar.qml (18)
 
@@ -1562,16 +1562,16 @@ Emoji.js), docs/design/mockups (frozen copies of web/), artwork and config files
 
 | function | line | mark | note |
 |---|---|---|---|
-| onPanelChanged | 27 | unchecked |  |
-| onTriggered | 54 | unchecked |  |
-| matches | 76 | unchecked |  |
-| onClicked | 159 | unchecked |  |
-| wants | 186 | unchecked |  |
-| found | 188 | unchecked |  |
-| look | 200 | unchecked |  |
-| onTextChanged | 219 | unchecked |  |
-| onClicked | 263 | unchecked |  |
-| onClicked | 284 | unchecked |  |
+| onPanelChanged | 27 | ok |  |
+| onTriggered | 54 | ok |  |
+| matches | 76 | ok |  |
+| onClicked | 159 | ok |  |
+| wants | 186 | ok |  |
+| found | 188 | ok |  |
+| look | 200 | ok |  |
+| onTextChanged | 219 | ok |  |
+| onClicked | 263 | ok |  |
+| onClicked | 284 | ok |  |
 
 ### shell/Prefs.qml (3)
 
@@ -1624,39 +1624,39 @@ Emoji.js), docs/design/mockups (frozen copies of web/), artwork and config files
 
 | function | line | mark | note |
 |---|---|---|---|
-| chosen | 28 | unchecked |  |
-| firstScreen | 33 | unchecked |  |
-| toggleScreen | 34 | unchecked |  |
-| sw | 43 | unchecked |  |
-| start | 51 | unchecked |  |
-| stop | 57 | unchecked |  |
+| chosen | 28 | ok |  |
+| firstScreen | 33 | ok |  |
+| toggleScreen | 34 | ok |  |
+| sw | 43 | ok |  |
+| start | 51 | ok |  |
+| stop | 57 | ok |  |
 
 ### shell/SaverScene.qml (6)
 
 | function | line | mark | note |
 |---|---|---|---|
-| onPaint | 28 | unchecked |  |
-| onPaint | 76 | unchecked |  |
-| onFinished | 159 | unchecked |  |
-| onStreamFinished | 173 | unchecked |  |
-| step | 181 | unchecked |  |
-| onStreamFinished | 214 | unchecked |  |
+| onPaint | 28 | ok |  |
+| onPaint | 76 | ok |  |
+| onFinished | 159 | ok |  |
+| onStreamFinished | 173 | ok |  |
+| step | 181 | ok |  |
+| onStreamFinished | 214 | ok |  |
 
 ### shell/Screensaver.qml (11)
 
 | function | line | mark | note |
 |---|---|---|---|
-| start | 12 | unchecked |  |
-| stop | 13 | unchecked |  |
-| onIsIdleChanged | 19 | unchecked |  |
-| Component.onCompleted | 45 | unchecked |  |
-| end | 48 | unchecked |  |
-| onLoaded | 54 | unchecked |  |
-| onLeave | 56 | unchecked |  |
-| Keys.onPressed | 57 | unchecked |  |
-| onPositionChanged | 72 | unchecked |  |
-| onClicked | 78 | unchecked |  |
-| onWheel | 83 | unchecked |  |
+| start | 12 | ok |  |
+| stop | 13 | ok |  |
+| onIsIdleChanged | 19 | ok |  |
+| Component.onCompleted | 45 | ok |  |
+| end | 48 | ok |  |
+| onLoaded | 54 | ok |  |
+| onLeave | 56 | ok |  |
+| Keys.onPressed | 57 | ok |  |
+| onPositionChanged | 72 | ok |  |
+| onClicked | 78 | ok |  |
+| onWheel | 83 | ok |  |
 
 ### shell/Settings.qml (14)
 
@@ -1838,28 +1838,28 @@ Emoji.js), docs/design/mockups (frozen copies of web/), artwork and config files
 
 | function | line | mark | note |
 |---|---|---|---|
-| snap | 16 | unchecked |  |
-| kick | 17 | unchecked |  |
-| onTargetChanged | 18 | unchecked |  |
-| step | 23 | unchecked |  |
+| snap | 16 | ok |  |
+| kick | 17 | ok |  |
+| onTargetChanged | 18 | ok |  |
+| step | 23 | ok |  |
 
 ### shell/Stage.qml (6)
 
 | function | line | mark | note |
 |---|---|---|---|
-| groups | 17 | unchecked |  |
-| toggle | 30 | unchecked |  |
-| onOnChanged | 31 | unchecked |  |
-| onActiveWindowChanged | 36 | unchecked |  |
-| arrange | 41 | unchecked |  |
-| bring | 58 | unchecked |  |
+| groups | 17 | ok |  |
+| toggle | 30 | ok |  |
+| onOnChanged | 31 | ok |  |
+| onActiveWindowChanged | 36 | ok |  |
+| arrange | 41 | ok |  |
+| bring | 58 | ok |  |
 
 ### shell/StageStrip.qml (2)
 
 | function | line | mark | note |
 |---|---|---|---|
-| publish | 23 | unchecked |  |
-| Component.onCompleted | 53 | unchecked |  |
+| publish | 23 | ok |  |
+| Component.onCompleted | 53 | ok |  |
 
 ### shell/StandBy.qml (15)
 
@@ -1918,12 +1918,12 @@ Emoji.js), docs/design/mockups (frozen copies of web/), artwork and config files
 
 | function | line | mark | note |
 |---|---|---|---|
-| file | 14 | unchecked |  |
-| take | 15 | unchecked |  |
-| next | 20 | unchecked |  |
-| release | 28 | unchecked |  |
-| finish | 32 | unchecked |  |
-| onTriggered | 42 | unchecked |  |
+| file | 14 | ok |  |
+| take | 15 | ok |  |
+| next | 20 | ok |  |
+| release | 28 | ok |  |
+| finish | 32 | ok |  |
+| onTriggered | 42 | ok |  |
 
 ### shell/TrafficLights.qml (1)
 
@@ -2614,9 +2614,9 @@ Emoji.js), docs/design/mockups (frozen copies of web/), artwork and config files
 
 | function | line | mark | note |
 |---|---|---|---|
-| load | 11 | unchecked |  |
-| onWinIdChanged | 17 | unchecked |  |
-| onStampChanged | 19 | unchecked |  |
+| load | 11 | ok |  |
+| onWinIdChanged | 17 | ok |  |
+| onStampChanged | 19 | ok |  |
 
 ### shell/app-about.qml (5)
 
@@ -3031,10 +3031,10 @@ Emoji.js), docs/design/mockups (frozen copies of web/), artwork and config files
 
 | function | line | mark | note |
 |---|---|---|---|
-| refresh | 22 | unchecked |  |
-| set | 23 | unchecked |  |
-| act | 24 | unchecked |  |
-| onStreamFinished | 31 | unchecked |  |
+| refresh | 22 | ok |  |
+| set | 23 | ok |  |
+| act | 24 | ok |  |
+| onStreamFinished | 31 | ok |  |
 
 ### shell/app-photos.qml (66)
 

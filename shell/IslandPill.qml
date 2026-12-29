@@ -1,4 +1,5 @@
 import QtQuick
+import "lib/Widgets.js" as W
 import Quickshell
 
 // The closed Island: nothing, the time, what is playing (with the lyric line), or the most pressing live
@@ -21,7 +22,7 @@ IslandFace {
 	readonly property string words: act !== null && !music ? (act.title || "") : lyric !== "" ? lyric : music ? (Isle.player.trackTitle || Isle.player.identity || "") : ""
 	readonly property string value: act === null ? "" : act.value ? act.value : act.until > 0 ? Isle.mmss((act.until - now.date.getTime()) / 1000) : act.clock > 0 ? Isle.mmss((now.date.getTime() - act.clock) / 1000) : ""
 	SystemClock { id: now; precision: pill.act !== null && (pill.act.clock > 0 || pill.act.until > 0) && pill.lit ? SystemClock.Seconds : SystemClock.Minutes }
-	readonly property string timeText: Qt.formatDateTime(now.date, Prefs.opt("clock-24h", false) === true ? "HH:mm" : "h:mm")
+	readonly property string timeText: W.clock(now.date, Prefs.opt("clock-24h", false) === true)
 
 	naturalHeight: Theme.barHeight - 6
 	naturalWidth: {

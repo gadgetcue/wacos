@@ -1,4 +1,5 @@
 import "lib/Paths.js" as Paths
+import "lib/Widgets.js" as W
 import QtQuick
 import QtQuick.Layouts
 import Quickshell
@@ -33,7 +34,7 @@ Item {
 	readonly property color plain: night ? "#ff3b30" : "#ffffff"
 	readonly property real u: height / 100   // one hundredth of the height: every size is given in these
 	readonly property bool h24: Prefs.opt("clock-24h", false) === true
-	function hm(d) { return Qt.formatTime(d, h24 ? "HH:mm" : "h:mm") }
+	function hm(d) { return W.clock(d, h24) }
 
 	function go(by) { at = (at + by + pages.length) % pages.length; dots.restart() }
 	function nextFace(by) {

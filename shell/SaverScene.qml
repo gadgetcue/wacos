@@ -1,4 +1,5 @@
 import "lib/Paths.js" as Paths
+import "lib/Widgets.js" as W
 import QtQuick
 import Quickshell.Io
 
@@ -122,7 +123,7 @@ Item {
 			spacing: scene.height * 0.01
 			Text {
 				anchors.horizontalCenter: parent.horizontalCenter
-				text: Qt.formatTime(parent.parent.now, Prefs.opt("clock-24h", false) === true ? "HH:mm" : "h:mm")
+				text: W.clock(parent.parent.now, Prefs.opt("clock-24h", false) === true)
 				color: "#ffffff"
 				font { family: Theme.font; pixelSize: scene.height * 0.26; weight: Font.Bold; features: { "tnum": 1 } }
 			}

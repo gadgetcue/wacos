@@ -1,4 +1,5 @@
 import "lib/Paths.js" as Paths
+import "lib/Widgets.js" as W
 import QtQuick
 import Quickshell
 import Quickshell.Widgets
@@ -167,7 +168,7 @@ Item {
 						spacing: 7
 						Rectangle { width: 3; height: 18; radius: 1.5; color: "#ff453a" }
 						IslandText { width: card.w - 160; size: 12
-							text: (modelData.day === Dates.key(now.date) ? "" : Qt.formatDate(Dates.date(modelData.day), "ddd") + " ") + (modelData.start === "" ? "" : Qt.formatTime(new Date("2000-01-01T" + modelData.start + ":00"), "h:mm") + "  ") + modelData.text }
+							text: (modelData.day === Dates.key(now.date) ? "" : Qt.formatDate(Dates.date(modelData.day), "ddd") + " ") + (modelData.start === "" ? "" : W.clock(new Date("2000-01-01T" + modelData.start + ":00"), false) + "  ") + modelData.text }
 					}
 				}
 			}

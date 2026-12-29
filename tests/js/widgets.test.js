@@ -26,3 +26,9 @@ test("days are counted by the calendar, and a bare date is that day in any time 
 		assert.strictEqual(D.localDay("2026-12-29").getDay(), 2)
 	} finally { if (zone === undefined) delete process.env.TZ; else process.env.TZ = zone }
 })
+
+test("the 12-hour clock counts to 12, not 23", () => {
+	assert.strictEqual(W.clock(new Date(2026, 0, 1, 14, 5), false), "2:05")
+	assert.strictEqual(W.clock(new Date(2026, 0, 1, 0, 5), false), "12:05")
+	assert.strictEqual(W.clock(new Date(2026, 0, 1, 14, 5), true), "14:05")
+})

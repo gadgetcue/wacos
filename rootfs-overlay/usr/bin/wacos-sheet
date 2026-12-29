@@ -227,6 +227,8 @@ def save_csv(src, out, rows):
         ending = "\r\n" if b"\r\n" in raw else "\n"
     if out.lower().endswith(".tsv"):
         d = "\t"
+    elif src and src.lower().endswith(".tsv") and out.lower().endswith(".csv"):
+        d = ","
     buf = io.StringIO()
     csv.writer(buf, delimiter=d, lineterminator=ending).writerows(rows)
     tmp = out + ".saving"

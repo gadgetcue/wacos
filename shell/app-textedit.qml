@@ -15,7 +15,9 @@ ShellRoot {
 		implicitHeight: 640
 		minimumSize: Qt.size(520, 320)
 		quitOnClose: false
-		onShut: if (edit.textDocument.modified && edit.length > 0) closeSheet.open = true; else Qt.quit()
+		// Closed by the compositor the window is already gone, so it is shown again to ask; otherwise the app would
+		// stay running unseen and could not be opened again. A saved file that was emptied is a change too.
+		onShut: if (edit.textDocument.modified && (edit.length > 0 || path !== "")) { reopen(); closeSheet.open = true } else Qt.quit()
 
 		property string path: ""
 		property bool rich: true

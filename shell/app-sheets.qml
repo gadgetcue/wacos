@@ -16,7 +16,7 @@ ShellRoot {
 		implicitHeight: 660
 		minimumSize: Qt.size(640, 400)
 		quitOnClose: false
-		onShut: close()
+		onShut: close(true)
 
 		readonly property int rowH: 26
 		readonly property int headW: 48
@@ -174,11 +174,12 @@ ShellRoot {
 			}
 		}
 		function save(then) {
+			commit(0, 0)   // what is still being typed in a cell belongs to the file
 			if (readonlyWhy !== "") { say(readonlyWhy); return }
 			if (path === "") { saveAs(then); return }
 			write(path, path, then)
 		}
-		function saveAs(then) { files.save(path === "" ? "Untitled" : path.split("/").pop().replace(/\.[^.]+$/, ""), kind === "xlsx" ? ["xlsx", "csv", "tsv"] : ["csv", "xlsx", "tsv"], p => write(path, p, then)) }
+		function saveAs(then) { commit(0, 0); files.save(path === "" ? "Untitled" : path.split("/").pop().replace(/\.[^.]+$/, ""), kind === "xlsx" ? ["xlsx", "csv", "tsv"] : ["csv", "xlsx", "tsv"], p => write(path, p, then)) }
 		function write(from, out, then) {
 			if (writer.running) return
 			const xlsx = /\.xlsx$/i.test(out)
@@ -200,7 +201,9 @@ ShellRoot {
 			writer.command = ["wacos-sheet", "save", src].concat(src !== out ? [out] : [])
 			writer.running = true
 		}
-		function close() { if (dirty) closeSheet.open = true; else Qt.quit() }
+		// Closed by the compositor (a keyboard shortcut, the Window menu) the window is already gone, so it is
+		// shown again to ask; otherwise the app would stay running unseen and could not be opened again.
+		function close(byCompositor) { commit(0, 0); if (dirty) { if (byCompositor) reopen(); closeSheet.open = true } else Qt.quit() }
 		function open() { files.open(["csv", "tsv", "xlsx"], p => { if (dirty || path !== "") launch(["wacos-app", "sheets", p]); else load(p) }) }
 		Process { id: spawn }
 		function launch(cmd) { spawn.command = cmd; spawn.startDetached() }

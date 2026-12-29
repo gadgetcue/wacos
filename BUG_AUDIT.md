@@ -3003,29 +3003,29 @@ Emoji.js), docs/design/mockups (frozen copies of web/), artwork and config files
 
 | function | line | mark | note |
 |---|---|---|---|
-| say | 34 | unchecked |  |
-| setBusy | 36 | unchecked |  |
-| size | 37 | unchecked |  |
-| onStreamFinished | 44 | unchecked |  |
-| start | 70 | unchecked |  |
-| read | 71 | unchecked |  |
-| boost | 79 | unchecked |  |
-| clean | 80 | unchecked |  |
-| ask | 84 | unchecked |  |
-| launch | 86 | unchecked |  |
-| onExited | 90 | unchecked |  |
-| run | 92 | unchecked |  |
-| onStreamFinished | 101 | unchecked |  |
-| onPageChanged | 114 | unchecked |  |
-| onCurrentChanged | 191 | unchecked |  |
-| onClicked | 271 | unchecked |  |
-| onClicked | 289 | unchecked |  |
-| onToggled | 408 | unchecked |  |
-| onClicked | 420 | unchecked |  |
-| onClicked | 421 | unchecked |  |
-| onClicked | 468 | unchecked |  |
-| onClicked | 469 | unchecked |  |
-| onClicked | 498 | unchecked |  |
+| say | 34 | ok |  |
+| setBusy | 36 | ok |  |
+| size | 37 | ok |  |
+| onStreamFinished | 44 | fixed | people with names over 8 letters got no Quit buttons |
+| start | 70 | fixed | Space Map showed the old folder when clicked while busy |
+| read | 71 | ok |  |
+| boost | 79 | ok |  |
+| clean | 80 | ok |  |
+| ask | 84 | ok |  |
+| launch | 86 | ok |  |
+| onExited | 90 | ok |  |
+| run | 92 | ok |  |
+| onStreamFinished | 101 | ok |  |
+| onPageChanged | 114 | ok |  |
+| onCurrentChanged | 191 | ok |  |
+| onClicked | 271 | ok |  |
+| onClicked | 289 | ok |  |
+| onToggled | 408 | ok |  |
+| onClicked | 420 | ok |  |
+| onClicked | 421 | ok |  |
+| onClicked | 468 | ok |  |
+| onClicked | 469 | ok |  |
+| onClicked | 498 | ok |  |
 
 ### shell/app-phone.qml (4)
 
@@ -3489,93 +3489,93 @@ Emoji.js), docs/design/mockups (frozen copies of web/), artwork and config files
 
 | function | line | mark | note |
 |---|---|---|---|
-| (whole file) | 1 | unchecked |  |
+| (whole file) | 1 | ok |  |
 
 ### shell/controls/WCheckbox.qml (1)
 
 | function | line | mark | note |
 |---|---|---|---|
-| onClicked | 45 | unchecked |  |
+| onClicked | 45 | ok |  |
 
 ### shell/controls/WColorWell.qml (6)
 
 | function | line | mark | note |
 |---|---|---|---|
-| onPaint | 20 | unchecked |  |
-| hex | 35 | unchecked |  |
-| show | 36 | unchecked |  |
-| set | 48 | unchecked |  |
-| at | 76 | unchecked |  |
-| at | 89 | unchecked |  |
+| onPaint | 20 | ok |  |
+| hex | 35 | ok |  |
+| show | 36 | ok |  |
+| set | 48 | ok |  |
+| at | 76 | ok |  |
+| at | 89 | ok |  |
 
 ### shell/controls/WField.qml (1)
 
 | function | line | mark | note |
 |---|---|---|---|
-| (whole file) | 1 | unchecked |  |
+| (whole file) | 1 | ok |  |
 
 ### shell/controls/WKeys.qml (2)
 
 | function | line | mark | note |
 |---|---|---|---|
-| onClicked | 30 | unchecked |  |
-| Keys.onPressed | 31 | unchecked |  |
+| onClicked | 30 | ok |  |
+| Keys.onPressed | 31 | ok |  |
 
 ### shell/controls/WPopUp.qml (10)
 
 | function | line | mark | note |
 |---|---|---|---|
-| at | 16 | unchecked |  |
-| onClicked | 53 | unchecked |  |
-| Keys.onSpacePressed | 55 | unchecked |  |
-| Keys.onDownPressed | 56 | unchecked |  |
-| show | 58 | unchecked |  |
-| close | 76 | unchecked |  |
-| choose | 77 | unchecked |  |
-| widest | 83 | unchecked |  |
-| Keys.onUpPressed | 96 | unchecked |  |
-| Keys.onDownPressed | 97 | unchecked |  |
+| at | 16 | ok |  |
+| onClicked | 53 | ok |  |
+| Keys.onSpacePressed | 55 | ok |  |
+| Keys.onDownPressed | 56 | ok |  |
+| show | 58 | ok |  |
+| close | 76 | ok |  |
+| choose | 77 | ok |  |
+| widest | 83 | ok |  |
+| Keys.onUpPressed | 96 | ok |  |
+| Keys.onDownPressed | 97 | ok |  |
 
 ### shell/controls/WRadio.qml (1)
 
 | function | line | mark | note |
 |---|---|---|---|
-| onClicked | 41 | unchecked |  |
+| onClicked | 41 | ok |  |
 
 ### shell/controls/WSegmented.qml (2)
 
 | function | line | mark | note |
 |---|---|---|---|
-| at | 13 | unchecked |  |
-| widest | 24 | unchecked |  |
+| at | 13 | ok |  |
+| widest | 24 | ok |  |
 
 ### shell/controls/WSlider.qml (5)
 
 | function | line | mark | note |
 |---|---|---|---|
-| set | 89 | unchecked |  |
-| onPressed | 90 | unchecked |  |
-| onPositionChanged | 91 | unchecked |  |
-| Keys.onLeftPressed | 94 | unchecked |  |
-| Keys.onRightPressed | 95 | unchecked |  |
+| set | 89 | ok |  |
+| onPressed | 90 | ok |  |
+| onPositionChanged | 91 | ok |  |
+| Keys.onLeftPressed | 94 | ok |  |
+| Keys.onRightPressed | 95 | ok |  |
 
 ### shell/controls/WStepper.qml (1)
 
 | function | line | mark | note |
 |---|---|---|---|
-| (whole file) | 1 | unchecked |  |
+| (whole file) | 1 | ok |  |
 
 ### shell/controls/WSwitch.qml (7)
 
 | function | line | mark | note |
 |---|---|---|---|
-| wake | 38 | unchecked |  |
-| onTriggered | 48 | unchecked |  |
-| mix | 70 | unchecked |  |
-| onPressed | 132 | unchecked |  |
-| onPositionChanged | 133 | unchecked |  |
-| onReleased | 138 | unchecked |  |
-| onCanceled | 143 | unchecked |  |
+| wake | 38 | ok |  |
+| onTriggered | 48 | ok |  |
+| mix | 70 | ok |  |
+| onPressed | 132 | ok |  |
+| onPositionChanged | 133 | ok |  |
+| onReleased | 138 | ok |  |
+| onCanceled | 143 | ok |  |
 
 ### shell/lib/BatteryLog.js (5)
 
@@ -4238,15 +4238,15 @@ Emoji.js), docs/design/mockups (frozen copies of web/), artwork and config files
 
 | function | line | mark | note |
 |---|---|---|---|
-| sysKeys | 21 | unchecked |  |
-| dynKeys | 22 | unchecked |  |
-| val | 23 | unchecked |  |
-| put | 27 | unchecked |  |
-| allowed | 32 | unchecked |  |
-| onStreamFinished | 40 | unchecked |  |
-| onStreamFinished | 46 | unchecked |  |
-| onMoved | 102 | unchecked |  |
-| onClicked | 108 | unchecked |  |
+| sysKeys | 21 | ok |  |
+| dynKeys | 22 | ok |  |
+| val | 23 | ok |  |
+| put | 27 | ok |  |
+| allowed | 32 | ok |  |
+| onStreamFinished | 40 | ok |  |
+| onStreamFinished | 46 | ok |  |
+| onMoved | 102 | ok |  |
+| onClicked | 108 | ok |  |
 
 ### shell/settings/SetTile.qml (1)
 

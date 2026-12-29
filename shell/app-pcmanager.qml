@@ -53,7 +53,8 @@ ShellRoot {
 		Job { id: largeJob; key: "large"; got: v => win.large = v }
 		Job { id: appsJob; key: "apps"; got: v => win.apps = v }
 		Job { id: secJob; key: "security"; got: v => win.security = v }
-		Job { id: mapJob; key: "map"; got: v => win.map = v }
+		// a folder clicked while the last one was still being measured is read as soon as that is done
+		Job { id: mapJob; key: "map"; got: v => win.map = v; onExited: Qt.callLater(() => { if (mapJob.command[2] !== win.mapAt) win.read("map") }) }
 		Job {
 			id: cleanJob; key: "clean"
 			got: v => { win.working = ""; win.say("Freed " + win.size(v.freed)); win.read("junk"); win.read("status") }
@@ -96,7 +97,7 @@ ShellRoot {
 		property string procQuery: ""
 		Process {
 			id: ps
-			command: ["ps", "-eo", "pid=,user=,pcpu=,rss=,comm=", "--sort=-pcpu"]
+			command: ["ps", "-eo", "pid=,user:32=,pcpu=,rss=,comm=", "--sort=-pcpu"]
 			stdout: StdioCollector {
 				onStreamFinished: {
 					const me = Quickshell.env("USER"), out = []

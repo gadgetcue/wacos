@@ -2225,8 +2225,8 @@ Emoji.js), docs/design/mockups (frozen copies of web/), artwork and config files
 
 | function | line | mark | note |
 |---|---|---|---|
-| onClicked | 69 | unchecked |  |
-| onClicked | 90 | unchecked |  |
+| onClicked | 69 | ok |  |
+| onClicked | 90 | ok |  |
 
 ### shell/WebPage.qml (33)
 
@@ -2270,61 +2270,61 @@ Emoji.js), docs/design/mockups (frozen copies of web/), artwork and config files
 
 | function | line | mark | note |
 |---|---|---|---|
-| beginMark | 16 | unchecked |  |
-| onClicked | 68 | unchecked |  |
-| onPicked | 72 | unchecked |  |
-| onClicked | 75 | unchecked |  |
-| onClicked | 76 | unchecked |  |
-| onClicked | 79 | unchecked |  |
-| onClicked | 80 | unchecked |  |
-| onClicked | 86 | unchecked |  |
-| onClicked | 108 | unchecked |  |
-| onClicked | 110 | unchecked |  |
-| onClicked | 111 | unchecked |  |
-| onClicked | 112 | unchecked |  |
-| onClicked | 115 | unchecked |  |
-| onClicked | 116 | unchecked |  |
-| onClicked | 126 | unchecked |  |
-| onClicked | 127 | unchecked |  |
-| onClicked | 129 | unchecked |  |
-| onClicked | 131 | unchecked |  |
-| onClicked | 132 | unchecked |  |
-| onClicked | 134 | unchecked |  |
-| onClicked | 135 | unchecked |  |
-| onClicked | 148 | unchecked |  |
-| onClicked | 173 | unchecked |  |
-| onClicked | 175 | unchecked |  |
-| onClicked | 211 | unchecked |  |
-| onClicked | 215 | unchecked |  |
-| onClicked | 267 | unchecked |  |
-| onClicked | 281 | unchecked |  |
-| onClicked | 300 | unchecked |  |
-| onClicked | 304 | unchecked |  |
-| onClicked | 305 | unchecked |  |
-| onClicked | 307 | unchecked |  |
-| onClosed | 314 | unchecked |  |
-| onClicked | 325 | unchecked |  |
-| onClicked | 330 | unchecked |  |
-| onWindowCloseRequested | 342 | unchecked |  |
-| onNewWindowRequested | 343 | unchecked |  |
-| onClicked | 364 | unchecked |  |
-| onClicked | 368 | unchecked |  |
-| onClicked | 386 | unchecked |  |
+| beginMark | 17 | fixed | Editing a bookmark lost its folder and name |
+| onClicked | 74 | ok |  |
+| onPicked | 78 | ok |  |
+| onClicked | 81 | ok |  |
+| onClicked | 82 | ok |  |
+| onClicked | 85 | ok |  |
+| onClicked | 86 | ok |  |
+| onClicked | 92 | ok |  |
+| onClicked | 114 | ok |  |
+| onClicked | 116 | ok |  |
+| onClicked | 117 | ok |  |
+| onClicked | 118 | ok |  |
+| onClicked | 121 | ok |  |
+| onClicked | 122 | ok |  |
+| onClicked | 132 | ok |  |
+| onClicked | 133 | ok |  |
+| onClicked | 135 | ok |  |
+| onClicked | 137 | ok |  |
+| onClicked | 138 | ok |  |
+| onClicked | 140 | ok |  |
+| onClicked | 141 | ok |  |
+| onClicked | 154 | ok |  |
+| onClicked | 179 | ok |  |
+| onClicked | 181 | ok |  |
+| onClicked | 217 | ok |  |
+| onClicked | 221 | ok |  |
+| onClicked | 273 | ok |  |
+| onClicked | 287 | ok |  |
+| onClicked | 306 | ok |  |
+| onClicked | 310 | ok |  |
+| onClicked | 311 | ok |  |
+| onClicked | 313 | ok |  |
+| onClosed | 320 | ok |  |
+| onClicked | 331 | ok |  |
+| onClicked | 336 | ok |  |
+| onWindowCloseRequested | 348 | ok |  |
+| onNewWindowRequested | 349 | ok |  |
+| onClicked | 370 | ok |  |
+| onClicked | 374 | ok |  |
+| onClicked | 392 | ok |  |
 
 ### shell/WebPip.qml (10)
 
 | function | line | mark | note |
 |---|---|---|---|
-| begin | 30 | unchecked |  |
-| end | 38 | unchecked |  |
-| spot | 46 | unchecked |  |
-| settle | 47 | unchecked |  |
-| clock | 50 | unchecked |  |
-| onPressed | 77 | unchecked |  |
-| onPositionChanged | 78 | unchecked |  |
-| onReleased | 85 | unchecked |  |
-| onWheel | 91 | unchecked |  |
-| onClicked | 118 | unchecked |  |
+| begin | 30 | ok |  |
+| end | 38 | ok |  |
+| spot | 46 | ok |  |
+| settle | 47 | ok |  |
+| clock | 50 | ok |  |
+| onPressed | 77 | ok |  |
+| onPositionChanged | 78 | ok |  |
+| onReleased | 85 | ok |  |
+| onWheel | 91 | ok |  |
+| onClicked | 118 | ok |  |
 
 ### shell/WebRun.qml (3)
 
@@ -2338,63 +2338,64 @@ Emoji.js), docs/design/mockups (frozen copies of web/), artwork and config files
 
 | function | line | mark | note |
 |---|---|---|---|
-| onVisibleChanged | 13 | unchecked |  |
-| clear | 22 | unchecked |  |
-| onClicked | 107 | unchecked |  |
-| onClicked | 132 | unchecked |  |
-| onDone | 165 | unchecked |  |
-| onClicked | 178 | unchecked |  |
-| onClicked | 179 | unchecked |  |
-| onDone | 185 | unchecked |  |
-| onClicked | 185 | unchecked |  |
-| onClicked | 216 | unchecked |  |
-| onDone | 257 | unchecked |  |
-| onClicked | 257 | unchecked |  |
-| onClicked | 259 | unchecked |  |
-| onDone | 273 | unchecked |  |
-| onClicked | 278 | unchecked |  |
-| onClicked | 307 | unchecked |  |
-| onClicked | 308 | unchecked |  |
-| onClicked | 349 | unchecked |  |
+| onVisibleChanged | 13 | ok |  |
+| clear | 22 | ok |  |
+| onClicked | 107 | ok |  |
+| onClicked | 132 | ok |  |
+| onDone | 165 | ok |  |
+| onClicked | 178 | ok |  |
+| onClicked | 179 | ok |  |
+| onDone | 185 | ok |  |
+| onClicked | 185 | ok |  |
+| onClicked | 216 | ok |  |
+| onDone | 257 | ok |  |
+| onClicked | 257 | ok |  |
+| onClicked | 259 | ok |  |
+| onDone | 273 | ok |  |
+| onClicked | 278 | ok |  |
+| onClicked | 307 | ok |  |
+| onClicked | 308 | ok |  |
+| onClicked | 349 | ok |  |
 
 ### shell/WebSidebar.qml (12)
 
 | function | line | mark | note |
 |---|---|---|---|
-| menuAt | 14 | unchecked |  |
-| open | 15 | unchecked |  |
-| dayName | 16 | unchecked |  |
-| onClicked | 32 | unchecked |  |
-| onPicked | 42 | unchecked |  |
-| onClicked | 72 | unchecked |  |
-| onAccepted | 83 | unchecked |  |
-| onClicked | 99 | unchecked |  |
-| onClicked | 138 | unchecked |  |
-| onAccepted | 154 | unchecked |  |
-| onClicked | 177 | unchecked |  |
-| onClicked | 214 | unchecked |  |
+| menuAt | 14 | ok |  |
+| open | 15 | ok |  |
+| dayName | 16 | ok |  |
+| onClicked | 32 | ok |  |
+| onPicked | 42 | ok |  |
+| onClicked | 72 | ok |  |
+| onAccepted | 83 | ok |  |
+| onClicked | 99 | ok |  |
+| onClicked | 138 | ok |  |
+| onAccepted | 154 | ok |  |
+| onClicked | 177 | ok |  |
+| onClicked | 214 | ok |  |
 
 ### shell/WebStart.qml (5)
 
 | function | line | mark | note |
 |---|---|---|---|
-| tint | 30 | unchecked |  |
-| open | 31 | unchecked |  |
-| known | 45 | unchecked |  |
-| onClicked | 57 | unchecked |  |
-| onClicked | 133 | unchecked |  |
+| tint | 30 | ok |  |
+| open | 31 | ok |  |
+| known | 45 | ok |  |
+| onClicked | 57 | ok |  |
+| onClicked | 133 | ok |  |
 
-### shell/WebSync.qml (7)
+### shell/WebSync.qml (8)
 
 | function | line | mark | note |
 |---|---|---|---|
-| soon | 23 | ok |  |
-| onReadyChanged | 26 | ok |  |
-| place | 29 | ok |  |
-| env | 30 | ok |  |
-| setDavPassword | 38 | ok |  |
-| now | 42 | ok |  |
-| merge | 54 | ok |  |
+| davWho | 23 | unchecked |  |
+| soon | 25 | ok |  |
+| onReadyChanged | 28 | ok |  |
+| place | 31 | ok |  |
+| env | 32 | ok |  |
+| setDavPassword | 41 | ok |  |
+| now | 45 | ok |  |
+| merge | 57 | ok |  |
 
 ### shell/WebWindow.qml (70)
 

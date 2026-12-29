@@ -11,12 +11,13 @@ Rectangle {
 	property bool lit: false                 // a switch that is on
 	property bool quiet: false               // no disc until hovered
 	property bool filled: false
+	property color wash: "#ffffff"           // the disc's colour: Start is green, Stop red
 	signal clicked()
 	implicitWidth: label !== "" ? Math.max(size, text.implicitWidth + 22) : size
 	implicitHeight: size
 	width: implicitWidth; height: implicitHeight
 	radius: height / 2
-	color: lit ? Qt.alpha(Theme.accent, area.pressed ? 0.8 : 1) : Qt.rgba(1, 1, 1, area.pressed ? 0.30 : area.containsMouse ? 0.22 : quiet ? 0 : 0.14)
+	color: lit ? Qt.alpha(Theme.accent, area.pressed ? 0.8 : 1) : Qt.alpha(wash, area.pressed ? 0.36 : area.containsMouse ? 0.30 : quiet ? 0 : 0.20)
 	scale: area.pressed ? 0.94 : 1
 	Behavior on scale { NumberAnimation { duration: Theme.fast; easing.type: Easing.OutCubic } }
 	Behavior on color { ColorAnimation { duration: Theme.fast } }

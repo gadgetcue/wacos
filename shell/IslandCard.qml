@@ -1,5 +1,7 @@
 import QtQuick
 import Quickshell
+import Quickshell.Widgets
+import "lib/IslandLines.js" as Lines
 import Quickshell.Io
 import Quickshell.Services.UPower
 
@@ -16,8 +18,8 @@ Item {
 
 	Rectangle {
 		anchors.fill: parent
-		radius: 18
-		color: card.tint !== "" ? Qt.alpha(card.tint, 0.30) : Qt.rgba(1, 1, 1, 0.08)
+		radius: 28
+		color: card.tint !== "" ? Qt.tint("#1c1c1c", Qt.alpha(card.tint, 0.30)) : "#1c1c1c"
 	}
 	Loader {
 		id: body
@@ -26,7 +28,8 @@ Item {
 			const own = ({ media: mediaC, activities: activitiesC, calendar: calendarC, weather: weatherC, reminders: remindersC, worldclock: clockC,
 				screenshot: shotC, rings: ringsC, tools: toolsC, battery: batteryC, system: systemC, storage: storageC, calculator: calcC, network: networkC,
 				month: monthC, sun: sunC, moonphase: moonC, note: noteC, yearprogress: yearC, countdown: countdownC, converter: convertC, recentfiles: recentC,
-				liveactivity: liveC, multitimer: timersC, shotstrip: stripC, controls: controlsC, siri: siriC, search: searchC, translate: translateC, grab: moreC, prompter: moreC, sports: moreC, watchlist: moreC })[card.cid]
+				liveactivity: liveC, multitimer: timersC, shotstrip: stripC, controls: controlsC, siri: siriC, search: searchC, translate: translateC, grab: moreC, prompter: moreC, sports: moreC, watchlist: moreC, recentplayed: playedC, photo: pictureC, memories: pictureC,
+				quote: wordsC, word: wordsC, tips: wordsC, aiapps: aiC })[card.cid]
 			return own || faceC
 		}
 	}
@@ -44,6 +47,15 @@ Item {
 		onActiveTranslationChanged: if (active) last = Qt.point(activeTranslation.x, activeTranslation.y)
 	}
 
+	// Every card starts the same way: its symbol and name in the card's colour.
+	component Head: Item {
+		property string symbol: ""
+		property string text: ""
+		property color tone: "#ffffff"
+		x: 18; y: 6; height: 18; width: parent ? parent.width - 36 : 0
+		Ico { anchors.verticalCenter: parent.verticalCenter; name: parent.symbol; size: 14; color: parent.tone }
+		IslandText { x: 20; anchors.verticalCenter: parent.verticalCenter; text: parent.text; size: 12; bold: true; color: parent.tone }
+	}
 	component Title: IslandText { size: 11; dim: true; bold: true; font.capitalization: Font.AllUppercase; font.letterSpacing: 0.4 }
 	component Bar: Rectangle {
 		property real value: 0
@@ -137,24 +149,20 @@ Item {
 					out.sort((a, b) => a.at - b.at); cal.events = out.slice(0, 3)
 				}
 			}
+			Head { symbol: "cal"; text: Qt.formatDate(now.date, "MMMM"); tone: "#ff453a" }
+			IslandText { x: 18; y: 28; text: Qt.formatDate(now.date, "d"); size: 27; bold: true }
+			IslandText { x: 18; y: 66; text: Qt.formatDate(now.date, "dddd"); size: 12; dim: true }
 			Column {
-				x: 16; anchors.verticalCenter: parent.verticalCenter; width: 92
-				IslandText { text: Qt.formatDate(now.date, "dddd"); color: "#ff453a"; bold: true; size: 12; font.capitalization: Font.AllUppercase }
-				IslandText { text: Qt.formatDate(now.date, "d"); size: 38; font.weight: Font.Light }
-			}
-			Column {
-				anchors { left: parent.left; leftMargin: 116; right: parent.right; rightMargin: 14; verticalCenter: parent.verticalCenter }
-				spacing: 5
-				IslandText { visible: cal.events.length === 0; width: parent.width; text: Qt.formatDate(now.date, "MMMM yyyy"); bold: true }
-				IslandText { visible: cal.events.length === 0; width: parent.width; dim: true; size: 12; wrapMode: Text.WordWrap; maximumLineCount: 2
+				x: 116; y: 14; width: parent.width - 134; spacing: 6
+				IslandText { visible: cal.events.length === 0; width: parent.width; dim: true; size: 12; wrapMode: Text.WordWrap; maximumLineCount: 3
 					text: cal.ics === "" ? "No events today. Add a calendar file in Settings to see what is next." : "No more events" }
 				Repeater {
 					model: cal.events
 					Row {
 						required property var modelData
 						spacing: 7
-						Rectangle { width: 3; height: 16; radius: 1.5; color: "#ff453a" }
-						IslandText { width: 250; size: 12
+						Rectangle { width: 3; height: 18; radius: 1.5; color: "#ff453a" }
+						IslandText { width: card.w - 160; size: 12
 							text: (Qt.formatDate(modelData.at, "yyyyMMdd") === Qt.formatDate(now.date, "yyyyMMdd") ? "" : Qt.formatDate(modelData.at, "ddd") + " ") + (modelData.allDay ? "" : Qt.formatTime(modelData.at, "h:mm") + "  ") + modelData.text }
 					}
 				}
@@ -170,17 +178,31 @@ Item {
 			implicitHeight: 96
 			Component.onCompleted: Isle.wantWeather()
 			readonly property var wx: Isle.weather
-			Ico { id: wi; x: 18; anchors.verticalCenter: parent.verticalCenter; size: 40; name: wx ? Isle.weatherIcon(wx.code) : "cloud"; color: "#ffffff" }
-			Column {
-				anchors { left: wi.right; leftMargin: 14; verticalCenter: parent.verticalCenter }
-				IslandText { text: wx ? Math.round(wx.temp) + "°" : "--"; size: 30; font.weight: Font.Light }
-				IslandText { text: wx ? Isle.weatherWord(wx.code) : (Isle.weatherState === "error" ? "No connection" : "Loading"); dim: true; size: 12 }
+			Rectangle {
+				anchors.fill: parent
+				radius: 28
+				gradient: Gradient {
+					GradientStop { position: 0; color: "#1f5fae" }
+					GradientStop { position: 1; color: "#3f8fd6" }
+				}
 			}
-			Column {
-				anchors { right: parent.right; rightMargin: 18; verticalCenter: parent.verticalCenter }
-				spacing: 4
-				IslandText { anchors.right: parent.right; text: wx ? wx.city : (Prefs.weatherCity || ""); bold: true }
-				IslandText { anchors.right: parent.right; visible: !!wx; text: wx ? "H " + Math.round(wx.hi) + "°   L " + Math.round(wx.lo) + "°" : ""; dim: true; size: 12 }
+			IslandText { x: 18; y: 8; width: 130; text: wx ? wx.city : (Prefs.weatherCity || "Weather"); bold: true; size: 12 }
+			IslandText { x: 18; y: 24; text: wx ? Math.round(wx.temp) + "°" : "--"; size: 34; font.weight: Font.Light }
+			IslandText { x: 18; y: 70; width: 130; size: 12; text: wx ? Isle.weatherWord(wx.code) : (Isle.weatherState === "error" ? "No connection" : "Loading") }
+			IslandText { anchors.right: parent.right; anchors.rightMargin: 18; y: 8; visible: !!wx; size: 12; text: wx ? "H " + Math.round(wx.hi) + "°   L " + Math.round(wx.lo) + "°" : "" }
+			Row {
+				anchors { right: parent.right; rightMargin: 14 }
+				y: 30; spacing: 4
+				Repeater {
+					model: wx && wx.hourly ? wx.hourly : []
+					Column {
+						required property var modelData
+						width: 40; spacing: 4
+						IslandText { anchors.horizontalCenter: parent.horizontalCenter; text: modelData.t; size: 11; opacity: 0.8 }
+						Ico { anchors.horizontalCenter: parent.horizontalCenter; name: Isle.weatherIcon(modelData.code); size: 17; color: "#ffffff" }
+						IslandText { anchors.horizontalCenter: parent.horizontalCenter; text: Math.round(modelData.temp) + "°"; size: 12; bold: true }
+					}
+				}
 			}
 		}
 	}
@@ -190,29 +212,38 @@ Item {
 		id: remindersC
 		Item {
 			id: rem
-			implicitHeight: Math.max(96, rc.implicitHeight + 26)
+			implicitHeight: 96
 			AppStore { id: db; name: "reminders" }
-			readonly property var open: db.items.filter(r => !r.done).slice(0, 4)
+			readonly property var all: db.items.filter(r => !r.done)
+			property bool adding: false
 			function setDone(id) { db.items = db.items.map(r => r.id === id ? Object.assign({}, r, { done: true }) : r); db.save() }
+			Rectangle {
+				x: 18; y: 8; width: 28; height: 28; radius: 14; color: pa.containsMouse ? "#0a84ff" : "#dc0a84ff"
+				Ico { anchors.centerIn: parent; name: "plus"; size: 16; color: "#ffffff" }
+				MouseArea { id: pa; anchors.fill: parent; anchors.margins: -5; hoverEnabled: true; onClicked: { rem.adding = !rem.adding; if (rem.adding) nf.focusNow() } }
+			}
+			IslandText { x: 46; y: 8; width: 44; horizontalAlignment: Text.AlignHCenter; text: rem.all.length; size: 22; bold: true }
+			IslandText { x: 18; y: 68; text: "Reminders"; size: 12; color: "#0a84ff"
+				MouseArea { anchors.fill: parent; anchors.margins: -6; onClicked: { Quickshell.execDetached(["wacos-app", "reminders"]); Isle.close() } } }
+			IslandText { visible: rem.all.length === 0 && !rem.adding; x: 98; width: parent.width - 112; anchors.verticalCenter: parent.verticalCenter; horizontalAlignment: Text.AlignHCenter; text: "No reminders"; dim: true }
 			Column {
-				id: rc
-				x: 16; y: 12; width: parent.width - 32; spacing: 7
-				Title { text: "Reminders" }
-				IslandText { visible: rem.open.length === 0; text: "All done"; dim: true }
+				visible: !rem.adding
+				x: 98; anchors.verticalCenter: parent.verticalCenter; width: parent.width - 112
 				Repeater {
-					model: rem.open
-					Row {
+					model: rem.all.slice(0, 3)
+					Item {
 						required property var modelData
-						spacing: 9
-						Rectangle { width: 16; height: 16; radius: 8; color: "transparent"; border { width: 1.5; color: Qt.rgba(1, 1, 1, 0.55) }
-							MouseArea { anchors.fill: parent; anchors.margins: -6; onClicked: rem.setDone(modelData.id) } }
-						IslandText { width: rc.width - 30; text: modelData.text }
+						width: parent.width; height: 27
+						Rectangle { x: 2; anchors.verticalCenter: parent.verticalCenter; width: 17; height: 17; radius: 8.5; color: tick.containsMouse ? Qt.rgba(1, 1, 1, 0.14) : "transparent"; border { width: 1.5; color: Qt.rgba(1, 1, 1, 0.47) }
+							MouseArea { id: tick; anchors.fill: parent; anchors.margins: -5; hoverEnabled: true; onClicked: rem.setDone(modelData.id) } }
+						IslandText { x: 28; width: parent.width - 30; anchors.verticalCenter: parent.verticalCenter; text: modelData.text }
 					}
 				}
-				IslandField {
-					width: parent.width; height: 28; hint: "New reminder"; icon: "plus"
-					onAccepted: t => { if (t.trim() === "") return; db.items = db.items.concat([{ id: Date.now(), text: t.trim(), done: false, flag: false, due: "", list: "Reminders" }]); db.save(); text = "" }
-				}
+			}
+			IslandField {
+				id: nf
+				visible: rem.adding; x: 98; anchors.verticalCenter: parent.verticalCenter; width: parent.width - 112; hint: "New reminder"
+				onAccepted: t => { if (t.trim() !== "") { db.items = db.items.concat([{ id: Date.now(), text: t.trim(), done: false, flag: false, due: "", list: "Reminders" }]); db.save() } text = ""; rem.adding = false }
 			}
 		}
 	}
@@ -223,27 +254,40 @@ Item {
 		Item {
 			id: wc
 			implicitHeight: 96
-			readonly property var zones: Isle.str("island-clocks", "London=Europe/London,New York=America/New_York,Tokyo=Asia/Tokyo").split(",").map(s => s.split("=")).filter(z => z.length === 2).slice(0, 4)
+			readonly property var zones: Isle.str("island-clocks", "London=Europe/London,New York=America/New_York,Tokyo=Asia/Tokyo").split(",").map(s => s.split("=")).filter(z => z.length === 2).slice(0, 3)
 			property var times: []
 			SystemClock { id: tick; precision: SystemClock.Minutes; onDateChanged: zp.running = true }
 			Process {
 				id: zp
 				running: true
 				command: ["sh", "-c", 'for z in "$@"; do TZ="$z" date "+%H:%M|%a"; done', "sh"].concat(wc.zones.map(z => z[1]))
-				stdout: StdioCollector { onStreamFinished: wc.times = text.trim().split("\n") }
+				stdout: StdioCollector { onStreamFinished: { wc.times = text.trim().split("\n"); face.requestPaint() } }
 			}
-			Row {
-				anchors.centerIn: parent
-				spacing: (card.w - 40 - wc.zones.length * 84) / Math.max(1, wc.zones.length - 1)
+			Canvas {
+				id: face
+				x: 18; anchors.verticalCenter: parent.verticalCenter; width: 72; height: 72
+				onPaint: {
+					const g = getContext("2d"), t = ((wc.times[0] || "10:10").split("|")[0]).split(":"), h = Number(t[0]), m = Number(t[1])
+					g.reset(); g.translate(36, 36)
+					g.fillStyle = "#ffffff"; g.beginPath(); g.arc(0, 0, 36, 0, 2 * Math.PI); g.fill()
+					g.strokeStyle = "#1c1c1c"; g.lineCap = "round"
+					for (let i = 0; i < 12; i++) { const a = i * Math.PI / 6; g.lineWidth = 1.5; g.beginPath(); g.moveTo(30 * Math.sin(a), -30 * Math.cos(a)); g.lineTo(33 * Math.sin(a), -33 * Math.cos(a)); g.stroke() }
+					function hand(a, len, w) { g.lineWidth = w; g.beginPath(); g.moveTo(0, 0); g.lineTo(len * Math.sin(a), -len * Math.cos(a)); g.stroke() }
+					hand((h % 12 + m / 60) * Math.PI / 6, 18, 3.5); hand(m * Math.PI / 30, 27, 2.5)
+					g.fillStyle = "#ff9f0a"; g.beginPath(); g.arc(0, 0, 3, 0, 2 * Math.PI); g.fill()
+				}
+			}
+			Column {
+				x: 108; anchors.verticalCenter: parent.verticalCenter; width: parent.width - 126; spacing: 3
 				Repeater {
 					model: wc.zones
-					Column {
+					Item {
 						required property var modelData
 						required property int index
-						width: 84; spacing: 2
-						IslandText { anchors.horizontalCenter: parent.horizontalCenter; text: (wc.times[index] || "--:--|").split("|")[0]; size: 24; font.weight: Font.Light }
-						IslandText { anchors.horizontalCenter: parent.horizontalCenter; text: modelData[0]; size: 12; bold: true }
-						IslandText { anchors.horizontalCenter: parent.horizontalCenter; text: (wc.times[index] || "|").split("|")[1]; size: 11; dim: true }
+						width: parent.width; height: 24
+						IslandText { anchors.verticalCenter: parent.verticalCenter; text: modelData[0]; bold: true; width: parent.width - 110 }
+						IslandText { anchors { right: time.left; rightMargin: 10; verticalCenter: parent.verticalCenter } text: (wc.times[index] || "|").split("|")[1]; size: 11; dim: true }
+						IslandText { id: time; anchors { right: parent.right; verticalCenter: parent.verticalCenter } text: (wc.times[index] || "--:--|").split("|")[0]; size: 17; font.weight: Font.Light; font.features: ({ tnum: 1 }) }
 					}
 				}
 			}
@@ -254,20 +298,26 @@ Item {
 	Component {
 		id: shotC
 		Item {
+			id: sh
 			implicitHeight: 96
-			function run(args) { Isle.close(); Quickshell.execDetached(["sh", "-c", "sleep 0.5; exec \"$@\"", "sh"].concat(args)) }
+			readonly property int delay: Isle.num("capture-delay", 0)
+			function run(what) { Isle.close(); Quickshell.execDetached(["sh", "-c", "sleep \"$1\"; exec wacos-capture \"$2\"", "sh", String(Math.max(0.5, what === "record" ? 0.5 : sh.delay)), what]) }
 			Row {
-				anchors.centerIn: parent; spacing: 22
+				x: 12; y: 6
 				Repeater {
-					model: [{ i: "display", t: "Screen", c: ["wacos-screenshot"] }, { i: "win", t: "Window", c: ["wacos-screenshot", "window"] },
-						{ i: "viewfinder", t: "Area", c: ["wacos-screenshot", "area"] }, { i: "record", t: Isle.recording ? "Stop" : "Record", c: ["wacos-screenshot", "record"] }]
+					model: [{ i: "display", t: "Screen", c: "full" }, { i: "window", t: "Window", c: "window" }, { i: "viewfinder", t: "Area", c: "area" }, { i: "record", t: Isle.recording ? "Stop" : "Record", c: Isle.recording ? "stop" : "record" }]
 					Column {
 						required property var modelData
-						spacing: 6
-						IslandButton { anchors.horizontalCenter: parent.horizontalCenter; size: 44; icon: modelData.i; tint: modelData.i === "record" && Isle.recording ? "#ff453a" : "#ffffff"; onClicked: parent.parent.parent.run(modelData.c) }
+						width: (card.w - 24) / 4; spacing: 4
+						IslandButton { anchors.horizontalCenter: parent.horizontalCenter; size: 34; icon: modelData.i; tint: modelData.i === "record" ? "#ff453a" : "#ffffff"; onClicked: sh.run(modelData.c) }
 						IslandText { anchors.horizontalCenter: parent.horizontalCenter; text: modelData.t; size: 11; dim: true }
 					}
 				}
+			}
+			Row {
+				anchors.horizontalCenter: parent.horizontalCenter; y: 66; spacing: 8
+				IslandButton { size: 22; label: sh.delay === 0 ? "No delay" : "Delay " + sh.delay + " s"; lit: sh.delay !== 0; onClicked: Prefs.setOpt("capture-delay", sh.delay === 0 ? 3 : sh.delay < 5 ? 5 : sh.delay < 10 ? 10 : 0) }
+				IslandButton { size: 22; label: "Capture toolbar"; onClicked: sh.run("toolbar") }
 			}
 		}
 	}
@@ -276,25 +326,40 @@ Item {
 	Component {
 		id: ringsC
 		Item {
+			id: rg
 			implicitHeight: 96
-			Row {
-				anchors.centerIn: parent; spacing: 34
+			readonly property var list: [{ k: "focus", t: "Focus", c: "#ff375f", goal: Isle.num("island-focus-goal", 120), unit: " min" },
+				{ k: "water", t: "Water", c: "#0a84ff", goal: Isle.num("island-water-goal", 8), unit: "" },
+				{ k: "stand", t: "Stand", c: "#ff9f0a", goal: Isle.num("island-stand-goal", 12), unit: "" }]
+			readonly property var timer: Isle.timers.find(t => t.label === "Focus") || null
+			Repeater {
+				model: rg.list
+				IslandRing {
+					required property var modelData
+					required property int index
+					readonly property real d: 86 - index * 22
+					x: 22 + index * 11; y: 5 + index * 11; size: d; line: 9; color: modelData.c
+					value: (Isle.day[modelData.k] || 0) / Math.max(1, modelData.goal)
+				}
+			}
+			Column {
+				x: 122; anchors.verticalCenter: parent.verticalCenter; width: parent.width - 222
 				Repeater {
-					model: [{ k: "focus", t: "Focus", c: "#ff375f", goal: Isle.num("island-focus-goal", 120), unit: " min", by: 0 },
-						{ k: "water", t: "Water", c: "#40c8e0", goal: Isle.num("island-water-goal", 8), unit: "", by: 1 },
-						{ k: "stand", t: "Stand", c: "#30d158", goal: Isle.num("island-stand-goal", 12), unit: "", by: 1 }]
-					Row {
+					model: rg.list
+					IslandText {
 						required property var modelData
-						spacing: 9
-						IslandRing { size: 46; line: 6; color: modelData.c; value: (Isle.day[modelData.k] || 0) / Math.max(1, modelData.goal)
-							MouseArea { anchors.fill: parent; enabled: modelData.by > 0; onClicked: Isle.dayAdd(modelData.k, 1) } }
-						Column {
-							anchors.verticalCenter: parent.verticalCenter
-							IslandText { text: modelData.t; size: 12; bold: true }
-							IslandText { text: (Isle.day[modelData.k] || 0) + " / " + modelData.goal + modelData.unit; size: 11; dim: true }
-						}
+						width: parent.width; height: 29; verticalAlignment: Text.AlignVCenter; size: 12; color: modelData.c
+						text: modelData.t + "  " + (modelData.k === "focus" && rg.timer ? Isle.mmss(rg.timer.left) : (Isle.day[modelData.k] || 0) + " / " + modelData.goal + modelData.unit)
 					}
 				}
+			}
+			Column {
+				anchors { right: parent.right; rightMargin: 18; verticalCenter: parent.verticalCenter }
+				spacing: 4
+				IslandButton { width: 76; size: 25; label: rg.timer ? "Stop" : "Start"; tint: rg.timer ? "#ff453a" : "#30d158"; wash: tint
+					onClicked: rg.timer ? Isle.removeTimer(rg.timer.id) : Isle.addTimer(Isle.num("island-focus-minutes", 25), "Focus") }
+				IslandButton { width: 76; size: 25; label: "+ Glass"; onClicked: Isle.dayAdd("water", 1) }
+				IslandButton { width: 76; size: 25; label: "Stood up"; onClicked: Isle.dayAdd("stand", 1) }
 			}
 		}
 	}
@@ -303,22 +368,25 @@ Item {
 	Component {
 		id: toolsC
 		Item {
+			id: tl
 			implicitHeight: 96
 			Row {
-				anchors.centerIn: parent; spacing: 14
+				anchors.centerIn: parent
 				Repeater {
-					model: [{ i: "focus", t: "Focus", on: Shell.doNotDisturb, run: () => Shell.doNotDisturb = !Shell.doNotDisturb },
-						{ i: "moon", t: "Dark", on: Prefs.dark, run: () => Prefs.dark = !Prefs.dark },
-						{ i: "sun", t: "Night", on: Prefs.nightLight, run: () => Prefs.nightLight = !Prefs.nightLight },
-						{ i: Isle.muted ? "mute" : "vol", t: "Mute", on: Isle.muted, run: () => { if (Isle.sink && Isle.sink.audio) Isle.sink.audio.muted = !Isle.muted } },
-						{ i: Isle.micMuted ? "micoff" : "mic", t: "Mic", on: !Isle.micMuted, run: () => { if (Isle.source && Isle.source.audio) Isle.source.audio.muted = !Isle.micMuted } },
-						{ i: "bulb", t: "Awake", on: Isle.keepAwake, run: () => Isle.keepAwake = !Isle.keepAwake },
-						{ i: "lock", t: "Lock", on: false, run: () => { Isle.close(); Shell.locked = true } }]
-					Column {
+					model: [{ i: "note", t: "Note", c: "#ffd60a", on: Isle.on("island-notes"), run: () => Isle.tab = "note" },
+						{ i: "calc", t: "Calculate", c: "#ff9f0a", on: Isle.on("island-calc"), run: () => Isle.view = "calc" },
+						{ i: "viewfinder", t: "Screenshot", c: "#0a84ff", on: Isle.on("island-screenshot"), run: () => { Isle.close(); Quickshell.execDetached(["sh", "-c", "sleep 0.5; exec wacos-capture toolbar"]) } },
+						{ i: Isle.recording ? "stop" : "record", t: Isle.recording ? "Stop" : "Record", c: "#ff453a", on: true, run: () => { Isle.close(); Quickshell.execDetached(["sh", "-c", "sleep 0.5; exec wacos-capture \"$1\"", "sh", Isle.recording ? "stop" : "record"]) } }].filter(e => e.on)
+					Rectangle {
+						id: tile
 						required property var modelData
-						spacing: 6
-						IslandButton { anchors.horizontalCenter: parent.horizontalCenter; size: 40; icon: modelData.i; lit: modelData.on; onClicked: modelData.run() }
-						IslandText { anchors.horizontalCenter: parent.horizontalCenter; text: modelData.t; size: 11; dim: true }
+						width: 86; height: 80; radius: 20; color: ta.containsMouse ? Qt.rgba(1, 1, 1, 0.09) : "transparent"
+						scale: ta.pressed ? 0.95 : 1
+						Behavior on scale { NumberAnimation { duration: Theme.fast; easing.type: Easing.OutCubic } }
+						Rectangle { anchors.horizontalCenter: parent.horizontalCenter; y: 8; width: 40; height: 40; radius: 20; color: Qt.alpha(tile.modelData.c, 0.22)
+							Ico { anchors.centerIn: parent; name: tile.modelData.i; size: 20; color: tile.modelData.c } }
+						IslandText { anchors.horizontalCenter: parent.horizontalCenter; y: 56; text: tile.modelData.t; size: 12; bold: true }
+						MouseArea { id: ta; anchors.fill: parent; hoverEnabled: true; onClicked: tile.modelData.run() }
 					}
 				}
 			}
@@ -333,23 +401,23 @@ Item {
 			implicitHeight: 96
 			readonly property var list: {
 				const out = []
-				if (Isle.battery) out.push({ name: "This computer", v: Isle.batteryLevel, charging: Isle.charging, icon: "display" })
-				for (const d of UPower.devices.values) if (d !== Isle.battery && !d.isLaptopBattery && d.percentage > 0 && d.model !== "") out.push({ name: d.model, v: d.percentage, charging: false, icon: "bt" })
+				if (Isle.battery) out.push({ name: "This computer", v: Isle.batteryLevel, charging: Isle.charging, icon: "laptop" })
+				for (const d of UPower.devices.values) if (d !== Isle.battery && !d.isLaptopBattery && d.percentage > 0 && d.model !== "") out.push({ name: d.model, v: d.percentage, charging: false, icon: "headphones" })
 				return out.slice(0, 4)
 			}
-			IslandText { visible: bat.list.length === 0; anchors.centerIn: parent; text: "No battery. This computer is on mains power."; dim: true }
+			Head { symbol: "batt"; text: "Batteries"; tone: "#30d158" }
+			IslandText { visible: bat.list.length === 0; x: 18; y: 44; text: "No battery devices"; dim: true }
 			Row {
-				anchors.centerIn: parent; spacing: 26
+				x: (parent.width - bat.list.length * (parent.width - 36) / 4) / 2; y: 28
 				Repeater {
 					model: bat.list
 					Column {
 						required property var modelData
-						spacing: 5
-						Item { width: 46; height: 46; anchors.horizontalCenter: parent.horizontalCenter
-							IslandRing { size: 46; line: 5; value: modelData.v; color: modelData.v <= 0.2 && !modelData.charging ? "#ff453a" : "#30d158" }
-							Ico { anchors.centerIn: parent; name: modelData.charging ? "bolt" : modelData.icon; size: 18; color: "#ffffff" } }
-						IslandText { anchors.horizontalCenter: parent.horizontalCenter; text: Math.round(modelData.v * 100) + "%"; size: 12; bold: true }
-						IslandText { anchors.horizontalCenter: parent.horizontalCenter; width: Math.min(implicitWidth, 90); text: modelData.name; size: 11; dim: true }
+						width: (card.w - 36) / 4; spacing: 3
+						Item { width: 42; height: 42; anchors.horizontalCenter: parent.horizontalCenter
+							IslandRing { size: 42; line: 4.5; value: modelData.v; color: modelData.v <= 0.2 && !modelData.charging ? "#ff453a" : "#30d158" }
+							Ico { anchors.centerIn: parent; name: modelData.charging ? "bolt" : modelData.icon; size: 17; color: "#ffffff" } }
+						IslandText { anchors.horizontalCenter: parent.horizontalCenter; text: Math.round(modelData.v * 100) + "%"; size: 12 }
 					}
 				}
 			}
@@ -360,23 +428,31 @@ Item {
 	Component {
 		id: systemC
 		Item {
+			id: sy
 			implicitHeight: 96 + (Isle.uses.length > 0 && Isle.on("island-privacy") ? 26 : 0)
-			Row {
-				x: 16; y: 14; spacing: 14
+			readonly property var rows: [{ t: "CPU", v: Shell.cpu, c: "#ff375f" }, { t: "Memory", v: Shell.mem, c: "#30d158" }, { t: "System disk", v: Shell.disk, c: "#64d2ff" }]
+			Repeater {
+				model: sy.rows
+				IslandRing {
+					required property var modelData
+					required property int index
+					x: 22 + index * 10; y: 7 + index * 10; size: 82 - index * 20; line: 8.5; color: modelData.c; value: modelData.v / 100
+				}
+			}
+			Column {
+				x: 120; y: 14; width: parent.width - 138
 				Repeater {
-					model: [{ t: "Processor", v: Shell.cpu / 100, s: Shell.cpu + "%", c: "#0a84ff" }, { t: "Memory", v: Shell.mem / 100, s: Shell.memUsedGb.toFixed(1) + " GB", c: "#30d158" },
-						{ t: "Disk", v: Shell.disk / 100, s: Shell.disk + "%", c: "#ff9f0a" }].concat(Isle.on("island-gpu") && Shell.temp > 0 ? [{ t: "Heat", v: Shell.temp / 100, s: Shell.temp + "°", c: "#ff453a" }] : [])
-					Column {
+					model: sy.rows
+					Item {
 						required property var modelData
-						width: (card.w - 32 - 14 * 3) / 4; spacing: 6
-						Title { text: modelData.t }
-						IslandText { text: modelData.s; size: 20; font.weight: Font.Light }
-						Bar { width: parent.width; value: modelData.v; tone: modelData.c }
+						width: parent.width; height: 22
+						IslandText { anchors.verticalCenter: parent.verticalCenter; text: modelData.t; size: 12; color: modelData.c }
+						IslandText { anchors { right: parent.right; verticalCenter: parent.verticalCenter } text: Math.round(modelData.v) + "%"; bold: true; font.features: ({ tnum: 1 }) }
 					}
 				}
 			}
 			Row {
-				x: 16; y: 92; spacing: 12
+				x: 18; y: 96; spacing: 12
 				visible: Isle.uses.length > 0 && Isle.on("island-privacy")
 				Repeater {
 					model: Isle.uses
@@ -404,17 +480,14 @@ Item {
 				command: ["sh", "-c", 'df -h --output=used,size,avail "$HOME" | tail -1; cd "$HOME" && du -sk Documents Downloads Pictures Music Videos 2>/dev/null']
 				stdout: StdioCollector { onStreamFinished: {
 					const l = text.trim().split("\n"), d = l[0].trim().split(/\s+/)
-					st.total = d[0] + " used of " + d[1] + ", " + d[2] + " free"
-					st.parts = l.slice(1).map(s => s.split(/\s+/)).map(p => ({ name: p[1], kb: Number(p[0]) })).filter(p => p.kb > 0)
+					st.total = d[2] + "B free of " + d[1] + "B"
+					st.parts = l.slice(1).map(s => s.split(/\s+/)).map(p => ({ name: p[1], kb: Number(p[0]) })).filter(p => p.kb > 0).sort((a, b) => b.kb - a.kb).slice(0, 3)
 				} }
 			}
-			Column {
-				x: 16; width: parent.width - 32; anchors.verticalCenter: parent.verticalCenter; spacing: 8
-				Title { text: "Storage" }
-				Bar { width: parent.width; height: 8; radius: 4; value: Shell.disk / 100; tone: "#0a84ff" }
-				IslandText { text: st.total; size: 12 }
-				IslandText { width: parent.width; size: 11; dim: true; text: st.parts.map(p => p.name + " " + Isle.human(p.kb * 1024)).join("   ") }
-			}
+			Head { symbol: "disk"; text: "Storage"; tone: "#64d2ff" }
+			IslandText { x: 18; y: 28; width: parent.width - 36; text: st.total; bold: true }
+			Bar { x: 18; y: 52; width: parent.width - 36; height: 6; radius: 3; value: Shell.disk / 100; tone: "#64d2ff" }
+			IslandText { x: 18; y: 68; width: parent.width - 36; size: 12; dim: true; text: st.parts.map(p => p.name + " " + Isle.human(p.kb * 1024)).join("   ") }
 		}
 	}
 
@@ -424,25 +497,21 @@ Item {
 			id: nw
 			implicitHeight: 96
 			property string name: ""
-			property string ip: ""
+			property string type: ""
 			Process {
 				running: true
-				command: ["sh", "-c", "nmcli -t -f NAME,TYPE connection show --active 2>/dev/null | grep -v loopback | head -1; hostname -I 2>/dev/null"]
-				stdout: StdioCollector { onStreamFinished: { const l = text.trim().split("\n"); nw.name = (l[0] || "").split(":")[0]; nw.ip = (l[1] || "").trim().split(" ")[0] || "" } }
+				command: ["sh", "-c", "nmcli -t -f NAME,TYPE connection show --active 2>/dev/null | grep -v loopback | head -1"]
+				stdout: StdioCollector { onStreamFinished: { const l = text.trim().split(":"); nw.name = l[0] || ""; nw.type = l[1] || "" } }
 			}
-			Ico { id: ni; x: 18; anchors.verticalCenter: parent.verticalCenter; name: nw.name === "" ? "wifioff" : "wifi"; size: 34; color: nw.name === "" ? Qt.rgba(1, 1, 1, 0.5) : "#0a84ff" }
-			Column {
-				anchors { left: ni.right; leftMargin: 14; verticalCenter: parent.verticalCenter }
-				spacing: 3
-				IslandText { text: nw.name === "" ? "Not connected" : nw.name; bold: true; size: 14 }
-				IslandText { text: nw.ip; dim: true; size: 12 }
-			}
-			Column {
-				anchors { right: parent.right; rightMargin: 18; verticalCenter: parent.verticalCenter }
-				spacing: 3
-				IslandText { anchors.right: parent.right; text: "↓ " + Shell.speed(Shell.netDown); size: 12 }
-				IslandText { anchors.right: parent.right; text: "↑ " + Shell.speed(Shell.netUp); size: 12; dim: true }
-			}
+			readonly property var bt: UPower.devices.values.filter(d => d !== Isle.battery && !d.isLaptopBattery && d.model !== "" && d.percentage > 0)
+			Head { symbol: "globe"; text: "Connectivity"; tone: "#0a84ff" }
+			Rectangle { x: 18; y: 30; width: 32; height: 32; radius: 16; color: nw.name === "" ? Qt.rgba(1, 1, 1, 0.2) : "#0a84ff"
+				Ico { anchors.centerIn: parent; name: nw.name === "" ? "wifioff" : nw.type.indexOf("ethernet") >= 0 ? "ethernet" : "wifi"; size: 17; color: "#ffffff" } }
+			IslandText { x: 60; y: 29; width: parent.width - 180; bold: true; text: nw.name === "" ? "Offline" : nw.type.indexOf("wireless") >= 0 ? "Wi-Fi" : "Ethernet" }
+			IslandText { x: 60; y: 47; width: parent.width - 180; size: 12; dim: true; text: nw.name === "" ? "Not connected" : nw.name }
+			IslandText { anchors.right: parent.right; anchors.rightMargin: 18; y: 29; size: 12; color: "#30d158"; text: "↓ " + Shell.speed(Shell.netDown) }
+			IslandText { anchors.right: parent.right; anchors.rightMargin: 18; y: 47; size: 12; color: "#ff9f0a"; text: "↑ " + Shell.speed(Shell.netUp) }
+			IslandText { x: 18; y: 69; width: parent.width - 36; size: 12; dim: true; text: nw.bt.length === 0 ? "No Bluetooth battery devices connected" : "Bluetooth: " + nw.bt.map(d => d.model).join(", ") }
 			Component.onCompleted: Isle.wantNet += 1
 			Component.onDestruction: Isle.wantNet -= 1
 		}
@@ -455,16 +524,14 @@ Item {
 			id: cc
 			implicitHeight: 96
 			property string answer: ""
-			Column {
-				x: 14; width: parent.width - 28; anchors.verticalCenter: parent.verticalCenter; spacing: 8
-				IslandField {
-					id: cf
-					width: parent.width; icon: "calc"; hint: "12 * (3 + 4), sqrt(2), 5 km in mi"
-					onEdited: t => cc.answer = Isle.calc(t)
-					onAccepted: { if (cc.answer !== "") { Isle.copy(cc.answer); Isle.showToastLine("Copied " + cc.answer) } }
-					Component.onCompleted: if (Isle.view === "calc") focusNow()
-				}
-				IslandText { width: parent.width; horizontalAlignment: Text.AlignRight; text: cc.answer === "" ? "0" : "= " + cc.answer; size: 24; font.weight: Font.Light; opacity: cc.answer === "" ? 0.4 : 1 }
+			Head { symbol: "calc"; text: "Calculator"; tone: "#ff9f0a" }
+			IslandText { anchors.right: parent.right; anchors.rightMargin: 18; y: 4; width: parent.width - 150; horizontalAlignment: Text.AlignRight; text: cc.answer === "" ? "" : "= " + cc.answer; size: 17; bold: true }
+			IslandField {
+				id: cf
+				x: 18; y: 40; width: parent.width - 36; height: 34; hint: "12 * (3 + 4), sqrt(2), 5 km in mi"
+				onEdited: t => cc.answer = Isle.calc(t)
+				onAccepted: { if (cc.answer !== "") { Isle.copy(cc.answer); Isle.showToastLine("Copied " + cc.answer) } }
+				Component.onCompleted: if (Isle.view === "calc") focusNow()
 			}
 		}
 	}
@@ -474,19 +541,21 @@ Item {
 		Item {
 			id: cv
 			implicitHeight: 96
-			readonly property var kinds: ["km mi", "m ft", "cm in", "kg lb", "g oz", "c f", "l gal", "mb gb"]
+			readonly property var kinds: ["km mi", "kg lb", "c f", "l gal", "m ft", "cm in", "g oz", "mb gb"]
 			property int kind: 0
 			property bool flip: false
+			property int amount: 1
 			readonly property var pair: { const p = kinds[kind].split(" "); return flip ? [p[1], p[0]] : p }
+			readonly property string result: Isle.calc(amount + " " + pair[0] + " in " + pair[1])
+			Head { symbol: "repeat"; text: "Unit converter"; tone: "#30d158" }
+			IslandText { x: 18; y: 27; width: parent.width - 36; size: 24; bold: true; text: cv.amount + " " + cv.pair[0] + "  =  " + (isNaN(parseFloat(cv.result)) ? "" : Number(parseFloat(cv.result).toFixed(2))) + " " + cv.pair[1] }
 			Row {
-				x: 14; y: 14; spacing: 6
-				Repeater { model: cv.kinds; IslandButton { required property string modelData; required property int index; size: 24; label: modelData.replace(" ", "/"); lit: cv.kind === index; onClicked: cv.kind = index } }
-			}
-			Row {
-				x: 14; y: 50; spacing: 10
-				IslandField { id: vf; width: 130; hint: "Amount"; text: "1" }
-				IslandButton { size: 32; label: cv.pair[0] + " → " + cv.pair[1]; onClicked: cv.flip = !cv.flip }
-				IslandText { anchors.verticalCenter: parent.verticalCenter; size: 20; font.weight: Font.Light; text: { const r = Isle.calc((vf.text || "0") + " " + cv.pair[0] + " in " + cv.pair[1]); return r === "" ? "" : "= " + r } }
+				x: 18; y: 63; spacing: 6
+				Repeater {
+					model: [{ t: "−10", run: () => cv.amount -= 10 }, { t: "−1", run: () => cv.amount -= 1 }, { t: "+1", run: () => cv.amount += 1 }, { t: "+10", run: () => cv.amount += 10 },
+						{ t: "Swap", run: () => cv.flip = !cv.flip }, { t: "Unit", run: () => { cv.kind = (cv.kind + 1) % cv.kinds.length; cv.flip = false } }]
+					IslandButton { required property var modelData; width: (card.w - 66) / 6; size: 24; label: modelData.t; onClicked: modelData.run() }
+				}
 			}
 		}
 	}
@@ -496,23 +565,26 @@ Item {
 		id: monthC
 		Item {
 			id: mo
-			implicitHeight: 176
+			implicitHeight: 96
 			SystemClock { id: mnow; precision: SystemClock.Hours }
 			readonly property date first: new Date(mnow.date.getFullYear(), mnow.date.getMonth(), 1)
 			readonly property int lead: first.getDay()
 			readonly property int days: new Date(mnow.date.getFullYear(), mnow.date.getMonth() + 1, 0).getDate()
-			IslandText { x: 16; y: 12; text: Qt.formatDate(mnow.date, "MMMM yyyy"); bold: true }
+			readonly property real rh: 86 / (Math.ceil((lead + days) / 7) + 1)
+			Head { symbol: "cal"; text: Qt.formatDate(mnow.date, "MMMM"); tone: "#ff453a" }
+			IslandText { x: 18; y: 28; text: mnow.date.getDate(); size: 27; bold: true }
+			IslandText { x: 18; y: 66; text: Qt.formatDate(mnow.date, "dddd"); size: 12; dim: true }
 			Grid {
-				x: 16; y: 36; columns: 7; columnSpacing: (card.w - 32 - 7 * 26) / 6; rowSpacing: 0
-				Repeater { model: ["S", "M", "T", "W", "T", "F", "S"]; IslandText { required property string modelData; width: 26; height: 18; horizontalAlignment: Text.AlignHCenter; text: modelData; size: 10; dim: true; bold: true } }
+				x: 112; y: 5; columns: 7
+				Repeater { model: ["S", "M", "T", "W", "T", "F", "S"]; IslandText { required property string modelData; width: (card.w - 130) / 7; height: mo.rh; horizontalAlignment: Text.AlignHCenter; verticalAlignment: Text.AlignVCenter; text: modelData; size: 10; dim: true } }
 				Repeater {
 					model: mo.lead + mo.days
-					Rectangle {
+					Item {
 						required property int index
 						readonly property int d: index - mo.lead + 1
-						width: 26; height: 20; radius: 10
-						color: d === mnow.date.getDate() ? "#ff453a" : "transparent"
-						IslandText { anchors.centerIn: parent; visible: parent.d > 0; text: parent.d; size: 11 }
+						width: (card.w - 130) / 7; height: mo.rh
+						Rectangle { anchors.centerIn: parent; visible: parent.d === mnow.date.getDate(); width: mo.rh + 2; height: width; radius: width / 2; color: "#ff453a" }
+						IslandText { anchors.centerIn: parent; visible: parent.d > 0; text: parent.d; size: 10 }
 					}
 				}
 			}
@@ -523,21 +595,24 @@ Item {
 	Component {
 		id: sunC
 		Item {
+			id: su
 			implicitHeight: 96
 			Component.onCompleted: Isle.wantWeather()
 			readonly property var wx: Isle.weather
-			IslandText { visible: !wx; anchors.centerIn: parent; dim: true; text: Isle.weatherState === "error" ? "No connection" : "Loading" }
-			Row {
-				visible: !!wx; anchors.centerIn: parent; spacing: 60
-				Repeater {
-					model: [{ i: "sun", t: "Sunrise", v: wx ? wx.sunrise : "" }, { i: "moon", t: "Sunset", v: wx ? wx.sunset : "" }]
-					Row {
-						required property var modelData
-						spacing: 10
-						Ico { name: modelData.i; size: 30; color: modelData.i === "sun" ? "#ffd60a" : "#ff9f0a"; anchors.verticalCenter: parent.verticalCenter }
-						Column { IslandText { text: modelData.v; size: 22; font.weight: Font.Light } IslandText { text: modelData.t; size: 12; dim: true } }
-					}
-				}
+			SystemClock { id: snow; precision: SystemClock.Minutes }
+			function mins(s) { const p = String(s).split(":"); return Number(p[0]) * 60 + Number(p[1]) }
+			readonly property int rise: wx ? mins(wx.sunrise) : 0
+			readonly property int set: wx ? mins(wx.sunset) : 0
+			Head { symbol: "sunrise"; text: "Sunrise and sunset"; tone: "#ff9f0a" }
+			IslandText { visible: !su.wx; x: 18; y: 44; dim: true; text: Isle.weatherState === "error" ? "No connection" : "Loading" }
+			Item {
+				visible: !!su.wx; width: parent.width; height: parent.height
+				IslandText { x: 18; y: 27; text: su.wx ? su.wx.sunrise : ""; size: 24; bold: true }
+				IslandText { anchors.right: parent.right; anchors.rightMargin: 18; y: 27; text: su.wx ? su.wx.sunset : ""; size: 24; bold: true }
+				Bar { x: 18; y: 63; width: parent.width - 36; value: (snow.date.getHours() * 60 + snow.date.getMinutes() - su.rise) / Math.max(1, su.set - su.rise); tone: "#ffd60a" }
+				IslandText { x: 18; y: 72; size: 11; dim: true; text: "Sunrise" }
+				IslandText { anchors.horizontalCenter: parent.horizontalCenter; y: 72; size: 11; dim: true; text: Math.floor((su.set - su.rise) / 60) + " h " + (su.set - su.rise) % 60 + " min of daylight" }
+				IslandText { anchors.right: parent.right; anchors.rightMargin: 18; y: 72; size: 11; dim: true; text: "Sunset" }
 			}
 		}
 	}
@@ -548,20 +623,27 @@ Item {
 		Item {
 			id: mn
 			implicitHeight: 96
-			readonly property real age: (((Date.now() / 86400000 - 10957.76) % 29.530588) + 29.530588) % 29.530588    // days since new moon
-			readonly property real lit: (1 - Math.cos(2 * Math.PI * age / 29.530588)) / 2
-			readonly property string name: ["New Moon", "Waxing Crescent", "First Quarter", "Waxing Gibbous", "Full Moon", "Waning Gibbous", "Last Quarter", "Waning Crescent"][Math.floor((age / 29.530588) * 8 + 0.5) % 8]
-			Rectangle {
-				id: disc
-				x: 22; anchors.verticalCenter: parent.verticalCenter; width: 56; height: 56; radius: 28; color: "#2c2f3a"; clip: true
-				Rectangle { anchors.fill: parent; radius: 28; color: "#e9e6d8"; opacity: mn.lit }
+			readonly property real age: (((Date.now() / 86400000 - 10962.26) % 29.530589) + 29.530589) % 29.530589    // days since new moon
+			readonly property real phase: age / 29.530589
+			readonly property real lit: (1 - Math.cos(2 * Math.PI * phase)) / 2
+			readonly property string name: ["New moon", "Waxing crescent", "First quarter", "Waxing gibbous", "Full moon", "Waning gibbous", "Last quarter", "Waning crescent"][Math.floor(phase * 8 + 0.5) % 8]
+			readonly property real toFull: (29.530589 / 2 - age + 29.530589) % 29.530589
+			Head { symbol: "moon"; text: "Moon"; tone: "#7d7aff" }
+			Canvas {
+				x: 20; y: 30; width: 54; height: 54
+				onPaint: {
+					const g = getContext("2d"), r = 27, k = Math.cos(2 * Math.PI * mn.phase), side = mn.phase < 0.5 ? 1 : -1
+					g.reset(); g.translate(r, r)
+					g.fillStyle = "rgba(255,255,255,0.2)"; g.beginPath(); g.arc(0, 0, r, 0, 2 * Math.PI); g.fill()
+					g.fillStyle = "#ebe8da"; g.beginPath()
+					for (let i = 0; i <= 32; i++) { const a = Math.PI * i / 32 - Math.PI / 2; g.lineTo(side * r * Math.cos(a), r * Math.sin(a)) }
+					for (let j = 32; j >= 0; j--) { const b = Math.PI * j / 32 - Math.PI / 2; g.lineTo(side * k * r * Math.cos(b), r * Math.sin(b)) }
+					g.fill()
+				}
 			}
-			Column {
-				anchors { left: disc.right; leftMargin: 16; verticalCenter: parent.verticalCenter }
-				spacing: 3
-				IslandText { text: mn.name; bold: true; size: 15 }
-				IslandText { text: Math.round(mn.lit * 100) + "% lit, day " + Math.floor(mn.age + 1) + " of 29"; dim: true; size: 12 }
-			}
+			IslandText { x: 88; y: 31; text: mn.name; bold: true; size: 14 }
+			IslandText { x: 88; y: 51; text: Math.round(mn.lit * 100) + "% lit"; dim: true; size: 12 }
+			IslandText { x: 88; y: 68; text: mn.toFull < 1 || mn.toFull > 28.5 ? "Full moon now" : "Full moon in " + Math.round(mn.toFull) + " days"; dim: true; size: 12 }
 		}
 	}
 
@@ -569,11 +651,21 @@ Item {
 	Component {
 		id: noteC
 		Item {
-			implicitHeight: 120
-			Title { x: 16; y: 12; text: "Quick Note" }
-			IslandText { visible: ne.text === ""; x: 16; y: 34; text: "Type a note. It is kept for you."; dim: true }
+			implicitHeight: 96
+			property bool copied: false
+			Timer { id: cp; interval: 1200; onTriggered: parent.copied = false }
+			Head { symbol: "note"; text: "Quick Note"; tone: "#ffd60a" }
+			Row {
+				anchors { right: parent.right; rightMargin: 18 }
+				y: 5; spacing: 6
+				IslandButton { width: 58; size: 24; label: parent.parent.copied ? "Copied" : "Copy"; onClicked: if (Isle.note !== "") { Isle.copy(Isle.note); parent.parent.copied = true; cp.restart() } }
+				IslandButton { id: clr; property string undo: ""; width: 58; size: 24; label: undo !== "" && Isle.note === "" ? "Undo" : "Clear"
+					onClicked: { if (undo !== "" && Isle.note === "") { Isle.note = undo; undo = "" } else { undo = Isle.note; Isle.note = "" } } }
+			}
+			IslandText { visible: ne.text === "" && !ne.activeFocus; x: 18; y: 34; text: "Click to type a note"; dim: true }
 			Flickable {
-				x: 16; y: 32; width: parent.width - 32; height: parent.height - 44; clip: true
+				id: fk
+				x: 18; y: 33; width: parent.width - 36; height: 56; clip: true
 				contentHeight: ne.implicitHeight
 				TextEdit {
 					id: ne
@@ -583,6 +675,7 @@ Item {
 					font { family: Theme.font; pixelSize: 13 }
 					text: Isle.note
 					onTextChanged: if (text !== Isle.note) Isle.note = text
+					onCursorRectangleChanged: fk.contentY = Math.max(0, Math.min(cursorRectangle.y, Math.max(fk.contentY, cursorRectangle.y + cursorRectangle.height - fk.height)))
 					Component.onCompleted: if (Isle.tab === "note") forceActiveFocus()
 				}
 			}
@@ -593,25 +686,26 @@ Item {
 	Component {
 		id: yearC
 		Item {
+			id: yr
 			implicitHeight: 96
 			SystemClock { id: ynow; precision: SystemClock.Minutes }
 			readonly property var rows: {
 				const d = ynow.date, y = d.getFullYear()
 				const dayV = (d.getHours() * 60 + d.getMinutes()) / 1440
-				const monthDays = new Date(y, d.getMonth() + 1, 0).getDate()
 				const yearV = (d - new Date(y, 0, 1)) / (new Date(y + 1, 0, 1) - new Date(y, 0, 1))
-				return [{ t: "Day", v: dayV }, { t: "Week", v: (d.getDay() + dayV) / 7 }, { t: "Month", v: (d.getDate() - 1 + dayV) / monthDays }, { t: "Year", v: yearV }]
+				return [{ t: "Today", v: dayV, c: "#ff9f0a" }, { t: "Week", v: (d.getDay() + dayV) / 7, c: "#30d158" }, { t: String(y), v: yearV, c: "#0a84ff" }]
 			}
-			Row {
-				x: 16; anchors.verticalCenter: parent.verticalCenter; spacing: 14
+			Head { symbol: "clock"; text: "Time progress"; tone: "#ff9f0a" }
+			Column {
+				x: 18; y: 29; width: parent.width - 36
 				Repeater {
-					model: parent.parent.rows
-					Column {
+					model: yr.rows
+					Item {
 						required property var modelData
-						width: (card.w - 32 - 42) / 4; spacing: 6
-						Title { text: modelData.t }
-						IslandText { text: Math.floor(modelData.v * 100) + "%"; size: 20; font.weight: Font.Light }
-						Bar { width: parent.width; value: modelData.v; tone: "#bf5af2" }
+						width: parent.width; height: 19
+						IslandText { anchors.verticalCenter: parent.verticalCenter; text: modelData.t; size: 12 }
+						Bar { x: 56; anchors.verticalCenter: parent.verticalCenter; width: parent.width - 108; height: 6; radius: 3; value: modelData.v; tone: modelData.c }
+						IslandText { anchors { right: parent.right; verticalCenter: parent.verticalCenter } text: Math.floor(modelData.v * 100) + "%"; size: 12; dim: true }
 					}
 				}
 			}
@@ -624,24 +718,22 @@ Item {
 		Item {
 			id: cd
 			implicitHeight: 96
-			readonly property string day: Isle.str("island-countdown-date", "")
-			readonly property int days: day === "" ? 0 : Math.ceil((new Date(day + "T00:00:00") - new Date()) / 86400000)
-			Column {
-				visible: cd.day !== "" && !isNaN(cd.days); x: 18; anchors.verticalCenter: parent.verticalCenter
-				IslandText { text: Math.abs(cd.days) + (Math.abs(cd.days) === 1 ? " day" : " days"); size: 30; font.weight: Font.Light }
-				IslandText { text: (cd.days < 0 ? "since " : "until ") + Isle.str("island-countdown-title", "the day"); dim: true }
+			property bool editing: false
+			readonly property string saved: Isle.str("island-countdown-date", "")
+			readonly property string day: /^\d{4}-\d\d-\d\d$/.test(saved) ? saved : (new Date().getFullYear() + 1) + "-01-01"
+			readonly property string title: saved === "" ? "New Year" : Isle.str("island-countdown-title", "the day")
+			readonly property int days: { const t = new Date(); t.setHours(0, 0, 0, 0); return Math.round((new Date(day + "T00:00:00") - t) / 86400000) }
+			Head { symbol: "cal"; text: "Countdown"; tone: "#ff375f" }
+			IslandButton { anchors { right: parent.right; rightMargin: 18 } y: 5; width: 58; size: 24; label: cd.editing ? "Done" : "Edit"
+				onClicked: { if (cd.editing && /^\d{4}-\d\d-\d\d$/.test(cdt.text)) { Prefs.setOpt("island-countdown-title", ct.text || "the day"); Prefs.setOpt("island-countdown-date", cdt.text) } cd.editing = !cd.editing } }
+			IslandText { visible: !cd.editing; x: 18; y: 29; text: Math.abs(cd.days); size: 27; bold: true }
+			IslandText { visible: !cd.editing; x: 18; y: 68; width: parent.width - 36
+				text: cd.days === 0 ? "Today: " + cd.title : (Math.abs(cd.days) === 1 ? "day " : "days ") + (cd.days > 0 ? "until " : "since ") + cd.title }
+			Row {
+				visible: cd.editing; x: 18; y: 42; spacing: 8
+				IslandField { id: ct; width: (card.w - 44) * 0.55; hint: "What for"; text: cd.title }
+				IslandField { id: cdt; width: (card.w - 44) * 0.45; hint: "YYYY-MM-DD"; text: cd.day }
 			}
-			Column {
-				visible: cd.day === "" || isNaN(cd.days); x: 16; width: parent.width - 32; anchors.verticalCenter: parent.verticalCenter; spacing: 8
-				Title { text: "Countdown" }
-				Row {
-					spacing: 8
-					IslandField { id: ct; width: 170; hint: "What for" }
-					IslandField { id: cdt; width: 130; hint: "2027-01-31" }
-					IslandButton { size: 32; label: "Start"; onClicked: if (/^\d{4}-\d\d-\d\d$/.test(cdt.text)) { Prefs.setOpt("island-countdown-title", ct.text || "the day"); Prefs.setOpt("island-countdown-date", cdt.text) } }
-				}
-			}
-			IslandButton { visible: cd.day !== ""; anchors { right: parent.right; rightMargin: 14; verticalCenter: parent.verticalCenter } size: 28; icon: "x"; quiet: true; onClicked: Prefs.setOpt("island-countdown-date", "") }
 		}
 	}
 
@@ -650,24 +742,24 @@ Item {
 		id: recentC
 		Item {
 			id: rf
-			implicitHeight: 34 + Math.max(1, files.length) * 26 + 8
+			implicitHeight: 96
 			property var files: []
 			Process {
 				running: true
-				command: ["sh", "-c", 'cd "$HOME" && find Documents Downloads Desktop Pictures -maxdepth 2 -type f -not -name ".*" -printf "%T@ %p\\n" 2>/dev/null | sort -rn | head -4 | cut -d" " -f2-']
+				command: ["sh", "-c", 'cd "$HOME" && find Documents Downloads Desktop Pictures -maxdepth 2 -type f -not -name ".*" -printf "%T@ %p\\n" 2>/dev/null | sort -rn | head -3 | cut -d" " -f2-']
 				stdout: StdioCollector { onStreamFinished: rf.files = text.trim() === "" ? [] : text.trim().split("\n") }
 			}
-			Title { x: 16; y: 12; text: "Recent files" }
-			IslandText { visible: rf.files.length === 0; x: 16; y: 36; text: "Nothing yet"; dim: true }
+			Head { symbol: "doc"; text: "Recent files"; tone: "#0a84ff" }
+			IslandText { visible: rf.files.length === 0; x: 18; y: 44; text: "No recent files"; dim: true }
 			Column {
-				x: 10; y: 32; width: parent.width - 20
+				x: 18; y: 27; width: parent.width - 36
 				Repeater {
 					model: rf.files
-					Rectangle {
+					IslandText {
 						required property string modelData
-						width: parent.width; height: 26; radius: 8; color: ra.containsMouse ? Qt.rgba(1, 1, 1, 0.1) : "transparent"
-						Ico { x: 6; anchors.verticalCenter: parent.verticalCenter; name: "doc"; size: 14; color: "#ffffff" }
-						IslandText { x: 28; width: parent.width - 36; anchors.verticalCenter: parent.verticalCenter; text: modelData.split("/").pop(); size: 12 }
+						width: parent.width; height: 21; verticalAlignment: Text.AlignVCenter
+						text: modelData.split("/").pop().replace(/(.)\.[^.]*$/, "$1")
+						color: ra.containsMouse ? "#0a84ff" : "#ffffff"
 						MouseArea { id: ra; anchors.fill: parent; hoverEnabled: true; onClicked: { Quickshell.execDetached(["sh", "-c", 'exec wacos-open "$HOME/$1"', "sh", modelData]); Isle.close() } }
 					}
 				}
@@ -679,19 +771,22 @@ Item {
 	Component {
 		id: liveC
 		Item {
+			id: lv
 			implicitHeight: 96
-			readonly property bool running: Isle.activities.some(a => a.id === "manual")
-			Column {
-				x: 14; width: parent.width - 28; anchors.verticalCenter: parent.verticalCenter; spacing: 8
-				Title { text: "Live activity" }
-				Row {
-					spacing: 8
-					IslandField { id: lt; width: 210; hint: "What are you doing?" }
-					IslandField { id: lm; width: 70; hint: "min" }
-					IslandButton { size: 32; label: parent.parent.parent.running ? "End" : "Start"
-						onClicked: { if (parent.parent.parent.running) Isle.manualActivity("", 0); else if (lt.text.trim() !== "") Isle.manualActivity(lt.text.trim(), Number(lm.text) || 0) } }
-				}
+			readonly property var act: Isle.activities.find(a => a.id === "manual") || null
+			property bool adding: false
+			Head { symbol: "clock"; text: "Live activity"; tone: "#30d158" }
+			IslandText { visible: !lv.act && !lv.adding; x: 18; y: 40; width: parent.width - 110; text: "Track a score, ride or delivery"; dim: true }
+			IslandButton { visible: !lv.act && !lv.adding; anchors { right: parent.right; rightMargin: 18 } y: 38; width: 62; size: 24; label: "New"; onClicked: { lv.adding = true; lt.focusNow() } }
+			Row {
+				visible: !lv.act && lv.adding; x: 18; y: 38; spacing: 8
+				IslandField { id: lt; width: card.w - 180; hint: "What are you doing?" }
+				IslandField { id: lm; width: 60; hint: "min" }
+				IslandButton { size: 32; label: "Start"; onClicked: { if (lt.text.trim() !== "") Isle.manualActivity(lt.text.trim(), Number(lm.text) || 0); lv.adding = false } }
 			}
+			IslandText { visible: !!lv.act; x: 18; y: 28; width: parent.width - 36; bold: true; size: 14; text: lv.act ? lv.act.title : "" }
+			Bar { visible: !!lv.act && lv.act.progress >= 0; x: 18; y: 52; width: parent.width - 36; height: 6; radius: 3; value: lv.act ? Math.max(0, lv.act.progress || 0) : 0; tone: "#30d158" }
+			IslandButton { visible: !!lv.act; anchors { right: parent.right; rightMargin: 18 } y: 66; width: 58; size: 22; label: "End"; tint: "#ff453a"; wash: tint; onClicked: Isle.manualActivity("", 0) }
 		}
 	}
 
@@ -699,37 +794,28 @@ Item {
 	Component {
 		id: timersC
 		Item {
-			implicitHeight: tc.implicitHeight + 26
-			Column {
-				id: tc
-				x: 14; y: 12; width: parent.width - 28; spacing: 9
-				Row {
-					spacing: 6
-					Title { text: "Timers"; anchors.verticalCenter: parent.verticalCenter; width: 60 }
-					Repeater { model: [1, 5, 10, 15, 25, 45]; IslandButton { required property int modelData; size: 26; label: modelData + "m"; onClicked: Isle.addTimer(modelData, "") } }
-				}
+			implicitHeight: 96
+			Head { symbol: "stopwatch"; text: "Timers and laps"; tone: "#ff9f0a" }
+			IslandText { x: 18; y: 29; text: Isle.mmss(Isle.stopwatch); bold: true; size: 17; dim: !Isle.stopwatchOn; font.features: ({ tnum: 1 }) }
+			IslandText { visible: Isle.laps.length > 0; x: 90; y: 32; size: 12; dim: true; text: "Lap " + Isle.laps.length + "  " + Isle.mmss(Isle.laps[0] - (Isle.laps[1] || 0)) }
+			Row {
+				anchors { right: parent.right; rightMargin: 18 }
+				y: 27; spacing: 6; layoutDirection: Qt.RightToLeft
+				IslandButton { width: 56; size: 24; label: Isle.stopwatchOn ? "Stop" : "Start"; tint: Isle.stopwatchOn ? "#ff453a" : "#30d158"; wash: tint; onClicked: Isle.stopwatchToggle() }
+				IslandButton { visible: Isle.stopwatchOn; width: 56; size: 24; label: "Lap"; onClicked: Isle.lap() }
+				IslandButton { visible: !Isle.stopwatchOn && Isle.stopwatch > 0; width: 56; size: 24; label: "Reset"; onClicked: Isle.stopwatchReset() }
+			}
+			Row {
+				x: 18; y: 62; spacing: 6
 				Repeater {
-					model: Isle.timers
-					Row {
-						required property var modelData
-						spacing: 8
-						IslandRing { size: 26; line: 3.5; color: "#ff9f0a"; value: 1 - modelData.left / modelData.total }
-						IslandText { width: 70; anchors.verticalCenter: parent.verticalCenter; text: Isle.mmss(modelData.left); size: 18; font.weight: Font.Light }
-						IslandText { width: tc.width - 190; anchors.verticalCenter: parent.verticalCenter; text: modelData.label; dim: true; size: 12 }
-						IslandButton { size: 26; icon: modelData.running ? "pause" : "play"; onClicked: Isle.toggleTimer(modelData.id) }
-						IslandButton { size: 26; icon: "x"; onClicked: Isle.removeTimer(modelData.id) }
-					}
+					model: Isle.timers.slice(0, 2)
+					IslandButton { required property var modelData; width: 66; size: 24; label: Isle.mmss(modelData.left) + " ×"; tint: "#ff9f0a"; wash: tint; onClicked: Isle.removeTimer(modelData.id) }
 				}
-				Row {
-					spacing: 8
-					Title { text: "Stopwatch"; anchors.verticalCenter: parent.verticalCenter; width: 78 }
-					IslandText { width: 96; anchors.verticalCenter: parent.verticalCenter; text: Isle.mmss(Isle.stopwatch); size: 22; font.weight: Font.Light }
-					IslandButton { size: 28; icon: Isle.stopwatchOn ? "pause" : "play"; onClicked: Isle.stopwatchToggle() }
-					IslandButton { size: 28; icon: "laps"; visible: Isle.stopwatchOn; onClicked: Isle.lap() }
-					IslandButton { size: 28; label: "Reset"; visible: !Isle.stopwatchOn && Isle.stopwatch > 0; onClicked: Isle.stopwatchReset() }
-				}
-				IslandText { visible: Isle.laps.length > 0; width: parent.width; size: 12; dim: true; wrapMode: Text.WordWrap; maximumLineCount: 2
-					text: Isle.laps.map((l, i) => "Lap " + (Isle.laps.length - i) + "  " + Isle.mmss(l)).join("     ") }
+			}
+			Row {
+				anchors { right: parent.right; rightMargin: 18 }
+				y: 62; spacing: 6
+				Repeater { model: Isle.timers.length >= 2 ? [1, 5, 10] : [1, 5, 10, 25]; IslandButton { required property int modelData; width: 46; size: 24; label: "+" + modelData; onClicked: Isle.addTimer(modelData, "") } }
 			}
 		}
 	}
@@ -739,15 +825,16 @@ Item {
 		id: stripC
 		Item {
 			implicitHeight: 96
-			IslandText { visible: Isle.shots.length === 0; anchors.centerIn: parent; text: "Screenshots you take show here"; dim: true }
+			Head { symbol: "image"; text: "Recent screenshots"; tone: "#0a84ff" }
+			IslandText { visible: Isle.shots.length === 0; x: 18; y: 44; text: "Screenshots you take show here"; dim: true }
 			ListView {
-				anchors { fill: parent; margins: 12 }
+				x: 16; y: 29; width: parent.width - 32; height: 58
 				orientation: ListView.Horizontal; spacing: 8; clip: true
 				model: Isle.shots
-				delegate: Rectangle {
+				delegate: ClippingRectangle {
 					required property string modelData
-					width: 116; height: 72; radius: 10; color: "#22242c"; clip: true
-					Image { anchors.fill: parent; source: "file://" + parent.modelData; fillMode: Image.PreserveAspectCrop; asynchronous: true; sourceSize: Qt.size(232, 144) }
+					width: 96; height: 58; radius: 10; color: "#2c2c2e"
+					Image { anchors.fill: parent; source: "file://" + parent.modelData; fillMode: Image.PreserveAspectCrop; asynchronous: true; sourceSize: Qt.size(192, 116) }
 					MouseArea { anchors.fill: parent; acceptedButtons: Qt.LeftButton | Qt.RightButton
 						onClicked: e => { if (e.button === Qt.RightButton) Isle.shelve([parent.modelData]); else { Quickshell.execDetached(["wacos-open", parent.modelData]); Isle.close() } } }
 				}
@@ -759,12 +846,38 @@ Item {
 	Component {
 		id: controlsC
 		Item {
+			id: ct
 			implicitHeight: 96
-			Column {
-				x: 14; width: parent.width - 28; anchors.verticalCenter: parent.verticalCenter; spacing: 10
-				IslandSlider { width: parent.width; icon: Isle.muted ? "mute" : "vol"; value: Isle.muted ? 0 : Isle.volume; onMoved: v => Isle.setVolume(v) }
-				IslandSlider { width: parent.width; icon: "sun"; value: Math.max(0, Isle.brightness); opacity: Isle.brightness < 0 ? 0.4 : 1; enabled: Isle.brightness >= 0; onMoved: v => Isle.setBrightness(v) }
+			property bool wifi: false
+			property bool bt: false
+			function refresh() { rp.running = true }
+			Component.onCompleted: refresh()
+			Process {
+				id: rp
+				command: ["sh", "-c", "nmcli radio wifi 2>/dev/null; bluetoothctl show 2>/dev/null | grep -c 'Powered: yes'"]
+				stdout: StdioCollector { onStreamFinished: { const l = text.trim().split("\n"); ct.wifi = l[0] === "enabled"; ct.bt = Number(l[l.length - 1]) > 0 } }
 			}
+			Timer { id: again; interval: 900; onTriggered: ct.refresh() }
+			function flip(cmd) { Quickshell.execDetached(cmd); again.restart() }
+			Row {
+				x: 18; y: 4
+				Repeater {
+					model: [{ i: "wifi", t: "Wi-Fi", on: ct.wifi, c: "#0a84ff", run: () => ct.flip(["nmcli", "radio", "wifi", ct.wifi ? "off" : "on"]) },
+						{ i: "bt", t: "Bluetooth", on: ct.bt, c: "#0a84ff", run: () => ct.flip(["bluetoothctl", "power", ct.bt ? "off" : "on"]) },
+						{ i: "sun", t: "Night Light", on: Prefs.nightLight, c: "#ff9f0a", run: () => Prefs.nightLight = !Prefs.nightLight },
+						{ i: "moon", t: "Focus", on: Shell.doNotDisturb, c: "#7d7aff", run: () => Shell.doNotDisturb = !Shell.doNotDisturb }]
+					Column {
+						required property var modelData
+						width: (card.w - 36) / 4; spacing: 2
+						Rectangle { anchors.horizontalCenter: parent.horizontalCenter; width: 27; height: 27; radius: 13.5; color: modelData.on ? modelData.c : Qt.rgba(1, 1, 1, 0.18)
+							Ico { anchors.centerIn: parent; name: modelData.i; size: 15; color: "#ffffff" }
+							MouseArea { anchors.fill: parent; anchors.margins: -5; onClicked: modelData.run() } }
+						IslandText { anchors.horizontalCenter: parent.horizontalCenter; text: modelData.t; size: 10; dim: !modelData.on }
+					}
+				}
+			}
+			IslandSlider { x: 18; y: 48; width: parent.width - 36; height: 20; icon: "sun"; value: Math.max(0, Isle.brightness); opacity: Isle.brightness < 0 ? 0.4 : 1; enabled: Isle.brightness >= 0; onMoved: v => Isle.setBrightness(v) }
+			IslandSlider { x: 18; y: 71; width: parent.width - 36; height: 20; icon: Isle.muted ? "mute" : "vol"; value: Isle.muted ? 0 : Isle.volume; onMoved: v => Isle.setVolume(v) }
 		}
 	}
 
@@ -772,24 +885,27 @@ Item {
 		id: siriC
 		Item {
 			implicitHeight: 96
-			Row {
-				anchors.centerIn: parent; spacing: 14
-				IslandButton { size: 48; icon: "sparkle"; onClicked: { Isle.open = false; Isle.view = "siri" } }
-				Column {
-					anchors.verticalCenter: parent.verticalCenter; spacing: 3
-					IslandText { text: "Ask Siri"; bold: true; size: 15 }
-					IslandText { text: "Speak or type. Timers, settings, apps and questions."; dim: true; size: 12 }
+			Rectangle {
+				x: 22; anchors.verticalCenter: parent.verticalCenter; width: 50; height: 50; radius: 25
+				gradient: Gradient {
+					GradientStop { position: 0; color: "#64d2ff" }
+					GradientStop { position: 0.55; color: "#7d5cff" }
+					GradientStop { position: 1; color: "#ff5fa2" }
 				}
+				Ico { anchors.centerIn: parent; name: "sparkle"; size: 24; color: "#ffffff" }
 			}
-			MouseArea { anchors.fill: parent; z: -1; onClicked: { Isle.open = false; Isle.view = "siri" } }
+			IslandText { x: 86; y: 26; text: "Siri" }
+			IslandText { x: 86; y: 48; width: parent.width - 100; text: "Ask or give a command"; dim: true }
+			MouseArea { anchors.fill: parent; onClicked: { Isle.open = false; Isle.view = "siri" } }
 		}
 	}
 
 	Component {
 		id: searchC
 		Item {
-			implicitHeight: 64
-			IslandField { x: 14; width: parent.width - 28; anchors.verticalCenter: parent.verticalCenter; icon: "search"; hint: "Search apps and files"
+			implicitHeight: 96
+			Head { symbol: "search"; text: "Search"; tone: "#0a84ff" }
+			IslandField { x: 18; y: 38; width: parent.width - 36; height: 34; hint: "Apps, files, maths and units"
 				onEdited: t => { if (t !== "") { Isle.query = t; Isle.view = "search" } } }
 		}
 	}
@@ -822,12 +938,104 @@ Item {
 				x: 14; y: 12; width: parent.width - 28; spacing: 8
 				Row {
 					spacing: 8
-					Title { text: "Translate"; anchors.verticalCenter: parent.verticalCenter }
+					IslandText { text: "Translate"; size: 12; bold: true; color: "#64d2ff"; anchors.verticalCenter: parent.verticalCenter }
 					IslandButton { size: 22; label: Isle.str("island-translate-from", "en") + " → " + Isle.str("island-translate-to", "es")
 						onClicked: { const a = Isle.str("island-translate-from", "en"), b = Isle.str("island-translate-to", "es"); Prefs.setOpt("island-translate-from", b); Prefs.setOpt("island-translate-to", a) } }
 				}
 				IslandField { width: parent.width; icon: "translate"; hint: "Words to translate, or 100 usd in eur"; onAccepted: t => tr.go(t) }
 				IslandText { width: parent.width; text: tr.out; size: 14 }
+			}
+		}
+	}
+
+	Component {
+		id: playedC
+		Item {
+			implicitHeight: 96
+			Head { symbol: "music"; text: "Recently played"; tone: "#ff375f" }
+			IslandText { visible: Isle.played.length === 0; x: 18; y: 44; text: "Nothing played yet"; dim: true }
+			Column {
+				x: 18; y: 29; width: parent.width - 36
+				Repeater { model: Isle.played; IslandText { required property string modelData; width: parent.width; height: 19; text: modelData } }
+			}
+		}
+	}
+
+	Component {
+		id: pictureC
+		Item {
+			id: pc
+			implicitHeight: 96
+			readonly property bool memory: card.cid === "memories"
+			property string path: ""
+			property string taken: ""
+			SystemClock { id: pnow; precision: SystemClock.Hours }
+			Process {
+				running: true
+				command: pc.memory ? ["sh", "-c", 'f=$(find "$HOME/Pictures" -maxdepth 2 -type f \\( -iname "*.jpg" -o -iname "*.jpeg" -o -iname "*.png" \\) -not -path "*/Screenshots/*" -size +50k 2>/dev/null | shuf -n 1); [ -n "$f" ] && { echo "$f"; date -r "$f" "+%-d %B %Y"; }'] : ["true"]
+				stdout: StdioCollector { onStreamFinished: { const l = text.trim().split("\n"); if (l.length < 2) return; pc.path = l[0]; pc.taken = l[1] } }
+			}
+			readonly property string source: memory ? (path === "" ? "" : "file://" + path) : String(Shell.wallpaper)
+			Head { visible: shot.status !== Image.Ready; symbol: "image"; text: pc.memory ? "Memories" : "Wallpaper"; tone: pc.memory ? "#ff9f0a" : "#64d2ff" }
+			IslandText { visible: shot.status !== Image.Ready; x: 18; y: 44; dim: true; text: pc.memory ? "No photos in your Pictures folder" : "No wallpaper picture" }
+			ClippingRectangle {
+				x: 12; y: 2; width: parent.width - 24; height: parent.height - 4; radius: 16; color: "transparent"
+				visible: shot.status === Image.Ready
+				Image { id: shot; anchors.fill: parent; source: pc.source; fillMode: Image.PreserveAspectCrop; asynchronous: true; sourceSize.width: 800 }
+				Rectangle { anchors.bottom: parent.bottom; width: parent.width; height: 40
+					gradient: Gradient { GradientStop { position: 0; color: "transparent" } GradientStop { position: 1; color: "#aa000000" } } }
+				Ico { x: 10; y: parent.height - 21; name: "image"; size: 13; color: "#ffffff" }
+				IslandText { x: 28; y: parent.height - 23; bold: true; text: pc.memory ? "Memory from " + pc.taken : Qt.formatDate(pnow.date, "dddd, d MMMM") }
+				MouseArea { anchors.fill: parent; enabled: pc.source !== ""; onClicked: { Quickshell.execDetached(["wacos-open", decodeURIComponent(pc.source.replace("file://", ""))]); Isle.close() } }
+			}
+		}
+	}
+
+	Component {
+		id: wordsC
+		Item {
+			id: wd
+			implicitHeight: 96
+			property int skip: 0
+			SystemClock { id: dnow; precision: SystemClock.Hours }
+			readonly property int today: Math.floor((dnow.date - new Date(dnow.date.getFullYear(), 0, 0)) / 86400000)
+			readonly property var item: {
+				const l = card.cid === "quote" ? Lines.quotes : card.cid === "word" ? Lines.words : Lines.tips
+				return l[(today + skip) % l.length].split("|")
+			}
+			Head { symbol: card.cid === "quote" ? "quote" : card.cid === "word" ? "book" : "bulb"
+				text: card.cid === "quote" ? "Daily quote" : card.cid === "word" ? "Word of the day" : "Tips"
+				tone: card.cid === "quote" ? "#7d7aff" : card.cid === "word" ? "#64d2ff" : "#ffd60a" }
+			IslandButton { visible: card.cid === "tips"; anchors { right: parent.right; rightMargin: 18 } y: 5; width: 58; size: 24; label: "Next"; onClicked: wd.skip++ }
+			IslandText { visible: card.cid === "quote"; x: 18; y: 28; width: parent.width - 36; height: 42; wrapMode: Text.WordWrap; maximumLineCount: 2; bold: true; size: 14; text: wd.item[0] }
+			IslandText { visible: card.cid === "quote"; x: 18; y: 73; dim: true; size: 12; text: wd.item[1] || "" }
+			IslandText { visible: card.cid !== "quote"; x: 18; y: 29; width: parent.width - 36; bold: true; size: 14; text: wd.item[0] }
+			IslandText { visible: card.cid !== "quote"; x: 18; y: 50; width: parent.width - 36; wrapMode: Text.WordWrap; maximumLineCount: card.cid === "tips" ? 2 : 1; text: wd.item[1] || "" }
+			IslandText { visible: card.cid === "word"; x: 18; y: 69; dim: true; size: 12; text: wd.item[2] || "" }
+		}
+	}
+
+	Component {
+		id: aiC
+		Item {
+			implicitHeight: 96
+			Head { symbol: "sparkle"; text: "AI Apps"; tone: "#7d7aff" }
+			IslandText { anchors { right: parent.right; rightMargin: 18 } y: 7; size: 12; dim: true; text: "Tap to ask" }
+			Row {
+				x: 10; y: 29
+				Repeater {
+					model: [{ t: "Claude", u: "https://claude.ai", c: "#c96442" }, { t: "ChatGPT", u: "https://chatgpt.com", c: "#10a37f" }, { t: "Gemini", u: "https://gemini.google.com", c: "#4285f4" },
+						{ t: "Copilot", u: "https://copilot.microsoft.com", c: "#2870c8" }, { t: "Perplexity", u: "https://www.perplexity.ai", c: "#20808d" }, { t: "Grok", u: "https://grok.com", c: "#3a3a3c" }]
+					Item {
+						required property var modelData
+						width: (card.w - 20) / 6; height: 62
+						Rectangle { anchors.horizontalCenter: parent.horizontalCenter; width: 40; height: 40; radius: 11; color: modelData.c; scale: am.pressed ? 0.93 : am.containsMouse ? 1.06 : 1
+							Behavior on scale { NumberAnimation { duration: Theme.fast; easing.type: Easing.OutCubic } }
+							IslandText { anchors.centerIn: parent; text: modelData.t.charAt(0); size: 18; bold: true } }
+						IslandText { anchors.horizontalCenter: parent.horizontalCenter; y: 45; text: modelData.t; size: 10 }
+						MouseArea { id: am; anchors.fill: parent; hoverEnabled: true; onClicked: { Quickshell.execDetached(["wacos-open", modelData.u]); Isle.close() } }
+					}
+				}
 			}
 		}
 	}

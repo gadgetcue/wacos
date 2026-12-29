@@ -16,7 +16,7 @@ Item {
 
 	Flickable {
 		id: scroll
-		anchors { fill: parent; margins: sheet.pad }
+		anchors { fill: parent; margins: sheet.pad; rightMargin: 0 }   // the page dots sit in the right margin
 		contentHeight: col.implicitHeight
 		clip: true
 		boundsBehavior: Flickable.StopAtBounds
@@ -100,11 +100,16 @@ Item {
 				property int at: 0
 				property int dir: 1
 				readonly property string cid: Isle.stack.length > 0 ? Isle.stack[Math.min(at, Isle.stack.length - 1)] : ""
-				function go(by) {
-					const n = Isle.stack.length; if (n < 2) return
-					dir = by; at = (Math.min(at, n - 1) + by + n) % n
+				property string gone: ""                      // the card sliding out
+				property real turn: 0                         // 1 just after a change, 0 at rest
+				readonly property real pitch: (current.item ? current.item.height : 96) + 16
+				function jump(to) {
+					const n = Isle.stack.length, i = Math.max(0, Math.min(n - 1, to))
+					if (i === at) return
+					gone = cid; dir = i > at ? 1 : -1; at = i
 					slide.restart(); rotate.restart()
 				}
+				function go(by) { jump(Math.min(at, Isle.stack.length - 1) + by) }
 				// Opening the Island starts on the card that matters now.
 				Component.onCompleted: {
 					if (!Isle.on("island-suggestions")) return
@@ -112,7 +117,7 @@ Item {
 					const pick = Isle.activities.length > 0 ? "activities" : Isle.playing ? "media" : h < 10 ? "calendar" : h >= 21 ? "rings" : ""
 					const i = Isle.stack.indexOf(pick); if (i >= 0) at = i
 				}
-				Timer { id: rotate; interval: 9000; repeat: true; running: Isle.on("island-smart-rotate", false) && Isle.open && !stackHover.hovered; onTriggered: stackBox.go(1) }
+				Timer { id: rotate; interval: 9000; repeat: true; running: Isle.on("island-smart-rotate", false) && Isle.open && !stackHover.hovered; onTriggered: stackBox.at >= Isle.stack.length - 1 ? stackBox.jump(0) : stackBox.go(1) }
 				HoverHandler { id: stackHover }
 
 				// the cards waiting behind: two thin edges under the front one
@@ -126,43 +131,64 @@ Item {
 						color: Qt.rgba(1, 1, 1, 0.07 - 0.02 * index); z: -1
 					}
 				}
-				Loader {
-					id: current
-					width: parent.width
-					sourceComponent: IslandCard { cid: stackBox.cid; w: sheet.inner; pinnable: true }
-					transform: Translate { id: shift }
+				// One card shows; the stack turns up and down, both cards moving together.
+				Item {
+					width: parent.width; height: current.item ? current.item.height : 96
+					clip: stackBox.turn > 0 || drag.active
+					Loader {
+						id: current
+						width: parent.width
+						y: stackBox.dir * stackBox.turn * stackBox.pitch + drag.shift
+						sourceComponent: IslandCard { cid: stackBox.cid; w: sheet.inner; pinnable: true }
+					}
+					Loader {
+						width: parent.width
+						y: stackBox.dir * (stackBox.turn - 1) * stackBox.pitch
+						active: stackBox.turn > 0 && stackBox.gone !== ""
+						sourceComponent: IslandCard { cid: stackBox.gone; w: sheet.inner }
+					}
 					DragHandler {
-						target: null; xAxis.enabled: true; yAxis.enabled: false
-						onTranslationChanged: shift.x = translation.x * 0.6
-						onActiveChanged: if (!active) { if (Math.abs(translation.x) > 60) stackBox.go(translation.x < 0 ? 1 : -1); else back.restart() }
+						id: drag
+						property real shift: 0
+						property real last: 0
+						target: null; xAxis.enabled: false; yAxis.enabled: true
+						onTranslationChanged: if (active) { last = translation.y; shift = translation.y * ((stackBox.at === 0 && translation.y > 0) || (stackBox.at === Isle.stack.length - 1 && translation.y < 0) ? 0.25 : 1) }
+						onActiveChanged: if (!active) { const d = last; last = 0; shift = 0; if (Math.abs(d) > 30) stackBox.go(d < 0 ? 1 : -1) }
 					}
 				}
-				NumberAnimation { id: back; target: shift; property: "x"; to: 0; duration: Theme.normal; easing.type: Easing.OutCubic }
-				SequentialAnimation {
-					id: slide
-					ParallelAnimation {
-						NumberAnimation { target: shift; property: "x"; from: 46 * stackBox.dir; to: 0; duration: Theme.motion ? 260 : 0; easing.type: Easing.OutCubic }
-						NumberAnimation { target: current; property: "opacity"; from: 0; to: 1; duration: Theme.normal }
-					}
-				}
+				NumberAnimation { id: slide; target: stackBox; property: "turn"; from: 1; to: 0; duration: Theme.motion ? 320 : 0; easing.type: Easing.OutQuint }
 				WheelHandler {
 					acceptedDevices: PointerDevice.Mouse | PointerDevice.TouchPad
 					property real sum: 0
 					onWheel: e => {
-						const d = Math.abs(e.angleDelta.x) > Math.abs(e.angleDelta.y) ? -e.angleDelta.x : 0
-						if (d === 0) { e.accepted = false; return }
-						sum += d; if (Math.abs(sum) >= 120) { stackBox.go(sum > 0 ? 1 : -1); sum = 0 }
+						sum += Math.abs(e.angleDelta.y) >= Math.abs(e.angleDelta.x) ? -e.angleDelta.y : -e.angleDelta.x
+						if (Math.abs(sum) >= 120) { stackBox.go(sum > 0 ? 1 : -1); sum = 0 }
 					}
 				}
-				// page dots
-				Row {
+				// page dots down the right edge: at most seven, the current one larger, smaller towards ends with more
+				Item {
+					id: dots
 					visible: Isle.stack.length > 1
-					anchors { right: parent.right; rightMargin: 10; top: parent.top; topMargin: 8 }
-					spacing: 4
+					x: parent.width + 4; width: 8
+					height: current.item ? current.item.height : 96
+					readonly property int count: Isle.stack.length
+					property real pos: stackBox.at
+					Behavior on pos { NumberAnimation { duration: Theme.motion ? 320 : 0; easing.type: Easing.OutQuint } }
+					readonly property real centre: count <= 7 ? (count - 1) / 2 : Math.max(3, Math.min(count - 4, pos))
 					Repeater {
-						model: Math.min(Isle.stack.length, 12)
-						Rectangle { required property int index; width: 5; height: 5; radius: 2.5; color: Qt.rgba(1, 1, 1, index === stackBox.at ? 0.9 : 0.25)
-							MouseArea { anchors.fill: parent; anchors.margins: -4; onClicked: { stackBox.dir = index > stackBox.at ? 1 : -1; stackBox.at = index; slide.restart() } } }
+						model: dots.count
+						Rectangle {
+							required property int index
+							readonly property real from: Math.abs(index - dots.centre)
+							readonly property real shrink: dots.count <= 7 || !(index < dots.centre ? dots.centre > 3.01 : dots.centre < dots.count - 4.01) ? 1 : Math.max(0, Math.min(1, 1 - (from - 1) * 0.32))
+							readonly property real size: from > 3.5 ? 0 : shrink * Math.min(1, Math.max(0, 4 - from))
+							readonly property real here: Math.max(0, 1 - Math.abs(index - dots.pos))
+							visible: size > 0.05
+							width: (3.6 + 1.4 * here) * size; height: width; radius: width / 2
+							x: 4 - width / 2; y: dots.height / 2 + (index - dots.centre) * 7.5 - height / 2
+							color: Qt.rgba(1, 1, 1, 0.35 + 0.65 * here)
+							MouseArea { anchors.fill: parent; anchors.margins: -2; onClicked: stackBox.jump(parent.index) }
+						}
 					}
 				}
 			}

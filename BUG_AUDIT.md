@@ -1183,7 +1183,7 @@ Emoji.js), docs/design/mockups (frozen copies of web/), artwork and config files
 | function | line | mark | note |
 |---|---|---|---|
 | onActiveChanged | 45 | ok |  |
-| onLoaded | 154 | ok |  |
+| onLoaded | 154 | fixed | ignored repeats, skipped days and UTC times in the .ics file |
 | onClicked | 183 | ok |  |
 | setDone | 232 | ok |  |
 | onClicked | 236 | ok |  |
@@ -1205,7 +1205,7 @@ Emoji.js), docs/design/mockups (frozen copies of web/), artwork and config files
 | onPaint | 646 | ok |  |
 | onClicked | 675 | ok |  |
 | rows | 704 | ok |  |
-| days | 737 | ok |  |
+| days | 737 | fixed | an impossible countdown date showed NaN days |
 | onClicked | 740 | ok |  |
 | onClicked | 775 | ok |  |
 | onClicked | 792 | ok |  |
@@ -1216,7 +1216,7 @@ Emoji.js), docs/design/mockups (frozen copies of web/), artwork and config files
 | flip | 873 | ok |  |
 | onClicked | 911 | ok |  |
 | onEdited | 921 | ok |  |
-| go | 932 | ok |  |
+| go | 932 | fixed | thousands separators and late answers in translate/currency |
 | onClicked | 955 | ok |  |
 | onStreamFinished | 988 | ok |  |
 | onClicked | 1001 | ok |  |
@@ -1227,40 +1227,40 @@ Emoji.js), docs/design/mockups (frozen copies of web/), artwork and config files
 
 | function | line | mark | note |
 |---|---|---|---|
-| (whole file) | 1 | unchecked |  |
+| (whole file) | 1 | ok |  |
 
 ### shell/IslandFace.qml (1)
 
 | function | line | mark | note |
 |---|---|---|---|
-| (whole file) | 1 | unchecked |  |
+| (whole file) | 1 | ok |  |
 
 ### shell/IslandField.qml (1)
 
 | function | line | mark | note |
 |---|---|---|---|
-| focusNow | 12 | unchecked |  |
+| focusNow | 12 | ok |  |
 
 ### shell/IslandLive.qml (1)
 
 | function | line | mark | note |
 |---|---|---|---|
-| (whole file) | 1 | unchecked |  |
+| (whole file) | 1 | ok |  |
 
 ### shell/IslandMedia.qml (4)
 
 | function | line | mark | note |
 |---|---|---|---|
-| time | 16 | unchecked |  |
-| onPositionChanged | 51 | unchecked |  |
-| onReleased | 52 | unchecked |  |
-| onWheel | 74 | unchecked |  |
+| time | 16 | ok |  |
+| onPositionChanged | 51 | ok |  |
+| onReleased | 52 | ok |  |
+| onWheel | 74 | ok |  |
 
 ### shell/IslandMoreCard.qml (1)
 
 | function | line | mark | note |
 |---|---|---|---|
-| (whole file) | 1 | unchecked |  |
+| (whole file) | 1 | ok |  |
 
 ### shell/IslandPill.qml (1)
 
@@ -3630,7 +3630,7 @@ Emoji.js), docs/design/mockups (frozen copies of web/), artwork and config files
 | stamp | 101 | ok |  |
 | fromIcs | 108 | fixed | EXDATE ignored |
 | toIcs | 133 | fixed | deleted days came back after export |
-| tick | 153 | ok |  |
+| tick | 153 | fixed | Ticking a repeating reminder in a widget or the Island ended the series |
 
 ### shell/lib/Formula.js (51)
 

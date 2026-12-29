@@ -151,16 +151,7 @@ Item {
 			SystemClock { id: now; precision: SystemClock.Minutes }
 			FileView {
 				path: cal.ics
-				onLoaded: {
-					const out = [], t0 = new Date(); t0.setHours(0, 0, 0, 0)
-					for (const block of text().split("BEGIN:VEVENT").slice(1)) {
-						const s = /\nSUMMARY[^:\n]*:(.*)/.exec(block), d = /\nDTSTART[^:\n]*:(\d{4})(\d\d)(\d\d)(?:T(\d\d)(\d\d))?/.exec(block)
-						if (!s || !d) continue
-						const at = new Date(Number(d[1]), Number(d[2]) - 1, Number(d[3]), Number(d[4] || 0), Number(d[5] || 0))
-						if (at >= t0) out.push({ at: at, allDay: d[4] === undefined, text: s[1].trim().replace(/\\,/g, ",") })
-					}
-					out.sort((a, b) => a.at - b.at); cal.events = out.slice(0, 3)
-				}
+				onLoaded: cal.events = Dates.upcoming(Dates.fromIcs(text()), Dates.key(new Date()), 3)
 			}
 			Head { symbol: "cal"; text: Qt.formatDate(now.date, "MMMM"); tone: "#ff453a" }
 			IslandText { x: 18; y: 28; text: Qt.formatDate(now.date, "d"); size: 27; bold: true }
@@ -176,7 +167,7 @@ Item {
 						spacing: 7
 						Rectangle { width: 3; height: 18; radius: 1.5; color: "#ff453a" }
 						IslandText { width: card.w - 160; size: 12
-							text: (Qt.formatDate(modelData.at, "yyyyMMdd") === Qt.formatDate(now.date, "yyyyMMdd") ? "" : Qt.formatDate(modelData.at, "ddd") + " ") + (modelData.allDay ? "" : Qt.formatTime(modelData.at, "h:mm") + "  ") + modelData.text }
+							text: (modelData.day === Dates.key(now.date) ? "" : Qt.formatDate(Dates.date(modelData.day), "ddd") + " ") + (modelData.start === "" ? "" : Qt.formatTime(new Date("2000-01-01T" + modelData.start + ":00"), "h:mm") + "  ") + modelData.text }
 					}
 				}
 			}
@@ -732,12 +723,12 @@ Item {
 			implicitHeight: 96
 			property bool editing: false
 			readonly property string saved: Isle.str("island-countdown-date", "")
-			readonly property string day: /^\d{4}-\d\d-\d\d$/.test(saved) ? saved : (new Date().getFullYear() + 1) + "-01-01"
+			readonly property string day: Dates.valid(saved) ? saved : (new Date().getFullYear() + 1) + "-01-01"
 			readonly property string title: saved === "" ? "New Year" : Isle.str("island-countdown-title", "the day")
 			readonly property int days: { const t = new Date(); t.setHours(0, 0, 0, 0); return Math.round((new Date(day + "T00:00:00") - t) / 86400000) }
 			Head { symbol: "cal"; text: "Countdown"; tone: "#ff375f" }
 			IslandButton { anchors { right: parent.right; rightMargin: 18 } y: 5; width: 58; size: 24; label: cd.editing ? "Done" : "Edit"
-				onClicked: { if (cd.editing && /^\d{4}-\d\d-\d\d$/.test(cdt.text)) { Prefs.setOpt("island-countdown-title", ct.text || "the day"); Prefs.setOpt("island-countdown-date", cdt.text) } cd.editing = !cd.editing } }
+				onClicked: { if (cd.editing && Dates.valid(cdt.text)) { Prefs.setOpt("island-countdown-title", ct.text || "the day"); Prefs.setOpt("island-countdown-date", cdt.text) } cd.editing = !cd.editing } }
 			IslandText { visible: !cd.editing; x: 18; y: 29; text: Math.abs(cd.days); size: 27; bold: true }
 			IslandText { visible: !cd.editing; x: 18; y: 68; width: parent.width - 36
 				text: cd.days === 0 ? "Today: " + cd.title : (Math.abs(cd.days) === 1 ? "day " : "days ") + (cd.days > 0 ? "until " : "since ") + cd.title }
@@ -929,16 +920,18 @@ Item {
 			id: tr
 			implicitHeight: 110
 			property string out: ""
+			property int asked: 0                  // only the answer to the last question is shown
 			function go(t) {
+				const mine = ++asked
 				t = t.trim(); if (t === "") { out = ""; return }
 				if (!Isle.net) { out = "Turn on internet features in Settings to use this."; return }
 				const m = /^([\d.,]+)\s*([a-z]{3})\s+(?:to|in)\s+([a-z]{3})$/i.exec(t)
-				const url = m ? "https://api.frankfurter.dev/v1/latest?amount=" + m[1].replace(",", "") + "&base=" + m[2].toUpperCase() + "&symbols=" + m[3].toUpperCase()
+				const url = m ? "https://api.frankfurter.dev/v1/latest?amount=" + m[1].replace(/,/g, "") + "&base=" + m[2].toUpperCase() + "&symbols=" + m[3].toUpperCase()
 					: "https://api.mymemory.translated.net/get?q=" + encodeURIComponent(t) + "&langpair=" + encodeURIComponent(Isle.str("island-translate-from", "en") + "|" + Isle.str("island-translate-to", "es"))
 				out = "…"
 				const x = new XMLHttpRequest()
 				x.onreadystatechange = () => {
-					if (x.readyState !== XMLHttpRequest.DONE) return
+					if (x.readyState !== XMLHttpRequest.DONE || mine !== tr.asked) return
 					try {
 						const j = JSON.parse(x.responseText)
 						tr.out = m ? Object.values(j.rates)[0].toFixed(2) + " " + m[3].toUpperCase() : j.responseData.translatedText

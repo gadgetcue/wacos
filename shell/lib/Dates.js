@@ -130,6 +130,21 @@ function fromIcs(text) {
 	}
 	return out
 }
+// The next n things from the day `from` on, each on its next day: [{ day, start, text }].
+function upcoming(events, from, n) {
+	const out = []
+	for (const e of events) {
+		for (let i = 0; i < (e.repeat ? 400 : 1); i++) {
+			const k = e.repeat ? addDays(from, i) : e.day
+			if (e.repeat ? begins(e, k) : (e.endDay && e.endDay > e.day ? e.endDay : e.day) >= from) {
+				out.push({ day: k < from ? from : k, start: e.start || "", text: e.text })
+				break
+			}
+		}
+	}
+	const when = o => o.day + " " + o.start
+	return out.sort((a, b) => when(a) < when(b) ? -1 : when(a) > when(b) ? 1 : 0).slice(0, n)
+}
 function toIcs(events) {
 	const out = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//WacOS//Calendar//EN"]
 	const day = k => k.replace(/-/g, ""), t = v => "T" + v.replace(":", "") + "00"

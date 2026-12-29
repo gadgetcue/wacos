@@ -38,3 +38,10 @@ test("ticking a repeating reminder keeps it, moved to its next day, with a finis
 	assert.strictEqual(plain(D.tick([{ id: 2, done: false }], 2, "2026-12-29", 5))[0].doneAt, 5)
 	assert.strictEqual(plain(D.tick([{ id: 2, done: true }], 2, "2026-12-29", 5))[0].done, false)
 })
+test("the Island calendar shows repeating, skipped and running events on their next day", () => {
+	const ics = ["BEGIN:VCALENDAR", "BEGIN:VEVENT", "SUMMARY:Team stand", " up", "DTSTART:20261207T090000", "RRULE:FREQ=WEEKLY", "EXDATE:20261228T090000", "END:VEVENT",
+		"BEGIN:VEVENT", "SUMMARY:Trip", "DTSTART;VALUE=DATE:20261227", "DTEND;VALUE=DATE:20261231", "END:VEVENT",
+		"BEGIN:VEVENT", "SUMMARY:Old", "DTSTART;VALUE=DATE:20261201", "END:VEVENT", "END:VCALENDAR"].join("\r\n")
+	assert.deepStrictEqual(plain(D.upcoming(D.fromIcs(ics), "2026-12-28", 3)),
+		[{ day: "2026-12-28", start: "", text: "Trip" }, { day: "2027-01-04", start: "09:00", text: "Team standup" }])
+})

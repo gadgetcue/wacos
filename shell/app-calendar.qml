@@ -60,6 +60,7 @@ ShellRoot {
 		FileView {
 			id: opener
 			blockLoading: false; printErrors: false
+			onLoadFailed: if (path.toString() !== "") win.say("Could not read that file")
 			onLoaded: {
 				const found = Dates.fromIcs(text())
 				const l = db.items.slice()
@@ -135,7 +136,7 @@ ShellRoot {
 				}
 				Flickable {
 					anchors { fill: parent; topMargin: 96 + 6 * 22 + 46; bottomMargin: 56 }
-					contentHeight: cals.height; clip: true; boundsBehavior: Flickable.StopAtBounds
+					contentHeight: calList.height; clip: true; boundsBehavior: Flickable.StopAtBounds
 					Column {
 						id: calList
 						width: parent.width
@@ -414,9 +415,10 @@ ShellRoot {
 					open = true; title.input.forceActiveFocus()
 				}
 				function done() {
-					const day = /^\d{4}-\d\d-\d\d$/, time = /^([01]?\d|2[0-3]):[0-5]\d$/
-					if (!day.test(from.text) || !day.test(to.text) || to.text < from.text) { wrong = "Write dates like 2026-12-31, the end not before the start."; return }
+					const time = /^([01]?\d|2[0-3]):[0-5]\d$/
+					if (!Dates.valid(from.text) || !Dates.valid(to.text) || to.text < from.text) { wrong = "Write dates like 2026-12-31, the end not before the start."; return }
 					if (!allDay.on && (!time.test(at.text) || !time.test(till.text))) { wrong = "Write times like 18:00."; return }
+					if (!allDay.on && from.text === to.text && till.text.padStart(5, "0") < at.text.padStart(5, "0")) { wrong = "The end time is before the start."; return }
 					win.put(Object.assign({}, draft, {
 						text: title.text.trim() || "New Event", loc: place.text.trim(), notes: notes.text.trim(), day: from.text, endDay: to.text,
 						start: allDay.on ? "" : at.text.padStart(5, "0"), end: allDay.on ? "" : till.text.padStart(5, "0"),

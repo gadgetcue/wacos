@@ -6,6 +6,8 @@ const pad = n => (n < 10 ? "0" : "") + n
 function key(d) { return d.getFullYear() + "-" + pad(d.getMonth() + 1) + "-" + pad(d.getDate()) }
 // Noon, so that adding days is not upset by clock changes.
 function date(k) { const p = String(k).split("-"); return new Date(+p[0], +p[1] - 1, +p[2], 12) }
+// Whether k is a day that exists, written the way days are kept.
+function valid(k) { return /^\d{4}-\d\d-\d\d$/.test(k) && key(date(k)) === k }
 function addDays(k, n) { const d = date(k); d.setDate(d.getDate() + n); return key(d) }
 function between(a, b) { return Math.round((date(b) - date(a)) / 86400000) }
 // The same day of a later month; the 31st becomes the last day of a shorter one.

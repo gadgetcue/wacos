@@ -28,3 +28,7 @@ test("deleted days survive export and import", () => {
 	const back = plain(D.fromIcs(D.toIcs([e])))
 	assert.deepStrictEqual(back[0].skip, ["2026-12-14"])
 })
+test("only days that exist are accepted", () => {
+	assert.strictEqual(D.valid("2028-02-29"), true)
+	for (const k of ["2027-02-29", "2026-13-01", "31/12/2026", ""]) assert.strictEqual(D.valid(k), false)
+})

@@ -315,33 +315,33 @@ Emoji.js), docs/design/mockups (frozen copies of web/), artwork and config files
 
 | function | line | mark | note |
 |---|---|---|---|
-| (top level) | 1 | unchecked |  |
-| architectures | 43 | unchecked |  |
-| read_app | 68 | unchecked |  |
-| safe | 97 | unchecked |  |
-| make_icon | 101 | unchecked |  |
-| write_launcher | 129 | unchecked |  |
-| refresh_launchers | 161 | unchecked |  |
-| installed | 167 | unchecked |  |
-| sync | 182 | unchecked |  |
-| unpack | 198 | unchecked |  |
-| install | 232 | unchecked |  |
-| darling_env | 255 | unchecked |  |
-| mach_o | 297 | unchecked |  |
-| in_layer | 339 | unchecked |  |
-| offers | 355 | unchecked |  |
-| missing_parts | 370 | unchecked |  |
-| keep_ready | 400 | unchecked |  |
-| lower_priority | 409 | unchecked |  |
-| warm | 418 | unchecked |  |
-| mac_layer_memory | 446 | unchecked |  |
-| timing | 477 | unchecked |  |
-| shell_seconds | 483 | unchecked |  |
-| app_seconds | 488 | unchecked |  |
-| notify | 527 | unchecked |  |
-| run | 531 | unchecked |  |
-| remove | 573 | unchecked |  |
-| main | 582 | unchecked |  |
+| (top level) | 1 | ok |  |
+| architectures | 43 | ok |  |
+| read_app | 68 | fixed | a name with a line break could rewrite the launcher |
+| safe | 99 | ok |  |
+| make_icon | 103 | ok |  |
+| write_launcher | 131 | ok |  |
+| refresh_launchers | 163 | ok |  |
+| installed | 169 | ok |  |
+| sync | 184 | ok |  |
+| unpack | 200 | fixed | could change permissions of a file outside the app through a link |
+| install | 234 | fixed | a failed reinstall lost the old app |
+| darling_env | 263 | ok |  |
+| mach_o | 305 | ok |  |
+| in_layer | 347 | ok |  |
+| offers | 363 | ok |  |
+| missing_parts | 378 | ok |  |
+| keep_ready | 408 | ok |  |
+| lower_priority | 417 | ok |  |
+| warm | 426 | ok |  |
+| mac_layer_memory | 454 | ok |  |
+| timing | 485 | ok |  |
+| shell_seconds | 491 | ok |  |
+| app_seconds | 496 | ok |  |
+| notify | 535 | ok |  |
+| run | 539 | ok |  |
+| remove | 581 | fixed | erased the app for good when the Trash failed |
+| main | 590 | ok |  |
 
 ### rootfs-overlay/usr/bin/wacos-memo (11)
 
@@ -645,52 +645,52 @@ Emoji.js), docs/design/mockups (frozen copies of web/), artwork and config files
 
 | function | line | mark | note |
 |---|---|---|---|
-| (top level) | 1 | unchecked |  |
-| run | 40 | unchecked |  |
-| admin | 53 | unchecked |  |
-| read | 62 | unchecked |  |
-| terse | 69 | unchecked |  |
-| nm_fields | 74 | unchecked |  |
-| counters | 81 | unchecked |  |
-| network | 90 | unchecked |  |
-| connections | 118 | unchecked |  |
-| vpn | 127 | unchecked |  |
-| battery | 134 | unchecked |  |
-| machine | 159 | unchecked |  |
-| desktop_file | 172 | unchecked |  |
-| login | 182 | unchecked |  |
-| size | 191 | unchecked |  |
-| storage | 200 | unchecked |  |
-| backups | 219 | unchecked |  |
-| layouts | 223 | unchecked |  |
-| controllers | 235 | unchecked |  |
-| sun | 244 | unchecked |  |
-| drives | 270 | unchecked |  |
-| uuid | 287 | unchecked |  |
-| nm_apply | 293 | unchecked |  |
-| ip_manual | 297 | unchecked |  |
-| ip_auto | 308 | unchecked |  |
-| dns | 313 | unchecked |  |
-| metered | 325 | unchecked |  |
-| hotspot | 329 | unchecked |  |
-| hotspot_state | 338 | unchecked |  |
-| vpn_import | 345 | unchecked |  |
-| login_set | 353 | unchecked |  |
-| app_file | 363 | unchecked |  |
-| login_add | 371 | unchecked |  |
-| login_remove | 376 | unchecked |  |
-| uninstall | 380 | unchecked |  |
-| backup | 409 | unchecked |  |
-| restore | 418 | unchecked |  |
-| eject | 429 | unchecked |  |
-| password | 438 | unchecked |  |
-| face | 442 | unchecked |  |
-| screens_raw | 457 | unchecked |  |
-| screens | 466 | unchecked |  |
-| logical_size | 495 | unchecked |  |
-| screen | 504 | unchecked |  |
-| firmware | 563 | unchecked |  |
-| main | 587 | unchecked |  |
+| (top level) | 1 | ok |  |
+| run | 40 | ok |  |
+| admin | 53 | ok |  |
+| read | 62 | ok |  |
+| terse | 69 | ok |  |
+| nm_fields | 74 | ok |  |
+| counters | 81 | ok |  |
+| network | 90 | ok |  |
+| connections | 118 | ok |  |
+| vpn | 127 | ok |  |
+| battery | 134 | ok |  |
+| machine | 159 | ok |  |
+| desktop_file | 172 | ok |  |
+| login | 182 | ok |  |
+| size | 191 | ok |  |
+| storage | 200 | ok |  |
+| backups | 219 | ok |  |
+| layouts | 223 | ok |  |
+| controllers | 235 | ok |  |
+| sun | 244 | ok |  |
+| drives | 270 | ok |  |
+| uuid | 287 | ok |  |
+| nm_apply | 293 | ok |  |
+| ip_manual | 297 | ok |  |
+| ip_auto | 308 | ok |  |
+| dns | 313 | ok |  |
+| metered | 325 | ok |  |
+| hotspot | 329 | ok |  |
+| hotspot_state | 338 | ok |  |
+| vpn_import | 345 | ok |  |
+| login_set | 353 | ok |  |
+| app_file | 363 | ok |  |
+| login_add | 371 | ok |  |
+| login_remove | 376 | ok |  |
+| uninstall | 380 | ok |  |
+| backup | 409 | ok |  |
+| restore | 418 | ok |  |
+| eject | 429 | ok |  |
+| password | 438 | ok |  |
+| face | 442 | ok |  |
+| screens_raw | 457 | ok |  |
+| screens | 466 | ok |  |
+| logical_size | 495 | ok |  |
+| screen | 504 | ok |  |
+| firmware | 563 | ok |  |
+| main | 587 | ok |  |
 
 ### rootfs-overlay/usr/bin/wacos-type (1)
 
@@ -750,18 +750,18 @@ Emoji.js), docs/design/mockups (frozen copies of web/), artwork and config files
 
 | function | line | mark | note |
 |---|---|---|---|
-| (top level) | 1 | unchecked |  |
-| fail | 27 | unchecked |  |
-| run | 32 | unchecked |  |
-| logind | 39 | unchecked |  |
-| locale | 56 | unchecked |  |
-| person | 69 | unchecked |  |
-| secret | 80 | unchecked |  |
-| caller | 87 | unchecked |  |
-| add_user | 91 | unchecked |  |
-| remove_package | 103 | unchecked |  |
-| firmware | 112 | unchecked |  |
-| main | 120 | unchecked |  |
+| (top level) | 1 | ok |  |
+| fail | 27 | ok |  |
+| run | 32 | ok |  |
+| logind | 39 | ok |  |
+| locale | 56 | ok |  |
+| person | 69 | ok |  |
+| secret | 80 | ok |  |
+| caller | 87 | ok |  |
+| add_user | 91 | ok |  |
+| remove_package | 103 | ok |  |
+| firmware | 112 | ok |  |
+| main | 120 | ok |  |
 
 ### rootfs-overlay/usr/libexec/wacos-btagent (12)
 
@@ -4557,7 +4557,7 @@ Emoji.js), docs/design/mockups (frozen copies of web/), artwork and config files
 | test_name_that_starts_with_a_dash | 31 | unchecked |  |
 | test_the_record_of_a_deleted_item_goes_too | 44 | unchecked |  |
 
-### tests/py/test_helpers.py (8)
+### tests/py/test_helpers.py (12)
 
 | function | line | mark | note |
 |---|---|---|---|
@@ -4569,6 +4569,10 @@ Emoji.js), docs/design/mockups (frozen copies of web/), artwork and config files
 | set_host | 62 | unchecked |  |
 | test_an_address_typed_with_http_and_a_port | 72 | unchecked |  |
 | test_a_plain_name | 75 | unchecked |  |
+| app | 80 | unchecked |  |
+| module | 88 | unchecked |  |
+| test_a_failed_reinstall_keeps_the_old_app | 94 | unchecked |  |
+| test_a_name_cannot_add_lines_to_the_launcher | 106 | unchecked |  |
 
 ### tests/py/test_sheet.py (9)
 

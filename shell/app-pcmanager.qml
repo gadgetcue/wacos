@@ -357,7 +357,7 @@ ShellRoot {
 										Ico { anchors.verticalCenter: parent.verticalCenter; name: "apps"; size: 18; color: Theme.accent }
 										Text { x: 30; anchors.verticalCenter: parent.verticalCenter; width: parent.width - 220; elide: Text.ElideRight; text: ar.modelData.name; color: Theme.text; font { family: Theme.font; weight: Font.Medium; pixelSize: 13 } }
 										Text { anchors { right: rm.left; rightMargin: 12; verticalCenter: parent.verticalCenter } text: ar.modelData.bytes > 0 ? win.size(ar.modelData.bytes) : "Size unknown"; color: Theme.text2; font { family: Theme.font; weight: Font.Medium; pixelSize: 12 } }
-										UiButton { id: rm; anchors { right: parent.right; verticalCenter: parent.verticalCenter } text: "Uninstall"; height: 28; fontSize: 12; onClicked: win.ask("Uninstall “" + ar.modelData.name + "”?", "The package " + ar.modelData.package + " is removed. Your files and settings stay.", "Uninstall", () => win.run(["pkexec", "apt-get", "remove", "-y", ar.modelData.package], "Removing…", c => { win.say(c === 0 ? "Removed " + ar.modelData.name : "Not removed"); win.read("apps") })) }
+										UiButton { id: rm; anchors { right: parent.right; verticalCenter: parent.verticalCenter } text: "Uninstall"; height: 28; fontSize: 12; onClicked: win.ask("Uninstall “" + ar.modelData.name + "”?", "The package " + ar.modelData.package + " is removed. Your files and settings stay.", "Uninstall", () => win.run(["pkexec", "/usr/libexec/wacos-admin", "remove-package", ar.modelData.package], "Removing…", c => { win.say(c === 0 ? "Removed " + ar.modelData.name : "Not removed"); win.read("apps") })) }
 									}
 								}
 							}

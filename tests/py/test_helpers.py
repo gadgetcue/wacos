@@ -74,3 +74,38 @@ class Proxy(unittest.TestCase):
 
     def test_a_plain_name(self):
         self.assertEqual(self.set_host("10.0.0.2"), {"proxy-host": "10.0.0.2", "proxy-port": "8080"})
+
+
+class MacApps(unittest.TestCase):
+    def app(self, root, name, info=None):
+        import plistlib
+        app = Path(root, name)
+        (app / "Contents/MacOS").mkdir(parents=True)
+        with open(app / "Contents/Info.plist", "wb") as f:
+            plistlib.dump(info or {}, f)
+        return app
+
+    def module(self, home):
+        mac = load("wacos-mac")
+        mac.APPS, mac.LAUNCHERS, mac.ICONS, mac.CACHE = [Path(home, n) for n in ("Applications", "launchers", "icons", "cache")]
+        mac.refresh_launchers = lambda: None
+        return mac
+
+    def test_a_failed_reinstall_keeps_the_old_app(self):
+        import os
+        with tempfile.TemporaryDirectory() as d:
+            mac = self.module(d)
+            old = self.app(d + "/Applications", "A.app")
+            (old / "keep").write_text("old")
+            new = self.app(d + "/new", "A.app")
+            os.mkfifo(new / "Contents/pipe")      # cannot be copied
+            with self.assertRaises(Exception):
+                mac.install(new)
+            self.assertEqual((old / "keep").read_text(), "old")
+
+    def test_a_name_cannot_add_lines_to_the_launcher(self):
+        with tempfile.TemporaryDirectory() as d:
+            mac = self.module(d)
+            app = self.app(d, "B.app", {"CFBundleName": "Nice\nExec=evil", "CFBundleIdentifier": "x.y"})
+            text = mac.write_launcher(mac.read_app(app)).read_text()
+            self.assertEqual([l for l in text.split("\n") if l.startswith("Exec=")], ['Exec=wacos-mac run "%s"' % app])

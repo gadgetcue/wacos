@@ -6,6 +6,7 @@ import Quickshell.Services.UPower
 import QtQuick
 import "lib/Widgets.js" as W
 import "lib/Paths.js" as Paths
+import "lib/Dates.js" as Dates
 
 // What the desktop widgets show. Each feed runs only while a widget that needs it is on the desktop (or the
 // gallery is open), and the online ones only after they have been turned on. The built-in apps' own saved files
@@ -82,7 +83,7 @@ Singleton {
 	readonly property var openReminders: reminders.filter(r => !r.done)
 	readonly property string todayKey: W.dayKey(now)
 	function reminderWhen(r) { return !r.due ? "" : r.due === todayKey ? "Today" : r.due < todayKey ? "Overdue" : Qt.formatDate(new Date(r.due), "ddd d MMM") }
-	function toggleReminder(id) { remindersStore.items = reminders.map(r => r.id === id ? Object.assign({}, r, { done: !r.done, doneAt: Date.now() }) : r) }
+	function toggleReminder(id) { remindersStore.items = Dates.tick(reminders, id, todayKey, Date.now()) }
 	function addReminder(text) { text = text.trim(); if (text === "") return; const lists = remindersStore.extra.lists; remindersStore.items = reminders.concat([{ id: Date.now(), text: text, done: false, flag: false, due: "", list: lists && lists.length > 0 ? lists[0].name : "Reminders" }]) }
 	function removeReminder(id) { remindersStore.items = reminders.filter(r => r.id !== id) }
 	readonly property int doneToday: reminders.filter(r => r.done && r.doneAt && W.dayKey(new Date(r.doneAt)) === todayKey).length

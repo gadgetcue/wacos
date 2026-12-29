@@ -1182,46 +1182,46 @@ Emoji.js), docs/design/mockups (frozen copies of web/), artwork and config files
 
 | function | line | mark | note |
 |---|---|---|---|
-| onActiveChanged | 44 | unchecked |  |
-| onLoaded | 153 | unchecked |  |
-| onClicked | 182 | unchecked |  |
-| setDone | 231 | unchecked |  |
-| onClicked | 235 | unchecked |  |
-| onClicked | 239 | unchecked |  |
-| onAccepted | 258 | unchecked |  |
-| onStreamFinished | 276 | unchecked |  |
-| onPaint | 281 | unchecked |  |
-| hand | 287 | unchecked |  |
-| run | 316 | unchecked |  |
-| onClicked | 372 | unchecked |  |
-| onClicked | 373 | unchecked |  |
-| list | 413 | unchecked |  |
-| onClicked | 478 | unchecked |  |
-| onStreamFinished | 492 | unchecked |  |
-| onStreamFinished | 515 | unchecked |  |
-| onAccepted | 544 | unchecked |  |
-| pair | 559 | unchecked |  |
-| mins | 614 | unchecked |  |
-| onPaint | 645 | unchecked |  |
-| onClicked | 674 | unchecked |  |
-| rows | 703 | unchecked |  |
-| days | 736 | unchecked |  |
-| onClicked | 739 | unchecked |  |
-| onClicked | 774 | unchecked |  |
-| onClicked | 791 | unchecked |  |
-| onClicked | 796 | unchecked |  |
-| onClicked | 850 | unchecked |  |
-| refresh | 864 | unchecked |  |
-| onStreamFinished | 869 | unchecked |  |
-| flip | 872 | unchecked |  |
-| onClicked | 910 | unchecked |  |
-| onEdited | 920 | unchecked |  |
-| go | 931 | unchecked |  |
-| onClicked | 954 | unchecked |  |
-| onStreamFinished | 987 | unchecked |  |
-| onClicked | 1000 | unchecked |  |
-| item | 1013 | unchecked |  |
-| onClicked | 1047 | unchecked |  |
+| onActiveChanged | 45 | ok |  |
+| onLoaded | 154 | ok |  |
+| onClicked | 183 | ok |  |
+| setDone | 232 | ok |  |
+| onClicked | 236 | ok |  |
+| onClicked | 240 | ok |  |
+| onAccepted | 259 | ok |  |
+| onStreamFinished | 277 | ok |  |
+| onPaint | 282 | ok |  |
+| hand | 288 | ok |  |
+| run | 317 | ok |  |
+| onClicked | 373 | ok |  |
+| onClicked | 374 | ok |  |
+| list | 414 | ok |  |
+| onClicked | 479 | ok |  |
+| onStreamFinished | 493 | ok |  |
+| onStreamFinished | 516 | ok |  |
+| onAccepted | 545 | ok |  |
+| pair | 560 | ok |  |
+| mins | 615 | ok |  |
+| onPaint | 646 | ok |  |
+| onClicked | 675 | ok |  |
+| rows | 704 | ok |  |
+| days | 737 | ok |  |
+| onClicked | 740 | ok |  |
+| onClicked | 775 | ok |  |
+| onClicked | 792 | ok |  |
+| onClicked | 797 | ok |  |
+| onClicked | 851 | ok |  |
+| refresh | 865 | ok |  |
+| onStreamFinished | 870 | ok |  |
+| flip | 873 | ok |  |
+| onClicked | 911 | ok |  |
+| onEdited | 921 | ok |  |
+| go | 932 | ok |  |
+| onClicked | 955 | ok |  |
+| onStreamFinished | 988 | ok |  |
+| onClicked | 1001 | ok |  |
+| item | 1014 | ok |  |
+| onClicked | 1048 | ok |  |
 
 ### shell/IslandChargeFx.qml (1)
 
@@ -2477,73 +2477,73 @@ Emoji.js), docs/design/mockups (frozen copies of web/), artwork and config files
 
 | function | line | mark | note |
 |---|---|---|---|
-| inUse | 21 | ok |  |
-| want | 27 | ok |  |
-| time | 34 | ok |  |
-| onStreamFinished | 42 | ok |  |
-| cityTime | 50 | ok |  |
-| reminderWhen | 84 | ok |  |
-| toggleReminder | 85 | ok |  |
-| addReminder | 86 | ok |  |
-| removeReminder | 87 | ok |  |
-| noteTitle | 92 | ok |  |
-| notePreview | 93 | ok |  |
-| edited | 94 | ok |  |
-| addNote | 98 | ok |  |
-| setNote | 99 | ok |  |
-| removeNote | 100 | ok |  |
-| journalHead | 102 | ok |  |
-| journalToday | 104 | ok |  |
-| coming | 108 | ok |  |
-| eventsOn | 112 | ok |  |
-| dayWord | 113 | ok |  |
-| addEvent | 118 | ok |  |
-| removeEvent | 119 | ok |  |
-| sticky | 124 | ok |  |
-| newSticky | 125 | ok |  |
-| setSticky | 126 | ok |  |
-| timerLeft | 130 | ok |  |
-| marks | 133 | fixed | Favourites widget read keys the Web app never writes |
-| watchToggle | 144 | ok |  |
-| watchReset | 145 | ok |  |
-| watchLap | 146 | ok |  |
-| onTimerRunningChanged | 150 | ok |  |
-| player | 153 | ok |  |
-| onTriggered | 159 | ok |  |
-| batteries | 162 | ok |  |
-| onStreamFinished | 193 | ok |  |
-| uptimeText | 218 | ok |  |
-| freeUp | 225 | ok |  |
-| onLoaded | 236 | fixed | Widgets and Settings saved Screen Time over each other (same file, two forms) |
-| onLoaded | 242 | ok |  |
-| onTriggered | 252 | ok |  |
-| screenDay | 269 | ok |  |
-| onStreamFinished | 283 | ok |  |
-| setWifi | 290 | ok |  |
-| setBt | 291 | ok |  |
-| onStreamFinished | 298 | fixed | Recent files with & or ' in the name kept &amp; |
-| onStreamFinished | 312 | ok |  |
-| album | 314 | ok |  |
-| relist | 319 | ok |  |
-| wallStep | 339 | ok |  |
-| open | 345 | ok |  |
-| openUrl | 346 | ok |  |
-| app | 347 | ok |  |
-| get | 351 | ok |  |
-| getJson | 356 | ok |  |
-| onLoaded | 368 | ok |  |
-| deg | 370 | ok |  |
-| fetchWeather | 373 | ok |  |
-| onWeatherCityChanged | 393 | ok |  |
-| weatherHour | 396 | ok |  |
-| turnOn | 420 | ok |  |
-| turnOff | 421 | ok |  |
-| refresh | 422 | ok |  |
-| done | 423 | fixed | An empty result counted as offline |
-| feed | 427 | ok |  |
-| onTriggered | 428 | ok |  |
-| quote | 431 | ok |  |
-| money | 436 | ok |  |
+| inUse | 22 | ok |  |
+| want | 28 | ok |  |
+| time | 35 | ok |  |
+| onStreamFinished | 43 | ok |  |
+| cityTime | 51 | ok |  |
+| reminderWhen | 85 | ok |  |
+| toggleReminder | 86 | ok |  |
+| addReminder | 87 | ok |  |
+| removeReminder | 88 | ok |  |
+| noteTitle | 93 | ok |  |
+| notePreview | 94 | ok |  |
+| edited | 95 | ok |  |
+| addNote | 99 | ok |  |
+| setNote | 100 | ok |  |
+| removeNote | 101 | ok |  |
+| journalHead | 103 | ok |  |
+| journalToday | 105 | ok |  |
+| coming | 109 | ok |  |
+| eventsOn | 113 | ok |  |
+| dayWord | 114 | ok |  |
+| addEvent | 119 | ok |  |
+| removeEvent | 120 | ok |  |
+| sticky | 125 | ok |  |
+| newSticky | 126 | ok |  |
+| setSticky | 127 | ok |  |
+| timerLeft | 131 | ok |  |
+| marks | 134 | fixed | Favourites widget read keys the Web app never writes |
+| watchToggle | 145 | ok |  |
+| watchReset | 146 | ok |  |
+| watchLap | 147 | ok |  |
+| onTimerRunningChanged | 151 | ok |  |
+| player | 154 | ok |  |
+| onTriggered | 160 | ok |  |
+| batteries | 163 | ok |  |
+| onStreamFinished | 194 | ok |  |
+| uptimeText | 219 | ok |  |
+| freeUp | 226 | ok |  |
+| onLoaded | 237 | fixed | Widgets and Settings saved Screen Time over each other (same file, two forms) |
+| onLoaded | 243 | ok |  |
+| onTriggered | 253 | ok |  |
+| screenDay | 270 | ok |  |
+| onStreamFinished | 284 | ok |  |
+| setWifi | 291 | ok |  |
+| setBt | 292 | ok |  |
+| onStreamFinished | 299 | fixed | Recent files with & or ' in the name kept &amp; |
+| onStreamFinished | 313 | ok |  |
+| album | 315 | ok |  |
+| relist | 320 | ok |  |
+| wallStep | 340 | ok |  |
+| open | 346 | ok |  |
+| openUrl | 347 | ok |  |
+| app | 348 | ok |  |
+| get | 352 | ok |  |
+| getJson | 357 | ok |  |
+| onLoaded | 369 | ok |  |
+| deg | 371 | ok |  |
+| fetchWeather | 374 | ok |  |
+| onWeatherCityChanged | 394 | ok |  |
+| weatherHour | 397 | ok |  |
+| turnOn | 421 | ok |  |
+| turnOff | 422 | ok |  |
+| refresh | 423 | ok |  |
+| done | 424 | fixed | An empty result counted as offline |
+| feed | 428 | ok |  |
+| onTriggered | 429 | ok |  |
+| quote | 432 | ok |  |
+| money | 437 | ok |  |
 
 ### shell/WidgetStore.qml (44)
 
@@ -3180,19 +3180,19 @@ Emoji.js), docs/design/mockups (frozen copies of web/), artwork and config files
 | update | 42 | ok |  |
 | change | 43 | ok |  |
 | remove | 44 | ok |  |
-| tick | 46 | ok |  |
-| add | 57 | ok |  |
-| setLists | 63 | ok |  |
-| deleteList | 64 | ok |  |
-| itemMenu | 68 | ok |  |
-| addList | 79 | ok |  |
+| tick | 45 | ok |  |
+| add | 47 | ok |  |
+| setLists | 53 | ok |  |
+| deleteList | 54 | ok |  |
+| itemMenu | 58 | ok |  |
+| addList | 69 | ok |  |
+| onClicked | 93 | ok |  |
 | onClicked | 103 | ok |  |
-| onClicked | 113 | ok |  |
-| onAccepted | 130 | ok |  |
-| onClicked | 164 | ok |  |
-| onAccepted | 197 | ok |  |
-| edit | 208 | ok |  |
-| done | 209 | ok |  |
+| onAccepted | 120 | ok |  |
+| onClicked | 154 | ok |  |
+| onAccepted | 187 | ok |  |
+| edit | 198 | ok |  |
+| done | 199 | ok |  |
 
 ### shell/app-sheets.qml (58)
 
@@ -3606,7 +3606,7 @@ Emoji.js), docs/design/mockups (frozen copies of web/), artwork and config files
 | operate | 99 | ok |  |
 | convert | 128 | ok |  |
 
-### shell/lib/Dates.js (20)
+### shell/lib/Dates.js (21)
 
 | function | line | mark | note |
 |---|---|---|---|
@@ -3630,6 +3630,7 @@ Emoji.js), docs/design/mockups (frozen copies of web/), artwork and config files
 | stamp | 101 | ok |  |
 | fromIcs | 108 | fixed | EXDATE ignored |
 | toIcs | 133 | fixed | deleted days came back after export |
+| tick | 153 | ok |  |
 
 ### shell/lib/Formula.js (51)
 

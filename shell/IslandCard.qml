@@ -2,6 +2,7 @@ import "lib/Paths.js" as Paths
 import QtQuick
 import Quickshell
 import Quickshell.Widgets
+import "lib/Dates.js" as Dates
 import "lib/IslandLines.js" as Lines
 import Quickshell.Io
 import Quickshell.Services.UPower
@@ -228,7 +229,7 @@ Item {
 			AppStore { id: db; name: "reminders" }
 			readonly property var all: db.items.filter(r => !r.done)
 			property bool adding: false
-			function setDone(id) { db.items = db.items.map(r => r.id === id ? Object.assign({}, r, { done: true }) : r); db.save() }
+			function setDone(id) { db.items = Dates.tick(db.items, id, Dates.key(new Date()), Date.now()); db.save() }
 			Rectangle {
 				x: 18; y: 8; width: 28; height: 28; radius: 14; color: pa.containsMouse ? "#0a84ff" : "#dc0a84ff"
 				Ico { anchors.centerIn: parent; name: "plus"; size: 16; color: "#ffffff" }

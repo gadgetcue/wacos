@@ -32,3 +32,9 @@ test("only days that exist are accepted", () => {
 	assert.strictEqual(D.valid("2028-02-29"), true)
 	for (const k of ["2027-02-29", "2026-13-01", "31/12/2026", ""]) assert.strictEqual(D.valid(k), false)
 })
+test("ticking a repeating reminder keeps it, moved to its next day, with a finished copy", () => {
+	const l = plain(D.tick([{ id: 1, text: "Water", due: "2026-12-29", repeat: 1, done: false }], 1, "2026-12-29", 5))
+	assert.deepStrictEqual(l.map(r => [r.done, r.due, r.repeat]), [[false, "2026-12-30", 1], [true, "2026-12-29", 0]])
+	assert.strictEqual(plain(D.tick([{ id: 2, done: false }], 2, "2026-12-29", 5))[0].doneAt, 5)
+	assert.strictEqual(plain(D.tick([{ id: 2, done: true }], 2, "2026-12-29", 5))[0].done, false)
+})

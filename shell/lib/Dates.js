@@ -147,3 +147,18 @@ function toIcs(events) {
 	out.push("END:VCALENDAR")
 	return out.join("\r\n") + "\r\n"
 }
+
+// The reminders after one is ticked or unticked, wherever that is done (Reminders, the widgets, the Island).
+// Completing a repeating one leaves a finished copy and moves it to its next day.
+function tick(items, id, today, now) {
+	const i = items.findIndex(x => x.id === id)
+	if (i < 0) return items
+	const l = items.slice(), r = l[i]
+	if (r.done) l[i] = Object.assign({}, r, { done: false })
+	else if (r.repeat && r.due) {
+		l.push(Object.assign({}, r, { id: now, done: true, doneAt: now, repeat: 0 }))
+		const onSeries = r.anchor && r.anchor < r.due && next(r.anchor, r.repeat, addDays(r.due, -1)) === r.due
+		l[i] = Object.assign({}, r, { due: nextDue(r.due, r.anchor, r.repeat, today), anchor: onSeries ? r.anchor : r.due })
+	} else l[i] = Object.assign({}, r, { done: true, doneAt: now })
+	return l
+}

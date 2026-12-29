@@ -266,6 +266,10 @@ def proxy(part, value=None):
     now["host"], now["port"] = (host, port) if host else (spot, "8080")
     if value is None:
         return now[part]
+    if part == "host":      # a whole address may be typed or pasted: http://name:port/
+        m = re.match(r"\s*(?:[a-z]+://)?([^/\s:]*)(?::(\d+))?", str(value), re.I)
+        value = m.group(1)
+        now["port"] = m.group(2) or now["port"]
     now[part] = truth(value) if part == "on" else re.sub(r"[^A-Za-z0-9.-]", "", str(value))
     port = int(now["port"]) if str(now["port"]).isdigit() and 0 < int(now["port"]) < 65536 else 8080
     for kind in ("httpProxy", "httpsProxy"):

@@ -56,3 +56,21 @@ class Pdf(unittest.TestCase):
             Image.new("RGBA", (4, 4), (255, 0, 0, 0)).save(Path(d, "in.png"))
             subprocess.run([BIN / "wacos-pdf", "convert", Path(d, "in.png"), Path(d, "out.webp")], check=True)
             self.assertEqual(Image.open(Path(d, "out.webp")).convert("RGBA").getpixel((0, 0))[3], 0)
+
+
+class Proxy(unittest.TestCase):
+    def set_host(self, typed):
+        import os
+        with tempfile.TemporaryDirectory() as d:
+            env = dict(os.environ, XDG_CONFIG_HOME=d, PATH=d)   # no KDE or GNOME tools: the file is written directly
+            tool = [sys.executable, str(BIN / "wacos-setting")]
+            subprocess.run(tool + ["set", "proxy-host", typed], env=env, check=True)
+            out = subprocess.run(tool + ["get", "proxy-host", "proxy-port"], env=env, check=True, capture_output=True, text=True)
+            import json
+            return json.loads(out.stdout)
+
+    def test_an_address_typed_with_http_and_a_port(self):
+        self.assertEqual(self.set_host("http://proxy.example.com:3128/"), {"proxy-host": "proxy.example.com", "proxy-port": "3128"})
+
+    def test_a_plain_name(self):
+        self.assertEqual(self.set_host("10.0.0.2"), {"proxy-host": "10.0.0.2", "proxy-port": "8080"})

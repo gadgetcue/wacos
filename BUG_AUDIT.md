@@ -169,39 +169,39 @@ Emoji.js), docs/design/mockups (frozen copies of web/), artwork and config files
 
 | function | line | mark | note |
 |---|---|---|---|
-| (top level) | 1 | unchecked |  |
-| opts | 36 | unchecked |  |
-| notify | 43 | unchecked |  |
-| fail | 48 | unchecked |  |
-| ui | 54 | unchecked |  |
-| kwin | 63 | unchecked |  |
-| read | 72 | unchecked |  |
-| screen | 91 | unchecked |  |
-| grab | 108 | unchecked |  |
-| thumbs | 117 | unchecked |  |
-| shot_folder | 133 | unchecked |  |
-| unused | 139 | unchecked |  |
-| clipboard | 147 | unchecked |  |
-| old_to_trash | 153 | unchecked |  |
-| save | 165 | unchecked |  |
-| finish | 183 | unchecked |  |
-| open_ui | 193 | unchecked |  |
-| window | 202 | unchecked |  |
-| running | 216 | unchecked |  |
-| stop | 227 | unchecked |  |
-| rec_folder | 233 | unchecked |  |
-| even | 239 | unchecked |  |
-| audio_sources | 243 | unchecked |  |
-| pipeline | 255 | unchecked |  |
-| portal | 282 | unchecked |  |
-| ask | 296 | unchecked |  |
-| heard | 301 | unchecked |  |
-| start | 334 | unchecked |  |
-| halt | 360 | unchecked |  |
-| trim | 387 | unchecked |  |
-| frame | 412 | unchecked |  |
-| trash | 419 | unchecked |  |
-| main | 428 | unchecked |  |
+| (top level) | 1 | ok |  |
+| opts | 36 | ok |  |
+| notify | 43 | ok |  |
+| fail | 48 | ok |  |
+| ui | 54 | ok |  |
+| kwin | 63 | ok |  |
+| read | 72 | ok |  |
+| screen | 91 | ok |  |
+| grab | 108 | ok |  |
+| thumbs | 117 | ok |  |
+| shot_folder | 133 | ok |  |
+| unused | 139 | ok |  |
+| clipboard | 147 | ok |  |
+| old_to_trash | 153 | ok |  |
+| save | 165 | ok |  |
+| finish | 183 | ok |  |
+| open_ui | 193 | ok |  |
+| window | 202 | ok |  |
+| running | 216 | ok |  |
+| stop | 227 | ok |  |
+| rec_folder | 233 | ok |  |
+| even | 239 | ok |  |
+| audio_sources | 243 | ok |  |
+| pipeline | 255 | ok |  |
+| portal | 282 | ok |  |
+| ask | 296 | ok |  |
+| heard | 301 | ok |  |
+| start | 334 | ok |  |
+| halt | 360 | ok |  |
+| trim | 387 | ok |  |
+| frame | 412 | ok |  |
+| trash | 419 | ok |  |
+| main | 428 | ok |  |
 
 ### rootfs-overlay/usr/bin/wacos-clockd (12)
 
@@ -286,30 +286,30 @@ Emoji.js), docs/design/mockups (frozen copies of web/), artwork and config files
 
 | function | line | mark | note |
 |---|---|---|---|
-| (top level) | 1 | unchecked |  |
-| say | 44 | unchecked |  |
-| downloads | 49 | unchecked |  |
-| certificate | 59 | unchecked |  |
-| add_peer | 71 | unchecked |  |
-| safe_name | 85 | unchecked |  |
-| free_path | 92 | unchecked |  |
-| log_message | 106 | unchecked |  |
-| reply | 109 | unchecked |  |
-| chunks | 121 | unchecked |  |
-| body | 151 | unchecked |  |
-| do_GET | 154 | unchecked |  |
-| do_POST | 159 | unchecked |  |
-| prepare | 181 | unchecked |  |
-| upload | 210 | unchecked |  |
-| cancel | 260 | unchecked |  |
-| connect | 271 | unchecked |  |
-| post | 289 | unchecked |  |
-| send | 300 | unchecked |  |
-| multicast_send | 362 | unchecked |  |
-| listen | 372 | unchecked |  |
-| register | 400 | unchecked |  |
-| add_by_address | 410 | unchecked |  |
-| main | 423 | unchecked |  |
+| (top level) | 1 | ok |  |
+| say | 44 | ok |  |
+| downloads | 49 | ok |  |
+| certificate | 59 | ok |  |
+| add_peer | 71 | ok |  |
+| safe_name | 85 | ok |  |
+| free_path | 92 | ok |  |
+| log_message | 106 | ok |  |
+| reply | 109 | ok |  |
+| chunks | 121 | ok |  |
+| body | 151 | ok |  |
+| do_GET | 154 | ok |  |
+| do_POST | 159 | ok |  |
+| prepare | 181 | ok |  |
+| upload | 210 | ok |  |
+| cancel | 260 | ok |  |
+| connect | 271 | ok |  |
+| post | 289 | ok |  |
+| send | 300 | ok |  |
+| multicast_send | 362 | ok |  |
+| listen | 372 | ok |  |
+| register | 400 | ok |  |
+| add_by_address | 410 | ok |  |
+| main | 423 | ok |  |
 
 ### rootfs-overlay/usr/bin/wacos-mac (27)
 
@@ -507,56 +507,56 @@ Emoji.js), docs/design/mockups (frozen copies of web/), artwork and config files
 
 | function | line | mark | note |
 |---|---|---|---|
-| (top level) | 1 | unchecked |  |
-| run | 27 | unchecked |  |
-| have | 34 | unchecked |  |
-| truth | 38 | unchecked |  |
-| kread | 44 | unchecked |  |
-| kwrite | 55 | unchecked |  |
-| kwin | 74 | unchecked |  |
-| reconfigure | 78 | unchecked |  |
-| effect | 82 | unchecked |  |
-| effect_on | 87 | unchecked |  |
-| shortcut | 91 | unchecked |  |
-| devices | 97 | unchecked |  |
-| dev_get | 110 | unchecked |  |
-| dev_set | 116 | unchecked |  |
-| outputs | 126 | unchecked |  |
-| main_output | 135 | unchecked |  |
-| mode_of | 140 | unchecked |  |
-| set_min_effect | 157 | unchecked |  |
-| set_open_effect | 163 | unchecked |  |
-| set_filter | 169 | unchecked |  |
-| set_night | 181 | unchecked |  |
-| browsers | 191 | unchecked |  |
-| res_options | 205 | unchecked |  |
-| rate_options | 218 | unchecked |  |
-| set_mode | 227 | unchecked |  |
-| zones | 240 | unchecked |  |
-| autostart_dir | 244 | unchecked |  |
-| gset | 250 | unchecked |  |
-| admin | 257 | unchecked |  |
-| proxy | 261 | unchecked |  |
-| airplane | 288 | unchecked |  |
-| logind | 295 | unchecked |  |
-| locale_of | 304 | unchecked |  |
-| iso | 317 | unchecked |  |
-| locales | 331 | unchecked |  |
-| handlers | 361 | unchecked |  |
-| set_handler | 376 | unchecked |  |
-| text_size | 380 | unchecked |  |
-| screen_reader | 388 | unchecked |  |
-| contrast | 397 | unchecked |  |
-| accel | 422 | unchecked |  |
-| shortcut_get | 426 | unchecked |  |
-| shortcut_set | 435 | unchecked |  |
-| set_layouts | 510 | unchecked |  |
-| set_desktops | 517 | unchecked |  |
-| set_pointer_size | 528 | unchecked |  |
-| fonts | 619 | unchecked |  |
-| microphones | 625 | unchecked |  |
-| saved | 653 | unchecked |  |
-| main | 660 | unchecked |  |
+| (top level) | 1 | ok |  |
+| run | 27 | ok |  |
+| have | 34 | ok |  |
+| truth | 38 | ok |  |
+| kread | 44 | ok |  |
+| kwrite | 55 | ok |  |
+| kwin | 74 | ok |  |
+| reconfigure | 78 | ok |  |
+| effect | 82 | ok |  |
+| effect_on | 87 | ok |  |
+| shortcut | 91 | ok |  |
+| devices | 97 | ok |  |
+| dev_get | 110 | ok |  |
+| dev_set | 116 | ok |  |
+| outputs | 126 | ok |  |
+| main_output | 135 | ok |  |
+| mode_of | 140 | ok |  |
+| set_min_effect | 157 | ok |  |
+| set_open_effect | 163 | ok |  |
+| set_filter | 169 | ok |  |
+| set_night | 181 | ok |  |
+| browsers | 191 | ok |  |
+| res_options | 205 | ok |  |
+| rate_options | 218 | ok |  |
+| set_mode | 227 | ok |  |
+| zones | 240 | ok |  |
+| autostart_dir | 244 | ok |  |
+| gset | 250 | ok |  |
+| admin | 257 | ok |  |
+| proxy | 261 | fixed | a proxy typed as http://name:port was mangled |
+| airplane | 292 | ok |  |
+| logind | 299 | ok |  |
+| locale_of | 308 | ok |  |
+| iso | 321 | ok |  |
+| locales | 335 | ok |  |
+| handlers | 365 | ok |  |
+| set_handler | 380 | ok |  |
+| text_size | 384 | ok |  |
+| screen_reader | 392 | ok |  |
+| contrast | 401 | ok |  |
+| accel | 426 | ok |  |
+| shortcut_get | 430 | ok |  |
+| shortcut_set | 439 | ok |  |
+| set_layouts | 514 | ok |  |
+| set_desktops | 521 | ok |  |
+| set_pointer_size | 532 | ok |  |
+| fonts | 623 | ok |  |
+| microphones | 629 | ok |  |
+| saved | 657 | ok |  |
+| main | 664 | ok |  |
 
 ### rootfs-overlay/usr/bin/wacos-settings (1)
 
@@ -568,17 +568,17 @@ Emoji.js), docs/design/mockups (frozen copies of web/), artwork and config files
 
 | function | line | mark | note |
 |---|---|---|---|
-| (top level) | 1 | unchecked |  |
-| say | 21 | unchecked |  |
-| size_text | 44 | unchecked |  |
-| log_message | 55 | unchecked |  |
-| reply | 58 | unchecked |  |
-| path_parts | 68 | unchecked |  |
-| do_GET | 75 | unchecked |  |
-| do_POST | 109 | unchecked |  |
-| address | 149 | unchecked |  |
-| qr | 161 | unchecked |  |
-| main | 172 | unchecked |  |
+| (top level) | 1 | ok |  |
+| say | 21 | ok |  |
+| size_text | 44 | ok |  |
+| log_message | 55 | ok |  |
+| reply | 58 | ok |  |
+| path_parts | 68 | ok |  |
+| do_GET | 75 | unsure | a download the phone breaks off reports no end |
+| do_POST | 109 | ok |  |
+| address | 149 | ok |  |
+| qr | 161 | ok |  |
+| main | 172 | ok |  |
 
 ### rootfs-overlay/usr/bin/wacos-sheet (17)
 
@@ -4557,7 +4557,7 @@ Emoji.js), docs/design/mockups (frozen copies of web/), artwork and config files
 | test_name_that_starts_with_a_dash | 31 | unchecked |  |
 | test_the_record_of_a_deleted_item_goes_too | 44 | unchecked |  |
 
-### tests/py/test_helpers.py (5)
+### tests/py/test_helpers.py (8)
 
 | function | line | mark | note |
 |---|---|---|---|
@@ -4566,6 +4566,9 @@ Emoji.js), docs/design/mockups (frozen copies of web/), artwork and config files
 | test_ringing_does_not_hold_up_what_is_due_next | 27 | unchecked |  |
 | test_trim_leaves_a_file_it_cannot_read | 41 | unchecked |  |
 | test_convert_keeps_transparency | 50 | unchecked |  |
+| set_host | 62 | unchecked |  |
+| test_an_address_typed_with_http_and_a_port | 72 | unchecked |  |
+| test_a_plain_name | 75 | unchecked |  |
 
 ### tests/py/test_sheet.py (9)
 

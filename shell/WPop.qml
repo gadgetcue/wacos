@@ -36,10 +36,13 @@ Item {
 		radius: 18
 		color: Theme.dark ? Qt.rgba(0.165, 0.17, 0.195, 0.985) : Qt.rgba(0.975, 0.975, 0.985, 0.985)
 		opacity: pop.open ? 1 : 0
-		scale: pop.open ? 1 : 0.96
+		scale: pop.open || !Theme.menuAnim ? 1 : 0.97
+		property real slide: pop.open ? 0 : -Theme.popSlide
+		transform: Translate { y: panel.slide }
 		transformOrigin: pop.align === 0 ? Item.Top : pop.align > 0 ? Item.TopRight : Item.TopLeft
-		Behavior on opacity { NumberAnimation { duration: Theme.fast; easing.type: Easing.OutCubic } }
-		Behavior on scale { NumberAnimation { duration: Theme.normal; easing.type: Easing.OutCubic } }
+		Behavior on opacity { NumberAnimation { duration: pop.open ? Theme.popOpen : Theme.popClose; easing.type: pop.open ? Easing.OutCubic : Easing.Linear } }
+		Behavior on scale { NumberAnimation { duration: pop.open ? Theme.popOpen : Theme.popClose; easing.type: pop.open ? Easing.OutCubic : Easing.Linear } }
+		Behavior on slide { NumberAnimation { duration: pop.open ? Theme.popOpen : Theme.popClose; easing.type: pop.open ? Easing.OutCubic : Easing.Linear } }
 		MouseArea { anchors.fill: parent; acceptedButtons: Qt.AllButtons; onWheel: w => w.accepted = true }
 		Flickable {
 			anchors { fill: parent; margins: pop.pad }

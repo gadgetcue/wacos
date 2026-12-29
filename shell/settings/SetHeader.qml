@@ -15,12 +15,12 @@ Rectangle {
 	color: SetUi.card
 	border { width: 1; color: SetUi.cardLine }
 	SetTile { anchors.horizontalCenter: parent.horizontalCenter; y: 14; icon: head.icon; tint: head.tint; size: 56 }
-	Text { anchors.horizontalCenter: parent.horizontalCenter; y: 78; text: head.title; color: SetUi.text; font { family: Theme.font; pixelSize: 21; weight: Font.Bold } }
+	Text { anchors.horizontalCenter: parent.horizontalCenter; y: 78; text: head.title; color: SetUi.text; font { family: Theme.font; pixelSize: 21; weight: Font.ExtraBold } }
 	Text {
 		id: about
 		x: 40; y: 110; width: parent.width - 80
 		horizontalAlignment: Text.AlignHCenter; wrapMode: Text.Wrap
 		text: head.text; color: SetUi.dim
-		font { family: Theme.font; pixelSize: SetUi.caption }
+		font { family: Theme.font; weight: Font.Medium; pixelSize: SetUi.caption }
 	}
 }

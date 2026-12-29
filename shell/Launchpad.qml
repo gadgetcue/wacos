@@ -160,14 +160,14 @@ Glass {
 				Text {
 					visible: !folderName.visible
 					anchors.verticalCenter: parent.verticalCenter
-					text: pad.openFolder ? pad.openFolder.name : ""; color: Theme.text; font { family: Theme.font; pixelSize: 24; weight: Font.DemiBold }
+					text: pad.openFolder ? pad.openFolder.name : ""; color: Theme.text; font { family: Theme.font; pixelSize: 24; weight: Font.Bold }
 					MouseArea { anchors.fill: parent; onClicked: pad.renaming = "folder:" + pad.folder }
 				}
 				TextInput {
 					id: folderName
 					visible: pad.renaming === "folder:" + pad.folder
 					anchors { left: parent.left; right: parent.right; verticalCenter: parent.verticalCenter }
-					color: Theme.text; font { family: Theme.font; pixelSize: 24; weight: Font.DemiBold }
+					color: Theme.text; font { family: Theme.font; pixelSize: 24; weight: Font.Bold }
 					onVisibleChanged: if (visible) { text = pad.openFolder ? pad.openFolder.name : ""; forceActiveFocus(); selectAll() }
 					onAccepted: pad.rename(pad.renaming, text)
 				}
@@ -177,7 +177,7 @@ Glass {
 				Layout.fillWidth: true
 				focus: Shell.panel == "launchpad"
 				visible: !pad.openFolder
-				color: Theme.text; font { family: Theme.font; pixelSize: 27 }
+				color: Theme.text; font { family: Theme.font; weight: Font.Medium; pixelSize: 27 }
 				clip: true
 				Keys.onReturnPressed: if (text && pad.shown.length > 0) Shell.launch(pad.shown[0])
 				Text { visible: !parent.text; text: "Applications"; color: Theme.text; opacity: 0.53; font: parent.font }
@@ -201,7 +201,7 @@ Glass {
 					readonly property bool on: pad.category === modelData
 					width: pt.implicitWidth + 30; height: 32; radius: 16
 					color: on ? Qt.rgba(1, 1, 1, 0.94) : (pma.containsMouse ? Theme.fillStrong : Theme.fill)
-					Text { id: pt; anchors.centerIn: parent; text: pill.modelData; color: pill.on ? "#1c1c1e" : Theme.text; font { family: Theme.font; pixelSize: 14; weight: Font.Medium } }
+					Text { id: pt; anchors.centerIn: parent; text: pill.modelData; color: pill.on ? "#1c1c1e" : Theme.text; font { family: Theme.font; pixelSize: 14; weight: Font.DemiBold } }
 					MouseArea { id: pma; anchors.fill: parent; hoverEnabled: true; onClicked: { pad.menu = null; pad.category = pill.modelData } }
 				}
 			}
@@ -278,14 +278,14 @@ Glass {
 												visible: !cell.editing
 												width: parent.width; horizontalAlignment: Text.AlignHCenter
 												text: cell.name; elide: Text.ElideRight
-												color: Theme.text; font { family: Theme.font; pixelSize: 14 }
+												color: Theme.text; font { family: Theme.font; weight: Font.Medium; pixelSize: 14 }
 											}
 											Rectangle { visible: cell.editing; anchors { fill: nameEdit; margins: -3 } radius: 5; color: Theme.fillStrong }
 											TextInput {
 												id: nameEdit
 												visible: cell.editing
 												width: parent.width; horizontalAlignment: TextInput.AlignHCenter; clip: true
-												color: Theme.text; font { family: Theme.font; pixelSize: 14 }
+												color: Theme.text; font { family: Theme.font; weight: Font.Medium; pixelSize: 14 }
 												onVisibleChanged: if (visible) { text = cell.name; forceActiveFocus(); selectAll() }
 												onAccepted: pad.rename(cell.key, text)
 											}
@@ -313,7 +313,7 @@ Glass {
 		Text {
 			visible: pad.shown.length === 0
 			Layout.alignment: Qt.AlignHCenter
-			text: "No apps found"; color: Theme.text2; font { family: Theme.font; pixelSize: 14 }
+			text: "No apps found"; color: Theme.text2; font { family: Theme.font; weight: Font.Medium; pixelSize: 14 }
 		}
 	}
 
@@ -341,11 +341,11 @@ Glass {
 						readonly property bool head: modelData.head !== undefined
 						width: menuCol.width; height: head ? (modelData.head ? 24 : 9) : 26
 						Rectangle { visible: mi.head; y: 4; width: parent.width - 8; x: 4; height: 1; color: Theme.line }
-						Text { visible: mi.head; x: 10; y: 8; text: mi.modelData.head || ""; color: Theme.text2; font { family: Theme.font; pixelSize: 11; weight: Font.DemiBold } }
+						Text { visible: mi.head; x: 10; y: 8; text: mi.modelData.head || ""; color: Theme.text2; font { family: Theme.font; pixelSize: 11; weight: Font.Bold } }
 						Rectangle {
 							visible: !mi.head; anchors.fill: parent; radius: 7
 							color: mm.containsMouse ? Theme.accent : "transparent"
-							Text { x: 10; width: parent.width - 20; anchors.verticalCenter: parent.verticalCenter; elide: Text.ElideRight; text: mi.modelData.text || ""; color: mm.containsMouse ? Theme.accentText : Theme.text; font { family: Theme.font; pixelSize: 13 } }
+							Text { x: 10; width: parent.width - 20; anchors.verticalCenter: parent.verticalCenter; elide: Text.ElideRight; text: mi.modelData.text || ""; color: mm.containsMouse ? Theme.accentText : Theme.text; font { family: Theme.font; weight: Font.Medium; pixelSize: 13 } }
 							MouseArea { id: mm; anchors.fill: parent; hoverEnabled: true; onClicked: { const act = mi.modelData.act; pad.menu = null; act() } }
 						}
 					}
@@ -365,8 +365,8 @@ Glass {
 			Column {
 				id: ask
 				x: 20; y: 18; width: parent.width - 40; spacing: 10
-				Text { width: parent.width; wrapMode: Text.Wrap; horizontalAlignment: Text.AlignHCenter; text: pad.said !== "" ? "Not removed" : "Uninstall “" + Shell.appName(pad.asking) + "”?"; color: Theme.text; font { family: Theme.font; pixelSize: 15; weight: Font.Bold } }
-				Text { width: parent.width; wrapMode: Text.Wrap; horizontalAlignment: Text.AlignHCenter; text: pad.said !== "" ? pad.said : "The app is removed from this computer. Your files stay."; color: Theme.text2; font { family: Theme.font; pixelSize: 12 } }
+				Text { width: parent.width; wrapMode: Text.Wrap; horizontalAlignment: Text.AlignHCenter; text: pad.said !== "" ? "Not removed" : "Uninstall “" + Shell.appName(pad.asking) + "”?"; color: Theme.text; font { family: Theme.font; pixelSize: 15; weight: Font.ExtraBold } }
+				Text { width: parent.width; wrapMode: Text.Wrap; horizontalAlignment: Text.AlignHCenter; text: pad.said !== "" ? pad.said : "The app is removed from this computer. Your files stay."; color: Theme.text2; font { family: Theme.font; weight: Font.Medium; pixelSize: 12 } }
 				Row {
 					anchors.horizontalCenter: parent.horizontalCenter; spacing: 8
 					UiButton { visible: pad.said === ""; text: "Cancel"; onClicked: pad.asking = null }

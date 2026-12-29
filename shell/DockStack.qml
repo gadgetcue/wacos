@@ -46,7 +46,7 @@ Item {
 		property alias text: tx.text
 		width: Math.min(260, tx.implicitWidth + 18); height: 22; radius: 11
 		color: Theme.dark ? Qt.rgba(0.14, 0.14, 0.16, 0.9) : Qt.rgba(0.97, 0.97, 0.98, 0.92)
-		Text { id: tx; anchors.centerIn: parent; width: parent.width - 18; elide: Text.ElideMiddle; horizontalAlignment: Text.AlignHCenter; color: Theme.text; font { family: Theme.font; pixelSize: 12 } }
+		Text { id: tx; anchors.centerIn: parent; width: parent.width - 18; elide: Text.ElideMiddle; horizontalAlignment: Text.AlignHCenter; color: Theme.text; font { family: Theme.font; weight: Font.Medium; pixelSize: 12 } }
 	}
 
 	// ---- fan and list ----
@@ -108,7 +108,7 @@ Item {
 						width: 104; height: 98; radius: 10
 						color: gma.containsMouse ? Theme.fill : "transparent"
 						Face { anchors.horizontalCenter: parent.horizontalCenter; y: 6; width: 60; height: 60; file: cell.file }
-						Text { x: 6; y: 72; width: parent.width - 12; horizontalAlignment: Text.AlignHCenter; elide: Text.ElideMiddle; text: cell.file.name; color: Theme.text; font { family: Theme.font; pixelSize: 12 } }
+						Text { x: 6; y: 72; width: parent.width - 12; horizontalAlignment: Text.AlignHCenter; elide: Text.ElideMiddle; text: cell.file.name; color: Theme.text; font { family: Theme.font; weight: Font.Medium; pixelSize: 12 } }
 						MouseArea { id: gma; anchors.fill: parent; hoverEnabled: true; onClicked: stack.open(cell.file.path) }
 					}
 				}
@@ -118,7 +118,7 @@ Item {
 			anchors { horizontalCenter: parent.horizontalCenter; bottom: parent.bottom; bottomMargin: 12 }
 			width: ot.implicitWidth + 26; height: 26; radius: 13
 			color: om.containsMouse ? Theme.fillStrong : Theme.fill
-			Text { id: ot; anchors.centerIn: parent; text: stack.files.length ? "Open in Files" : "This folder is empty"; color: Theme.text; font { family: Theme.font; pixelSize: 12 } }
+			Text { id: ot; anchors.centerIn: parent; text: stack.files.length ? "Open in Files" : "This folder is empty"; color: Theme.text; font { family: Theme.font; weight: Font.Medium; pixelSize: 12 } }
 			MouseArea { id: om; anchors.fill: parent; hoverEnabled: true; onClicked: stack.openFolder() }
 		}
 	}

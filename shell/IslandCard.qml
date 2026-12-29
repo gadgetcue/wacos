@@ -580,7 +580,7 @@ Item {
 					width: parent.width
 					wrapMode: TextEdit.Wrap; selectByMouse: true
 					color: "#ffffff"; selectionColor: Theme.accent
-					font { family: Theme.font; pixelSize: 13 }
+					font { family: Theme.font; weight: Font.Medium; pixelSize: 13 }
 					text: Isle.note
 					onTextChanged: if (text !== Isle.note) Isle.note = text
 					Component.onCompleted: if (Isle.tab === "note") forceActiveFocus()

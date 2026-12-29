@@ -44,7 +44,7 @@ ShellRoot {
 			signal picked()
 			width: Math.max(96, t.implicitWidth + 30); height: 32; radius: 16
 			color: primary ? Theme.accent : pm.containsMouse ? Theme.fillStrong : Theme.fill
-			Text { id: t; anchors.centerIn: parent; text: pill.text; color: pill.primary ? "#ffffff" : Theme.text; font { family: Theme.font; pixelSize: 13; weight: Font.Medium } }
+			Text { id: t; anchors.centerIn: parent; text: pill.text; color: pill.primary ? "#ffffff" : Theme.text; font { family: Theme.font; pixelSize: 13; weight: Font.DemiBold } }
 			MouseArea { id: pm; anchors.fill: parent; hoverEnabled: true; onClicked: pill.picked() }
 		}
 		component Choice: Row {
@@ -54,7 +54,7 @@ ShellRoot {
 			property int current: 0
 			signal picked(int i)
 			spacing: 10
-			Text { width: 150; anchors.verticalCenter: parent.verticalCenter; text: choice.label; color: Theme.text; font { family: Theme.font; pixelSize: 13 } }
+			Text { width: 150; anchors.verticalCenter: parent.verticalCenter; text: choice.label; color: Theme.text; font { family: Theme.font; weight: Font.Medium; pixelSize: 13 } }
 			UiSeg { model: choice.options; current: choice.current; onPicked: i => choice.picked(i) }
 		}
 
@@ -63,15 +63,15 @@ ShellRoot {
 			Column {
 				x: 48; y: 36; width: parent.width - 96; spacing: 14
 				AppIcon { anchors.horizontalCenter: parent.horizontalCenter; icon: "wacos-" + win.p.icon; size: 88 }
-				Text { width: parent.width; horizontalAlignment: Text.AlignHCenter; text: win.p.title; color: Theme.text; font { family: Theme.font; pixelSize: 24; weight: Font.Bold } }
-				Text { visible: win.p.text !== ""; width: parent.width; horizontalAlignment: Text.AlignHCenter; wrapMode: Text.WordWrap; text: win.p.text; color: Theme.text2; font { family: Theme.font; pixelSize: 13 } }
+				Text { width: parent.width; horizontalAlignment: Text.AlignHCenter; text: win.p.title; color: Theme.text; font { family: Theme.font; pixelSize: 24; weight: Font.ExtraBold } }
+				Text { visible: win.p.text !== ""; width: parent.width; horizontalAlignment: Text.AlignHCenter; wrapMode: Text.WordWrap; text: win.p.text; color: Theme.text2; font { family: Theme.font; weight: Font.Medium; pixelSize: 13 } }
 				Repeater {
 					model: win.p.rows
 					Row {
 						required property var modelData
 						spacing: 14
-						Text { width: 138; wrapMode: Text.WordWrap; horizontalAlignment: Text.AlignRight; text: modelData[0]; color: Theme.text; font { family: Theme.font; pixelSize: 13; weight: Font.DemiBold } }
-						Text { width: 312; wrapMode: Text.WordWrap; text: modelData[1]; color: Theme.text2; font { family: Theme.font; pixelSize: 13 } }
+						Text { width: 138; wrapMode: Text.WordWrap; horizontalAlignment: Text.AlignRight; text: modelData[0]; color: Theme.text; font { family: Theme.font; pixelSize: 13; weight: Font.Bold } }
+						Text { width: 312; wrapMode: Text.WordWrap; text: modelData[1]; color: Theme.text2; font { family: Theme.font; weight: Font.Medium; pixelSize: 13 } }
 					}
 				}
 				Column {

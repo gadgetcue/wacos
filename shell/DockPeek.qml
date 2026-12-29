@@ -52,7 +52,7 @@ PanelWindow {
 					required property var modelData
 					width: peek.tileW; height: peek.shotH + 34; radius: 11
 					color: ma.containsMouse || x_.containsMouse ? Theme.fill : "transparent"
-					Text { x: 30; y: 7; width: parent.width - 40; elide: Text.ElideRight; text: tile.modelData.title || (peek.item ? peek.item.label : ""); color: Theme.text; font { family: Theme.font; pixelSize: 12 } }
+					Text { x: 30; y: 7; width: parent.width - 40; elide: Text.ElideRight; text: tile.modelData.title || (peek.item ? peek.item.label : ""); color: Theme.text; font { family: Theme.font; weight: Font.Medium; pixelSize: 12 } }
 					Rectangle { id: stand; x: 6; y: 28; width: parent.width - 12; height: peek.shotH; radius: 8; color: shot.ready ? "transparent" : Theme.fill }
 					WinShot { id: shot; anchors.fill: stand; winId: tile.modelData.id }
 					AppIcon { visible: !shot.ready; anchors.centerIn: stand; size: 40; icon: peek.item && peek.item.app && peek.item.app.entry ? peek.item.app.entry.icon : "" }

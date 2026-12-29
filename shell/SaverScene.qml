@@ -123,13 +123,13 @@ Item {
 				anchors.horizontalCenter: parent.horizontalCenter
 				text: Qt.formatTime(parent.parent.now, Prefs.opt("clock-24h", false) === true ? "HH:mm" : "h:mm")
 				color: "#ffffff"
-				font { family: Theme.font; pixelSize: scene.height * 0.26; weight: Font.DemiBold; features: { "tnum": 1 } }
+				font { family: Theme.font; pixelSize: scene.height * 0.26; weight: Font.Bold; features: { "tnum": 1 } }
 			}
 			Text {
 				anchors.horizontalCenter: parent.horizontalCenter
 				text: Qt.formatDate(parent.parent.now, "dddd, d MMMM")
 				color: Qt.rgba(1, 1, 1, 0.82)
-				font { family: Theme.font; pixelSize: scene.height * 0.045; weight: Font.Medium }
+				font { family: Theme.font; pixelSize: scene.height * 0.045; weight: Font.DemiBold }
 			}
 		}
 	}
@@ -138,7 +138,7 @@ Item {
 	component Notice: Item {
 		property string text: ""
 		Drift { anchors.fill: parent }
-		Text { anchors.centerIn: parent; text: parent.text; color: Qt.rgba(1, 1, 1, 0.85); font { family: Theme.font; pixelSize: 20; weight: Font.Medium } }
+		Text { anchors.centerIn: parent; text: parent.text; color: Qt.rgba(1, 1, 1, 0.85); font { family: Theme.font; pixelSize: 20; weight: Font.DemiBold } }
 	}
 
 	// ---------- Photos ----------

@@ -107,13 +107,13 @@ AppWindow {
 			width: label ? t.implicitWidth + 26 : 30; height: 30; radius: 15
 			color: m.pressed ? Theme.fillStrong : m.containsMouse ? Theme.fillStrong : Theme.fill
 			Ico { visible: b.icon !== ""; anchors.centerIn: parent; size: 16; name: b.icon; color: Theme.text }
-			Text { id: t; visible: b.label !== ""; anchors.centerIn: parent; text: b.label; color: Theme.text; font { family: Theme.font; pixelSize: 12; weight: Font.Medium } }
+			Text { id: t; visible: b.label !== ""; anchors.centerIn: parent; text: b.label; color: Theme.text; font { family: Theme.font; pixelSize: 12; weight: Font.DemiBold } }
 			MouseArea { id: m; anchors.fill: parent; hoverEnabled: true; onClicked: b.clicked() }
 		}
 		Text {
 			visible: ql.list.length > 1
 			anchors.verticalCenter: parent.verticalCenter
-			text: (ql.index + 1) + " of " + ql.list.length; color: Theme.text2; font { family: Theme.font; pixelSize: 12 }
+			text: (ql.index + 1) + " of " + ql.list.length; color: Theme.text2; font { family: Theme.font; weight: Font.Medium; pixelSize: 12 }
 		}
 		Btn { visible: ql.kind === "image" && Prefs.opt("quicklook-tools", true) !== false; icon: "rotate"; onClicked: ql.turn = (ql.turn + 90) % 360 }
 		Btn { icon: "expand"; onClicked: ql.maximized = !ql.maximized }
@@ -218,16 +218,16 @@ AppWindow {
 				AppIcon { size: 96; icon: ql.kind === "folder" ? "wacos-files" : ql.kind === "archive" ? "ark" : "wacos-plain" }
 				Column {
 					anchors.verticalCenter: parent.verticalCenter; spacing: 4
-					Text { text: ql.name; color: Theme.text; font { family: Theme.font; pixelSize: 17; weight: Font.DemiBold } }
-					Text { text: (ql.kind === "folder" ? "Folder" : ql.kind === "archive" ? ql.ext.toUpperCase() + " archive" : ql.ext ? ql.ext.toUpperCase() + " file" : "Document") + " · " + ql.size(info.bytes); color: Theme.text2; font { family: Theme.font; pixelSize: 13 } }
-					Text { text: "Modified " + info.date; color: Theme.text2; font { family: Theme.font; pixelSize: 13 } }
+					Text { text: ql.name; color: Theme.text; font { family: Theme.font; pixelSize: 17; weight: Font.Bold } }
+					Text { text: (ql.kind === "folder" ? "Folder" : ql.kind === "archive" ? ql.ext.toUpperCase() + " archive" : ql.ext ? ql.ext.toUpperCase() + " file" : "Document") + " · " + ql.size(info.bytes); color: Theme.text2; font { family: Theme.font; weight: Font.Medium; pixelSize: 13 } }
+					Text { text: "Modified " + info.date; color: Theme.text2; font { family: Theme.font; weight: Font.Medium; pixelSize: 13 } }
 				}
 			}
 			Flickable {
 				visible: info.listing !== ""
 				anchors { left: parent.left; right: parent.right; top: facts.bottom; bottom: parent.bottom; margins: 14 }
 				clip: true; contentHeight: names.implicitHeight; boundsBehavior: Flickable.StopAtBounds
-				Text { id: names; width: parent.width; text: info.listing; color: Theme.text; lineHeight: 1.25; elide: Text.ElideRight; font { family: Theme.font; pixelSize: 13 } }
+				Text { id: names; width: parent.width; text: info.listing; color: Theme.text; lineHeight: 1.25; elide: Text.ElideRight; font { family: Theme.font; weight: Font.Medium; pixelSize: 13 } }
 			}
 		}
 	}

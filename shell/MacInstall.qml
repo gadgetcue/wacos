@@ -62,7 +62,7 @@ LazyLoader {
 			wrapMode: Text.Wrap
 			text: win.phase === "opening" ? "Opening…" : win.error
 			color: Theme.text2
-			font { family: Theme.font; pixelSize: 14 }
+			font { family: Theme.font; weight: Font.Medium; pixelSize: 14 }
 		}
 
 		Item {
@@ -81,7 +81,7 @@ LazyLoader {
 					Behavior on color { ColorAnimation { duration: Theme.fast } }
 					Ico { anchors.centerIn: parent; name: win.phase === "done" ? "check" : "apps"; size: 56; stroke: 1.4; color: folder.lit ? "#ffffff" : Theme.text2 }
 				}
-				Text { anchors { horizontalCenter: parent.horizontalCenter; bottom: parent.bottom } text: "Applications"; color: Theme.text; font { family: Theme.font; pixelSize: 13; weight: Font.Medium } }
+				Text { anchors { horizontalCenter: parent.horizontalCenter; bottom: parent.bottom } text: "Applications"; color: Theme.text; font { family: Theme.font; pixelSize: 13; weight: Font.DemiBold } }
 				DropArea { id: drop; anchors.fill: parent; onDropped: win.install() }
 			}
 
@@ -115,7 +115,7 @@ LazyLoader {
 						anchors { horizontalCenter: parent.horizontalCenter; bottom: parent.bottom }
 						width: 150; horizontalAlignment: Text.AlignHCenter; elide: Text.ElideMiddle
 						text: win.app ? win.app.name : ""
-						color: Theme.text; font { family: Theme.font; pixelSize: 13; weight: Font.Medium }
+						color: Theme.text; font { family: Theme.font; pixelSize: 13; weight: Font.DemiBold }
 					}
 					MouseArea {
 						id: dragger
@@ -142,7 +142,7 @@ LazyLoader {
 					: win.phase === "installing" ? "Copying to Applications…"
 					: "Drag " + (win.app ? win.app.name : "the app") + " to Applications"
 				color: Theme.text
-				font { family: Theme.font; pixelSize: 16; weight: Font.DemiBold }
+				font { family: Theme.font; pixelSize: 16; weight: Font.Bold }
 			}
 			Text {
 				anchors { horizontalCenter: parent.horizontalCenter; bottom: parent.bottom; bottomMargin: 58 }
@@ -151,7 +151,7 @@ LazyLoader {
 				text: win.missing.length > 0 ? "This app will probably not work yet. WacOS lacks " + win.missing.join(", ") + "."
 					: win.app && win.app.runs === "translated" ? "Made for Apple silicon. It will run translated, which is slower." : "This app may not run on this computer."
 				color: Theme.text2
-				font { family: Theme.font; pixelSize: 12 }
+				font { family: Theme.font; weight: Font.Medium; pixelSize: 12 }
 			}
 			Row {
 				anchors { horizontalCenter: parent.horizontalCenter; bottom: parent.bottom; bottomMargin: 18 }
@@ -166,7 +166,7 @@ LazyLoader {
 						width: bl.implicitWidth + 34; height: 30; radius: 15
 						color: modelData.primary ? Theme.accent : Theme.fill
 						opacity: win.phase === "installing" ? 0.5 : 1
-						Text { id: bl; anchors.centerIn: parent; text: btn.modelData.label; color: btn.modelData.primary ? Theme.accentText : Theme.text; font { family: Theme.font; pixelSize: 13; weight: Font.Medium } }
+						Text { id: bl; anchors.centerIn: parent; text: btn.modelData.label; color: btn.modelData.primary ? Theme.accentText : Theme.text; font { family: Theme.font; pixelSize: 13; weight: Font.DemiBold } }
 						MouseArea { anchors.fill: parent; onClicked: btn.modelData.run() }
 					}
 				}

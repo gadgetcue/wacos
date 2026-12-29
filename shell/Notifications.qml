@@ -91,8 +91,8 @@ Scope {
 						id: body
 						anchors { left: icon.right; leftMargin: 10; right: parent.right; rightMargin: 14; verticalCenter: parent.verticalCenter }
 						spacing: 1
-						Text { width: parent.width; text: card.modelData.summary || card.modelData.appName; elide: Text.ElideRight; color: Theme.text; font { family: Theme.font; pixelSize: 13; weight: Font.DemiBold } }
-						Text { width: parent.width; visible: text.length > 0; text: card.modelData.body; textFormat: Text.PlainText; wrapMode: Text.Wrap; maximumLineCount: 3; elide: Text.ElideRight; color: Theme.text2; font { family: Theme.font; pixelSize: 12 } }
+						Text { width: parent.width; text: card.modelData.summary || card.modelData.appName; elide: Text.ElideRight; color: Theme.text; font { family: Theme.font; pixelSize: 13; weight: Font.Bold } }
+						Text { width: parent.width; visible: text.length > 0; text: card.modelData.body; textFormat: Text.PlainText; wrapMode: Text.Wrap; maximumLineCount: 3; elide: Text.ElideRight; color: Theme.text2; font { family: Theme.font; weight: Font.Medium; pixelSize: 12 } }
 					}
 					MouseArea {
 						anchors.fill: parent

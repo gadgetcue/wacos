@@ -152,7 +152,7 @@ ShellRoot {
 			opacity: dim ? 0.3 : 1
 			color: lit ? "#ffffff" : op ? (ma.pressed ? "#ffb84d" : "#ff9f0a") : digit ? (ma.pressed ? Theme.fillStrong : Theme.fill) : (ma.pressed ? Theme.fill : Theme.fillStrong)
 			Behavior on color { ColorAnimation { duration: 90 } }
-			Text { anchors.centerIn: parent; text: key.label; color: key.lit ? "#ff9f0a" : key.op ? "#ffffff" : Theme.text; font { family: Theme.font; pixelSize: key.label.length > 1 ? 13 : 19; weight: Font.Medium } }
+			Text { anchors.centerIn: parent; text: key.label; color: key.lit ? "#ff9f0a" : key.op ? "#ffffff" : Theme.text; font { family: Theme.font; pixelSize: key.label.length > 1 ? 13 : 19; weight: Font.DemiBold } }
 			MouseArea { id: ma; anchors.fill: parent; enabled: !key.dim; onClicked: key.hit() }
 		}
 		component Big: Text {
@@ -198,9 +198,9 @@ ShellRoot {
 				Item {
 					visible: win.mode < 2
 					x: 20; y: 38; width: parent.width - 40; height: 90
-					Text { width: parent.width; y: 4; horizontalAlignment: Text.AlignRight; elide: Text.ElideLeft; text: win.above; color: Theme.text2; font { family: Theme.font; pixelSize: 13 } }
+					Text { width: parent.width; y: 4; horizontalAlignment: Text.AlignRight; elide: Text.ElideLeft; text: win.above; color: Theme.text2; font { family: Theme.font; weight: Font.Medium; pixelSize: 13 } }
 					Big { y: 24; width: parent.width; height: 62; text: win.shown }
-					Text { y: 26; visible: win.mode === 1 && win.memory !== 0; text: "M"; color: Theme.text2; font { family: Theme.font; pixelSize: 11 } }
+					Text { y: 26; visible: win.mode === 1 && win.memory !== 0; text: "M"; color: Theme.text2; font { family: Theme.font; weight: Font.Medium; pixelSize: 11 } }
 				}
 				Grid {
 					visible: win.mode < 2
@@ -231,7 +231,7 @@ ShellRoot {
 				Item {
 					anchors.fill: parent
 					visible: win.mode === 2
-					Text { x: 20; width: parent.width - 40; y: 44; horizontalAlignment: Text.AlignRight; text: win.pending !== "" ? Calc.show(win.stored, Calc.bases[win.base]) + " " + win.pending : " "; color: Theme.text2; font { family: Theme.font; pixelSize: 13 } }
+					Text { x: 20; width: parent.width - 40; y: 44; horizontalAlignment: Text.AlignRight; text: win.pending !== "" ? Calc.show(win.stored, Calc.bases[win.base]) + " " + win.pending : " "; color: Theme.text2; font { family: Theme.font; weight: Font.Medium; pixelSize: 13 } }
 					Big { x: 20; y: 62; width: parent.width - 40; height: 52; text: Calc.show(win.num, Calc.bases[win.base]) }
 					Column {
 						x: 12; y: 122; width: parent.width - 24
@@ -242,7 +242,7 @@ ShellRoot {
 								required property string modelData
 								width: parent.width; height: 24; radius: 12
 								color: win.base === modelData ? Theme.fill : "transparent"
-								Text { x: 10; anchors.verticalCenter: parent.verticalCenter; text: br.modelData; color: win.base === br.modelData ? "#ff9f0a" : Theme.text2; font { family: Theme.font; pixelSize: 11; weight: Font.Bold } }
+								Text { x: 10; anchors.verticalCenter: parent.verticalCenter; text: br.modelData; color: win.base === br.modelData ? "#ff9f0a" : Theme.text2; font { family: Theme.font; pixelSize: 11; weight: Font.ExtraBold } }
 								Text { x: 50; width: parent.width - 60; anchors.verticalCenter: parent.verticalCenter; horizontalAlignment: Text.AlignRight; fontSizeMode: Text.HorizontalFit; minimumPixelSize: 8; text: Calc.show(win.num, Calc.bases[br.modelData]); color: Theme.text; font { family: "monospace"; pixelSize: 12 } }
 								MouseArea { anchors.fill: parent; onClicked: { win.base = br.modelData; win.typing = false; win.keep("base", br.modelData) } }
 							}
@@ -293,7 +293,7 @@ ShellRoot {
 					}
 					Item {
 						x: 18; y: 218; width: parent.width - 36; height: 30; visible: win.kind === "Currency"
-						Text { width: parent.width - 52; anchors.verticalCenter: parent.verticalCenter; wrapMode: Text.WordWrap; text: win.live ? win.rateNote : "Get exchange rates from the internet"; color: Theme.text2; font { family: Theme.font; pixelSize: 11 } }
+						Text { width: parent.width - 52; anchors.verticalCenter: parent.verticalCenter; wrapMode: Text.WordWrap; text: win.live ? win.rateNote : "Get exchange rates from the internet"; color: Theme.text2; font { family: Theme.font; weight: Font.Medium; pixelSize: 11 } }
 						UiSwitch { anchors { right: parent.right; verticalCenter: parent.verticalCenter } on: win.live; onToggled: v => { win.live = v; win.keep("live", v); if (v) win.fetchRates(); else win.rates = null } }
 					}
 					Grid {
@@ -317,9 +317,9 @@ ShellRoot {
 				x: win.bodyWidth; width: 210; height: parent.height
 				visible: win.history
 				Rectangle { width: 1; height: parent.height; color: win.sep }
-				Text { x: 14; y: 12; text: "History"; color: Theme.text; font { family: Theme.font; pixelSize: 13; weight: Font.Bold } }
+				Text { x: 14; y: 12; text: "History"; color: Theme.text; font { family: Theme.font; pixelSize: 13; weight: Font.ExtraBold } }
 				UiButton { anchors { right: parent.right; rightMargin: 10 } y: 6; text: "Clear"; height: 26; fontSize: 11; enabled: (db.items || []).length > 0; onClicked: { db.items = []; db.save() } }
-				Text { anchors.centerIn: parent; visible: (db.items || []).length === 0; text: "No sums yet"; color: Theme.text2; font { family: Theme.font; pixelSize: 12 } }
+				Text { anchors.centerIn: parent; visible: (db.items || []).length === 0; text: "No sums yet"; color: Theme.text2; font { family: Theme.font; weight: Font.Medium; pixelSize: 12 } }
 				ListView {
 					anchors { fill: parent; topMargin: 40; leftMargin: 8; rightMargin: 8; bottomMargin: 8 }
 					clip: true; model: db.items || []
@@ -328,8 +328,8 @@ ShellRoot {
 						required property var modelData
 						width: ListView.view.width; height: 46; radius: 16
 						color: hm.containsMouse ? Theme.fill : "transparent"
-						Text { x: 10; y: 6; width: parent.width - 20; horizontalAlignment: Text.AlignRight; elide: Text.ElideLeft; text: hr.modelData.sum; color: Theme.text2; font { family: Theme.font; pixelSize: 11 } }
-						Text { x: 10; y: 22; width: parent.width - 20; horizontalAlignment: Text.AlignRight; elide: Text.ElideLeft; text: hr.modelData.result; color: Theme.text; font { family: Theme.font; pixelSize: 15 } }
+						Text { x: 10; y: 6; width: parent.width - 20; horizontalAlignment: Text.AlignRight; elide: Text.ElideLeft; text: hr.modelData.sum; color: Theme.text2; font { family: Theme.font; weight: Font.Medium; pixelSize: 11 } }
+						Text { x: 10; y: 22; width: parent.width - 20; horizontalAlignment: Text.AlignRight; elide: Text.ElideLeft; text: hr.modelData.result; color: Theme.text; font { family: Theme.font; weight: Font.Medium; pixelSize: 15 } }
 						MouseArea {
 							id: hm
 							anchors.fill: parent; hoverEnabled: true

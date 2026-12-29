@@ -102,7 +102,7 @@ ShellRoot {
 					anchors.centerIn: parent; anchors.horizontalCenterOffset: -win.lightsWidth / 2
 					width: Math.min(implicitWidth, parent.width - 120); elide: Text.ElideMiddle
 					text: win.session ? win.session.label + "  —  " + win.session.cols + "×" + win.session.rows : "Terminal"
-					color: win.barInk; opacity: 0.85; font { family: Theme.font; pixelSize: 13; weight: Font.DemiBold }
+					color: win.barInk; opacity: 0.85; font { family: Theme.font; pixelSize: 13; weight: Font.Bold }
 				}
 				Row {
 					visible: tabs.count > 1
@@ -118,7 +118,7 @@ ShellRoot {
 							color: index === win.tab ? Qt.rgba(win.barInk.r, win.barInk.g, win.barInk.b, 0.18) : cm.containsMouse ? Qt.rgba(win.barInk.r, win.barInk.g, win.barInk.b, 0.08) : "transparent"
 							Behavior on color { ColorAnimation { duration: Theme.fast } }
 							Behavior on width { NumberAnimation { duration: Theme.normal; easing.type: Easing.OutCubic } }
-							Text { anchors { fill: parent; leftMargin: 26; rightMargin: 12 } verticalAlignment: Text.AlignVCenter; horizontalAlignment: Text.AlignHCenter; elide: Text.ElideRight; text: chip.s ? chip.s.label : ""; color: win.barInk; opacity: chip.index === win.tab ? 1 : 0.7; font { family: Theme.font; pixelSize: 12; weight: Font.Medium } }
+							Text { anchors { fill: parent; leftMargin: 26; rightMargin: 12 } verticalAlignment: Text.AlignVCenter; horizontalAlignment: Text.AlignHCenter; elide: Text.ElideRight; text: chip.s ? chip.s.label : ""; color: win.barInk; opacity: chip.index === win.tab ? 1 : 0.7; font { family: Theme.font; pixelSize: 12; weight: Font.DemiBold } }
 							MouseArea { id: cm; anchors.fill: parent; hoverEnabled: true; onClicked: win.tab = chip.index }
 							Rectangle {
 								x: 5; anchors.verticalCenter: parent.verticalCenter; width: 18; height: 18; radius: 9; visible: cm.containsMouse || xm.containsMouse
@@ -360,7 +360,7 @@ ShellRoot {
 				width: 330; height: 44; radius: 22
 				color: Theme.dark ? Qt.rgba(0.16, 0.165, 0.19, 0.96) : Qt.rgba(0.97, 0.975, 0.98, 0.96); border { width: 1; color: Theme.line }
 				UiField { id: findField; x: 6; y: 6; width: 180; height: 32; icon: "search"; hint: "Find"; onEdited: { finder.at = -1; finder.go(0) } onAccepted: finder.go(-1); Keys.onEscapePressed: finder.hide() }
-				Text { x: 194; anchors.verticalCenter: parent.verticalCenter; text: finder.hits.length === 0 ? (findField.text === "" ? "" : "None") : (finder.at + 1) + " of " + finder.hits.length; color: Theme.text2; font { family: Theme.font; pixelSize: 11 } }
+				Text { x: 194; anchors.verticalCenter: parent.verticalCenter; text: finder.hits.length === 0 ? (findField.text === "" ? "" : "None") : (finder.at + 1) + " of " + finder.hits.length; color: Theme.text2; font { family: Theme.font; weight: Font.Medium; pixelSize: 11 } }
 				Row {
 					anchors { right: parent.right; rightMargin: 6; verticalCenter: parent.verticalCenter } spacing: 2
 					UiTool { icon: "back"; onClicked: finder.go(-1) }
@@ -374,8 +374,8 @@ ShellRoot {
 				id: pasteSheet
 				property string text: ""
 				cardWidth: 400; cardHeight: 170
-				Text { x: 20; y: 18; text: "Paste " + pasteSheet.text.split(/\r?\n/).filter(l => l !== "").length + " lines?"; color: Theme.text; font { family: Theme.font; pixelSize: 15; weight: Font.DemiBold } }
-				Text { x: 20; y: 48; width: parent.width - 40; wrapMode: Text.WordWrap; text: "Each line runs as a command as soon as it is pasted."; color: Theme.text2; font { family: Theme.font; pixelSize: 12 } }
+				Text { x: 20; y: 18; text: "Paste " + pasteSheet.text.split(/\r?\n/).filter(l => l !== "").length + " lines?"; color: Theme.text; font { family: Theme.font; pixelSize: 15; weight: Font.Bold } }
+				Text { x: 20; y: 48; width: parent.width - 40; wrapMode: Text.WordWrap; text: "Each line runs as a command as soon as it is pasted."; color: Theme.text2; font { family: Theme.font; weight: Font.Medium; pixelSize: 12 } }
 				Row {
 					anchors { right: parent.right; bottom: parent.bottom; margins: 16 } spacing: 8
 					UiButton { text: "Cancel"; onClicked: pasteSheet.close() }

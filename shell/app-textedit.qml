@@ -120,7 +120,7 @@ ShellRoot {
 			opacity: enabled ? 1 : 0.35
 			Behavior on color { ColorAnimation { duration: Theme.fast } }
 			Ico { visible: tool.icon !== ""; anchors.centerIn: parent; name: tool.icon; size: 15; color: Theme.text }
-			Text { id: lab; visible: tool.label !== ""; anchors.centerIn: parent; text: tool.label; color: Theme.text; font { family: Theme.font; pixelSize: 12; weight: Font.Medium } }
+			Text { id: lab; visible: tool.label !== ""; anchors.centerIn: parent; text: tool.label; color: Theme.text; font { family: Theme.font; pixelSize: 12; weight: Font.DemiBold } }
 			MouseArea { id: tm; anchors.fill: parent; hoverEnabled: true; onClicked: if (tool.enabled) tool.clicked() }
 		}
 		component Group: Rectangle {
@@ -154,7 +154,7 @@ ShellRoot {
 			Text {
 				anchors.horizontalCenter: parent.horizontalCenter; y: 13
 				text: win.title; color: Theme.text; opacity: 0.86
-				font { family: Theme.font; pixelSize: 13; weight: Font.DemiBold }
+				font { family: Theme.font; pixelSize: 13; weight: Font.Bold }
 			}
 			Row {
 				anchors { right: parent.right; rightMargin: 12 } y: 7; spacing: 4
@@ -218,7 +218,7 @@ ShellRoot {
 				Behavior on height { NumberAnimation { duration: Theme.normal; easing.type: Easing.OutCubic } }
 				Row {
 					anchors { right: parent.right; rightMargin: 14 } y: 4; spacing: 6
-					Text { anchors.verticalCenter: parent.verticalCenter; text: findField.text === "" ? "" : win.hits === 0 ? "Not found" : win.hits + " found"; color: Theme.text2; font { family: Theme.font; pixelSize: 11 } }
+					Text { anchors.verticalCenter: parent.verticalCenter; text: findField.text === "" ? "" : win.hits === 0 ? "Not found" : win.hits + " found"; color: Theme.text2; font { family: Theme.font; weight: Font.Medium; pixelSize: 11 } }
 					UiField { id: findField; width: 190; icon: "search"; hint: "Find"; onEdited: win.find(0); onAccepted: win.find(1) }
 					UiField { id: replaceField; width: 170; hint: "Replace with"; onAccepted: win.replaceOne() }
 					UiButton { round: true; icon: "back"; onClicked: win.find(-1) }
@@ -288,12 +288,12 @@ ShellRoot {
 			Text {
 				anchors { left: parent.left; leftMargin: 14; bottom: parent.bottom; bottomMargin: 5 }
 				text: win.words + (win.words === 1 ? " word" : " words") + "  ·  " + edit.length + " characters" + (win.zoom !== 1 ? "  ·  " + Math.round(win.zoom * 100) + "%" : "")
-				color: Theme.text2; font { family: Theme.font; pixelSize: 11 }
+				color: Theme.text2; font { family: Theme.font; weight: Font.Medium; pixelSize: 11 }
 			}
 			Text {
 				id: note
 				anchors { right: parent.right; rightMargin: 14; bottom: parent.bottom; bottomMargin: 5 }
-				color: Theme.text2; font { family: Theme.font; pixelSize: 11 }
+				color: Theme.text2; font { family: Theme.font; weight: Font.Medium; pixelSize: 11 }
 				text: win.flash !== "" ? win.flash : win.path === "" ? (win.rich ? "Rich text" : "Plain text") : edit.textDocument.modified ? "Edited" : "Saved"
 			}
 
@@ -371,8 +371,8 @@ ShellRoot {
 			UiSheet {
 				id: closeSheet
 				cardWidth: 400; cardHeight: 170
-				Text { x: 22; y: 20; width: parent.width - 44; wrapMode: Text.WordWrap; text: "Do you want to keep the changes to “" + win.fileName + "”?"; color: Theme.text; font { family: Theme.font; pixelSize: 14; weight: Font.DemiBold } }
-				Text { x: 22; y: 66; width: parent.width - 44; wrapMode: Text.WordWrap; text: "Your changes will be lost if you don't save them."; color: Theme.text2; font { family: Theme.font; pixelSize: 12 } }
+				Text { x: 22; y: 20; width: parent.width - 44; wrapMode: Text.WordWrap; text: "Do you want to keep the changes to “" + win.fileName + "”?"; color: Theme.text; font { family: Theme.font; pixelSize: 14; weight: Font.Bold } }
+				Text { x: 22; y: 66; width: parent.width - 44; wrapMode: Text.WordWrap; text: "Your changes will be lost if you don't save them."; color: Theme.text2; font { family: Theme.font; weight: Font.Medium; pixelSize: 12 } }
 				UiButton { anchors { left: parent.left; bottom: parent.bottom; margins: 16 } text: "Don't Save"; kind: "tint"; tint: "#ff453a"; onClicked: Qt.quit() }
 				Row {
 					anchors { right: parent.right; bottom: parent.bottom; margins: 16 } spacing: 8

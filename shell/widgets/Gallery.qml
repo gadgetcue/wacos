@@ -79,7 +79,7 @@ PanelWindow {
 					x: 32; width: parent.width - 44; height: parent.height
 					verticalAlignment: TextInput.AlignVCenter
 					color: WidgetStore.ink; selectionColor: Theme.accent; clip: true
-					font { family: Theme.font; pixelSize: 13 }
+					font { family: Theme.font; weight: Font.Medium; pixelSize: 13 }
 					onTextChanged: { win.query = text; if (win.shownTypes.length > 0 && !win.shownTypes.some(x => x[0] === win.picked)) win.picked = win.shownTypes[0][0] }
 					Keys.onEscapePressed: { if (text !== "") text = ""; else WidgetStore.done() }
 					Keys.onDownPressed: win.step(1)

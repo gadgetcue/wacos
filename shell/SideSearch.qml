@@ -17,7 +17,7 @@ Rectangle {
 	TextInput {
 		id: input
 		anchors { left: lens.right; leftMargin: 7; right: clear.left; rightMargin: 4; verticalCenter: parent.verticalCenter }
-		color: SetUi.text; font { family: Theme.font; pixelSize: 14 }
+		color: SetUi.text; font { family: Theme.font; weight: Font.Medium; pixelSize: 14 }
 		selectionColor: Theme.highlight; selectedTextColor: SetUi.text
 		clip: true; selectByMouse: true
 		onTextEdited: root.edited(text)

@@ -126,7 +126,7 @@ ShellRoot {
 					id: newList
 					x: addRow.textX; width: parent.width - x - 20; height: parent.height
 					verticalAlignment: TextInput.AlignVCenter; clip: true
-					color: Theme.text; font { family: Theme.font; pixelSize: 14; weight: Font.DemiBold }
+					color: Theme.text; font { family: Theme.font; pixelSize: 14; weight: Font.Bold }
 					onAccepted: { win.addList(text); text = ""; focus = false }
 					Text { visible: parent.text === ""; anchors.verticalCenter: parent.verticalCenter; text: "Add List"; color: Theme.text2; font: parent.font }
 				}
@@ -135,7 +135,7 @@ ShellRoot {
 
 		Item {
 			anchors { left: side.right; right: parent.right; top: parent.top; bottom: parent.bottom; margins: 16 }
-			Text { text: win.heading; color: Theme.text; font { family: Theme.font; pixelSize: 26; weight: Font.Bold } }
+			Text { text: win.heading; color: Theme.text; font { family: Theme.font; pixelSize: 26; weight: Font.ExtraBold } }
 			Text { anchors.right: parent.right; text: win.shown.length; color: Theme.text; font { family: Theme.font; pixelSize: 26; weight: Font.Light } }
 			UiButton {
 				visible: win.view.startsWith("list:") && win.query === ""
@@ -157,7 +157,7 @@ ShellRoot {
 					readonly property bool heads: group !== "" && (index === 0 || group !== win.groupOf(win.shown[index - 1]))
 					readonly property string line: [r.due ? Dates.words(r.due, win.today) : "", r.time || "", r.repeat ? Dates.repeats[r.repeat] : "", r.notes ? r.notes.split("\n")[0] : ""].filter(t => t !== "").join("  ·  ")
 					width: ListView.view.width; height: (line !== "" ? 44 : 38) + (heads ? 28 : 0)
-					Text { visible: rr.heads; y: 6; text: rr.group; color: rr.group === "Past Due" ? "#ff453a" : Theme.text; font { family: Theme.font; pixelSize: 13; weight: Font.Bold } }
+					Text { visible: rr.heads; y: 6; text: rr.group; color: rr.group === "Past Due" ? "#ff453a" : Theme.text; font { family: Theme.font; pixelSize: 13; weight: Font.ExtraBold } }
 					Item {
 						anchors { left: parent.left; right: parent.right; bottom: parent.bottom; leftMargin: rr.r.indent ? 30 : 0 }
 						height: rr.line !== "" ? 44 : 38
@@ -171,9 +171,9 @@ ShellRoot {
 						Text {
 							x: 34; y: rr.line !== "" ? 5 : 10; width: parent.width - 110; elide: Text.ElideRight
 							text: (rr.r.priority ? "!".repeat(rr.r.priority) + " " : "") + rr.r.text
-							color: Theme.text; opacity: rr.r.done ? 0.5 : 1; font { family: Theme.font; pixelSize: 14; strikeout: rr.r.done }
+							color: Theme.text; opacity: rr.r.done ? 0.5 : 1; font { family: Theme.font; weight: Font.Medium; pixelSize: 14; strikeout: rr.r.done }
 						}
-						Text { visible: rr.line !== ""; x: 34; y: 25; width: parent.width - 110; elide: Text.ElideRight; text: rr.line; color: !rr.r.done && rr.r.due && rr.r.due < win.today ? "#ff453a" : Theme.text2; font { family: Theme.font; pixelSize: 11 } }
+						Text { visible: rr.line !== ""; x: 34; y: 25; width: parent.width - 110; elide: Text.ElideRight; text: rr.line; color: !rr.r.done && rr.r.due && rr.r.due < win.today ? "#ff453a" : Theme.text2; font { family: Theme.font; weight: Font.Medium; pixelSize: 11 } }
 						Row {
 							anchors { right: parent.right; verticalCenter: parent.verticalCenter }
 							spacing: 4
@@ -184,16 +184,16 @@ ShellRoot {
 					}
 				}
 			}
-			Text { visible: win.shown.length === 0; anchors.centerIn: parent; text: "No Reminders"; color: Theme.text2; font { family: Theme.font; pixelSize: 13 } }
+			Text { visible: win.shown.length === 0; anchors.centerIn: parent; text: "No Reminders"; color: Theme.text2; font { family: Theme.font; weight: Font.Medium; pixelSize: 13 } }
 			Rectangle {
 				visible: win.view !== "Completed"
 				anchors { left: parent.left; right: parent.right; bottom: parent.bottom }
 				height: 34; radius: 10; color: Theme.fill
-				Text { x: 12; anchors.verticalCenter: parent.verticalCenter; text: "+"; color: Theme.accent; font { family: Theme.font; pixelSize: 17 } }
+				Text { x: 12; anchors.verticalCenter: parent.verticalCenter; text: "+"; color: Theme.accent; font { family: Theme.font; weight: Font.Medium; pixelSize: 17 } }
 				TextInput {
 					anchors { fill: parent; leftMargin: 32; rightMargin: 10 }
 					verticalAlignment: TextInput.AlignVCenter; clip: true; focus: true
-					color: Theme.text; font { family: Theme.font; pixelSize: 13 }
+					color: Theme.text; font { family: Theme.font; weight: Font.Medium; pixelSize: 13 }
 					onAccepted: { win.add(text); text = "" }
 					Text { visible: parent.text === ""; anchors.verticalCenter: parent.verticalCenter; text: "New Reminder, e.g. “Call Sam tomorrow 5pm”"; color: Theme.text2; font: parent.font }
 				}
@@ -213,7 +213,7 @@ ShellRoot {
 			}
 			Column {
 				x: 20; y: 18; width: parent.width - 40; spacing: 10
-				Text { text: "Edit Reminder"; color: Theme.text; font { family: Theme.font; pixelSize: 15; weight: Font.Bold } }
+				Text { text: "Edit Reminder"; color: Theme.text; font { family: Theme.font; pixelSize: 15; weight: Font.ExtraBold } }
 				UiField { id: title; width: parent.width; hint: "Title"; onAccepted: sheet.done() }
 				UiField { id: notes; width: parent.width; hint: "Notes"; onAccepted: sheet.done() }
 				Row {
@@ -221,9 +221,9 @@ ShellRoot {
 					UiField { id: day; width: 176; icon: "cal"; hint: "2026-12-31"; onAccepted: sheet.done() }
 					UiField { id: at; width: 176; icon: "alarm"; hint: "18:00"; onAccepted: sheet.done() }
 				}
-				Text { text: "Repeat"; color: Theme.text2; font { family: Theme.font; pixelSize: 11 } }
+				Text { text: "Repeat"; color: Theme.text2; font { family: Theme.font; weight: Font.Medium; pixelSize: 11 } }
 				UiSeg { id: every; model: ["Never", "Daily", "Weekly", "Monthly", "Yearly"]; fontSize: 11; pad: 13 }
-				Text { text: "Priority"; color: Theme.text2; font { family: Theme.font; pixelSize: 11 } }
+				Text { text: "Priority"; color: Theme.text2; font { family: Theme.font; weight: Font.Medium; pixelSize: 11 } }
 				UiSeg { id: prio; model: ["None", "Low", "Medium", "High"]; fontSize: 11; pad: 16 }
 			}
 			Row {

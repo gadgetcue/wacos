@@ -7,6 +7,7 @@
 
 #pragma once
 
+#include <QElapsedTimer>
 #include "effect/effect.h"
 #include "opengl/glutils.h"
 #include "scene/item.h"
@@ -53,6 +54,11 @@ struct BlurEffectData
 
     /// The separate glass shapes of the region, for the lens pass
     QList<GlassShape> shapes;
+
+    /// The shell's full-screen panels: their glass comes and goes with the panel drawn on it (see motion()).
+    bool moves = false;
+    bool closing = false;
+    QElapsedTimer since;
 };
 
 class BlurEffect : public KWin::Effect

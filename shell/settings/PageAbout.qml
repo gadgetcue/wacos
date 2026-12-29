@@ -19,8 +19,8 @@ ColumnLayout {
 			anchors.centerIn: parent
 			spacing: 6
 			Ico { anchors.horizontalCenter: parent.horizontalCenter; name: "logo"; size: 54; color: Theme.text; stroke: 1.5 }
-			Text { anchors.horizontalCenter: parent.horizontalCenter; text: "WacOS"; color: Theme.text; font { family: Theme.font; pixelSize: 22; weight: Font.Bold } }
-			Text { anchors.horizontalCenter: parent.horizontalCenter; text: win.facts.os || ""; color: SetUi.dim; font { family: Theme.font; pixelSize: 12 } }
+			Text { anchors.horizontalCenter: parent.horizontalCenter; text: "WacOS"; color: Theme.text; font { family: Theme.font; pixelSize: 22; weight: Font.ExtraBold } }
+			Text { anchors.horizontalCenter: parent.horizontalCenter; text: win.facts.os || ""; color: SetUi.dim; font { family: Theme.font; weight: Font.Medium; pixelSize: 12 } }
 		}
 	}
 	SetGroup {

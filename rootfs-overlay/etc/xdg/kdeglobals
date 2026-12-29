@@ -8,7 +8,7 @@ AccentColor=0,96,223
 
 [KDE]
 SingleClick=false
-AnimationDurationFactor=0.7
+AnimationDurationFactor=1
 widgetStyle=Breeze
 
 [Icons]

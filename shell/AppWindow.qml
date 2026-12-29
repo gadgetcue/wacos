@@ -47,7 +47,7 @@ FloatingWindow {
 			anchors.horizontalCenter: parent.horizontalCenter
 			y: (win.head - height) / 2
 			text: win.title; color: Theme.text; opacity: 0.86
-			font { family: Theme.font; pixelSize: 13; weight: Font.DemiBold }
+			font { family: Theme.font; pixelSize: 13; weight: Font.Bold }
 		}
 		Item { id: body; x: 0; y: win.head; width: parent.width; height: parent.height - win.head }
 		TrafficLights {

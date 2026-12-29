@@ -369,7 +369,7 @@ Variants {
 					color: Theme.dark ? Qt.rgba(0.16, 0.16, 0.18, 0.92) : Qt.rgba(0.97, 0.97, 0.98, 0.94)
 					border.width: 1; border.color: Theme.line
 				}
-				Text { id: tip; anchors.centerIn: parent; width: parent.width - 20; horizontalAlignment: Text.AlignHCenter; elide: Text.ElideRight; text: it.label; color: Theme.text; font { family: Theme.font; pixelSize: 13 } }
+				Text { id: tip; anchors.centerIn: parent; width: parent.width - 20; horizontalAlignment: Text.AlignHCenter; elide: Text.ElideRight; text: it.label; color: Theme.text; font { family: Theme.font; weight: Font.Medium; pixelSize: 13 } }
 			}
 			Rectangle {
 				visible: it.sepW > 0
@@ -398,7 +398,7 @@ Variants {
 				visible: it.dragged && win.dragOut
 				x: face.x + face.width / 2 - width / 2; y: face.y - 30
 				width: rm.implicitWidth + 20; height: 24; radius: 12; color: Qt.rgba(0, 0, 0, 0.6)
-				Text { id: rm; anchors.centerIn: parent; text: "Remove"; color: "#fff"; font { family: Theme.font; pixelSize: 12 } }
+				Text { id: rm; anchors.centerIn: parent; text: "Remove"; color: "#fff"; font { family: Theme.font; weight: Font.Medium; pixelSize: 12 } }
 			}
 
 			function menuItems() {

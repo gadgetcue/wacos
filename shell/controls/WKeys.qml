@@ -25,7 +25,7 @@ Rectangle {
 		id: label
 		anchors.centerIn: parent
 		text: f.wait ? (f.hint || "Press the keys") : (f.value ? Names.text(f.value) : "None")
-		color: f.value || f.wait ? Theme.text : Theme.text2; font { family: Theme.font; pixelSize: 13 }
+		color: f.value || f.wait ? Theme.text : Theme.text2; font { family: Theme.font; weight: Font.Medium; pixelSize: 13 }
 	}
 	MouseArea { id: ma; anchors.fill: parent; hoverEnabled: true; onClicked: { f.hint = ""; f.forceActiveFocus(); f.wait = !f.wait } }
 	Keys.onPressed: e => {

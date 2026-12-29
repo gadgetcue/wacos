@@ -22,7 +22,7 @@ Rectangle {
 		id: meter
 		visible: false
 		property real widest: { let w = 0; for (let i = 0; i < sizes.count; i++) { const it = sizes.itemAt(i); if (it) w = Math.max(w, it.implicitWidth) } return w }
-		Repeater { id: sizes; model: sg.options; Text { required property var modelData; text: modelData.label; font { family: Theme.font; pixelSize: 13; weight: Font.Medium } } }
+		Repeater { id: sizes; model: sg.options; Text { required property var modelData; text: modelData.label; font { family: Theme.font; pixelSize: 13; weight: Font.DemiBold } } }
 	}
 	Rectangle {   // the raised pill
 		visible: sg.at >= 0
@@ -45,7 +45,7 @@ Rectangle {
 				width: Math.min(implicitWidth, parent.width - 8); elide: Text.ElideRight
 				text: seg.modelData.label
 				color: Theme.dark && seg.index === sg.at ? "#ffffff" : Theme.text
-				font { family: Theme.font; pixelSize: 13; weight: Font.Medium }
+				font { family: Theme.font; pixelSize: 13; weight: Font.DemiBold }
 			}
 			MouseArea { id: sma; anchors.fill: parent; hoverEnabled: true; onPressed: if (seg.index !== sg.at) sg.picked(seg.modelData.value) }
 		}

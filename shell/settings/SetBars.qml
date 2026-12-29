@@ -38,8 +38,8 @@ Item {
 				}
 			}
 		}
-		Text { anchors { left: parent.right; leftMargin: 8; verticalCenter: parent.top } text: chart.upper; color: SetUi.dim; font { family: Theme.font; pixelSize: 11 } }
-		Text { anchors { left: parent.right; leftMargin: 8; verticalCenter: parent.bottom } text: "0"; color: SetUi.dim; font { family: Theme.font; pixelSize: 11 } }
+		Text { anchors { left: parent.right; leftMargin: 8; verticalCenter: parent.top } text: chart.upper; color: SetUi.dim; font { family: Theme.font; weight: Font.Medium; pixelSize: 11 } }
+		Text { anchors { left: parent.right; leftMargin: 8; verticalCenter: parent.bottom } text: "0"; color: SetUi.dim; font { family: Theme.font; weight: Font.Medium; pixelSize: 11 } }
 	}
 	Repeater {
 		model: chart.labels
@@ -49,12 +49,12 @@ Item {
 			readonly property bool ends: chart.labels.length !== chart.values.length      // marks along a line, not one for each bar
 			y: chart.height - 26
 			x: plot.x + (ends ? plot.width * index / Math.max(1, chart.labels.length - 1) - width * index / Math.max(1, chart.labels.length - 1) : plot.width * (index + 0.5) / chart.labels.length - width / 2)
-			text: modelData; color: SetUi.dim; font { family: Theme.font; pixelSize: 11 }
+			text: modelData; color: SetUi.dim; font { family: Theme.font; weight: Font.Medium; pixelSize: 11 }
 		}
 	}
 	Text {
 		visible: chart.hover >= 0 && chart.tip !== null
 		anchors { right: parent.right; rightMargin: 14; top: parent.top; topMargin: 1 }
-		text: visible ? chart.tip(chart.hover) : ""; color: SetUi.text; font { family: Theme.font; pixelSize: 11; weight: Font.DemiBold }
+		text: visible ? chart.tip(chart.hover) : ""; color: SetUi.text; font { family: Theme.font; pixelSize: 11; weight: Font.Bold }
 	}
 }

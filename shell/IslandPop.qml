@@ -36,7 +36,7 @@ IslandFace {
 		visible: !pop.leveled
 		text: pop.p.title || ""
 		elide: Text.ElideRight
-		color: "#ffffff"; font { family: Theme.font; pixelSize: 14; weight: Font.DemiBold }
+		color: "#ffffff"; font { family: Theme.font; pixelSize: 14; weight: Font.Bold }
 	}
 	Text {
 		id: sub
@@ -45,7 +45,7 @@ IslandFace {
 		width: Math.min(180, implicitWidth)
 		text: pop.p.sub || ""
 		elide: Text.ElideRight; horizontalAlignment: Text.AlignRight
-		color: pop.p.tint && pop.p.tint !== "#ffffff" ? pop.tint : Qt.rgba(1, 1, 1, 0.6); font { family: Theme.font; pixelSize: 14; weight: Font.Medium }
+		color: pop.p.tint && pop.p.tint !== "#ffffff" ? pop.tint : Qt.rgba(1, 1, 1, 0.6); font { family: Theme.font; pixelSize: 14; weight: Font.DemiBold }
 	}
 
 	// The level: drag or scroll on it to change the volume or brightness right here.
@@ -76,6 +76,6 @@ IslandFace {
 		anchors { right: parent.right; rightMargin: 18; verticalCenter: parent.verticalCenter }
 		width: 30; horizontalAlignment: Text.AlignRight
 		text: Math.round(level.shownValue * 100)
-		color: Qt.rgba(1, 1, 1, 0.7); font { family: Theme.font; pixelSize: 13; weight: Font.Medium; features: { "tnum": 1 } }
+		color: Qt.rgba(1, 1, 1, 0.7); font { family: Theme.font; pixelSize: 13; weight: Font.DemiBold; features: { "tnum": 1 } }
 	}
 }

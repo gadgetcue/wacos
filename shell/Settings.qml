@@ -113,7 +113,7 @@ LazyLoader {
 				TextInput {
 					id: search
 					anchors { left: sIco.right; leftMargin: 7; right: clear.left; rightMargin: 4; verticalCenter: parent.verticalCenter }
-					color: SetUi.text; font { family: Theme.font; pixelSize: 14 }
+					color: SetUi.text; font { family: Theme.font; weight: Font.Medium; pixelSize: 14 }
 					selectionColor: Theme.highlight; selectedTextColor: SetUi.text
 					clip: true; selectByMouse: true
 					onTextChanged: win.query = text.trim()
@@ -144,8 +144,8 @@ LazyLoader {
 						visible: win.query === ""
 						Rectangle { x: 10; y: 1; width: parent.width - 20; height: 62; radius: 9; color: win.page === "users" ? Theme.accent : SetUi.hover; visible: pma.containsMouse && win.page !== "users" }
 						Avatar { x: 16; y: 11; size: 42 }
-						Text { x: 68; y: 14; width: parent.width - 80; elide: Text.ElideRight; text: Shell.displayName; color: SetUi.text; font { family: Theme.font; pixelSize: 15; weight: Font.Bold } }
-						Text { x: 68; y: 35; width: parent.width - 80; elide: Text.ElideRight; text: "Local account"; color: SetUi.dim; font { family: Theme.font; pixelSize: 12 } }
+						Text { x: 68; y: 14; width: parent.width - 80; elide: Text.ElideRight; text: Shell.displayName; color: SetUi.text; font { family: Theme.font; pixelSize: 15; weight: Font.ExtraBold } }
+						Text { x: 68; y: 35; width: parent.width - 80; elide: Text.ElideRight; text: "Local account"; color: SetUi.dim; font { family: Theme.font; weight: Font.Medium; pixelSize: 12 } }
 						MouseArea { id: pma; anchors.fill: parent; hoverEnabled: true; onClicked: win.go("users") }
 					}
 					Repeater {
@@ -180,7 +180,7 @@ LazyLoader {
 									anchors { left: chip.right; leftMargin: 9; right: parent.right; rightMargin: 8; verticalCenter: parent.verticalCenter }
 									text: entry.modelData.name; elide: Text.ElideRight
 									color: entry.on ? Theme.accentText : SetUi.text
-									font { family: Theme.font; pixelSize: 14; weight: Font.DemiBold }
+									font { family: Theme.font; pixelSize: 14; weight: Font.Bold }
 								}
 								MouseArea { id: ema; anchors.fill: parent; hoverEnabled: true; onClicked: { search.text = ""; win.go(entry.modelData.id) } }
 							}
@@ -231,7 +231,7 @@ LazyLoader {
 			anchors { left: nav.right; leftMargin: 14; right: parent.right; rightMargin: 14; verticalCenter: nav.verticalCenter }
 			elide: Text.ElideRight
 			color: SetUi.text
-			font { family: Theme.font; pixelSize: 17; weight: Font.Bold }
+			font { family: Theme.font; pixelSize: 17; weight: Font.ExtraBold }
 			Component.onCompleted: text = want
 			onWantChanged: if (Theme.motion) turn.restart(); else text = want
 			SequentialAnimation {

@@ -186,7 +186,7 @@ ShellRoot {
 					readonly property real a: (index + 1) * Math.PI / 6
 					x: face.c + Math.sin(a) * face.c * 0.76 - width / 2; y: face.c - Math.cos(a) * face.c * 0.76 - height / 2
 					text: index + 1; color: face.ink; opacity: 0.85
-					font { family: Theme.font; pixelSize: Math.max(7, face.width * 0.115); weight: Font.DemiBold }
+					font { family: Theme.font; pixelSize: Math.max(7, face.width * 0.115); weight: Font.Bold }
 				}
 			}
 			Repeater {
@@ -228,7 +228,7 @@ ShellRoot {
 				Keys.onUpPressed: nb.setTo(nb.value >= nb.max ? nb.min : nb.value + 1)
 				Keys.onDownPressed: nb.setTo(nb.value <= nb.min ? nb.max : nb.value - 1)
 			}
-			Text { anchors { horizontalCenter: parent.horizontalCenter; bottom: parent.bottom; bottomMargin: 6 } text: nb.unit; color: Theme.text2; font { family: Theme.font; pixelSize: 10; weight: Font.Medium } }
+			Text { anchors { horizontalCenter: parent.horizontalCenter; bottom: parent.bottom; bottomMargin: 6 } text: nb.unit; color: Theme.text2; font { family: Theme.font; pixelSize: 10; weight: Font.DemiBold } }
 			Column {
 				anchors { right: parent.right; rightMargin: 4; verticalCenter: parent.verticalCenter }
 				Repeater {
@@ -340,7 +340,7 @@ ShellRoot {
 										Text {
 											id: pinText; anchors.centerIn: parent
 											text: pin.modelData[0] + "  " + win.clockText(win.cityDate(pin.modelData).getHours(), win.cityDate(pin.modelData).getMinutes())
-											color: Theme.text; font { family: Theme.font; pixelSize: 11; weight: Font.DemiBold; features: { "tnum": 1 } }
+											color: Theme.text; font { family: Theme.font; pixelSize: 11; weight: Font.Bold; features: { "tnum": 1 } }
 										}
 									}
 								}
@@ -349,7 +349,7 @@ ShellRoot {
 						Text {
 							visible: win.cities.length === 0
 							anchors.horizontalCenter: parent.horizontalCenter
-							text: "No cities. Press + to add one."; color: Theme.text2; font { family: Theme.font; pixelSize: 13 }
+							text: "No cities. Press + to add one."; color: Theme.text2; font { family: Theme.font; weight: Font.Medium; pixelSize: 13 }
 						}
 						Flow {
 							id: cards
@@ -370,12 +370,12 @@ ShellRoot {
 									scale: drag.drag.active ? 1.04 : 1
 									Behavior on scale { NumberAnimation { duration: Theme.fast; easing.type: Easing.OutCubic } }
 									Face { anchors.horizontalCenter: parent.horizontalCenter; y: 14; width: 104; night: card.night; secs: win.secsOfDay(card.at) }
-									Text { anchors.horizontalCenter: parent.horizontalCenter; y: 126; text: card.modelData[0]; color: Theme.text; font { family: Theme.font; pixelSize: 14; weight: Font.DemiBold } }
-									Text { anchors.horizontalCenter: parent.horizontalCenter; y: 146; text: win.dayWord(card.modelData); color: Theme.text2; font { family: Theme.font; pixelSize: 11; weight: Font.Medium } }
+									Text { anchors.horizontalCenter: parent.horizontalCenter; y: 126; text: card.modelData[0]; color: Theme.text; font { family: Theme.font; pixelSize: 14; weight: Font.Bold } }
+									Text { anchors.horizontalCenter: parent.horizontalCenter; y: 146; text: win.dayWord(card.modelData); color: Theme.text2; font { family: Theme.font; pixelSize: 11; weight: Font.DemiBold } }
 									Text {
 										anchors.horizontalCenter: parent.horizontalCenter; y: 164
 										text: win.clockText(card.at.getHours(), card.at.getMinutes()) + (win.h24 ? "" : " " + win.ampm(card.at.getHours()))
-										color: Theme.text; font { family: Theme.font; pixelSize: 13; features: { "tnum": 1 } }
+										color: Theme.text; font { family: Theme.font; weight: Font.Medium; pixelSize: 13; features: { "tnum": 1 } }
 									}
 									MouseArea {
 										id: drag
@@ -409,7 +409,7 @@ ShellRoot {
 			// ---- Alarms ----
 			Page {
 				index: 1
-				Text { visible: win.alarms.length === 0; anchors.centerIn: parent; text: "No alarms. Press + to add one."; color: Theme.text2; font { family: Theme.font; pixelSize: 13 } }
+				Text { visible: win.alarms.length === 0; anchors.centerIn: parent; text: "No alarms. Press + to add one."; color: Theme.text2; font { family: Theme.font; weight: Font.Medium; pixelSize: 13 } }
 				Flickable {
 					anchors.fill: parent; clip: true
 					contentHeight: alarmFlow.height + 30
@@ -428,10 +428,10 @@ ShellRoot {
 								Row {
 									x: 16; y: 12; spacing: 4
 									Text { text: win.clockText(al.modelData.h, al.modelData.m); color: Theme.text; font { family: Theme.font; pixelSize: 38; weight: Font.Light; features: { "tnum": 1 } } }
-									Text { text: win.ampm(al.modelData.h); color: Theme.text; anchors.baseline: parent.children[0].baseline; font { family: Theme.font; pixelSize: 15; weight: Font.Medium } }
+									Text { text: win.ampm(al.modelData.h); color: Theme.text; anchors.baseline: parent.children[0].baseline; font { family: Theme.font; pixelSize: 15; weight: Font.DemiBold } }
 								}
-								Text { x: 16; y: 64; width: 120; elide: Text.ElideRight; text: al.modelData.label || "Alarm"; color: Theme.text; font { family: Theme.font; pixelSize: 13; weight: Font.Medium } }
-								Text { x: 16; y: 84; width: 164; elide: Text.ElideRight; text: win.repeatText(al.modelData.days); color: Theme.text2; font { family: Theme.font; pixelSize: 11 } }
+								Text { x: 16; y: 64; width: 120; elide: Text.ElideRight; text: al.modelData.label || "Alarm"; color: Theme.text; font { family: Theme.font; pixelSize: 13; weight: Font.DemiBold } }
+								Text { x: 16; y: 84; width: 164; elide: Text.ElideRight; text: win.repeatText(al.modelData.days); color: Theme.text2; font { family: Theme.font; weight: Font.Medium; pixelSize: 11 } }
 								UiSwitch { anchors { right: parent.right; top: parent.top; margins: 14 } on: win.live(al.modelData); onToggled: v => win.saveAlarm(Object.assign({}, al.modelData, { on: v })) }
 							}
 						}
@@ -475,10 +475,10 @@ ShellRoot {
 								required property int index
 								readonly property real a: (index + 1) * Math.PI / 6
 								x: parent.width / 2 + Math.sin(a) * parent.width * 0.37 - width / 2; y: parent.height / 2 - Math.cos(a) * parent.height * 0.37 - height / 2
-								text: (index + 1) * 5; color: Theme.text; font { family: Theme.font; pixelSize: 15; weight: Font.Medium }
+								text: (index + 1) * 5; color: Theme.text; font { family: Theme.font; pixelSize: 15; weight: Font.DemiBold }
 							}
 						}
-						Text { anchors.horizontalCenter: parent.horizontalCenter; y: parent.height * 0.64; text: win.swText(win.swNow); color: Theme.text; font { family: Theme.font; pixelSize: 16; features: { "tnum": 1 } } }
+						Text { anchors.horizontalCenter: parent.horizontalCenter; y: parent.height * 0.64; text: win.swText(win.swNow); color: Theme.text; font { family: Theme.font; weight: Font.Medium; pixelSize: 16; features: { "tnum": 1 } } }
 						// lap hand, then the main hand
 						Rectangle { visible: win.laps.length > 0; width: 2; height: parent.height / 2 - 10; x: parent.width / 2 - 1; y: 10; radius: 1; color: "#3b8dff"; antialiasing: true; transformOrigin: Item.Bottom; rotation: (win.swNow - win.lapBase) / 60000 * 360 }
 						Rectangle { width: 2; height: parent.height / 2 - 10; x: parent.width / 2 - 1; y: 10; radius: 1; color: "#ff9f0a"; antialiasing: true; transformOrigin: Item.Bottom; rotation: win.swNow / 60000 * 360 }
@@ -502,7 +502,7 @@ ShellRoot {
 							Behavior on color { ColorAnimation { duration: Theme.fast } }
 							scale: sbm.pressed ? 0.95 : 1
 							Behavior on scale { NumberAnimation { duration: Theme.fast; easing.type: Easing.OutCubic } }
-							Text { anchors.centerIn: parent; text: sb.go ? (win.swRunning ? "Stop" : "Start") : (win.swRunning || win.swNow === 0 ? "Lap" : "Reset"); color: sb.go ? (Theme.dark ? Qt.lighter(sb.tint, 1.2) : Qt.darker(sb.tint, 1.2)) : Theme.text; font { family: Theme.font; pixelSize: 14; weight: Font.Medium } }
+							Text { anchors.centerIn: parent; text: sb.go ? (win.swRunning ? "Stop" : "Start") : (win.swRunning || win.swNow === 0 ? "Lap" : "Reset"); color: sb.go ? (Theme.dark ? Qt.lighter(sb.tint, 1.2) : Qt.darker(sb.tint, 1.2)) : Theme.text; font { family: Theme.font; pixelSize: 14; weight: Font.DemiBold } }
 							MouseArea { id: sbm; anchors.fill: parent; onClicked: sb.go ? win.swToggle() : (sb.off ? 0 : win.swLap()) }
 						}
 					}
@@ -521,8 +521,8 @@ ShellRoot {
 						required property int index
 						readonly property color tint: index === 0 ? Theme.text : modelData === lapList.fastest ? "#30d158" : modelData === lapList.slowest ? "#ff453a" : Theme.text
 						width: lapList.width; height: 36
-						Text { anchors.verticalCenter: parent.verticalCenter; text: "Lap " + (lapList.count - lapRow.index); color: lapRow.tint; font { family: Theme.font; pixelSize: 14 } }
-						Text { anchors { verticalCenter: parent.verticalCenter; right: parent.right } text: win.swText(lapRow.modelData); color: lapRow.tint; font { family: Theme.font; pixelSize: 14; features: { "tnum": 1 } } }
+						Text { anchors.verticalCenter: parent.verticalCenter; text: "Lap " + (lapList.count - lapRow.index); color: lapRow.tint; font { family: Theme.font; weight: Font.Medium; pixelSize: 14 } }
+						Text { anchors { verticalCenter: parent.verticalCenter; right: parent.right } text: win.swText(lapRow.modelData); color: lapRow.tint; font { family: Theme.font; weight: Font.Medium; pixelSize: 14; features: { "tnum": 1 } } }
 						Rectangle { anchors.bottom: parent.bottom; width: parent.width; height: 1; color: win.sep }
 					}
 				}
@@ -537,7 +537,7 @@ ShellRoot {
 					Column {
 						id: timerCol
 						x: 20; width: parent.width - 40; spacing: 16
-						Text { visible: win.timers.length === 0; text: "No timers running. Press + or start a recent one."; color: Theme.text2; font { family: Theme.font; pixelSize: 13 } }
+						Text { visible: win.timers.length === 0; text: "No timers running. Press + or start a recent one."; color: Theme.text2; font { family: Theme.font; weight: Font.Medium; pixelSize: 13 } }
 						Flow {
 							width: parent.width; spacing: 14
 							add: Transition { NumberAnimation { property: "opacity"; from: 0; to: 1; duration: Theme.normal } NumberAnimation { property: "scale"; from: 0.94; to: 1; duration: Theme.normal; easing.type: Easing.OutCubic } }
@@ -566,10 +566,10 @@ ShellRoot {
 											anchors { horizontalCenter: parent.horizontalCenter; bottom: parent.bottom; bottomMargin: 26 } spacing: 3
 											visible: !tm.paused
 											Ico { name: "bell"; size: 10; color: Theme.text2; anchors.verticalCenter: parent.verticalCenter }
-											Text { text: Qt.formatTime(new Date(tm.modelData.end), win.h24 ? "HH:mm" : "h:mm AP"); color: Theme.text2; font { family: Theme.font; pixelSize: 10 } }
+											Text { text: Qt.formatTime(new Date(tm.modelData.end), win.h24 ? "HH:mm" : "h:mm AP"); color: Theme.text2; font { family: Theme.font; weight: Font.Medium; pixelSize: 10 } }
 										}
 									}
-									Text { anchors.horizontalCenter: parent.horizontalCenter; y: 158; width: parent.width - 24; horizontalAlignment: Text.AlignHCenter; elide: Text.ElideRight; text: tm.modelData.label || win.spanWords(tm.modelData.total); color: Theme.text2; font { family: Theme.font; pixelSize: 12; weight: Font.Medium } }
+									Text { anchors.horizontalCenter: parent.horizontalCenter; y: 158; width: parent.width - 24; horizontalAlignment: Text.AlignHCenter; elide: Text.ElideRight; text: tm.modelData.label || win.spanWords(tm.modelData.total); color: Theme.text2; font { family: Theme.font; pixelSize: 12; weight: Font.DemiBold } }
 									Row {
 										anchors { horizontalCenter: parent.horizontalCenter; bottom: parent.bottom; bottomMargin: 12 } spacing: 8
 										UiButton { text: "Cancel"; height: 28; fontSize: 12; onClicked: win.dropTimer(tm.modelData.id) }
@@ -578,7 +578,7 @@ ShellRoot {
 								}
 							}
 						}
-						Text { text: "Recents"; color: Theme.text; font { family: Theme.font; pixelSize: 15; weight: Font.DemiBold } }
+						Text { text: "Recents"; color: Theme.text; font { family: Theme.font; pixelSize: 15; weight: Font.Bold } }
 						Column {
 							width: Math.min(parent.width, 460)
 							Repeater {
@@ -588,7 +588,7 @@ ShellRoot {
 									required property int modelData
 									width: parent.width; height: 48
 									Text { anchors.verticalCenter: parent.verticalCenter; text: win.span(rc.modelData); color: Theme.text; font { family: Theme.font; pixelSize: 24; weight: Font.Light; features: { "tnum": 1 } } }
-									Text { x: 110; anchors.verticalCenter: parent.verticalCenter; text: win.spanWords(rc.modelData); color: Theme.text2; font { family: Theme.font; pixelSize: 12 } }
+									Text { x: 110; anchors.verticalCenter: parent.verticalCenter; text: win.spanWords(rc.modelData); color: Theme.text2; font { family: Theme.font; weight: Font.Medium; pixelSize: 12 } }
 									UiButton { anchors { right: parent.right; verticalCenter: parent.verticalCenter } text: "Start"; height: 28; fontSize: 12; kind: "tint"; tint: "#30d158"; onClicked: win.startTimer(rc.modelData, "", "Radar") }
 									Rectangle { anchors.bottom: parent.bottom; width: parent.width; height: 1; color: win.sep }
 								}
@@ -604,7 +604,7 @@ ShellRoot {
 				cardWidth: 340; cardHeight: 440
 				property string query: ""
 				onOpenChanged: if (open) { cityField.text = ""; query = ""; cityField.input.forceActiveFocus() }
-				Text { x: 20; y: 16; text: "Choose a city"; color: Theme.text; font { family: Theme.font; pixelSize: 15; weight: Font.DemiBold } }
+				Text { x: 20; y: 16; text: "Choose a city"; color: Theme.text; font { family: Theme.font; pixelSize: 15; weight: Font.Bold } }
 				UiField { id: cityField; x: 16; y: 46; width: parent.width - 32; icon: "search"; hint: "Search"; onEdited: t => citySheet.query = t.toLowerCase() }
 				ListView {
 					anchors { fill: parent; topMargin: 86; bottomMargin: 56; leftMargin: 10; rightMargin: 10 }
@@ -615,8 +615,8 @@ ShellRoot {
 						required property var modelData
 						width: ListView.view.width; height: 32; radius: 8
 						color: crm.containsMouse ? Theme.fill : "transparent"
-						Text { x: 10; anchors.verticalCenter: parent.verticalCenter; text: cr.modelData[0]; color: Theme.text; font { family: Theme.font; pixelSize: 13 } }
-						Text { anchors { right: parent.right; rightMargin: 10; verticalCenter: parent.verticalCenter } text: cr.modelData[1].split("/")[0]; color: Theme.text2; font { family: Theme.font; pixelSize: 11 } }
+						Text { x: 10; anchors.verticalCenter: parent.verticalCenter; text: cr.modelData[0]; color: Theme.text; font { family: Theme.font; weight: Font.Medium; pixelSize: 13 } }
+						Text { anchors { right: parent.right; rightMargin: 10; verticalCenter: parent.verticalCenter } text: cr.modelData[1].split("/")[0]; color: Theme.text2; font { family: Theme.font; weight: Font.Medium; pixelSize: 11 } }
 						MouseArea { id: crm; anchors.fill: parent; hoverEnabled: true; onClicked: { win.set("cities", win.cityNames.concat([cr.modelData[0]])); citySheet.close() } }
 					}
 				}
@@ -634,7 +634,7 @@ ShellRoot {
 					labelField.text = draft.label; open = true
 				}
 				function patch(p) { draft = Object.assign({}, draft, p) }
-				Text { x: 20; y: 16; text: alarmSheet.isNew ? "Add Alarm" : "Edit Alarm"; color: Theme.text; font { family: Theme.font; pixelSize: 15; weight: Font.DemiBold } }
+				Text { x: 20; y: 16; text: alarmSheet.isNew ? "Add Alarm" : "Edit Alarm"; color: Theme.text; font { family: Theme.font; pixelSize: 15; weight: Font.Bold } }
 				Row {
 					anchors.horizontalCenter: parent.horizontalCenter; y: 52; spacing: 8
 					NumBox { unit: "hour"; min: win.h24 ? 0 : 1; max: win.h24 ? 23 : 12; value: win.h24 ? alarmSheet.draft.h : (alarmSheet.draft.h + 11) % 12 + 1; onMoved: v => alarmSheet.patch({ h: win.h24 ? v : (v % 12) + (alarmSheet.draft.h >= 12 ? 12 : 0) }) }
@@ -646,12 +646,12 @@ ShellRoot {
 					x: 20; y: 136; width: parent.width - 40; spacing: 12
 					Row {
 						spacing: 10
-						Text { width: 60; text: "Label"; color: Theme.text2; anchors.verticalCenter: parent.verticalCenter; font { family: Theme.font; pixelSize: 13 } }
+						Text { width: 60; text: "Label"; color: Theme.text2; anchors.verticalCenter: parent.verticalCenter; font { family: Theme.font; weight: Font.Medium; pixelSize: 13 } }
 						UiField { id: labelField; width: 270; hint: "Alarm"; onEdited: t => alarmSheet.patch({ label: t }) }
 					}
 					Row {
 						spacing: 10
-						Text { width: 60; text: "Repeat"; color: Theme.text2; anchors.verticalCenter: parent.verticalCenter; font { family: Theme.font; pixelSize: 13 } }
+						Text { width: 60; text: "Repeat"; color: Theme.text2; anchors.verticalCenter: parent.verticalCenter; font { family: Theme.font; weight: Font.Medium; pixelSize: 13 } }
 						Row {
 							spacing: 5
 							Repeater {
@@ -663,7 +663,7 @@ ShellRoot {
 									width: 34; height: 34; radius: 17
 									color: on ? Theme.accent : Theme.fill
 									Behavior on color { ColorAnimation { duration: Theme.fast } }
-									Text { anchors.centerIn: parent; text: win.dayNames[dayDot.index][0]; color: dayDot.on ? "#ffffff" : Theme.text; font { family: Theme.font; pixelSize: 12; weight: Font.DemiBold } }
+									Text { anchors.centerIn: parent; text: win.dayNames[dayDot.index][0]; color: dayDot.on ? "#ffffff" : Theme.text; font { family: Theme.font; pixelSize: 12; weight: Font.Bold } }
 									MouseArea { anchors.fill: parent; onClicked: { const d = (alarmSheet.draft.days || []).slice(); const i = d.indexOf(dayDot.index); if (i >= 0) d.splice(i, 1); else d.push(dayDot.index); alarmSheet.patch({ days: d }) } }
 								}
 							}
@@ -671,14 +671,14 @@ ShellRoot {
 					}
 					Row {
 						spacing: 10
-						Text { width: 60; text: "Sound"; color: Theme.text2; anchors.verticalCenter: parent.verticalCenter; font { family: Theme.font; pixelSize: 13 } }
+						Text { width: 60; text: "Sound"; color: Theme.text2; anchors.verticalCenter: parent.verticalCenter; font { family: Theme.font; weight: Font.Medium; pixelSize: 13 } }
 						UiSeg { model: win.sounds; pad: 9; fontSize: 11; current: Math.max(0, win.sounds.indexOf(alarmSheet.draft.sound)); onPicked: i => { alarmSheet.patch({ sound: win.sounds[i] }); Quickshell.execDetached(["wacos-clockd", "--preview", win.sounds[i]]) } }
 					}
 					Row {
 						spacing: 10
-						Text { width: 60; text: "Snooze"; color: Theme.text2; anchors.verticalCenter: parent.verticalCenter; font { family: Theme.font; pixelSize: 13 } }
+						Text { width: 60; text: "Snooze"; color: Theme.text2; anchors.verticalCenter: parent.verticalCenter; font { family: Theme.font; weight: Font.Medium; pixelSize: 13 } }
 						UiSwitch { on: alarmSheet.draft.snooze !== false; onToggled: v => alarmSheet.patch({ snooze: v }) }
-						Text { text: "9 minutes"; color: Theme.text2; anchors.verticalCenter: parent.verticalCenter; font { family: Theme.font; pixelSize: 12 } }
+						Text { text: "9 minutes"; color: Theme.text2; anchors.verticalCenter: parent.verticalCenter; font { family: Theme.font; weight: Font.Medium; pixelSize: 12 } }
 					}
 				}
 				UiButton { visible: !alarmSheet.isNew; anchors { left: parent.left; bottom: parent.bottom; margins: 14 } text: "Delete Alarm"; kind: "tint"; tint: "#ff453a"; onClicked: { win.dropAlarm(alarmSheet.draft.id); alarmSheet.close() } }
@@ -697,14 +697,14 @@ ShellRoot {
 				property int s: 0
 				property string sound: "Radar"
 				onOpenChanged: if (open) timerLabel.text = ""
-				Text { x: 20; y: 16; text: "Custom Timer"; color: Theme.text; font { family: Theme.font; pixelSize: 15; weight: Font.DemiBold } }
+				Text { x: 20; y: 16; text: "Custom Timer"; color: Theme.text; font { family: Theme.font; pixelSize: 15; weight: Font.Bold } }
 				Row {
 					anchors.horizontalCenter: parent.horizontalCenter; y: 52; spacing: 8
 					NumBox { unit: "hours"; max: 23; value: timerSheet.h; onMoved: v => timerSheet.h = v }
 					NumBox { unit: "min"; value: timerSheet.m; onMoved: v => timerSheet.m = v }
 					NumBox { unit: "sec"; value: timerSheet.s; onMoved: v => timerSheet.s = v }
 				}
-				Text { x: 20; y: 132; text: "Presets"; color: Theme.text2; font { family: Theme.font; pixelSize: 12 } }
+				Text { x: 20; y: 132; text: "Presets"; color: Theme.text2; font { family: Theme.font; weight: Font.Medium; pixelSize: 12 } }
 				Flow {
 					x: 20; y: 152; width: parent.width - 40; spacing: 6
 					Repeater {
@@ -715,11 +715,11 @@ ShellRoot {
 				Column {
 					x: 20; y: 222; spacing: 10
 					Row { spacing: 10
-						Text { width: 110; text: "Label"; color: Theme.text2; anchors.verticalCenter: parent.verticalCenter; font { family: Theme.font; pixelSize: 13 } }
+						Text { width: 110; text: "Label"; color: Theme.text2; anchors.verticalCenter: parent.verticalCenter; font { family: Theme.font; weight: Font.Medium; pixelSize: 13 } }
 						UiField { id: timerLabel; width: 240; hint: "Timer" }
 					}
 					Row { spacing: 10
-						Text { width: 110; text: "When timer ends"; color: Theme.text2; anchors.verticalCenter: parent.verticalCenter; font { family: Theme.font; pixelSize: 13 } }
+						Text { width: 110; text: "When timer ends"; color: Theme.text2; anchors.verticalCenter: parent.verticalCenter; font { family: Theme.font; weight: Font.Medium; pixelSize: 13 } }
 						UiSeg { model: win.sounds; pad: 7; fontSize: 11; current: Math.max(0, win.sounds.indexOf(timerSheet.sound)); onPicked: i => { timerSheet.sound = win.sounds[i]; Quickshell.execDetached(["wacos-clockd", "--preview", win.sounds[i]]) } }
 					}
 				}
@@ -741,8 +741,8 @@ ShellRoot {
 					anchors.horizontalCenter: parent.horizontalCenter; y: 24; name: "bell"; size: 40; color: "#ff9f0a"
 					SequentialAnimation on rotation { running: ringSheet.open; loops: Animation.Infinite; NumberAnimation { to: 14; duration: 90 } NumberAnimation { to: -14; duration: 180 } NumberAnimation { to: 0; duration: 90 } PauseAnimation { duration: 500 } }
 				}
-				Text { anchors.horizontalCenter: parent.horizontalCenter; y: 78; text: win.ringing ? (win.ringing.label || (win.ringing.kind === "timer" ? "Timer" : "Alarm")) : ""; color: Theme.text; font { family: Theme.font; pixelSize: 18; weight: Font.DemiBold } }
-				Text { anchors.horizontalCenter: parent.horizontalCenter; y: 106; text: win.ringing ? (win.ringing.kind === "timer" ? "Timer finished" : win.ringing.time || "") : ""; color: Theme.text2; font { family: Theme.font; pixelSize: 13 } }
+				Text { anchors.horizontalCenter: parent.horizontalCenter; y: 78; text: win.ringing ? (win.ringing.label || (win.ringing.kind === "timer" ? "Timer" : "Alarm")) : ""; color: Theme.text; font { family: Theme.font; pixelSize: 18; weight: Font.Bold } }
+				Text { anchors.horizontalCenter: parent.horizontalCenter; y: 106; text: win.ringing ? (win.ringing.kind === "timer" ? "Timer finished" : win.ringing.time || "") : ""; color: Theme.text2; font { family: Theme.font; weight: Font.Medium; pixelSize: 13 } }
 				Row {
 					anchors { horizontalCenter: parent.horizontalCenter; bottom: parent.bottom; bottomMargin: 20 } spacing: 10
 					UiButton { visible: !!win.ringing && win.ringing.kind === "alarm" && win.ringing.snooze !== false; text: "Snooze"; width: 110; height: 36; onClicked: win.stopRing(true) }

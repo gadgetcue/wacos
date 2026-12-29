@@ -78,21 +78,21 @@ ShellRoot {
 							Connections { target: win; function onQrChanged() { code.requestPaint() } }
 						}
 					}
-					Text { width: parent.width; horizontalAlignment: Text.AlignHCenter; wrapMode: Text.WordWrap; text: win.online ? "Scan with a phone on the same Wi-Fi" : "Connect this computer to the same Wi-Fi as the other device"; color: Theme.text; font { family: Theme.font; pixelSize: 12; weight: Font.Medium } }
-					Text { width: parent.width; horizontalAlignment: Text.AlignHCenter; wrapMode: Text.WrapAnywhere; text: win.url; color: Theme.text2; font { family: Theme.font; pixelSize: 10 } }
+					Text { width: parent.width; horizontalAlignment: Text.AlignHCenter; wrapMode: Text.WordWrap; text: win.online ? "Scan with a phone on the same Wi-Fi" : "Connect this computer to the same Wi-Fi as the other device"; color: Theme.text; font { family: Theme.font; pixelSize: 12; weight: Font.DemiBold } }
+					Text { width: parent.width; horizontalAlignment: Text.AlignHCenter; wrapMode: Text.WrapAnywhere; text: win.url; color: Theme.text2; font { family: Theme.font; weight: Font.Medium; pixelSize: 10 } }
 					UiButton { anchors.horizontalCenter: parent.horizontalCenter; text: "Copy Link"; icon: "copy"; height: 30; fontSize: 12; enabled: win.url !== ""; onClicked: win.launch(["wl-copy", "--", win.url]) }
 				}
 			}
 
 			Item {
 				anchors { left: left.right; right: parent.right; top: parent.top; bottom: parent.bottom; leftMargin: 18; rightMargin: 18; topMargin: 14; bottomMargin: 14 }
-				Text { text: "Files to Send"; color: Theme.text; font { family: Theme.font; pixelSize: 17; weight: Font.Bold } }
+				Text { text: "Files to Send"; color: Theme.text; font { family: Theme.font; pixelSize: 17; weight: Font.ExtraBold } }
 				UiButton { anchors.right: parent.right; y: -3; text: "Add Files…"; icon: "plus"; height: 30; fontSize: 12; onClicked: picker.open([], p => win.add([p])) }
 				Rectangle {
 					id: box
 					y: 36; width: parent.width; height: parent.height - 190; radius: 22; color: drop.containsDrag ? Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.15) : win.card
 					Behavior on color { ColorAnimation { duration: Theme.fast } }
-					Text { anchors.centerIn: parent; visible: win.files.length === 0; horizontalAlignment: Text.AlignHCenter; text: "Drop files here\nor use Add Files"; color: Theme.text2; lineHeight: 1.3; font { family: Theme.font; pixelSize: 12 } }
+					Text { anchors.centerIn: parent; visible: win.files.length === 0; horizontalAlignment: Text.AlignHCenter; text: "Drop files here\nor use Add Files"; color: Theme.text2; lineHeight: 1.3; font { family: Theme.font; weight: Font.Medium; pixelSize: 12 } }
 					ListView {
 						anchors { fill: parent; margins: 8 }
 						clip: true; model: win.files
@@ -102,13 +102,13 @@ ShellRoot {
 							required property string modelData
 							width: ListView.view.width; height: 36
 							Ico { x: 6; anchors.verticalCenter: parent.verticalCenter; name: "doc"; size: 16; color: Theme.accent }
-							Text { x: 30; width: parent.width - 70; anchors.verticalCenter: parent.verticalCenter; elide: Text.ElideMiddle; text: fr.modelData.split("/").pop(); color: Theme.text; font { family: Theme.font; pixelSize: 13 } }
+							Text { x: 30; width: parent.width - 70; anchors.verticalCenter: parent.verticalCenter; elide: Text.ElideMiddle; text: fr.modelData.split("/").pop(); color: Theme.text; font { family: Theme.font; weight: Font.Medium; pixelSize: 13 } }
 							UiTool { anchors { right: parent.right; verticalCenter: parent.verticalCenter } icon: "x"; onClicked: win.drop(fr.modelData) }
 						}
 					}
 					DropArea { id: drop; anchors.fill: parent; onDropped: d => { if (d.hasUrls) win.add(d.urls.map(u => decodeURIComponent(String(u).replace("file://", "")))) } }
 				}
-				Text { id: st; anchors { top: box.bottom; topMargin: 10 } width: parent.width; elide: Text.ElideMiddle; text: win.status; color: Theme.text; font { family: Theme.font; pixelSize: 12; weight: Font.DemiBold } }
+				Text { id: st; anchors { top: box.bottom; topMargin: 10 } width: parent.width; elide: Text.ElideMiddle; text: win.status; color: Theme.text; font { family: Theme.font; pixelSize: 12; weight: Font.Bold } }
 				ListView {
 					anchors { top: st.bottom; topMargin: 6; left: parent.left; right: parent.right; bottom: parent.bottom }
 					clip: true; model: win.log
@@ -116,7 +116,7 @@ ShellRoot {
 						id: lg
 						required property var modelData
 						width: ListView.view.width; height: 28
-						Text { width: parent.width - 80; anchors.verticalCenter: parent.verticalCenter; elide: Text.ElideMiddle; text: lg.modelData.text; color: Theme.text2; font { family: Theme.font; pixelSize: 12 } }
+						Text { width: parent.width - 80; anchors.verticalCenter: parent.verticalCenter; elide: Text.ElideMiddle; text: lg.modelData.text; color: Theme.text2; font { family: Theme.font; weight: Font.Medium; pixelSize: 12 } }
 						UiButton { visible: lg.modelData.path !== ""; anchors { right: parent.right; verticalCenter: parent.verticalCenter } text: "Show"; height: 24; fontSize: 11; onClicked: win.launch(["wacos-app", "files", lg.modelData.path]) }
 					}
 				}

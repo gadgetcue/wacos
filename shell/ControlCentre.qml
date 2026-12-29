@@ -157,14 +157,14 @@ Item {
 			Text {
 				width: parent.width; elide: Text.ElideRight
 				text: tg.split ? tg.title.slice(0, tg.space) : tg.title
-				color: "#ffffff"; font { family: Theme.font; pixelSize: 14; weight: Font.Bold }
+				color: "#ffffff"; font { family: Theme.font; pixelSize: 14; weight: Font.ExtraBold }
 				fontSizeMode: Text.HorizontalFit; minimumPixelSize: 11
 			}
 			Text {
 				width: parent.width; elide: Text.ElideRight
 				visible: text.length > 0
 				text: tg.split ? tg.title.slice(tg.space + 1) : tg.sub
-				color: "#ffffff"; opacity: 175 / 255; font { family: Theme.font; pixelSize: 12 }
+				color: "#ffffff"; opacity: 175 / 255; font { family: Theme.font; weight: Font.Medium; pixelSize: 12 }
 				fontSizeMode: Text.HorizontalFit; minimumPixelSize: 10
 			}
 		}
@@ -184,7 +184,7 @@ Item {
 		width: cc.width
 		height: cc.unit
 		radius: 26
-		Text { x: 20; y: 9; text: sl.title; color: "#ffffff"; font { family: Theme.font; pixelSize: 14; weight: Font.Bold } }
+		Text { x: 20; y: 9; text: sl.title; color: "#ffffff"; font { family: Theme.font; pixelSize: 14; weight: Font.ExtraBold } }
 		Item {
 			id: track
 			x: 36; y: 40; height: 6
@@ -247,8 +247,8 @@ Item {
 		Column {
 			x: 72; y: 38 - height / 2
 			width: tPlay.width - 84
-			Text { width: parent.width; elide: Text.ElideRight; text: cc.player && cc.player.trackTitle ? cc.player.trackTitle : "Not Playing"; color: "#ffffff"; font { family: Theme.font; pixelSize: 14; weight: Font.Bold } fontSizeMode: Text.HorizontalFit; minimumPixelSize: 11 }
-			Text { width: parent.width; elide: Text.ElideRight; visible: text.length > 0; text: cc.player && cc.player.trackArtist ? cc.player.trackArtist : ""; color: "#ffffff"; opacity: 150 / 255; font { family: Theme.font; pixelSize: 13 } }
+			Text { width: parent.width; elide: Text.ElideRight; text: cc.player && cc.player.trackTitle ? cc.player.trackTitle : "Not Playing"; color: "#ffffff"; font { family: Theme.font; pixelSize: 14; weight: Font.ExtraBold } fontSizeMode: Text.HorizontalFit; minimumPixelSize: 11 }
+			Text { width: parent.width; elide: Text.ElideRight; visible: text.length > 0; text: cc.player && cc.player.trackArtist ? cc.player.trackArtist : ""; color: "#ffffff"; opacity: 150 / 255; font { family: Theme.font; weight: Font.Medium; pixelSize: 13 } }
 		}
 		Repeater {
 			model: [["rew", -42, () => { if (cc.player) cc.player.previous() }],
@@ -409,7 +409,7 @@ Item {
 			Rectangle {
 				visible: cc.catalogue[ed.modelData.id].sizes.length > 1
 				x: parent.width - 15; y: parent.height - 15; width: 20; height: 20; radius: 10; color: "#d0d0d4"
-				Text { anchors.centerIn: parent; text: "⤡"; color: "#1c1c1e"; font { pixelSize: 12; weight: Font.Bold } }
+				Text { anchors.centerIn: parent; text: "⤡"; color: "#1c1c1e"; font { pixelSize: 12; weight: Font.ExtraBold } }
 				MouseArea {
 					anchors { fill: parent; margins: -3 }
 					onClicked: {
@@ -432,10 +432,10 @@ Item {
 		Rectangle {
 			x: 10; y: parent.height - 30; width: reset.implicitWidth + 20; height: 22; radius: 11
 			color: rm.containsMouse ? Qt.rgba(1, 1, 1, 70 / 255) : Qt.rgba(1, 1, 1, 40 / 255)
-			Text { id: reset; anchors.centerIn: parent; text: "Reset to Default"; color: "#ffffff"; font { family: Theme.font; pixelSize: 11 } }
+			Text { id: reset; anchors.centerIn: parent; text: "Reset to Default"; color: "#ffffff"; font { family: Theme.font; weight: Font.Medium; pixelSize: 11 } }
 			MouseArea { id: rm; anchors.fill: parent; hoverEnabled: true; onClicked: cc.save(null) }
 		}
-		Text { x: 14; y: 9; text: tAdd.missing.length ? "Add a Control" : "Every control is on the panel"; color: "#ffffff"; font { family: Theme.font; pixelSize: 12; weight: Font.Bold } }
+		Text { x: 14; y: 9; text: tAdd.missing.length ? "Add a Control" : "Every control is on the panel"; color: "#ffffff"; font { family: Theme.font; pixelSize: 12; weight: Font.ExtraBold } }
 		Flow {
 			id: addFlow
 			x: 10; y: 30; width: parent.width - 20; spacing: 6
@@ -446,7 +446,7 @@ Item {
 					required property var modelData
 					width: ct.implicitWidth + 20; height: 24; radius: 12
 					color: cm.containsMouse ? Qt.rgba(1, 1, 1, 70 / 255) : Qt.rgba(1, 1, 1, 40 / 255)
-					Text { id: ct; anchors.centerIn: parent; text: "+ " + cc.catalogue[chip.modelData].name; color: "#ffffff"; font { family: Theme.font; pixelSize: 11 } }
+					Text { id: ct; anchors.centerIn: parent; text: "+ " + cc.catalogue[chip.modelData].name; color: "#ffffff"; font { family: Theme.font; weight: Font.Medium; pixelSize: 11 } }
 					MouseArea { id: cm; anchors.fill: parent; hoverEnabled: true; onClicked: cc.save(cc.layout.concat([{ id: chip.modelData, size: cc.catalogue[chip.modelData].sizes[0] }])) }
 				}
 			}
@@ -457,7 +457,7 @@ Item {
 		id: tEdit
 		x: (cc.width - width) / 2; y: cc.places.rows * cc.step
 		width: 124; height: 28
-		Text { anchors.centerIn: parent; text: cc.editing ? "Done" : "Edit Controls"; color: "#ffffff"; font { family: Theme.font; pixelSize: 12 } }
+		Text { anchors.centerIn: parent; text: cc.editing ? "Done" : "Edit Controls"; color: "#ffffff"; font { family: Theme.font; weight: Font.Medium; pixelSize: 12 } }
 		MouseArea { anchors.fill: parent; onClicked: cc.editing = !cc.editing }
 	}
 }

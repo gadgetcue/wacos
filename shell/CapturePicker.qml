@@ -180,7 +180,7 @@ PanelWindow {
 				anchors.horizontalCenter: parent.horizontalCenter
 				y: parent.y + parent.height + 32 < pick.height ? parent.height + 8 : parent.height - 30
 				width: dim.implicitWidth + 16; height: 22; radius: 11; color: Qt.rgba(0, 0, 0, 0.66)
-				Text { id: dim; anchors.centerIn: parent; text: Math.round(pick.sel.width * pick.k) + " × " + Math.round(pick.sel.height * pick.k); color: "#ffffff"; font { family: Theme.font; pixelSize: 12; features: ({ tnum: 1 }) } }
+				Text { id: dim; anchors.centerIn: parent; text: Math.round(pick.sel.width * pick.k) + " × " + Math.round(pick.sel.height * pick.k); color: "#ffffff"; font { family: Theme.font; weight: Font.Medium; pixelSize: 12; features: ({ tnum: 1 }) } }
 			}
 		}
 
@@ -188,7 +188,7 @@ PanelWindow {
 			visible: !pick.has && pick.kind === "area" && drag.part === ""
 			anchors.horizontalCenter: parent.horizontalCenter; y: parent.height * 0.4
 			text: pick.adjust ? "Drag to select, then Return  ·  Esc cancels" : "Drag to select, release to capture  ·  Esc cancels"
-			color: "#ffffff"; style: Text.Outline; styleColor: "#80000000"; font { family: Theme.font; pixelSize: 15 }
+			color: "#ffffff"; style: Text.Outline; styleColor: "#80000000"; font { family: Theme.font; weight: Font.Medium; pixelSize: 15 }
 		}
 
 		// ---------- size and ratio chips ----------
@@ -200,7 +200,7 @@ PanelWindow {
 			width: label.implicitWidth + 22; height: 26; radius: 13
 			color: lit ? Theme.accent : Qt.rgba(0.1, 0.1, 0.12, cm.containsMouse ? 0.92 : 0.76)
 			border { width: 1; color: Qt.rgba(1, 1, 1, 0.18) }
-			Text { id: label; anchors.centerIn: parent; text: chip.text; color: "#ffffff"; font { family: Theme.font; pixelSize: 12 } }
+			Text { id: label; anchors.centerIn: parent; text: chip.text; color: "#ffffff"; font { family: Theme.font; weight: Font.Medium; pixelSize: 12 } }
 			MouseArea { id: cm; anchors.fill: parent; hoverEnabled: true; acceptedButtons: Qt.LeftButton | Qt.RightButton; onClicked: e => chip.picked(e.button) }
 		}
 		Flow {
@@ -282,14 +282,14 @@ PanelWindow {
 					id: options
 					width: optText.implicitWidth + 40; height: 34; radius: 10
 					color: pick.optionsOpen || om.containsMouse ? Qt.rgba(1, 1, 1, 0.12) : "transparent"
-					Text { id: optText; x: 10; anchors.verticalCenter: parent.verticalCenter; text: "Options"; color: "#ffffff"; font { family: Theme.font; pixelSize: 13 } }
+					Text { id: optText; x: 10; anchors.verticalCenter: parent.verticalCenter; text: "Options"; color: "#ffffff"; font { family: Theme.font; weight: Font.Medium; pixelSize: 13 } }
 					CaptureGlyph { anchors { right: parent.right; rightMargin: 8; verticalCenter: parent.verticalCenter } name: "caret"; size: 14 }
 					MouseArea { id: om; anchors.fill: parent; hoverEnabled: true; onClicked: pick.optionsOpen = !pick.optionsOpen }
 				}
 				Rectangle {
 					width: goText.implicitWidth + 30; height: 30; radius: 15; y: 2
 					color: gm.pressed ? Qt.rgba(1, 1, 1, 0.3) : Qt.rgba(1, 1, 1, 0.18)
-					Text { id: goText; anchors.centerIn: parent; text: pick.record ? "Record" : "Capture"; color: "#ffffff"; font { family: Theme.font; pixelSize: 13; weight: Font.Medium } }
+					Text { id: goText; anchors.centerIn: parent; text: pick.record ? "Record" : "Capture"; color: "#ffffff"; font { family: Theme.font; pixelSize: 13; weight: Font.DemiBold } }
 					MouseArea { id: gm; anchors.fill: parent; onClicked: pick.go() }
 				}
 			}
@@ -304,10 +304,10 @@ PanelWindow {
 			width: 230; height: 24; radius: 6
 			color: hm.containsMouse ? Theme.accent : "transparent"
 			CaptureGlyph { visible: opt.on; x: 5; anchors.verticalCenter: parent.verticalCenter; name: "check"; size: 13 }
-			Text { x: 24; anchors.verticalCenter: parent.verticalCenter; text: opt.text; color: "#ffffff"; font { family: Theme.font; pixelSize: 13 } }
+			Text { x: 24; anchors.verticalCenter: parent.verticalCenter; text: opt.text; color: "#ffffff"; font { family: Theme.font; weight: Font.Medium; pixelSize: 13 } }
 			MouseArea { id: hm; anchors.fill: parent; hoverEnabled: true; onClicked: opt.picked() }
 		}
-		component Label: Text { x: 8; topPadding: 6; bottomPadding: 2; color: "#a0a2ac"; font { family: Theme.font; pixelSize: 11; weight: Font.DemiBold } }
+		component Label: Text { x: 8; topPadding: 6; bottomPadding: 2; color: "#a0a2ac"; font { family: Theme.font; pixelSize: 11; weight: Font.Bold } }
 		component Switch_: Opt {
 			property string key
 			property bool fallback: false

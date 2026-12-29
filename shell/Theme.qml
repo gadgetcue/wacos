@@ -32,18 +32,26 @@ Singleton {
 	readonly property int tileRadius: 20
 	readonly property int dockIcon: Prefs.dockIcon
 
-	// Motion: quick ease-out, nothing above 300 ms.
+	// Text: Inter, with MacDock's weights (every role one step heavier than its name: Medium for plain text, up to
+	// ExtraBold). Sizes: caption 12, secondary 13 (menus too), body 14, heading 15, title 20, large title 26.
+	// Motion, from MacDock: fade and hover 120, change 220, large move 380 ms, ease-out cubic; leaving is even.
 	// "Animation effects" off in Accessibility turns every one of them off.
 	readonly property bool motion: Prefs.opt("anim-effects", true) !== false
 	readonly property int fast: motion ? 120 : 0
-	readonly property int normal: motion ? 200 : 0
-	readonly property int slow: motion ? 280 : 0
+	readonly property int normal: motion ? 220 : 0
+	readonly property int slow: motion ? 380 : 0
 	// Menus and panels, as in MacDock: open 200 ms, close 120 ms, zoom from 0.96 and a 7 px slide. Off: a plain fade.
 	readonly property bool menuAnim: motion && Prefs.opt("menu-anim", true) !== false
 	readonly property int popOpen: motion ? 200 : 0
 	readonly property int popClose: motion ? 120 : 0
 	readonly property real popScale: menuAnim ? 0.96 : 1
 	readonly property int popSlide: menuAnim ? 7 : 0
+	// Windows and folders: 220 in, 180 out, from 0.95. Sheets: 220 in, 130 out, dropping 20 px.
+	readonly property int winOpen: motion ? 220 : 0
+	readonly property int winClose: motion ? 180 : 0
+	readonly property real winScale: 0.95
+	readonly property int sheetOpen: motion ? 220 : 0
+	readonly property int sheetClose: motion ? 130 : 0
 	readonly property color highlight: { const h = Prefs.opt("highlight", "accent"); return h === "accent" ? Qt.alpha(accent, 0.45) : Qt.alpha(h, 0.45) }
 	readonly property color folder: { const f = Prefs.opt("folder-color", "#3b9bff"); return f === "accent" ? accent : f }
 	readonly property real textScale: Number(Prefs.opt("text-size", 100)) / 100

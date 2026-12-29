@@ -126,7 +126,7 @@ ShellRoot {
 					property string key: ""
 					readonly property bool on: win.sortKey[win.tab] === key
 					color: on ? Theme.text : Theme.text2
-					font { family: Theme.font; pixelSize: 11; weight: on ? Font.Bold : Font.DemiBold }
+					font { family: Theme.font; pixelSize: 11; weight: on ? Font.ExtraBold : Font.Bold }
 					MouseArea { anchors.fill: parent; anchors.margins: -4; onClicked: win.sortBy(parent.key) }
 				}
 				Head { key: "name"; text: "Process Name" + (on ? (win.ascending ? " ▴" : " ▾") : "") }
@@ -151,13 +151,13 @@ ShellRoot {
 					readonly property bool on: r !== null && win.selected === r.pid
 					width: ListView.view.width; height: 22; radius: 8
 					color: on ? Theme.accent : (index % 2 ? "transparent" : Theme.dark ? Qt.rgba(1, 1, 1, 0.03) : Qt.rgba(0, 0, 0, 0.025))
-					Text { x: 8; width: parent.width - cells.width - 24; anchors.verticalCenter: parent.verticalCenter; elide: Text.ElideRight; text: pr.r ? pr.r.name : ""; color: pr.on ? "#ffffff" : Theme.text; font { family: Theme.font; pixelSize: 12 } }
+					Text { x: 8; width: parent.width - cells.width - 24; anchors.verticalCenter: parent.verticalCenter; elide: Text.ElideRight; text: pr.r ? pr.r.name : ""; color: pr.on ? "#ffffff" : Theme.text; font { family: Theme.font; weight: Font.Medium; pixelSize: 12 } }
 					Row {
 						id: cells
 						anchors { right: parent.right; rightMargin: 8; verticalCenter: parent.verticalCenter }
 						Repeater {
 							model: win.columns
-							Text { required property var modelData; width: modelData[2]; horizontalAlignment: Text.AlignRight; elide: Text.ElideRight; text: pr.r ? modelData[3](pr.r) : ""; color: pr.on ? "#ffffff" : Theme.text; font { family: Theme.font; pixelSize: 12; features: { "tnum": 1 } } }
+							Text { required property var modelData; width: modelData[2]; horizontalAlignment: Text.AlignRight; elide: Text.ElideRight; text: pr.r ? modelData[3](pr.r) : ""; color: pr.on ? "#ffffff" : Theme.text; font { family: Theme.font; weight: Font.Medium; pixelSize: 12; features: { "tnum": 1 } } }
 						}
 					}
 					MouseArea {
@@ -167,7 +167,7 @@ ShellRoot {
 					}
 				}
 			}
-			Text { visible: !win.sample; anchors.centerIn: list; text: "Reading…"; color: Theme.text2; font { family: Theme.font; pixelSize: 13 } }
+			Text { visible: !win.sample; anchors.centerIn: list; text: "Reading…"; color: Theme.text2; font { family: Theme.font; weight: Font.Medium; pixelSize: 13 } }
 
 			// ---- summary and graph ----
 			Rectangle {
@@ -197,13 +197,13 @@ ShellRoot {
 							readonly property int at: foot.pairs.length <= 6 ? index : (index % 4 < 2 ? Math.floor(index / 4) * 2 : 6 + Math.floor(index / 4) * 2) + index % 2
 							text: foot.pairs[at] || ""
 							color: index % 2 ? Theme.text : Theme.text2
-							font { family: Theme.font; pixelSize: 12; weight: index % 2 ? Font.DemiBold : Font.Normal; features: { "tnum": 1 } }
+							font { family: Theme.font; pixelSize: 12; weight: index % 2 ? Font.Bold : Font.Medium; features: { "tnum": 1 } }
 						}
 					}
 				}
 				Item {
 					anchors { left: stats.right; right: parent.right; top: parent.top; bottom: parent.bottom; leftMargin: 20; margins: 10 }
-					Text { text: ["CPU Load", "Memory Pressure", "Energy Impact", "Disk Activity", "Network Activity"][win.tab]; color: Theme.text2; font { family: Theme.font; pixelSize: 10; weight: Font.DemiBold } }
+					Text { text: ["CPU Load", "Memory Pressure", "Energy Impact", "Disk Activity", "Network Activity"][win.tab]; color: Theme.text2; font { family: Theme.font; pixelSize: 10; weight: Font.Bold } }
 					Canvas {
 						id: graph
 						anchors { fill: parent; topMargin: 15 }
@@ -235,8 +235,8 @@ ShellRoot {
 				function ask(f) { if (!win.chosen) return; force = f; who = win.chosen.name; open = true }
 				Column {
 					x: 20; y: 18; width: parent.width - 40; spacing: 8
-					Text { width: parent.width; wrapMode: Text.WordWrap; text: (confirm.force ? "Force quit “" : "Quit “") + confirm.who + "”?"; color: Theme.text; font { family: Theme.font; pixelSize: 14; weight: Font.Bold } }
-					Text { width: parent.width; wrapMode: Text.WordWrap; text: confirm.force ? "Unsaved changes will be lost." : "The process is asked to close."; color: Theme.text2; font { family: Theme.font; pixelSize: 12 } }
+					Text { width: parent.width; wrapMode: Text.WordWrap; text: (confirm.force ? "Force quit “" : "Quit “") + confirm.who + "”?"; color: Theme.text; font { family: Theme.font; pixelSize: 14; weight: Font.ExtraBold } }
+					Text { width: parent.width; wrapMode: Text.WordWrap; text: confirm.force ? "Unsaved changes will be lost." : "The process is asked to close."; color: Theme.text2; font { family: Theme.font; weight: Font.Medium; pixelSize: 12 } }
 				}
 				Row {
 					anchors { right: parent.right; bottom: parent.bottom; margins: 14 } spacing: 8
@@ -251,13 +251,13 @@ ShellRoot {
 				readonly property var r: win.chosen
 				Column {
 					x: 20; y: 18; width: parent.width - 40; spacing: 7
-					Text { width: parent.width; elide: Text.ElideRight; text: info.r ? info.r.name : "The process has ended"; color: Theme.text; font { family: Theme.font; pixelSize: 15; weight: Font.Bold } }
+					Text { width: parent.width; elide: Text.ElideRight; text: info.r ? info.r.name : "The process has ended"; color: Theme.text; font { family: Theme.font; pixelSize: 15; weight: Font.ExtraBold } }
 					Repeater {
 						model: info.r ? [["PID", info.r.pid], ["Parent PID", info.r.parent], ["User", info.r.user], ["% CPU", info.r.cpu.toFixed(1)], ["CPU Time", win.clock(info.r.time)], ["Memory", win.bytes(info.r.mem)], ["Threads", info.r.threads], ["Bytes Read", win.bytes(info.r.read)], ["Bytes Written", win.bytes(info.r.written)]] : []
 						Row {
 							required property var modelData
-							Text { width: 110; text: modelData[0]; color: Theme.text2; font { family: Theme.font; pixelSize: 12 } }
-							Text { text: modelData[1]; color: Theme.text; font { family: Theme.font; pixelSize: 12 } }
+							Text { width: 110; text: modelData[0]; color: Theme.text2; font { family: Theme.font; weight: Font.Medium; pixelSize: 12 } }
+							Text { text: modelData[1]; color: Theme.text; font { family: Theme.font; weight: Font.Medium; pixelSize: 12 } }
 						}
 					}
 					Text { width: parent.width; wrapMode: Text.WrapAnywhere; maximumLineCount: 3; elide: Text.ElideRight; text: info.r ? info.r.cmd : ""; color: Theme.text2; font { family: "monospace"; pixelSize: 10 } }

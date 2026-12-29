@@ -34,7 +34,8 @@ PanelWindow {
 	WlrLayershell.layer: WlrLayer.Overlay
 	WlrLayershell.namespace: "wacos-status"
 	WlrLayershell.keyboardFocus: kind !== "" ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
-	BackgroundEffect.blurRegion: Region { item: card; radius: card.radius }
+	BackgroundEffect.blurRegion: kind !== "" ? cardBlur : null   // none while leaving: the glass effect fades it out
+	Region { id: cardBlur; item: card; radius: card.radius }
 
 	MouseArea { anchors.fill: parent; acceptedButtons: Qt.AllButtons; onPressed: sp.close() }
 	Shortcut { sequence: "Escape"; onActivated: sp.close() }
@@ -49,8 +50,8 @@ PanelWindow {
 		property bool on: false
 		signal flipped(bool v)
 		width: parent.width; height: 30
-		Text { x: 8; anchors.verticalCenter: parent.verticalCenter; text: tt.text; color: Theme.text; font { family: Theme.font; pixelSize: 14; weight: Font.DemiBold } }
-		Text { visible: tt.value !== ""; anchors { right: parent.right; rightMargin: 8; verticalCenter: parent.verticalCenter } text: tt.value; color: Theme.text2; font { family: Theme.font; pixelSize: 13 } }
+		Text { x: 8; anchors.verticalCenter: parent.verticalCenter; text: tt.text; color: Theme.text; font { family: Theme.font; pixelSize: 14; weight: Font.Bold } }
+		Text { visible: tt.value !== ""; anchors { right: parent.right; rightMargin: 8; verticalCenter: parent.verticalCenter } text: tt.value; color: Theme.text2; font { family: Theme.font; weight: Font.Medium; pixelSize: 13 } }
 		WSwitch { visible: tt.switchable; anchors { right: parent.right; rightMargin: 8; verticalCenter: parent.verticalCenter } on: tt.on; onToggled: v => tt.flipped(v) }
 	}
 	component Sep: Item {
@@ -59,18 +60,18 @@ PanelWindow {
 	}
 	component Head: Text {
 		x: 8; topPadding: 2; bottomPadding: 3
-		color: Theme.text2; font { family: Theme.font; pixelSize: 11; weight: Font.DemiBold }
+		color: Theme.text2; font { family: Theme.font; pixelSize: 11; weight: Font.Bold }
 	}
 	component Info: Item {
 		id: inf
 		property string label
 		property string value
 		width: parent.width; height: 22
-		Text { x: 8; anchors.verticalCenter: parent.verticalCenter; text: inf.label; color: Theme.text2; font { family: Theme.font; pixelSize: 13 } }
+		Text { x: 8; anchors.verticalCenter: parent.verticalCenter; text: inf.label; color: Theme.text2; font { family: Theme.font; weight: Font.Medium; pixelSize: 13 } }
 		Text {
 			anchors { right: parent.right; rightMargin: 8; verticalCenter: parent.verticalCenter }
 			width: Math.min(implicitWidth, inf.width - 110); elide: Text.ElideRight
-			text: inf.value; color: Theme.text; font { family: Theme.font; pixelSize: 13 }
+			text: inf.value; color: Theme.text; font { family: Theme.font; weight: Font.Medium; pixelSize: 13 }
 		}
 	}
 	// A row that does something. With an icon it wears a round badge that fills with the accent when on.
@@ -101,12 +102,12 @@ PanelWindow {
 		Text {
 			x: rw.icon !== "" ? 40 : 24; anchors.verticalCenter: parent.verticalCenter
 			width: rw.width - x - (det.visible ? det.width + 14 : 8); elide: Text.ElideRight
-			text: rw.text; color: Theme.text; font { family: Theme.font; pixelSize: 13 }
+			text: rw.text; color: Theme.text; font { family: Theme.font; weight: Font.Medium; pixelSize: 13 }
 		}
 		Text {
 			id: det; visible: rw.detail !== ""
 			anchors { right: parent.right; rightMargin: 8; verticalCenter: parent.verticalCenter }
-			text: rw.detail; color: Theme.text2; font { family: Theme.font; pixelSize: 11 }
+			text: rw.detail; color: Theme.text2; font { family: Theme.font; weight: Font.Medium; pixelSize: 11 }
 		}
 		MouseArea { id: ma; anchors.fill: parent; hoverEnabled: true; onClicked: rw.picked() }
 	}
@@ -131,10 +132,13 @@ PanelWindow {
 		x: sp.shown === "ask" ? Math.round((sp.width - width) / 2) : Math.max(8, Math.min(Math.round(sp.anchorX - width / 2), sp.width - width - 8))
 		y: sp.shown === "ask" ? Math.round((sp.height - height) / 3) : Theme.barHeight + 4
 		opacity: sp.kind !== "" ? 1 : 0
-		scale: sp.kind !== "" ? 1 : Theme.popScale
+		scale: sp.kind !== "" || !Theme.menuAnim ? 1 : 0.97
+		property real slide: sp.kind !== "" ? 0 : -Theme.popSlide
+		transform: Translate { y: sp.shown === "ask" ? 0 : card.slide }
+		Behavior on slide { NumberAnimation { duration: sp.kind !== "" ? Theme.popOpen : Theme.popClose; easing.type: sp.kind !== "" ? Easing.OutCubic : Easing.Linear } }
 		transformOrigin: sp.shown === "ask" ? Item.Center : Item.Top
-		Behavior on opacity { NumberAnimation { duration: sp.kind !== "" ? Theme.popOpen : Theme.popClose; easing.type: Easing.OutCubic } }
-		Behavior on scale { NumberAnimation { duration: sp.kind !== "" ? Theme.popOpen : Theme.popClose; easing.type: Easing.OutCubic } }
+		Behavior on opacity { NumberAnimation { duration: sp.kind !== "" ? Theme.popOpen : Theme.popClose; easing.type: sp.kind !== "" ? Easing.OutCubic : Easing.Linear } }
+		Behavior on scale { NumberAnimation { duration: sp.kind !== "" ? Theme.popOpen : Theme.popClose; easing.type: sp.kind !== "" ? Easing.OutCubic : Easing.Linear } }
 		MouseArea { anchors.fill: parent }
 		Flickable {
 			anchors { fill: parent; margins: 8 }
@@ -281,7 +285,7 @@ PanelWindow {
 					id: av
 					required property var modelData
 					width: parent.width
-					Text { x: 8; width: parent.width - 16; elide: Text.ElideRight; text: av.modelData.properties["application.name"] || sd.title(av.modelData); color: Theme.text; font { family: Theme.font; pixelSize: 12 } }
+					Text { x: 8; width: parent.width - 16; elide: Text.ElideRight; text: av.modelData.properties["application.name"] || sd.title(av.modelData); color: Theme.text; font { family: Theme.font; weight: Font.Medium; pixelSize: 12 } }
 					Level { low: "mute"; high: "vol"; value: av.modelData.audio ? av.modelData.audio.volume : 0; onMoved: v => av.modelData.audio.volume = v }
 				}
 			}
@@ -384,7 +388,7 @@ PanelWindow {
 			function step(n) { const d = new Date(year, month + n, 1); year = d.getFullYear(); month = d.getMonth() }
 			Item {
 				width: parent.width; height: 30
-				Text { x: 8; anchors.verticalCenter: parent.verticalCenter; text: Qt.locale().standaloneMonthName(cal.month) + " " + cal.year; color: Theme.text; font { family: Theme.font; pixelSize: 14; weight: Font.DemiBold } }
+				Text { x: 8; anchors.verticalCenter: parent.verticalCenter; text: Qt.locale().standaloneMonthName(cal.month) + " " + cal.year; color: Theme.text; font { family: Theme.font; pixelSize: 14; weight: Font.Bold } }
 				Row {
 					anchors { right: parent.right; rightMargin: 4; verticalCenter: parent.verticalCenter }
 					Repeater {
@@ -404,7 +408,7 @@ PanelWindow {
 				columns: 7
 				Repeater {
 					model: 7
-					Text { required property int index; width: 36; height: 20; horizontalAlignment: Text.AlignHCenter; text: "SMTWTFS".charAt((cal.first + index) % 7); color: Theme.text2; font { family: Theme.font; pixelSize: 11; weight: Font.DemiBold } }
+					Text { required property int index; width: 36; height: 20; horizontalAlignment: Text.AlignHCenter; text: "SMTWTFS".charAt((cal.first + index) % 7); color: Theme.text2; font { family: Theme.font; pixelSize: 11; weight: Font.Bold } }
 				}
 				Repeater {
 					model: 42
@@ -416,7 +420,7 @@ PanelWindow {
 						readonly property bool now: mine && d.toDateString() === cal.today.toDateString()
 						width: 36; height: 28
 						Rectangle { visible: day.now; anchors.centerIn: parent; width: 24; height: 24; radius: 12; color: "#ff453a" }
-						Text { anchors.centerIn: parent; text: day.d.getDate(); color: day.now ? "#ffffff" : Theme.text; opacity: day.mine ? 1 : 0.3; font { family: Theme.font; pixelSize: 12; features: ({ tnum: 1 }) } }
+						Text { anchors.centerIn: parent; text: day.d.getDate(); color: day.now ? "#ffffff" : Theme.text; opacity: day.mine ? 1 : 0.3; font { family: Theme.font; weight: Font.Medium; pixelSize: 12; features: ({ tnum: 1 }) } }
 					}
 				}
 			}
@@ -484,8 +488,8 @@ PanelWindow {
 			spacing: 8
 			topPadding: 10
 			Ico { anchors.horizontalCenter: parent.horizontalCenter; name: "logo"; size: 40; stroke: 1.5 }
-			Text { width: parent.width; horizontalAlignment: Text.AlignHCenter; wrapMode: Text.Wrap; text: sp.ask ? sp.ask.title : ""; color: Theme.text; font { family: Theme.font; pixelSize: 13; weight: Font.DemiBold } }
-			Text { width: parent.width; horizontalAlignment: Text.AlignHCenter; wrapMode: Text.Wrap; text: sp.ask ? sp.ask.text : ""; color: Theme.text2; font { family: Theme.font; pixelSize: 12 } }
+			Text { width: parent.width; horizontalAlignment: Text.AlignHCenter; wrapMode: Text.Wrap; text: sp.ask ? sp.ask.title : ""; color: Theme.text; font { family: Theme.font; pixelSize: 13; weight: Font.Bold } }
+			Text { width: parent.width; horizontalAlignment: Text.AlignHCenter; wrapMode: Text.Wrap; text: sp.ask ? sp.ask.text : ""; color: Theme.text2; font { family: Theme.font; weight: Font.Medium; pixelSize: 12 } }
 			Row {
 				anchors.horizontalCenter: parent.horizontalCenter
 				spacing: 10
@@ -498,7 +502,7 @@ PanelWindow {
 						width: 118; height: 30; radius: 15
 						color: modelData ? Theme.accent : Theme.fillStrong
 						opacity: am.pressed ? 0.8 : 1
-						Text { anchors.centerIn: parent; text: ab.modelData ? (sp.ask ? sp.ask.button : "") : "Cancel"; color: ab.modelData ? "#ffffff" : Theme.text; font { family: Theme.font; pixelSize: 13; weight: Font.Medium } }
+						Text { anchors.centerIn: parent; text: ab.modelData ? (sp.ask ? sp.ask.button : "") : "Cancel"; color: ab.modelData ? "#ffffff" : Theme.text; font { family: Theme.font; pixelSize: 13; weight: Font.DemiBold } }
 						MouseArea { id: am; anchors.fill: parent; onClicked: { const run = ab.modelData && sp.ask ? sp.ask.run : null; sp.close(); if (run) run() } }
 					}
 				}

@@ -18,7 +18,7 @@ Item {
 		Text {
 			anchors.centerIn: parent
 			text: av.face.kind === "emoji" ? av.face.value : av.name.charAt(0).toUpperCase()
-			color: "#ffffff"; font { family: Theme.font; pixelSize: av.size * (av.face.kind === "emoji" ? 0.56 : 0.45); weight: Font.DemiBold }
+			color: "#ffffff"; font { family: Theme.font; pixelSize: av.size * (av.face.kind === "emoji" ? 0.56 : 0.45); weight: Font.Bold }
 		}
 	}
 	// The photo is stored round (transparent corners), so it needs no mask here.

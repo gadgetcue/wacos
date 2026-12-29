@@ -16,7 +16,10 @@ PanelWindow {
 	property string cur: ""
 	// 0 = closed, 1 = open. MacDock's timing: open 200 ms, close 120 ms (Launchpad 160 and 100).
 	property real t: 0
-	readonly property real zoom: Theme.popScale + (1 - Theme.popScale) * t
+	readonly property bool leaving: Shell.panel === ""
+	// As MacDock: in from 0.96 with an ease-out, out to 0.97 at an even speed.
+	readonly property real from: !Theme.menuAnim ? 1 : leaving ? 0.97 : 0.96
+	readonly property real zoom: from + (1 - from) * t
 	readonly property real slide: -Theme.popSlide * (1 - t)
 	visible: cur !== ""
 	Connections {
@@ -25,9 +28,11 @@ PanelWindow {
 			fade.stop()
 			if (Shell.panel !== "") {
 				if (win.cur !== Shell.panel) win.t = 0
+				fade.easing.type = Easing.OutCubic
 				win.cur = Shell.panel
 				fade.to = 1; fade.duration = Shell.panel === "launchpad" ? Math.round(Theme.popOpen * 0.8) : Theme.popOpen
 			} else {
+				fade.easing.type = Easing.Linear
 				fade.to = 0; fade.duration = win.cur === "launchpad" ? Math.round(Theme.popClose * 0.83) : Theme.popClose
 			}
 			fade.start()
@@ -49,7 +54,8 @@ PanelWindow {
 		onTriggered: { nudge.flip = !nudge.flip; left -= 1 }
 	}
 	onCurChanged: settle.left = cur === "" ? 0 : 3
-	BackgroundEffect.blurRegion: win.cur === "cc" ? cc.blur : win.cur === "launchpad" ? padBlur : panelBlur
+	// No region once closing starts: the glass effect then fades the last shape out with the panel.
+	BackgroundEffect.blurRegion: win.leaving ? null : win.cur === "cc" ? cc.blur : win.cur === "launchpad" ? padBlur : panelBlur
 
 	Region { id: padBlur; item: pad; radius: 26 }
 	Region {
@@ -82,9 +88,10 @@ PanelWindow {
 		visible: win.cur === "menu"
 		strong: true
 		radius: 12
-		opacity: win.t; scale: win.zoom; transformOrigin: up ? Item.Bottom : Item.TopLeft
+		opacity: win.t; scale: win.zoom; transformOrigin: up ? Item.Bottom : Item.Top
+		transform: Translate { y: menu.up ? -win.slide : win.slide } // not in y: the blur region stays at rest
 		x: Shell.menu ? Math.max(8, Math.min(up ? Shell.menu.x - width / 2 : Shell.menu.x, win.width - width - 8)) : 0
-		y: up ? win.height - Theme.dockIcon - 34 - height - win.slide : Theme.barHeight + 2 + win.slide
+		y: up ? win.height - Theme.dockIcon - 34 - height : Theme.barHeight + 2
 		width: 250
 		height: menuCol.implicitHeight + 12
 		MouseArea { anchors.fill: parent }
@@ -116,7 +123,7 @@ PanelWindow {
 					Text {
 						visible: !!mi.modelData.head
 						anchors { verticalCenter: parent.verticalCenter; left: parent.left; leftMargin: 10 }
-						text: mi.modelData.head || ""; color: Theme.text2; font { family: Theme.font; pixelSize: 11; weight: Font.DemiBold }
+						text: mi.modelData.head || ""; color: Theme.text2; font { family: Theme.font; pixelSize: 11; weight: Font.Bold }
 					}
 					Rectangle {
 						visible: mi.plain
@@ -125,7 +132,7 @@ PanelWindow {
 						Text {
 							visible: !!mi.modelData.check
 							anchors { verticalCenter: parent.verticalCenter; left: parent.left; leftMargin: 8 }
-							text: "✓"; color: mi.lit ? Theme.accentText : Theme.text; font { family: Theme.font; pixelSize: 12; weight: Font.DemiBold }
+							text: "✓"; color: mi.lit ? Theme.accentText : Theme.text; font { family: Theme.font; pixelSize: 12; weight: Font.Bold }
 						}
 						Text {
 							anchors { verticalCenter: parent.verticalCenter; left: parent.left; leftMargin: 24; right: hint.left; rightMargin: 8 }
@@ -133,7 +140,7 @@ PanelWindow {
 							elide: Text.ElideMiddle
 							color: mi.lit ? Theme.accentText : Theme.text
 							opacity: mi.modelData.off ? 0.4 : 1
-							font { family: Theme.font; pixelSize: 13 }
+							font { family: Theme.font; weight: Font.Medium; pixelSize: 13 }
 						}
 						// the keys that do the same, as at the right of a Mac menu
 						Text {
@@ -142,7 +149,7 @@ PanelWindow {
 							text: mi.modelData.key || ""
 							color: mi.lit ? Theme.accentText : Theme.text2
 							opacity: mi.modelData.off ? 0.4 : 1
-							font { family: Theme.font; pixelSize: 12 }
+							font { family: Theme.font; weight: Font.Medium; pixelSize: 12 }
 						}
 						MouseArea {
 							id: mma; anchors.fill: parent; hoverEnabled: true
@@ -164,7 +171,8 @@ PanelWindow {
 		id: spot
 		visible: win.cur === "spotlight"
 		anchors.horizontalCenter: parent.horizontalCenter
-		y: Math.round(win.height * 0.22) + win.slide
+		y: Math.round(win.height * 0.22)
+		transform: Translate { y: win.slide }
 		opacity: win.t; scale: win.zoom; transformOrigin: Item.Top
 		width: 640
 		height: 56 + (results.count > 0 ? results.contentHeight + 14 : 0)
@@ -202,7 +210,7 @@ PanelWindow {
 			focus: Shell.panel == "spotlight"
 			anchors { left: spIco.right; leftMargin: 12; right: parent.right; rightMargin: 20 }
 			y: 14; height: 28
-			color: Theme.text; font { family: Theme.font; pixelSize: 21 }
+			color: Theme.text; font { family: Theme.font; weight: Font.Medium; pixelSize: 21 }
 			clip: true
 			Text { visible: !parent.text; text: "Spotlight Search"; color: Theme.text2; font: parent.font }
 			onTextChanged: { results.currentIndex = 0; typed.restart() }
@@ -223,8 +231,8 @@ PanelWindow {
 				width: results.width; height: 44; radius: 12
 				color: ListView.isCurrentItem ? Theme.accent : "transparent"
 				AppIcon { x: 10; anchors.verticalCenter: parent.verticalCenter; size: 30; icon: r.modelData.icon }
-				Text { x: 52; anchors.verticalCenter: parent.verticalCenter; width: parent.width - 66 - kind.width - 12; elide: Text.ElideMiddle; text: r.modelData.name; color: r.ListView.isCurrentItem ? Theme.accentText : Theme.text; font { family: Theme.font; pixelSize: 15 } }
-				Text { id: kind; anchors { right: parent.right; rightMargin: 14; verticalCenter: parent.verticalCenter } width: Math.min(implicitWidth, 220); elide: Text.ElideMiddle; text: r.modelData.kind; color: r.ListView.isCurrentItem ? Theme.accentText : Theme.text2; font { family: Theme.font; pixelSize: 12 } }
+				Text { x: 52; anchors.verticalCenter: parent.verticalCenter; width: parent.width - 66 - kind.width - 12; elide: Text.ElideMiddle; text: r.modelData.name; color: r.ListView.isCurrentItem ? Theme.accentText : Theme.text; font { family: Theme.font; weight: Font.Medium; pixelSize: 15 } }
+				Text { id: kind; anchors { right: parent.right; rightMargin: 14; verticalCenter: parent.verticalCenter } width: Math.min(implicitWidth, 220); elide: Text.ElideMiddle; text: r.modelData.kind; color: r.ListView.isCurrentItem ? Theme.accentText : Theme.text2; font { family: Theme.font; weight: Font.Medium; pixelSize: 12 } }
 				MouseArea { anchors.fill: parent; hoverEnabled: true; onEntered: results.currentIndex = r.index; onClicked: r.modelData.run() }
 			}
 		}
@@ -234,23 +242,24 @@ PanelWindow {
 	Glass {
 		id: notes
 		visible: win.cur === "notes"
-		anchors { right: parent.right; rightMargin: 12; top: parent.top; topMargin: Theme.barHeight + 8 + win.slide }
-		opacity: win.t; scale: win.zoom; transformOrigin: Item.TopRight
+		anchors { right: parent.right; rightMargin: 12; top: parent.top; topMargin: Theme.barHeight + 8 }
+		transform: Translate { y: win.slide }
+		opacity: win.t; scale: win.zoom; transformOrigin: Item.Top
 		width: 340
 		height: Math.min(win.height - 160, Math.max(110, notesList.contentHeight + 58))
 		radius: 22
 		strong: true
 		MouseArea { anchors.fill: parent }
-		Text { x: 18; y: 14; text: "Notification Centre"; color: Theme.text; font { family: Theme.font; pixelSize: 15; weight: Font.Bold } }
+		Text { x: 18; y: 14; text: "Notification Centre"; color: Theme.text; font { family: Theme.font; pixelSize: 15; weight: Font.ExtraBold } }
 		Rectangle {
 			visible: Shell.notifications.length > 0
 			anchors { right: parent.right; rightMargin: 14 } y: 11
 			width: clearText.implicitWidth + 22; height: 24; radius: 12
 			color: clearMa.containsMouse ? Theme.fillStrong : Theme.fill
-			Text { id: clearText; anchors.centerIn: parent; text: "Clear All"; color: Theme.text; font { family: Theme.font; pixelSize: 12; weight: Font.Medium } }
+			Text { id: clearText; anchors.centerIn: parent; text: "Clear All"; color: Theme.text; font { family: Theme.font; pixelSize: 12; weight: Font.DemiBold } }
 			MouseArea { id: clearMa; anchors.fill: parent; hoverEnabled: true; onClicked: { for (const n of Shell.notifications.slice()) n.dismiss() } }
 		}
-		Text { visible: Shell.notifications.length === 0; anchors.centerIn: parent; anchors.verticalCenterOffset: 14; text: "No Notifications"; color: Theme.text2; font { family: Theme.font; pixelSize: 13 } }
+		Text { visible: Shell.notifications.length === 0; anchors.centerIn: parent; anchors.verticalCenterOffset: 14; text: "No Notifications"; color: Theme.text2; font { family: Theme.font; weight: Font.Medium; pixelSize: 13 } }
 		ListView {
 			id: notesList
 			anchors { fill: parent; topMargin: 46; leftMargin: 10; rightMargin: 10; bottomMargin: 10 }
@@ -266,8 +275,8 @@ PanelWindow {
 				Column {
 					id: noteBody
 					anchors { left: noteIcon.right; leftMargin: 9; right: parent.right; rightMargin: 30; verticalCenter: parent.verticalCenter }
-					Text { width: parent.width; text: note.modelData.summary || note.modelData.appName; elide: Text.ElideRight; color: Theme.text; font { family: Theme.font; pixelSize: 13; weight: Font.DemiBold } }
-					Text { width: parent.width; visible: text.length > 0; text: note.modelData.body; textFormat: Text.PlainText; wrapMode: Text.Wrap; maximumLineCount: 3; elide: Text.ElideRight; color: Theme.text2; font { family: Theme.font; pixelSize: 12 } }
+					Text { width: parent.width; text: note.modelData.summary || note.modelData.appName; elide: Text.ElideRight; color: Theme.text; font { family: Theme.font; pixelSize: 13; weight: Font.Bold } }
+					Text { width: parent.width; visible: text.length > 0; text: note.modelData.body; textFormat: Text.PlainText; wrapMode: Text.Wrap; maximumLineCount: 3; elide: Text.ElideRight; color: Theme.text2; font { family: Theme.font; weight: Font.Medium; pixelSize: 12 } }
 				}
 				MouseArea { id: noteMa; anchors.fill: parent; hoverEnabled: true; onClicked: { const a = note.modelData.actions.find(x => x.identifier === "default"); if (a) a.invoke(); note.modelData.dismiss() } }
 				Ico { visible: noteMa.containsMouse; anchors { right: parent.right; rightMargin: 9; verticalCenter: parent.verticalCenter } name: "x"; size: 12; stroke: 2.2; color: Theme.text2 }
@@ -281,7 +290,8 @@ PanelWindow {
 		id: cc
 		visible: win.cur === "cc"
 		x: win.width - width - 12
-		y: Theme.barHeight + 8 + win.slide
+		y: Theme.barHeight + 8
+		transform: Translate { y: win.slide }
 		opacity: win.t; scale: win.zoom; transformOrigin: Item.TopRight
 	}
 }

@@ -24,10 +24,13 @@ Item {
 		color: Theme.dark ? Qt.rgba(0.16, 0.165, 0.19, 0.97) : Qt.rgba(0.97, 0.975, 0.98, 0.97)
 		border { width: 1; color: Theme.line }
 		opacity: root.open ? 1 : 0
-		scale: root.open ? 1 : 0.96
+		scale: root.open || !Theme.menuAnim ? 1 : 0.97
 		transformOrigin: Item.TopLeft
-		Behavior on opacity { NumberAnimation { duration: Theme.fast; easing.type: Easing.OutCubic } }
-		Behavior on scale { NumberAnimation { duration: Theme.fast; easing.type: Easing.OutCubic } }
+		property real slide: root.open ? 0 : -Theme.popSlide
+		transform: Translate { y: card.slide }
+		Behavior on opacity { NumberAnimation { duration: root.open ? Theme.popOpen : Theme.popClose; easing.type: root.open ? Easing.OutCubic : Easing.Linear } }
+		Behavior on scale { NumberAnimation { duration: root.open ? Theme.popOpen : Theme.popClose; easing.type: root.open ? Easing.OutCubic : Easing.Linear } }
+		Behavior on slide { NumberAnimation { duration: root.open ? Theme.popOpen : Theme.popClose; easing.type: root.open ? Easing.OutCubic : Easing.Linear } }
 		Column {
 			id: col
 			x: 6; y: 6
@@ -49,7 +52,7 @@ Item {
 						text: row.divider ? "" : row.modelData[0]
 						color: hov.containsMouse ? "#ffffff" : Theme.text
 						opacity: !row.divider && row.modelData[1] === null ? 0.45 : 1
-						font { family: Theme.font; pixelSize: 13 }
+						font { family: Theme.font; weight: Font.Medium; pixelSize: 13 }
 					}
 					MouseArea { id: hov; anchors.fill: parent; hoverEnabled: !row.divider && row.modelData[1] !== null; enabled: !row.divider; onClicked: { root.close(); if (row.modelData[1]) row.modelData[1]() } }
 				}

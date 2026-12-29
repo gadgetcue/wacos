@@ -139,7 +139,7 @@ Family {
 				visible: v.reading
 				x: 36; y: 80; width: v.width - 72; height: v.height - 80 - 34; clip: true
 				contentWidth: width; contentHeight: script.height + height
-				Text { id: script; y: reel.height * 0.4; width: reel.width; wrapMode: Text.Wrap; color: WidgetStore.ink; lineHeight: 1.25; font.family: Theme.font; font.pixelSize: 30; font.weight: Font.DemiBold; text: pad.text }
+				Text { id: script; y: reel.height * 0.4; width: reel.width; wrapMode: Text.Wrap; color: WidgetStore.ink; lineHeight: 1.25; font.family: Theme.font; font.pixelSize: 30; font.weight: Font.Bold; text: pad.text }
 				MouseArea { anchors.fill: parent; onClicked: roll.paused = !roll.paused }
 			}
 			Timer { id: roll; property bool paused: false; interval: 16; repeat: true; running: v.reading && !paused

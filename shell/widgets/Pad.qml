@@ -21,7 +21,7 @@ Flickable {
 		width: pad.width; height: Math.max(pad.height, contentHeight)
 		wrapMode: TextEdit.Wrap
 		color: pad.ink; selectionColor: "#0a84ff"; selectedTextColor: "#ffffff"
-		font { family: Theme.font; pixelSize: Math.round(pad.px) }
+		font { family: Theme.font; weight: Font.Medium; pixelSize: Math.round(pad.px) }
 		onTextChanged: if (activeFocus) pad.typed(text)
 		onCursorRectangleChanged: pad.follow()
 	}

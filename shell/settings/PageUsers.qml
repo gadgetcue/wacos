@@ -49,7 +49,7 @@ ColumnLayout {
 					id: dot
 					required property string modelData
 					width: 28; height: 28; radius: 14; color: modelData
-					Text { anchors.centerIn: parent; text: (up.me ? up.me.name : Shell.userName).charAt(0).toUpperCase(); color: "#ffffff"; font { family: Theme.font; pixelSize: 13; weight: Font.DemiBold } }
+					Text { anchors.centerIn: parent; text: (up.me ? up.me.name : Shell.userName).charAt(0).toUpperCase(); color: "#ffffff"; font { family: Theme.font; pixelSize: 13; weight: Font.Bold } }
 					Rectangle { visible: up.face.kind === "mono" && up.face.tint === dot.modelData; anchors { fill: parent; margins: -3 } radius: 17; color: "transparent"; border { width: 2; color: Theme.accent } }
 					MouseArea { anchors.fill: parent; onClicked: up.setFace("mono", "", dot.modelData) }
 				}

@@ -117,8 +117,8 @@ ShellRoot {
 							id: section
 							required property var modelData
 							width: col.width
-							Text { text: section.modelData.name; color: Theme.text2; topPadding: 6; bottomPadding: 4; leftPadding: 4; font { family: Theme.font; pixelSize: 12; weight: Font.DemiBold } }
-							Text { visible: section.modelData.name === "Recent" && section.modelData.items.length === 0; text: "Emoji you use appear here\nRight-click an emoji to add it to Favorites"; color: Theme.text2; leftPadding: 4; font { family: Theme.font; pixelSize: 12 } }
+							Text { text: section.modelData.name; color: Theme.text2; topPadding: 6; bottomPadding: 4; leftPadding: 4; font { family: Theme.font; pixelSize: 12; weight: Font.Bold } }
+							Text { visible: section.modelData.name === "Recent" && section.modelData.items.length === 0; text: "Emoji you use appear here\nRight-click an emoji to add it to Favorites"; color: Theme.text2; leftPadding: 4; font { family: Theme.font; weight: Font.Medium; pixelSize: 12 } }
 							Grid {
 								id: grid
 								columns: Math.max(1, Math.floor(section.width / 42))
@@ -160,15 +160,15 @@ ShellRoot {
 						MouseArea { id: gm; anchors.fill: parent; hoverEnabled: true; onClicked: win.pickGif(gifCell.modelData) }
 					}
 				}
-				Text { anchors.centerIn: parent; visible: win.gifs.length === 0; text: win.gifBusy ? "Searching…" : win.gifError !== "" ? win.gifError : "No Results"; color: Theme.text2; font { family: Theme.font; pixelSize: 12 } }
+				Text { anchors.centerIn: parent; visible: win.gifs.length === 0; text: win.gifBusy ? "Searching…" : win.gifError !== "" ? win.gifError : "No Results"; color: Theme.text2; font { family: Theme.font; weight: Font.Medium; pixelSize: 12 } }
 			}
 			Text {
 				id: tip
 				anchors { bottom: tabs.top; horizontalCenter: parent.horizontalCenter }
-				color: Theme.text2; font { family: Theme.font; pixelSize: 11 }
+				color: Theme.text2; font { family: Theme.font; weight: Font.Medium; pixelSize: 11 }
 				visible: win.flash === ""
 			}
-			Text { anchors { bottom: tabs.top; horizontalCenter: parent.horizontalCenter } visible: win.flash !== ""; text: win.flash; color: Theme.text; font { family: Theme.font; pixelSize: 12; weight: Font.DemiBold } }
+			Text { anchors { bottom: tabs.top; horizontalCenter: parent.horizontalCenter } visible: win.flash !== ""; text: win.flash; color: Theme.text; font { family: Theme.font; pixelSize: 12; weight: Font.Bold } }
 			Rectangle {
 				id: tabs
 				anchors { bottom: parent.bottom; bottomMargin: 6; horizontalCenter: parent.horizontalCenter }

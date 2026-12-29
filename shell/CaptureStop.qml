@@ -29,7 +29,7 @@ PanelWindow {
 		Text {
 			x: 26; anchors.verticalCenter: parent.verticalCenter
 			text: Math.floor(st.secs / 60) + ":" + String(st.secs % 60).padStart(2, "0")
-			color: "#ffffff"; font { family: Theme.font; pixelSize: 13; weight: Font.DemiBold; features: ({ tnum: 1 }) }
+			color: "#ffffff"; font { family: Theme.font; pixelSize: 13; weight: Font.Bold; features: ({ tnum: 1 }) }
 		}
 		MouseArea { id: m; anchors.fill: parent; hoverEnabled: true; onClicked: Quickshell.execDetached(["wacos-capture", "stop"]) }
 	}

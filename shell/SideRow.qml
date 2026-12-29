@@ -54,15 +54,15 @@ Item {
 		x: row.textX; width: row.width - x - row.pad - 8 - (noteText.text !== "" ? noteText.width + 6 : 0)
 		anchors.verticalCenter: parent.verticalCenter
 		spacing: 1
-		Text { width: parent.width; elide: Text.ElideRight; text: row.label; color: row.ink; font { family: Theme.font; pixelSize: 14; weight: Font.DemiBold } }
-		Text { visible: row.sub !== ""; width: parent.width; elide: Text.ElideRight; text: row.sub; color: row.faint; font { family: Theme.font; pixelSize: 11 } }
+		Text { width: parent.width; elide: Text.ElideRight; text: row.label; color: row.ink; font { family: Theme.font; pixelSize: 14; weight: Font.Bold } }
+		Text { visible: row.sub !== ""; width: parent.width; elide: Text.ElideRight; text: row.sub; color: row.faint; font { family: Theme.font; weight: Font.Medium; pixelSize: 11 } }
 		Item {
 			visible: row.meter >= 0; width: parent.width; height: 6
 			Rectangle { y: 3; width: parent.width; height: 3; radius: 1.5; color: row.selected ? Qt.rgba(1, 1, 1, 0.35) : Theme.fillStrong }
 			Rectangle { y: 3; width: parent.width * Math.max(0, Math.min(1, row.meter)); height: 3; radius: 1.5; color: row.selected ? "#ffffff" : Theme.accent }
 		}
 	}
-	Text { id: noteText; anchors { right: parent.right; rightMargin: row.pad + 8; verticalCenter: parent.verticalCenter } text: row.note; color: row.faint; font { family: Theme.font; pixelSize: 12 } }
+	Text { id: noteText; anchors { right: parent.right; rightMargin: row.pad + 8; verticalCenter: parent.verticalCenter } text: row.note; color: row.faint; font { family: Theme.font; weight: Font.Medium; pixelSize: 12 } }
 	MouseArea {
 		id: ma
 		anchors.fill: parent; hoverEnabled: true

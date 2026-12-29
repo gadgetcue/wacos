@@ -407,8 +407,8 @@ AppWindow {
 		property alias input: fin
 		property string hint: ""
 		width: parent ? parent.width : 0; height: 32; radius: 16; color: Theme.fill; border { width: fin.activeFocus ? 2 : 0; color: Theme.accent }
-		TextInput { id: fin; anchors { fill: parent; leftMargin: 14; rightMargin: 14 } verticalAlignment: TextInput.AlignVCenter; clip: true; color: Theme.text; selectionColor: Theme.accent; font { family: Theme.font; pixelSize: 13 } onAccepted: sheet.done(true) }
-		Text { visible: fin.text === ""; x: 14; anchors.verticalCenter: parent.verticalCenter; text: parent.hint; color: Theme.text2; font { family: Theme.font; pixelSize: 13 } }
+		TextInput { id: fin; anchors { fill: parent; leftMargin: 14; rightMargin: 14 } verticalAlignment: TextInput.AlignVCenter; clip: true; color: Theme.text; selectionColor: Theme.accent; font { family: Theme.font; weight: Font.Medium; pixelSize: 13 } onAccepted: sheet.done(true) }
+		Text { visible: fin.text === ""; x: 14; anchors.verticalCenter: parent.verticalCenter; text: parent.hint; color: Theme.text2; font { family: Theme.font; weight: Font.Medium; pixelSize: 13 } }
 	}
 
 	// ---------- a tab, as it shows in the tab bar, the compact toolbar and the side rail ----------
@@ -443,7 +443,7 @@ AppWindow {
 			elide: Text.ElideRight
 			text: chip.t.url === "" ? (win.priv ? "Private Browsing" : "Start Page") : (chip.t.title || win.store.host(chip.t.url) || "Untitled")
 			color: Theme.text; opacity: chip.active ? 1 : 0.78
-			font { family: Theme.font; pixelSize: 12; weight: chip.active ? Font.DemiBold : Font.Normal }
+			font { family: Theme.font; pixelSize: 12; weight: chip.active ? Font.Bold : Font.Medium }
 		}
 		MouseArea {
 			id: cma; anchors.fill: parent; hoverEnabled: true
@@ -509,7 +509,7 @@ AppWindow {
 				visible: win.appUrl === "" && win.store.profiles.length > 0 && tools.room > 420
 				width: Math.min(130, profName.implicitWidth + 40); height: 34; radius: 17; color: profMa.containsMouse ? Theme.fillStrong : Theme.fill
 				Rectangle { x: 9; anchors.verticalCenter: parent.verticalCenter; width: 16; height: 16; radius: 8; color: win.store.me.color; Ico { anchors.centerIn: parent; name: "person"; size: 10; stroke: 2; color: "#ffffff" } }
-				Text { id: profName; x: 31; width: parent.width - 40; anchors.verticalCenter: parent.verticalCenter; elide: Text.ElideRight; text: win.store.me.name; color: Theme.text; font { family: Theme.font; pixelSize: 12; weight: Font.Medium } }
+				Text { id: profName; x: 31; width: parent.width - 40; anchors.verticalCenter: parent.verticalCenter; elide: Text.ElideRight; text: win.store.me.name; color: Theme.text; font { family: Theme.font; pixelSize: 12; weight: Font.DemiBold } }
 				MouseArea { id: profMa; anchors.fill: parent; hoverEnabled: true; onClicked: win.openPop("profile", profBtn) }
 			}
 		}
@@ -575,12 +575,12 @@ AppWindow {
 				visible: !win.typing && addr.shown !== ""
 				anchors.centerIn: parent; spacing: 5
 				Ico { visible: !!win.cur && /^https:/.test(win.cur.url); name: "lock"; size: 11; color: addr.ink2; anchors.verticalCenter: parent.verticalCenter }
-				Text { visible: !!win.cur && /^http:/.test(win.cur.url); text: "Not Secure —"; color: addr.ink2; font { family: Theme.font; pixelSize: 13 } }
-				Text { text: addr.shown; color: addr.ink; elide: Text.ElideMiddle; width: Math.min(implicitWidth, addr.width - 170); font { family: Theme.font; pixelSize: 13 } }
+				Text { visible: !!win.cur && /^http:/.test(win.cur.url); text: "Not Secure —"; color: addr.ink2; font { family: Theme.font; weight: Font.Medium; pixelSize: 13 } }
+				Text { text: addr.shown; color: addr.ink; elide: Text.ElideMiddle; width: Math.min(implicitWidth, addr.width - 170); font { family: Theme.font; weight: Font.Medium; pixelSize: 13 } }
 			}
 			Text {
 				visible: !win.typing && addr.shown === ""
-				anchors.centerIn: parent; text: win.appUrl !== "" ? "" : "Search or enter website name"; color: addr.ink2; font { family: Theme.font; pixelSize: 13 }
+				anchors.centerIn: parent; text: win.appUrl !== "" ? "" : "Search or enter website name"; color: addr.ink2; font { family: Theme.font; weight: Font.Medium; pixelSize: 13 }
 			}
 			MouseArea { anchors { fill: parent; leftMargin: 34; rightMargin: rightBits.width + 6 } cursorShape: Qt.IBeamCursor; enabled: !win.typing && win.appUrl === ""; onClicked: win.focusAddress() }
 			TextInput {
@@ -589,7 +589,7 @@ AppWindow {
 				verticalAlignment: TextInput.AlignVCenter; clip: true; selectByMouse: true
 				opacity: activeFocus ? 1 : 0; enabled: win.appUrl === ""
 				color: addr.ink; selectionColor: Theme.accent; selectedTextColor: "#ffffff"
-				font { family: Theme.font; pixelSize: 13 }
+				font { family: Theme.font; weight: Font.Medium; pixelSize: 13 }
 				inputMethodHints: Qt.ImhUrlCharactersOnly | Qt.ImhNoPredictiveText
 				onTextEdited: win.buildSugg(text)
 				onAccepted: { if (win.suggIndex >= 0 && win.sugg[win.suggIndex]) win.pickSugg(win.sugg[win.suggIndex]); else win.go(text) }
@@ -606,14 +606,14 @@ AppWindow {
 					anchors.verticalCenter: parent.verticalCenter
 					width: tryText.implicitWidth + 34; height: 24; radius: 12; color: win.page && win.page.darkOn ? Theme.accent : Theme.fillStrong
 					Ico { x: 8; anchors.verticalCenter: parent.verticalCenter; name: "moon"; size: 13; color: win.page && win.page.darkOn ? "#ffffff" : addr.ink }
-					Text { id: tryText; x: 25; anchors.verticalCenter: parent.verticalCenter; text: win.page && win.page.darkOn ? "Dark" : "Try"; color: win.page && win.page.darkOn ? "#ffffff" : addr.ink; font { family: Theme.font; pixelSize: 11; weight: Font.DemiBold } }
+					Text { id: tryText; x: 25; anchors.verticalCenter: parent.verticalCenter; text: win.page && win.page.darkOn ? "Dark" : "Try"; color: win.page && win.page.darkOn ? "#ffffff" : addr.ink; font { family: Theme.font; pixelSize: 11; weight: Font.Bold } }
 					MouseArea { anchors.fill: parent; onClicked: win.page.setDark(!win.page.darkOn, true) }
 				}
 				Rectangle {
 					visible: !!win.page && win.page.hiding
 					anchors.verticalCenter: parent.verticalCenter
 					width: 52; height: 24; radius: 12; color: Theme.accent
-					Text { anchors.centerIn: parent; text: "Done"; color: "#ffffff"; font { family: Theme.font; pixelSize: 11; weight: Font.DemiBold } }
+					Text { anchors.centerIn: parent; text: "Done"; color: "#ffffff"; font { family: Theme.font; pixelSize: 11; weight: Font.Bold } }
 					MouseArea { anchors.fill: parent; onClicked: win.page.stopHiding() }
 				}
 				// an extension's page in the Chrome Web Store: add it here
@@ -623,7 +623,7 @@ AppWindow {
 					visible: !win.typing && ext !== "" && !win.store.hasExtension(ext)
 					anchors.verticalCenter: parent.verticalCenter
 					width: addExtText.implicitWidth + 20; height: 24; radius: 12; color: Theme.accent
-					Text { id: addExtText; anchors.centerIn: parent; text: win.store.extBusy !== "" ? "Adding…" : "Add to Web"; color: "#ffffff"; font { family: Theme.font; pixelSize: 11; weight: Font.DemiBold } }
+					Text { id: addExtText; anchors.centerIn: parent; text: win.store.extBusy !== "" ? "Adding…" : "Add to Web"; color: "#ffffff"; font { family: Theme.font; pixelSize: 11; weight: Font.Bold } }
 					MouseArea { anchors.fill: parent; onClicked: win.store.addExtension(addExt.ext) }
 				}
 				WTool {
@@ -664,7 +664,7 @@ AppWindow {
 					id: fb
 					required property var modelData
 					width: Math.min(150, fbt.implicitWidth + 22); height: 24; radius: 12; color: fbm.containsMouse ? Theme.fill : "transparent"
-					Text { id: fbt; anchors.centerIn: parent; width: Math.min(implicitWidth, 128); elide: Text.ElideRight; text: fb.modelData.t; color: Theme.text; opacity: 0.85; font { family: Theme.font; pixelSize: 12 } }
+					Text { id: fbt; anchors.centerIn: parent; width: Math.min(implicitWidth, 128); elide: Text.ElideRight; text: fb.modelData.t; color: Theme.text; opacity: 0.85; font { family: Theme.font; weight: Font.Medium; pixelSize: 12 } }
 					MouseArea { id: fbm; anchors.fill: parent; hoverEnabled: true; acceptedButtons: Qt.LeftButton | Qt.MiddleButton; onClicked: m => { if (m.button === Qt.MiddleButton || (m.modifiers & Qt.ControlModifier)) win.newTab(fb.modelData.u, { next: true, background: true }); else win.go(fb.modelData.u) } }
 				}
 			}
@@ -740,10 +740,10 @@ AppWindow {
 			Column {
 				anchors.centerIn: parent; spacing: 14
 				Ico { anchors.horizontalCenter: parent.horizontalCenter; name: "pip"; size: 44; stroke: 1.3; color: Theme.text2 }
-				Text { anchors.horizontalCenter: parent.horizontalCenter; text: "This video is playing in Picture in Picture"; color: Theme.text2; font { family: Theme.font; pixelSize: 14 } }
+				Text { anchors.horizontalCenter: parent.horizontalCenter; text: "This video is playing in Picture in Picture"; color: Theme.text2; font { family: Theme.font; weight: Font.Medium; pixelSize: 14 } }
 				Rectangle {
 					anchors.horizontalCenter: parent.horizontalCenter; width: backText.implicitWidth + 32; height: 32; radius: 16; color: Theme.fill
-					Text { id: backText; anchors.centerIn: parent; text: "Bring It Back"; color: Theme.text; font { family: Theme.font; pixelSize: 13 } }
+					Text { id: backText; anchors.centerIn: parent; text: "Bring It Back"; color: Theme.text; font { family: Theme.font; weight: Font.Medium; pixelSize: 13 } }
 					MouseArea { anchors.fill: parent; onClicked: win.pip.end() }
 				}
 			}
@@ -758,11 +758,11 @@ AppWindow {
 			Column {
 				anchors.centerIn: parent; spacing: 10; width: Math.min(460, parent.width - 60)
 				Ico { anchors.horizontalCenter: parent.horizontalCenter; name: "warn"; size: 44; stroke: 1.4; color: Theme.text2 }
-				Text { width: parent.width; horizontalAlignment: Text.AlignHCenter; wrapMode: Text.Wrap; text: "Web can’t open the page"; color: Theme.text; font { family: Theme.font; pixelSize: 20; weight: Font.DemiBold } }
-				Text { width: parent.width; horizontalAlignment: Text.AlignHCenter; wrapMode: Text.Wrap; text: (win.cur ? "“" + win.cur.url + "” " : "") + "could not be opened. " + (win.page ? win.page.failed : ""); color: Theme.text2; font { family: Theme.font; pixelSize: 13 } }
+				Text { width: parent.width; horizontalAlignment: Text.AlignHCenter; wrapMode: Text.Wrap; text: "Web can’t open the page"; color: Theme.text; font { family: Theme.font; pixelSize: 20; weight: Font.Bold } }
+				Text { width: parent.width; horizontalAlignment: Text.AlignHCenter; wrapMode: Text.Wrap; text: (win.cur ? "“" + win.cur.url + "” " : "") + "could not be opened. " + (win.page ? win.page.failed : ""); color: Theme.text2; font { family: Theme.font; weight: Font.Medium; pixelSize: 13 } }
 				Rectangle {
 					anchors.horizontalCenter: parent.horizontalCenter; width: 110; height: 32; radius: 16; color: Theme.accent
-					Text { anchors.centerIn: parent; text: "Try Again"; color: "#ffffff"; font { family: Theme.font; pixelSize: 13; weight: Font.DemiBold } }
+					Text { anchors.centerIn: parent; text: "Try Again"; color: "#ffffff"; font { family: Theme.font; pixelSize: 13; weight: Font.Bold } }
 					MouseArea { anchors.fill: parent; onClicked: win.page.load(win.cur.url) }
 				}
 			}
@@ -774,18 +774,18 @@ AppWindow {
 			Column {
 				anchors.centerIn: parent; spacing: 12; width: Math.min(520, parent.width - 60)
 				Ico { name: "lock"; size: 40; stroke: 1.4; color: "#ff453a" }
-				Text { width: parent.width; wrapMode: Text.Wrap; text: "This Connection Is Not Private"; color: Theme.text; font { family: Theme.font; pixelSize: 22; weight: Font.Bold } }
-				Text { width: parent.width; wrapMode: Text.Wrap; text: "This website may be pretending to be “" + (win.page && win.page.cert ? win.store.host(win.page.cert.url.toString()) : "") + "” to steal your personal or financial information. You should go back to the previous page.\n\n" + (win.page && win.page.cert ? win.page.cert.description : ""); color: Theme.text2; font { family: Theme.font; pixelSize: 13 } }
+				Text { width: parent.width; wrapMode: Text.Wrap; text: "This Connection Is Not Private"; color: Theme.text; font { family: Theme.font; pixelSize: 22; weight: Font.ExtraBold } }
+				Text { width: parent.width; wrapMode: Text.Wrap; text: "This website may be pretending to be “" + (win.page && win.page.cert ? win.store.host(win.page.cert.url.toString()) : "") + "” to steal your personal or financial information. You should go back to the previous page.\n\n" + (win.page && win.page.cert ? win.page.cert.description : ""); color: Theme.text2; font { family: Theme.font; weight: Font.Medium; pixelSize: 13 } }
 				Row {
 					spacing: 10
 					Rectangle {
 						width: 100; height: 32; radius: 16; color: Theme.accent
-						Text { anchors.centerIn: parent; text: "Go Back"; color: "#ffffff"; font { family: Theme.font; pixelSize: 13; weight: Font.DemiBold } }
+						Text { anchors.centerIn: parent; text: "Go Back"; color: "#ffffff"; font { family: Theme.font; pixelSize: 13; weight: Font.Bold } }
 						MouseArea { anchors.fill: parent; onClicked: { const p = win.page; p.cert.rejectCertificate(); p.cert = null; p.failed = ""; if (p.view.canGoBack) p.view.goBack(); else win.closeTab(win.cur) } }
 					}
 					Rectangle {
 						width: 150; height: 32; radius: 16; color: Theme.fill
-						Text { anchors.centerIn: parent; text: "Visit This Website"; color: Theme.text; font { family: Theme.font; pixelSize: 13 } }
+						Text { anchors.centerIn: parent; text: "Visit This Website"; color: Theme.text; font { family: Theme.font; weight: Font.Medium; pixelSize: 13 } }
 						MouseArea { anchors.fill: parent; onClicked: { const p = win.page; p.cert.acceptCertificate(); p.cert = null; p.failed = "" } }
 					}
 				}
@@ -797,7 +797,7 @@ AppWindow {
 			anchors { left: parent.left; bottom: parent.bottom; margins: 8 } z: 6
 			width: Math.min(hoverText.implicitWidth + 20, parent.width * 0.6); height: 24; radius: 12
 			color: Theme.dark ? Qt.rgba(0.16, 0.165, 0.19, 0.96) : Qt.rgba(0.97, 0.97, 0.98, 0.96)
-			Text { id: hoverText; anchors { fill: parent; leftMargin: 10; rightMargin: 10 } verticalAlignment: Text.AlignVCenter; elide: Text.ElideMiddle; text: win.page ? win.page.hover : ""; color: Theme.text2; font { family: Theme.font; pixelSize: 11 } }
+			Text { id: hoverText; anchors { fill: parent; leftMargin: 10; rightMargin: 10 } verticalAlignment: Text.AlignVCenter; elide: Text.ElideMiddle; text: win.page ? win.page.hover : ""; color: Theme.text2; font { family: Theme.font; weight: Font.Medium; pixelSize: 11 } }
 		}
 		// find on page
 		Rectangle {
@@ -811,19 +811,19 @@ AppWindow {
 				id: findInput
 				anchors { fill: parent; leftMargin: 34; rightMargin: 170 }
 				verticalAlignment: TextInput.AlignVCenter; clip: true; selectByMouse: true
-				color: Theme.text; selectionColor: Theme.accent; font { family: Theme.font; pixelSize: 13 }
+				color: Theme.text; selectionColor: Theme.accent; font { family: Theme.font; weight: Font.Medium; pixelSize: 13 }
 				onTextEdited: win.page.find(text, false)
 				onAccepted: win.page.find(text, false)
 				Text { visible: parent.text === ""; anchors.verticalCenter: parent.verticalCenter; text: "Find on Page"; color: Theme.text2; font: parent.font }
 			}
 			Row {
 				anchors { right: parent.right; rightMargin: 5; verticalCenter: parent.verticalCenter } spacing: 2
-				Text { anchors.verticalCenter: parent.verticalCenter; rightPadding: 6; text: findInput.text === "" ? "" : win.page && win.page.findCount > 0 ? win.page.findIndex + " of " + win.page.findCount : "Not found"; color: Theme.text2; font { family: Theme.font; pixelSize: 11 } }
+				Text { anchors.verticalCenter: parent.verticalCenter; rightPadding: 6; text: findInput.text === "" ? "" : win.page && win.page.findCount > 0 ? win.page.findIndex + " of " + win.page.findCount : "Not found"; color: Theme.text2; font { family: Theme.font; weight: Font.Medium; pixelSize: 11 } }
 				WTool { size: 28; plain: true; glyph: 13; icon: "chevup"; onClicked: win.page.find(findInput.text, true) }
 				WTool { size: 28; plain: true; glyph: 13; icon: "chevdown"; onClicked: win.page.find(findInput.text, false) }
 				Rectangle {
 					width: 50; height: 28; radius: 14; color: Theme.fill; anchors.verticalCenter: parent.verticalCenter
-					Text { anchors.centerIn: parent; text: "Done"; color: Theme.text; font { family: Theme.font; pixelSize: 12 } }
+					Text { anchors.centerIn: parent; text: "Done"; color: Theme.text; font { family: Theme.font; weight: Font.Medium; pixelSize: 12 } }
 					MouseArea { anchors.fill: parent; onClicked: { win.findOpen = false; win.page.find("", false); win.page.view.forceActiveFocus() } }
 				}
 			}
@@ -847,11 +847,11 @@ AppWindow {
 			color: Theme.dark ? Qt.rgba(0.165, 0.17, 0.195, 0.985) : Qt.rgba(0.975, 0.975, 0.985, 0.985)
 			function answer(yes) { const p = win.page, a = ask; if (yes) a.grant(); else a.deny(); p.asks = p.asks.slice(1) }
 			Ico { x: 18; anchors.verticalCenter: parent.verticalCenter; name: askBar.kind[0]; size: 18; color: Theme.accent }
-			Text { x: 46; width: parent.width - 46 - 190; anchors.verticalCenter: parent.verticalCenter; wrapMode: Text.Wrap; maximumLineCount: 2; elide: Text.ElideRight; text: askBar.ask ? "“" + win.store.host(askBar.ask.origin.toString()) + "” would like to " + askBar.kind[1] + "." : ""; color: Theme.text; font { family: Theme.font; pixelSize: 12 } }
+			Text { x: 46; width: parent.width - 46 - 190; anchors.verticalCenter: parent.verticalCenter; wrapMode: Text.Wrap; maximumLineCount: 2; elide: Text.ElideRight; text: askBar.ask ? "“" + win.store.host(askBar.ask.origin.toString()) + "” would like to " + askBar.kind[1] + "." : ""; color: Theme.text; font { family: Theme.font; weight: Font.Medium; pixelSize: 12 } }
 			Row {
 				anchors { right: parent.right; rightMargin: 10; verticalCenter: parent.verticalCenter } spacing: 6
-				Rectangle { width: 92; height: 30; radius: 15; color: Theme.fill; Text { anchors.centerIn: parent; text: "Don’t Allow"; color: Theme.text; font { family: Theme.font; pixelSize: 12 } } MouseArea { anchors.fill: parent; onClicked: askBar.answer(false) } }
-				Rectangle { width: 70; height: 30; radius: 15; color: Theme.accent; Text { anchors.centerIn: parent; text: "Allow"; color: "#ffffff"; font { family: Theme.font; pixelSize: 12; weight: Font.DemiBold } } MouseArea { anchors.fill: parent; onClicked: askBar.answer(true) } }
+				Rectangle { width: 92; height: 30; radius: 15; color: Theme.fill; Text { anchors.centerIn: parent; text: "Don’t Allow"; color: Theme.text; font { family: Theme.font; weight: Font.Medium; pixelSize: 12 } } MouseArea { anchors.fill: parent; onClicked: askBar.answer(false) } }
+				Rectangle { width: 70; height: 30; radius: 15; color: Theme.accent; Text { anchors.centerIn: parent; text: "Allow"; color: "#ffffff"; font { family: Theme.font; pixelSize: 12; weight: Font.Bold } } MouseArea { anchors.fill: parent; onClicked: askBar.answer(true) } }
 			}
 		}
 		// a name and password were just sent: offer to keep them
@@ -873,14 +873,14 @@ AppWindow {
 			Text {
 				x: 46; width: parent.width - 46 - saveRow.width - 18; anchors.verticalCenter: parent.verticalCenter; wrapMode: Text.Wrap; maximumLineCount: 2; elide: Text.ElideRight; textFormat: Text.PlainText
 				text: saveBar.l ? (saveBar.l.update ? "Update the saved password" : "Save this password") + (saveBar.l.u !== "" ? " for “" + saveBar.l.u + "”" : "") + " on " + saveBar.l.h + "?" : ""
-				color: Theme.text; font { family: Theme.font; pixelSize: 13 }
+				color: Theme.text; font { family: Theme.font; weight: Font.Medium; pixelSize: 13 }
 			}
 			Row {
 				id: saveRow
 				anchors { right: parent.right; rightMargin: 10; verticalCenter: parent.verticalCenter } spacing: 6
-				Rectangle { visible: !!saveBar.l && !saveBar.l.update; width: 62; height: 30; radius: 15; color: Theme.fill; Text { anchors.centerIn: parent; text: "Never"; color: Theme.text; font { family: Theme.font; pixelSize: 12 } } MouseArea { anchors.fill: parent; onClicked: saveBar.answer("never") } }
-				Rectangle { width: 76; height: 30; radius: 15; color: Theme.fill; Text { anchors.centerIn: parent; text: "Not Now"; color: Theme.text; font { family: Theme.font; pixelSize: 12 } } MouseArea { anchors.fill: parent; onClicked: saveBar.answer("no") } }
-				Rectangle { width: saveBar.l && saveBar.l.update ? 74 : 62; height: 30; radius: 15; color: Theme.accent; Text { anchors.centerIn: parent; text: saveBar.l && saveBar.l.update ? "Update" : "Save"; color: "#ffffff"; font { family: Theme.font; pixelSize: 12; weight: Font.DemiBold } } MouseArea { anchors.fill: parent; onClicked: saveBar.answer("save") } }
+				Rectangle { visible: !!saveBar.l && !saveBar.l.update; width: 62; height: 30; radius: 15; color: Theme.fill; Text { anchors.centerIn: parent; text: "Never"; color: Theme.text; font { family: Theme.font; weight: Font.Medium; pixelSize: 12 } } MouseArea { anchors.fill: parent; onClicked: saveBar.answer("never") } }
+				Rectangle { width: 76; height: 30; radius: 15; color: Theme.fill; Text { anchors.centerIn: parent; text: "Not Now"; color: Theme.text; font { family: Theme.font; weight: Font.Medium; pixelSize: 12 } } MouseArea { anchors.fill: parent; onClicked: saveBar.answer("no") } }
+				Rectangle { width: saveBar.l && saveBar.l.update ? 74 : 62; height: 30; radius: 15; color: Theme.accent; Text { anchors.centerIn: parent; text: saveBar.l && saveBar.l.update ? "Update" : "Save"; color: "#ffffff"; font { family: Theme.font; pixelSize: 12; weight: Font.Bold } } MouseArea { anchors.fill: parent; onClicked: saveBar.answer("save") } }
 			}
 		}
 		WebOverview { anchors.fill: parent; z: 20; win: win }
@@ -915,7 +915,7 @@ AppWindow {
 						Text {
 							x: 36; width: parent.width - 46; anchors.verticalCenter: parent.verticalCenter; elide: Text.ElideRight; textFormat: Text.PlainText
 							text: sr.modelData.k === "search" || sr.modelData.k === "more" || sr.modelData.k === "go" ? sr.modelData.t : (sr.modelData.t || win.store.host(sr.modelData.u)) + "  —  " + (sr.modelData.k === "tab" ? "Switch to Tab" : sr.modelData.u.replace(/^https?:\/\//, ""))
-							color: sr.lit ? "#ffffff" : Theme.text; font { family: Theme.font; pixelSize: 13 }
+							color: sr.lit ? "#ffffff" : Theme.text; font { family: Theme.font; weight: Font.Medium; pixelSize: 13 }
 						}
 						MouseArea { id: sma; anchors.fill: parent; hoverEnabled: true; onPressed: win.pickSugg(sr.modelData) }
 					}
@@ -952,8 +952,8 @@ AppWindow {
 				Column {
 					id: sheetCol
 					x: 20; y: 20; width: parent.width - 40; spacing: 10
-					Text { width: parent.width; wrapMode: Text.Wrap; text: sheet.auth ? "Sign in to " + (sheet.r ? win.store.host(sheet.r.url.toString()) || sheet.r.proxyHost : "") : win.cur ? win.store.host(win.cur.url) : ""; color: Theme.text; font { family: Theme.font; pixelSize: 14; weight: Font.DemiBold } }
-					Text { width: parent.width; wrapMode: Text.Wrap; maximumLineCount: 12; elide: Text.ElideRight; textFormat: Text.PlainText; text: sheet.auth ? (sheet.r && sheet.r.realm ? "“" + sheet.r.realm + "” asks for a name and password." : "This site asks for a name and password.") : sheet.r ? sheet.r.message : ""; color: Theme.text2; font { family: Theme.font; pixelSize: 13 } }
+					Text { width: parent.width; wrapMode: Text.Wrap; text: sheet.auth ? "Sign in to " + (sheet.r ? win.store.host(sheet.r.url.toString()) || sheet.r.proxyHost : "") : win.cur ? win.store.host(win.cur.url) : ""; color: Theme.text; font { family: Theme.font; pixelSize: 14; weight: Font.Bold } }
+					Text { width: parent.width; wrapMode: Text.Wrap; maximumLineCount: 12; elide: Text.ElideRight; textFormat: Text.PlainText; text: sheet.auth ? (sheet.r && sheet.r.realm ? "“" + sheet.r.realm + "” asks for a name and password." : "This site asks for a name and password.") : sheet.r ? sheet.r.message : ""; color: Theme.text2; font { family: Theme.font; weight: Font.Medium; pixelSize: 13 } }
 					Field { id: userF; visible: sheet.auth; hint: "Name"; input.KeyNavigation.tab: passF.input }
 					Field { id: passF; visible: sheet.auth; hint: "Password"; input.echoMode: TextInput.Password }
 					Field { id: promptF; visible: sheet.prompt }
@@ -962,12 +962,12 @@ AppWindow {
 						Rectangle {
 							visible: sheet.auth || (sheet.r && sheet.r.type !== JavaScriptDialogRequest.DialogTypeAlert)
 							width: 84; height: 30; radius: 15; color: Theme.fill
-							Text { anchors.centerIn: parent; text: "Cancel"; color: Theme.text; font { family: Theme.font; pixelSize: 13 } }
+							Text { anchors.centerIn: parent; text: "Cancel"; color: Theme.text; font { family: Theme.font; weight: Font.Medium; pixelSize: 13 } }
 							MouseArea { anchors.fill: parent; onClicked: sheet.done(false) }
 						}
 						Rectangle {
 							width: 84; height: 30; radius: 15; color: Theme.accent
-							Text { anchors.centerIn: parent; text: sheet.auth ? "Sign In" : sheet.r && sheet.r.type === JavaScriptDialogRequest.DialogTypeBeforeUnload ? "Leave" : "OK"; color: "#ffffff"; font { family: Theme.font; pixelSize: 13; weight: Font.DemiBold } }
+							Text { anchors.centerIn: parent; text: sheet.auth ? "Sign In" : sheet.r && sheet.r.type === JavaScriptDialogRequest.DialogTypeBeforeUnload ? "Leave" : "OK"; color: "#ffffff"; font { family: Theme.font; pixelSize: 13; weight: Font.Bold } }
 							MouseArea { anchors.fill: parent; onClicked: sheet.done(true) }
 						}
 					}
@@ -985,7 +985,7 @@ AppWindow {
 			color: Theme.dark ? Qt.rgba(0.2, 0.205, 0.23, 0.97) : Qt.rgba(0.15, 0.15, 0.17, 0.92)
 			Behavior on opacity { NumberAnimation { duration: Theme.normal; easing.type: Easing.OutCubic } }
 			Behavior on anchors.bottomMargin { NumberAnimation { duration: Theme.normal; easing.type: Easing.OutCubic } }
-			Text { id: toastText; anchors.centerIn: parent; text: win.toast; color: "#ffffff"; font { family: Theme.font; pixelSize: 12; weight: Font.Medium } }
+			Text { id: toastText; anchors.centerIn: parent; text: win.toast; color: "#ffffff"; font { family: Theme.font; pixelSize: 12; weight: Font.DemiBold } }
 		}
 	}
 }

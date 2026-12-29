@@ -24,7 +24,7 @@ Rectangle {
 				Row {
 					anchors.centerIn: parent; spacing: 6
 					Ico { id: ic; visible: !!c.modelData[2]; name: c.modelData[2] || ""; size: 16; anchors.verticalCenter: parent.verticalCenter }
-					Text { id: lab; visible: !!c.modelData[1]; text: c.modelData[1] || ""; color: Theme.text; anchors.verticalCenter: parent.verticalCenter; font { family: Theme.font; pixelSize: 12; weight: c.lit ? Font.DemiBold : Font.Normal } }
+					Text { id: lab; visible: !!c.modelData[1]; text: c.modelData[1] || ""; color: Theme.text; anchors.verticalCenter: parent.verticalCenter; font { family: Theme.font; pixelSize: 12; weight: c.lit ? Font.Bold : Font.Medium } }
 				}
 				MouseArea { anchors.fill: parent; onClicked: seg.picked(c.modelData[0]) }
 			}

@@ -10,5 +10,5 @@ Text {
 	visible: text.length > 0
 	color: Theme.dark ? "#ff6961" : "#d70015"
 	wrapMode: Text.Wrap
-	font { family: Theme.font; pixelSize: SetUi.caption }
+	font { family: Theme.font; weight: Font.Medium; pixelSize: SetUi.caption }
 }

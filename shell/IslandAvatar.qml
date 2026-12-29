@@ -30,7 +30,7 @@ Item {
 		visible: av.photo !== "" || av.letters !== ""
 		anchors.fill: parent; radius: av.size / 2; clip: true
 		color: av.letters !== "" ? av.hues[(av.letters.charCodeAt(0) + av.letters.length) % av.hues.length] : "#2b2d36"
-		Text { visible: av.letters !== ""; anchors.centerIn: parent; text: av.letters; color: "#ffffff"; font { family: Theme.font; pixelSize: av.size * 0.4; weight: Font.DemiBold } }
+		Text { visible: av.letters !== ""; anchors.centerIn: parent; text: av.letters; color: "#ffffff"; font { family: Theme.font; pixelSize: av.size * 0.4; weight: Font.Bold } }
 		Image { visible: av.photo !== ""; anchors.fill: parent; source: av.photo; fillMode: Image.PreserveAspectCrop; asynchronous: true; sourceSize: Qt.size(128, 128); layer.enabled: false }
 	}
 	// the app's badge on a sender photo

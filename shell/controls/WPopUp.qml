@@ -39,7 +39,7 @@ Item {
 		horizontalAlignment: pu.plain && !capsule.lit ? Text.AlignRight : Text.AlignLeft
 		text: pu.shown; elide: Text.ElideRight
 		color: pu.plain && !capsule.lit ? Theme.text2 : Theme.text
-		font { family: Theme.font; pixelSize: 13 }
+		font { family: Theme.font; weight: Font.Medium; pixelSize: 13 }
 	}
 	Rectangle {   // the up-down chevrons in their small disc
 		visible: pu.options.length > 0
@@ -81,7 +81,7 @@ Item {
 		id: meter
 		visible: false
 		property real widest: { let w = 0; for (let i = 0; i < sizes.count; i++) { const it = sizes.itemAt(i); if (it) w = Math.max(w, it.implicitWidth) } return w }
-		Repeater { id: sizes; model: pu.options; Text { required property var modelData; text: modelData[1]; font { family: Theme.font; pixelSize: 13 } } }
+		Repeater { id: sizes; model: pu.options; Text { required property var modelData; text: modelData[1]; font { family: Theme.font; weight: Font.Medium; pixelSize: 13 } } }
 	}
 
 	Item {
@@ -136,7 +136,7 @@ Item {
 						x: 27; width: parent.width - 36; anchors.verticalCenter: parent.verticalCenter
 						text: opt.modelData[1]; elide: Text.ElideRight
 						color: opt.lit ? Theme.accentText : Theme.text
-						font { family: Theme.font; pixelSize: 13 }
+						font { family: Theme.font; weight: Font.Medium; pixelSize: 13 }
 					}
 					MouseArea { anchors.fill: parent; hoverEnabled: true; onPositionChanged: veil.hover = opt.index; onEntered: veil.hover = opt.index; onClicked: pu.choose(opt.index) }
 				}

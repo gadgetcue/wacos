@@ -215,7 +215,7 @@ ShellRoot {
 			Item {
 				id: listPane
 				x: side.width; width: 290; height: parent.height
-				Text { x: 16; y: 16; text: win.view === "all" ? "All Recordings" : win.view === "fav" ? "Favorites" : win.view === "deleted" ? "Recently Deleted" : win.view.slice(2); color: Theme.text; font { family: Theme.font; pixelSize: 17; weight: Font.Bold } }
+				Text { x: 16; y: 16; text: win.view === "all" ? "All Recordings" : win.view === "fav" ? "Favorites" : win.view === "deleted" ? "Recently Deleted" : win.view.slice(2); color: Theme.text; font { family: Theme.font; pixelSize: 17; weight: Font.ExtraBold } }
 				ListView {
 					id: list
 					anchors { fill: parent; topMargin: 50; bottomMargin: 104; leftMargin: 8; rightMargin: 8 }
@@ -229,9 +229,9 @@ ShellRoot {
 						width: list.width; height: 56; radius: 10
 						color: on ? Theme.accent : rm.containsMouse ? Theme.fill : "transparent"
 						Behavior on color { ColorAnimation { duration: Theme.fast } }
-						Text { x: 12; y: 9; width: parent.width - 44; text: row.modelData.name; elide: Text.ElideRight; color: row.on ? "#ffffff" : Theme.text; font { family: Theme.font; pixelSize: 13; weight: Font.DemiBold } }
-						Text { x: 12; y: 30; text: win.stamp(row.modelData.made) + (row.modelData.group ? "  ·  " + row.modelData.group : ""); color: row.on ? Qt.rgba(1, 1, 1, 0.8) : Theme.text2; font { family: Theme.font; pixelSize: 11 } }
-						Text { anchors { right: parent.right; rightMargin: 12 } y: 30; text: win.recording && win.recId === row.modelData.id ? win.clock(win.recTime) : win.clock(row.modelData.dur || 0); color: row.on ? Qt.rgba(1, 1, 1, 0.8) : Theme.text2; font { family: Theme.font; pixelSize: 11 } }
+						Text { x: 12; y: 9; width: parent.width - 44; text: row.modelData.name; elide: Text.ElideRight; color: row.on ? "#ffffff" : Theme.text; font { family: Theme.font; pixelSize: 13; weight: Font.Bold } }
+						Text { x: 12; y: 30; text: win.stamp(row.modelData.made) + (row.modelData.group ? "  ·  " + row.modelData.group : ""); color: row.on ? Qt.rgba(1, 1, 1, 0.8) : Theme.text2; font { family: Theme.font; weight: Font.Medium; pixelSize: 11 } }
+						Text { anchors { right: parent.right; rightMargin: 12 } y: 30; text: win.recording && win.recId === row.modelData.id ? win.clock(win.recTime) : win.clock(row.modelData.dur || 0); color: row.on ? Qt.rgba(1, 1, 1, 0.8) : Theme.text2; font { family: Theme.font; weight: Font.Medium; pixelSize: 11 } }
 						Ico { visible: row.modelData.fav; anchors { right: parent.right; rightMargin: 12 } y: 10; name: "heart"; filled: true; size: 12; color: row.on ? "#ffffff" : "#ff375f" }
 						MouseArea {
 							id: rm; anchors.fill: parent; hoverEnabled: true; acceptedButtons: Qt.LeftButton | Qt.RightButton
@@ -239,7 +239,7 @@ ShellRoot {
 						}
 					}
 				}
-				Text { anchors.centerIn: list; visible: win.shown.length === 0; horizontalAlignment: Text.AlignHCenter; text: win.view === "deleted" ? "No recordings" : "No recordings\nPress the red button to record."; color: Theme.text2; lineHeight: 1.3; font { family: Theme.font; pixelSize: 12 } }
+				Text { anchors.centerIn: list; visible: win.shown.length === 0; horizontalAlignment: Text.AlignHCenter; text: win.view === "deleted" ? "No recordings" : "No recordings\nPress the red button to record."; color: Theme.text2; lineHeight: 1.3; font { family: Theme.font; weight: Font.Medium; pixelSize: 12 } }
 				// The record button: a red disc in a ring that turns into a square while recording.
 				Item {
 					anchors { bottom: parent.bottom; bottomMargin: 22; horizontalCenter: parent.horizontalCenter }
@@ -266,7 +266,7 @@ ShellRoot {
 				Row {
 					anchors { right: parent.right; rightMargin: 12 } y: 8; spacing: 8
 					visible: !!win.memo && !win.recording
-					Text { anchors.verticalCenter: parent.verticalCenter; text: win.flash !== "" ? win.flash : win.busy; color: Theme.text2; font { family: Theme.font; pixelSize: 12 } }
+					Text { anchors.verticalCenter: parent.verticalCenter; text: win.flash !== "" ? win.flash : win.busy; color: Theme.text2; font { family: Theme.font; weight: Font.Medium; pixelSize: 12 } }
 					UiGroup {
 						UiTool { icon: "heart"; on: !!win.memo && win.memo.fav; onClicked: win.put(win.current, { fav: !win.memo.fav }) }
 						UiTool { icon: "share"; onClicked: files.save(win.memo.name, ["wav"], p => win.launch(["cp", "--", win.fileOf(win.memo), p])) }
@@ -274,7 +274,7 @@ ShellRoot {
 						UiTool { icon: "dots"; onClicked: { const at = mapToItem(root, 0, height + 6); menu.popup(at.x - 150, at.y, win.menuFor(win.memo)) } }
 					}
 				}
-				Text { anchors.centerIn: parent; visible: !win.memo && !win.recording; text: "Select a recording"; color: Theme.text2; font { family: Theme.font; pixelSize: 13 } }
+				Text { anchors.centerIn: parent; visible: !win.memo && !win.recording; text: "Select a recording"; color: Theme.text2; font { family: Theme.font; weight: Font.Medium; pixelSize: 13 } }
 
 				Column {
 					visible: !!win.memo || win.recording
@@ -286,11 +286,11 @@ ShellRoot {
 						text: win.memo ? win.memo.name : ""
 						readOnly: win.recording || (!!win.memo && win.memo.gone > 0)
 						color: Theme.text; selectionColor: Theme.accent; selectByMouse: true; clip: true
-						font { family: Theme.font; pixelSize: 22; weight: Font.Bold }
+						font { family: Theme.font; pixelSize: 22; weight: Font.ExtraBold }
 						onEditingFinished: { if (win.memo && text.trim() !== "" && text !== win.memo.name) win.put(win.current, { name: text.trim() }); root.forceActiveFocus() }
 						Keys.onEscapePressed: { text = win.memo.name; root.forceActiveFocus() }
 					}
-					Text { anchors.horizontalCenter: parent.horizontalCenter; text: !win.memo ? "" : win.memo.gone ? "This recording is in Recently Deleted." : new Date(win.memo.made).toLocaleString(Qt.locale(), "d MMMM yyyy  h:mm AP") + (win.memo.enhanced ? "  (enhanced)" : ""); color: Theme.text2; font { family: Theme.font; pixelSize: 12 } }
+					Text { anchors.horizontalCenter: parent.horizontalCenter; text: !win.memo ? "" : win.memo.gone ? "This recording is in Recently Deleted." : new Date(win.memo.made).toLocaleString(Qt.locale(), "d MMMM yyyy  h:mm AP") + (win.memo.enhanced ? "  (enhanced)" : ""); color: Theme.text2; font { family: Theme.font; weight: Font.Medium; pixelSize: 12 } }
 					Item { width: 1; height: 18 }
 
 					// The sound: live bars while recording, the whole shape otherwise.
@@ -341,8 +341,8 @@ ShellRoot {
 					}
 					Item {
 						width: parent.width; height: 20
-						Text { text: win.recording ? "" : win.trimming && win.wave ? win.clock(win.trimA * win.wave.duration, true) : win.clock(player.position / 1000); color: Theme.text2; font { family: Theme.font; pixelSize: 11 } }
-						Text { anchors.right: parent.right; text: win.recording ? "" : win.trimming && win.wave ? win.clock(win.trimB * win.wave.duration, true) : win.clock(win.wave ? win.wave.duration : (win.memo ? win.memo.dur : 0)); color: Theme.text2; font { family: Theme.font; pixelSize: 11 } }
+						Text { text: win.recording ? "" : win.trimming && win.wave ? win.clock(win.trimA * win.wave.duration, true) : win.clock(player.position / 1000); color: Theme.text2; font { family: Theme.font; weight: Font.Medium; pixelSize: 11 } }
+						Text { anchors.right: parent.right; text: win.recording ? "" : win.trimming && win.wave ? win.clock(win.trimB * win.wave.duration, true) : win.clock(win.wave ? win.wave.duration : (win.memo ? win.memo.dur : 0)); color: Theme.text2; font { family: Theme.font; weight: Font.Medium; pixelSize: 11 } }
 					}
 
 					// Time while recording
@@ -386,7 +386,7 @@ ShellRoot {
 						UiButton { text: "Delete Permanently"; kind: "tint"; tint: "#ff453a"; onClicked: win.remove(win.memo) }
 					}
 					// Trim
-					Text { visible: win.trimming; anchors.horizontalCenter: parent.horizontalCenter; text: "Drag the yellow handles, then keep or delete what is between them."; color: Theme.text2; font { family: Theme.font; pixelSize: 12 } }
+					Text { visible: win.trimming; anchors.horizontalCenter: parent.horizontalCenter; text: "Drag the yellow handles, then keep or delete what is between them."; color: Theme.text2; font { family: Theme.font; weight: Font.Medium; pixelSize: 12 } }
 					Row {
 						visible: win.trimming; anchors.horizontalCenter: parent.horizontalCenter; spacing: 8; topPadding: 6
 						UiButton { text: "Cancel"; onClicked: win.trimming = false }
@@ -397,10 +397,10 @@ ShellRoot {
 					Rectangle {
 						visible: !!win.memo && !!win.memo.text && !win.recording && !win.trimming
 						width: parent.width; height: Math.min(120, words.implicitHeight + 40); radius: 20; color: win.card
-						Text { x: 16; y: 10; text: "Transcript"; color: Theme.text2; font { family: Theme.font; pixelSize: 11; weight: Font.DemiBold } }
+						Text { x: 16; y: 10; text: "Transcript"; color: Theme.text2; font { family: Theme.font; pixelSize: 11; weight: Font.Bold } }
 						Flickable {
 							anchors { fill: parent; margins: 16; topMargin: 28 } clip: true; contentHeight: words.implicitHeight
-							TextEdit { id: words; width: parent.width; readOnly: true; selectByMouse: true; wrapMode: TextEdit.WordWrap; text: win.memo ? win.memo.text || "" : ""; color: Theme.text; font { family: Theme.font; pixelSize: 13 } }
+							TextEdit { id: words; width: parent.width; readOnly: true; selectByMouse: true; wrapMode: TextEdit.WordWrap; text: win.memo ? win.memo.text || "" : ""; color: Theme.text; font { family: Theme.font; weight: Font.Medium; pixelSize: 13 } }
 						}
 					}
 				}
@@ -419,8 +419,8 @@ ShellRoot {
 					if (forId !== "") win.put(forId, { group: n }); else db.save()
 					close()
 				}
-				Text { x: 20; y: 18; text: "New Folder"; color: Theme.text; font { family: Theme.font; pixelSize: 15; weight: Font.DemiBold } }
-				Text { x: 20; y: 44; text: "Name this folder."; color: Theme.text2; font { family: Theme.font; pixelSize: 12 } }
+				Text { x: 20; y: 18; text: "New Folder"; color: Theme.text; font { family: Theme.font; pixelSize: 15; weight: Font.Bold } }
+				Text { x: 20; y: 44; text: "Name this folder."; color: Theme.text2; font { family: Theme.font; weight: Font.Medium; pixelSize: 12 } }
 				UiField { id: folderName; x: 20; y: 70; width: parent.width - 40; hint: "Folder name"; onAccepted: folderSheet.make() }
 				Row {
 					anchors { right: parent.right; bottom: parent.bottom; margins: 16 } spacing: 8

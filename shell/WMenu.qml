@@ -29,7 +29,7 @@ WPop {
 					visible: !!row.modelData; x: 26; width: parent.width - 36; anchors.verticalCenter: parent.verticalCenter
 					text: row.modelData ? row.modelData[0] : ""; elide: Text.ElideRight
 					color: mma.containsMouse && !row.o.dim ? "#ffffff" : Theme.text; opacity: row.o.dim ? 0.4 : 1
-					font { family: Theme.font; pixelSize: 13 }
+					font { family: Theme.font; weight: Font.Medium; pixelSize: 13 }
 				}
 				MouseArea {
 					id: mma; anchors.fill: parent; hoverEnabled: true; enabled: !!row.modelData

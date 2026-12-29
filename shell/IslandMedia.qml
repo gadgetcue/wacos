@@ -24,8 +24,8 @@ Item {
 	Column {
 		anchors { left: art.right; leftMargin: 12; right: bars.left; rightMargin: 10; verticalCenter: art.verticalCenter }
 		spacing: 2
-		Text { width: parent.width; elide: Text.ElideRight; text: media.p ? (media.p.trackTitle || "Not Playing") : "Not Playing"; color: "#ffffff"; font { family: Theme.font; pixelSize: 15; weight: Font.DemiBold } }
-		Text { width: parent.width; elide: Text.ElideRight; text: media.p ? (media.p.trackArtist || media.p.identity || "") : "Press play to open your music app"; color: Qt.rgba(1, 1, 1, 0.6); font { family: Theme.font; pixelSize: 13 } }
+		Text { width: parent.width; elide: Text.ElideRight; text: media.p ? (media.p.trackTitle || "Not Playing") : "Not Playing"; color: "#ffffff"; font { family: Theme.font; pixelSize: 15; weight: Font.Bold } }
+		Text { width: parent.width; elide: Text.ElideRight; text: media.p ? (media.p.trackArtist || media.p.identity || "") : "Press play to open your music app"; color: Qt.rgba(1, 1, 1, 0.6); font { family: Theme.font; weight: Font.Medium; pixelSize: 13 } }
 	}
 	IslandBars { id: bars; anchors { right: parent.right; rightMargin: 20; verticalCenter: art.verticalCenter } count: 5; tall: 18; running: Isle.playing }
 
@@ -36,8 +36,8 @@ Item {
 		readonly property bool can: media.p !== null && media.p.canSeek && Isle.length > 0
 		property real held: -1                  // while dragging: the place under the pointer, 0..1
 		readonly property real at: held >= 0 ? held : Isle.length > 0 ? Math.max(0, Math.min(1, Isle.position / Isle.length)) : 0
-		Text { id: t0; anchors.verticalCenter: parent.verticalCenter; text: media.time(scrub.at * Isle.length); color: Qt.rgba(1, 1, 1, 0.55); font { family: Theme.font; pixelSize: 10; features: { "tnum": 1 } } }
-		Text { id: t1; anchors { right: parent.right; verticalCenter: parent.verticalCenter } text: Isle.length > 0 ? "-" + media.time(Isle.length - scrub.at * Isle.length) : ""; color: Qt.rgba(1, 1, 1, 0.55); font { family: Theme.font; pixelSize: 10; features: { "tnum": 1 } } }
+		Text { id: t0; anchors.verticalCenter: parent.verticalCenter; text: media.time(scrub.at * Isle.length); color: Qt.rgba(1, 1, 1, 0.55); font { family: Theme.font; weight: Font.Medium; pixelSize: 10; features: { "tnum": 1 } } }
+		Text { id: t1; anchors { right: parent.right; verticalCenter: parent.verticalCenter } text: Isle.length > 0 ? "-" + media.time(Isle.length - scrub.at * Isle.length) : ""; color: Qt.rgba(1, 1, 1, 0.55); font { family: Theme.font; weight: Font.Medium; pixelSize: 10; features: { "tnum": 1 } } }
 		Item {
 			id: track
 			anchors { left: t0.right; leftMargin: 8; right: t1.left; rightMargin: 8; verticalCenter: parent.verticalCenter }
@@ -95,7 +95,7 @@ Item {
 			text: !Isle.net ? "Lyrics need internet features. Turn them on in Settings, Dynamic Island, Internet."
 				: Isle.lyricState === "loading" ? "Looking for lyrics" : Isle.lyricState === "error" ? "Lyrics could not be loaded. Check the connection."
 				: media.p === null ? "" : "No lyrics for this song"
-			color: Qt.rgba(1, 1, 1, 0.45); font { family: Theme.font; pixelSize: 12 }
+			color: Qt.rgba(1, 1, 1, 0.45); font { family: Theme.font; weight: Font.Medium; pixelSize: 12 }
 		}
 		ListView {
 			id: list
@@ -119,7 +119,7 @@ Item {
 				opacity: Isle.lyricState !== "synced" ? 0.8 : now ? 1 : 0.36
 				scale: now ? 1 : 0.96
 				transformOrigin: Item.Left
-				font { family: Theme.font; pixelSize: 15; weight: Font.DemiBold }
+				font { family: Theme.font; pixelSize: 15; weight: Font.Bold }
 				Behavior on opacity { NumberAnimation { duration: 260 } }
 				Behavior on scale { NumberAnimation { duration: 260; easing.type: Easing.OutCubic } }
 				TapHandler { enabled: modelData.t >= 0; onTapped: Isle.seekTo(modelData.t) }

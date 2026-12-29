@@ -60,7 +60,7 @@ PanelWindow {
 			visible: th.video && !over.hovered
 			anchors { left: parent.left; bottom: parent.bottom; margins: 10 }
 			width: 46; height: 18; radius: 9; color: Qt.rgba(0, 0, 0, 0.6)
-			Text { anchors.centerIn: parent; text: "Video"; color: "#ffffff"; font { family: Theme.font; pixelSize: 11 } }
+			Text { anchors.centerIn: parent; text: "Video"; color: "#ffffff"; font { family: Theme.font; weight: Font.Medium; pixelSize: 11 } }
 		}
 		Item {
 			id: carry
@@ -100,7 +100,7 @@ PanelWindow {
 					width: t.implicitWidth + 18; height: 26; radius: 13
 					color: Qt.rgba(0, 0, 0, pm.containsMouse ? 0.82 : 0.62)
 					border { width: 1; color: Qt.rgba(1, 1, 1, 0.22) }
-					Text { id: t; anchors.centerIn: parent; text: pill.modelData.text; color: "#ffffff"; font { family: Theme.font; pixelSize: 12 } }
+					Text { id: t; anchors.centerIn: parent; text: pill.modelData.text; color: "#ffffff"; font { family: Theme.font; weight: Font.Medium; pixelSize: 12 } }
 					MouseArea { id: pm; anchors.fill: parent; hoverEnabled: true; onClicked: pill.modelData.run() }
 				}
 			}

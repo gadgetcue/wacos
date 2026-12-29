@@ -18,7 +18,7 @@ Rectangle {
 		x: 14; width: parent.width - 28; height: parent.height; clip: true
 		verticalAlignment: TextInput.AlignVCenter
 		color: WidgetStore.ink; selectionColor: "#0a84ff"; selectedTextColor: "#ffffff"
-		font { family: Theme.font; pixelSize: 14 }
+		font { family: Theme.font; weight: Font.Medium; pixelSize: 14 }
 		onTextEdited: field.typed(text)
 		onAccepted: { field.accepted(text); if (!field.keep) text = "" }
 	}

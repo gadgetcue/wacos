@@ -41,8 +41,8 @@ Item {
 		id: labels
 		anchors { left: parent.left; leftMargin: row.lead; right: slot.left; rightMargin: 12; verticalCenter: parent.verticalCenter }
 		spacing: 2
-		Text { width: parent.width; text: row.label; color: SetUi.text; wrapMode: Text.Wrap; font { family: Theme.font; pixelSize: SetUi.body } }
-		Text { width: parent.width; visible: row.detail.length > 0; text: row.detail; color: SetUi.dim; wrapMode: Text.Wrap; font { family: Theme.font; pixelSize: SetUi.caption } }
+		Text { width: parent.width; text: row.label; color: SetUi.text; wrapMode: Text.Wrap; font { family: Theme.font; weight: Font.Medium; pixelSize: SetUi.body } }
+		Text { width: parent.width; visible: row.detail.length > 0; text: row.detail; color: SetUi.dim; wrapMode: Text.Wrap; font { family: Theme.font; weight: Font.Medium; pixelSize: SetUi.caption } }
 	}
 	Row {
 		id: slot
@@ -53,7 +53,7 @@ Item {
 			anchors.verticalCenter: parent ? parent.verticalCenter : undefined
 			width: Math.min(implicitWidth, row.width * 0.6)
 			text: row.value; color: SetUi.dim; horizontalAlignment: Text.AlignRight; wrapMode: Text.Wrap
-			font { family: Theme.font; pixelSize: SetUi.body }
+			font { family: Theme.font; weight: Font.Medium; pixelSize: SetUi.body }
 		}
 	}
 	Item {

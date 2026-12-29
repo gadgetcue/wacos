@@ -19,7 +19,7 @@ Rectangle {
 		anchors { left: parent.left; right: parent.right; leftMargin: root.icon !== "" ? 30 : 12; rightMargin: 12; verticalCenter: parent.verticalCenter }
 		color: Theme.text; selectionColor: Theme.accent; selectedTextColor: "#ffffff"
 		clip: true; selectByMouse: true
-		font { family: Theme.font; pixelSize: 13 }
+		font { family: Theme.font; weight: Font.Medium; pixelSize: 13 }
 		onAccepted: root.accepted(text)
 		onTextEdited: root.edited(text)
 		Text { visible: input.text === "" && !input.inputMethodComposing; text: root.hint; color: Theme.text2; opacity: 0.8; font: input.font }

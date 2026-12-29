@@ -168,12 +168,12 @@ ShellRoot {
 			Row {
 				x: 14; y: 11; spacing: 5; opacity: 0.66
 				Ico { visible: tile.icon !== ""; name: tile.icon; size: 12; color: "#ffffff"; anchors.verticalCenter: parent.verticalCenter }
-				Text { text: tile.heading; color: "#ffffff"; font { family: Theme.font; pixelSize: 11; weight: Font.DemiBold; letterSpacing: 0.3 } }
+				Text { text: tile.heading; color: "#ffffff"; font { family: Theme.font; pixelSize: 11; weight: Font.Bold; letterSpacing: 0.3 } }
 			}
 			Item { id: tileBody; anchors { fill: parent; topMargin: 32; leftMargin: 14; rightMargin: 14; bottomMargin: 12 } }
 		}
-		component Big: Text { color: "#ffffff"; font { family: Theme.font; pixelSize: 26; weight: Font.Normal } }
-		component Small: Text { color: "#ffffff"; opacity: 0.86; wrapMode: Text.WordWrap; font { family: Theme.font; pixelSize: 12 } }
+		component Big: Text { color: "#ffffff"; font { family: Theme.font; pixelSize: 26; weight: Font.Medium } }
+		component Small: Text { color: "#ffffff"; opacity: 0.86; wrapMode: Text.WordWrap; font { family: Theme.font; weight: Font.Medium; pixelSize: 12 } }
 
 		Item {
 			id: root
@@ -233,9 +233,9 @@ ShellRoot {
 				Column {
 					visible: !win.now || !!win.now.error
 					anchors.centerIn: parent; spacing: 10
-					Text { anchors.horizontalCenter: parent.horizontalCenter; color: "#ffffff"; font { family: Theme.font; pixelSize: 15; weight: Font.DemiBold }
+					Text { anchors.horizontalCenter: parent.horizontalCenter; color: "#ffffff"; font { family: Theme.font; pixelSize: 15; weight: Font.Bold }
 						text: !win.city ? (win.firstFailed ? "Couldn't reach the weather service." : "Finding your city…") : win.now && win.now.error ? "Couldn't reach the weather service." : "Loading weather…" }
-					Text { visible: !win.city && win.firstFailed; anchors.horizontalCenter: parent.horizontalCenter; color: "#ffffff"; opacity: 0.8; text: "Check the internet connection, then search for a city."; font { family: Theme.font; pixelSize: 12 } }
+					Text { visible: !win.city && win.firstFailed; anchors.horizontalCenter: parent.horizontalCenter; color: "#ffffff"; opacity: 0.8; text: "Check the internet connection, then search for a city."; font { family: Theme.font; weight: Font.Medium; pixelSize: 12 } }
 					UiButton { visible: !!win.city && !!win.now && !!win.now.error; anchors.horizontalCenter: parent.horizontalCenter; text: "Try Again"; onClicked: win.load(win.city) }
 				}
 
@@ -255,10 +255,10 @@ ShellRoot {
 
 						Column {
 							width: parent.width; spacing: 0; bottomPadding: 8
-							Text { anchors.horizontalCenter: parent.horizontalCenter; text: win.city ? win.city.name : ""; color: "#ffffff"; font { family: Theme.font; pixelSize: 26; weight: Font.Medium } }
+							Text { anchors.horizontalCenter: parent.horizontalCenter; text: win.city ? win.city.name : ""; color: "#ffffff"; font { family: Theme.font; pixelSize: 26; weight: Font.DemiBold } }
 							Text { anchors.horizontalCenter: parent.horizontalCenter; text: page.f ? win.deg(page.f.current.temperature_2m) : ""; color: "#ffffff"; font { family: Theme.font; pixelSize: 84; weight: Font.Thin } }
-							Text { anchors.horizontalCenter: parent.horizontalCenter; text: page.f ? win.words(page.f.current.weather_code) : ""; color: "#ffffff"; opacity: 0.9; font { family: Theme.font; pixelSize: 17; weight: Font.Medium } }
-							Text { anchors.horizontalCenter: parent.horizontalCenter; text: page.f ? "H:" + win.deg(page.f.daily.temperature_2m_max[0]) + "  L:" + win.deg(page.f.daily.temperature_2m_min[0]) : ""; color: "#ffffff"; opacity: 0.9; font { family: Theme.font; pixelSize: 15; weight: Font.Medium } }
+							Text { anchors.horizontalCenter: parent.horizontalCenter; text: page.f ? win.words(page.f.current.weather_code) : ""; color: "#ffffff"; opacity: 0.9; font { family: Theme.font; pixelSize: 17; weight: Font.DemiBold } }
+							Text { anchors.horizontalCenter: parent.horizontalCenter; text: page.f ? "H:" + win.deg(page.f.daily.temperature_2m_max[0]) + "  L:" + win.deg(page.f.daily.temperature_2m_min[0]) : ""; color: "#ffffff"; opacity: 0.9; font { family: Theme.font; pixelSize: 15; weight: Font.DemiBold } }
 						}
 
 						Tile {
@@ -269,13 +269,13 @@ ShellRoot {
 								delegate: Column {
 									required property int index
 									width: 52; spacing: 7
-									Text { anchors.horizontalCenter: parent.horizontalCenter; text: index === 0 ? "Now" : win.hourText(page.f.hourly.time[index]); color: "#ffffff"; font { family: Theme.font; pixelSize: 12; weight: Font.DemiBold } }
+									Text { anchors.horizontalCenter: parent.horizontalCenter; text: index === 0 ? "Now" : win.hourText(page.f.hourly.time[index]); color: "#ffffff"; font { family: Theme.font; pixelSize: 12; weight: Font.Bold } }
 									Item {
 										anchors.horizontalCenter: parent.horizontalCenter; width: 28; height: 34
 										Glyph { code: page.f.hourly.weather_code[index]; day: page.f.hourly.is_day[index] === 1; size: 26 }
-										Text { visible: page.f.hourly.precipitation_probability[index] >= 30; anchors { horizontalCenter: parent.horizontalCenter; bottom: parent.bottom; bottomMargin: -6 } text: page.f.hourly.precipitation_probability[index] + "%"; color: "#7fd6ff"; font { family: Theme.font; pixelSize: 9; weight: Font.Bold } }
+										Text { visible: page.f.hourly.precipitation_probability[index] >= 30; anchors { horizontalCenter: parent.horizontalCenter; bottom: parent.bottom; bottomMargin: -6 } text: page.f.hourly.precipitation_probability[index] + "%"; color: "#7fd6ff"; font { family: Theme.font; pixelSize: 9; weight: Font.ExtraBold } }
 									}
-									Text { anchors.horizontalCenter: parent.horizontalCenter; text: win.deg(page.f.hourly.temperature_2m[index]); color: "#ffffff"; font { family: Theme.font; pixelSize: 15; weight: Font.Medium } }
+									Text { anchors.horizontalCenter: parent.horizontalCenter; text: win.deg(page.f.hourly.temperature_2m[index]); color: "#ffffff"; font { family: Theme.font; pixelSize: 15; weight: Font.DemiBold } }
 								}
 							}
 						}
@@ -303,10 +303,10 @@ ShellRoot {
 											readonly property real b: page.f.daily.temperature_2m_max[index]
 											width: days.width; height: 36
 											Rectangle { width: parent.width; height: 1; color: Qt.rgba(1, 1, 1, 0.14) }
-											Text { anchors.verticalCenter: parent.verticalCenter; text: index === 0 ? "Today" : Qt.formatDate(new Date(page.f.daily.time[index] + "T12:00:00"), "ddd"); color: "#ffffff"; font { family: Theme.font; pixelSize: 14; weight: Font.Medium } }
+											Text { anchors.verticalCenter: parent.verticalCenter; text: index === 0 ? "Today" : Qt.formatDate(new Date(page.f.daily.time[index] + "T12:00:00"), "ddd"); color: "#ffffff"; font { family: Theme.font; pixelSize: 14; weight: Font.DemiBold } }
 											Glyph { x: 64; anchors.verticalCenter: parent.verticalCenter; code: page.f.daily.weather_code[index]; size: 22 }
-											Text { x: 94; anchors.verticalCenter: parent.verticalCenter; visible: page.f.daily.precipitation_probability_max[index] >= 30; text: page.f.daily.precipitation_probability_max[index] + "%"; color: "#7fd6ff"; font { family: Theme.font; pixelSize: 10; weight: Font.Bold } }
-											Text { x: 128; width: 34; horizontalAlignment: Text.AlignRight; anchors.verticalCenter: parent.verticalCenter; text: win.deg(dayRow.a); color: "#ffffff"; opacity: 0.7; font { family: Theme.font; pixelSize: 14; weight: Font.Medium } }
+											Text { x: 94; anchors.verticalCenter: parent.verticalCenter; visible: page.f.daily.precipitation_probability_max[index] >= 30; text: page.f.daily.precipitation_probability_max[index] + "%"; color: "#7fd6ff"; font { family: Theme.font; pixelSize: 10; weight: Font.ExtraBold } }
+											Text { x: 128; width: 34; horizontalAlignment: Text.AlignRight; anchors.verticalCenter: parent.verticalCenter; text: win.deg(dayRow.a); color: "#ffffff"; opacity: 0.7; font { family: Theme.font; pixelSize: 14; weight: Font.DemiBold } }
 											Rectangle {
 												id: track
 												anchors { left: parent.left; leftMargin: 172; right: parent.right; rightMargin: 44; verticalCenter: parent.verticalCenter }
@@ -321,7 +321,7 @@ ShellRoot {
 													width: 7; height: 7; radius: 3.5; color: "#ffffff"; border { width: 1.5; color: Qt.rgba(0, 0, 0, 0.35) }
 												}
 											}
-											Text { anchors { right: parent.right; verticalCenter: parent.verticalCenter } text: win.deg(dayRow.b); color: "#ffffff"; font { family: Theme.font; pixelSize: 14; weight: Font.Medium } }
+											Text { anchors { right: parent.right; verticalCenter: parent.verticalCenter } text: win.deg(dayRow.b); color: "#ffffff"; font { family: Theme.font; pixelSize: 14; weight: Font.DemiBold } }
 										}
 									}
 								}
@@ -374,7 +374,7 @@ ShellRoot {
 											id: rose
 											anchors { right: parent.right; top: parent.top; topMargin: -8 } width: 62; height: width
 											Rectangle { anchors.fill: parent; radius: width / 2; color: "transparent"; border { width: 1.5; color: Qt.rgba(1, 1, 1, 0.3) } }
-											Repeater { model: ["N", "E", "S", "W"]; Text { required property string modelData; required property int index; x: rose.width / 2 + Math.sin(index * Math.PI / 2) * (rose.width / 2 - 9) - width / 2; y: rose.height / 2 - Math.cos(index * Math.PI / 2) * (rose.height / 2 - 9) - height / 2; text: modelData; color: "#ffffff"; opacity: 0.7; font { family: Theme.font; pixelSize: 9; weight: Font.Bold } } }
+											Repeater { model: ["N", "E", "S", "W"]; Text { required property string modelData; required property int index; x: rose.width / 2 + Math.sin(index * Math.PI / 2) * (rose.width / 2 - 9) - width / 2; y: rose.height / 2 - Math.cos(index * Math.PI / 2) * (rose.height / 2 - 9) - height / 2; text: modelData; color: "#ffffff"; opacity: 0.7; font { family: Theme.font; pixelSize: 9; weight: Font.ExtraBold } } }
 											Item {
 												anchors.fill: parent
 												rotation: page.f ? page.f.current.wind_direction_10m + 180 : 0
@@ -418,7 +418,7 @@ ShellRoot {
 						Text {
 							width: parent.width; horizontalAlignment: Text.AlignHCenter; topPadding: 4
 							text: page.f ? "Updated " + Qt.formatTime(new Date(page.f.fetched), win.h24 ? "HH:mm" : "h:mm AP") + "  ·  Weather data by Open-Meteo.com" : ""
-							color: "#ffffff"; opacity: 0.6; font { family: Theme.font; pixelSize: 11 }
+							color: "#ffffff"; opacity: 0.6; font { family: Theme.font; weight: Font.Medium; pixelSize: 11 }
 						}
 					}
 				}
@@ -467,7 +467,7 @@ ShellRoot {
 				Column {
 					visible: search.text.trim().length >= 2
 					y: 94; width: parent.width
-					Text { visible: search.hits.length === 0; x: 18; text: search.busy ? "Searching…" : "No cities found"; color: Theme.text2; font { family: Theme.font; pixelSize: 12 } }
+					Text { visible: search.hits.length === 0; x: 18; text: search.busy ? "Searching…" : "No cities found"; color: Theme.text2; font { family: Theme.font; weight: Font.Medium; pixelSize: 12 } }
 					Repeater {
 						model: search.hits
 						SideRow {

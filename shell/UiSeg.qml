@@ -39,7 +39,7 @@ Rectangle {
 					anchors.centerIn: parent
 					text: seg.modelData
 					color: Theme.text; opacity: seg.index === root.current ? 1 : 0.72
-					font { family: Theme.font; pixelSize: root.fontSize; weight: seg.index === root.current ? Font.DemiBold : Font.Medium }
+					font { family: Theme.font; pixelSize: root.fontSize; weight: seg.index === root.current ? Font.Bold : Font.DemiBold }
 				}
 				MouseArea { anchors.fill: parent; onClicked: { root.current = seg.index; root.picked(seg.index) } }
 			}

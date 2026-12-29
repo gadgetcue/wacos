@@ -29,7 +29,7 @@ Item {
 			Ico { anchors.centerIn: parent; size: 16; name: player.playbackState === MediaPlayer.PlayingState ? "pause" : "play"; color: Theme.text }
 			MouseArea { id: pp; anchors.fill: parent; hoverEnabled: true; onClicked: root.toggle() }
 		}
-		Text { anchors.verticalCenter: parent.verticalCenter; width: 40; text: root.clock(player.position); color: Theme.text2; font { family: Theme.font; pixelSize: 12 } }
+		Text { anchors.verticalCenter: parent.verticalCenter; width: 40; text: root.clock(player.position); color: Theme.text2; font { family: Theme.font; weight: Font.Medium; pixelSize: 12 } }
 		Item {
 			id: bar
 			anchors.verticalCenter: parent.verticalCenter
@@ -43,7 +43,7 @@ Item {
 				onPositionChanged: e => { if (pressed) seek(e.x) }
 			}
 		}
-		Text { anchors.verticalCenter: parent.verticalCenter; width: 40; text: root.clock(player.duration); color: Theme.text2; font { family: Theme.font; pixelSize: 12 } }
+		Text { anchors.verticalCenter: parent.verticalCenter; width: 40; text: root.clock(player.duration); color: Theme.text2; font { family: Theme.font; weight: Font.Medium; pixelSize: 12 } }
 		Item {
 			anchors.verticalCenter: parent.verticalCenter
 			width: 90; height: 28

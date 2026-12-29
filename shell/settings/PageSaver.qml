@@ -76,7 +76,7 @@ ColumnLayout {
 								MouseArea { anchors.fill: parent; onClicked: { const v = st.modelData[0]; const standby = v === "standby"; if (!standby) Prefs.setOpt("screensaver-style", v); Prefs.setOpt("screensaver-standby", standby); if (standby) Prefs.setOpt("screensaver", true) } }
 							}
 						}
-						Text { y: 108; width: parent.width; horizontalAlignment: Text.AlignHCenter; text: st.modelData[1]; color: st.on ? Theme.text : Theme.text2; font { family: Theme.font; pixelSize: 11; weight: st.on ? Font.DemiBold : Font.Normal } }
+						Text { y: 108; width: parent.width; horizontalAlignment: Text.AlignHCenter; text: st.modelData[1]; color: st.on ? Theme.text : Theme.text2; font { family: Theme.font; pixelSize: 11; weight: st.on ? Font.Bold : Font.Medium } }
 					}
 				}
 			}
@@ -140,13 +140,13 @@ ColumnLayout {
 								MouseArea { anchors.fill: parent; enabled: !cell.off; onClicked: Saver.toggleScreen(cell.modelData.id) }
 							}
 						}
-						Text { y: 111; width: parent.width; horizontalAlignment: Text.AlignHCenter; elide: Text.ElideRight; text: cell.modelData.name + (cell.off ? " (off)" : ""); color: cell.on ? Theme.text : Theme.text2; font { family: Theme.font; pixelSize: 11 } }
+						Text { y: 111; width: parent.width; horizontalAlignment: Text.AlignHCenter; elide: Text.ElideRight; text: cell.modelData.name + (cell.off ? " (off)" : ""); color: cell.on ? Theme.text : Theme.text2; font { family: Theme.font; weight: Font.Medium; pixelSize: 11 } }
 						Rectangle {
 							x: (parent.width - width) / 2; y: 130; width: 68; height: 19; radius: 9.5
 							color: cell.first ? Theme.accent : "transparent"
 							border { width: cell.first ? 0 : 1; color: Theme.line }
 							opacity: cell.on ? 1 : 0.4
-							Text { anchors.centerIn: parent; text: cell.first ? "First" : "Start"; color: cell.first ? "#ffffff" : Theme.text2; font { family: Theme.font; pixelSize: 10; weight: Font.Medium } }
+							Text { anchors.centerIn: parent; text: cell.first ? "First" : "Start"; color: cell.first ? "#ffffff" : Theme.text2; font { family: Theme.font; pixelSize: 10; weight: Font.DemiBold } }
 							MouseArea { anchors.fill: parent; enabled: cell.on; onClicked: Prefs.setOpt("standby-start", cell.modelData.id) }
 						}
 					}

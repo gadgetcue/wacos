@@ -86,7 +86,7 @@ ShellRoot {
 			property string day: ""
 			height: 17; radius: 6
 			color: Qt.alpha(win.tintOf(event), 0.32)
-			Text { anchors { fill: parent; leftMargin: 6; rightMargin: 3 } verticalAlignment: Text.AlignVCenter; elide: Text.ElideRight; text: (chip.event.start ? chip.event.start + " " : "") + (chip.event.text || ""); color: Theme.text; font { family: Theme.font; pixelSize: 10; weight: Font.Medium } }
+			Text { anchors { fill: parent; leftMargin: 6; rightMargin: 3 } verticalAlignment: Text.AlignVCenter; elide: Text.ElideRight; text: (chip.event.start ? chip.event.start + " " : "") + (chip.event.text || ""); color: Theme.text; font { family: Theme.font; pixelSize: 10; weight: Font.DemiBold } }
 			MouseArea {
 				anchors.fill: parent; acceptedButtons: Qt.LeftButton | Qt.RightButton
 				onClicked: m => { win.picked = chip.day; if (m.button === Qt.RightButton) win.eventMenu(chip.event, chip.day, mapToItem(menu, m.x, m.y)); else sheet.edit(chip.event) }
@@ -115,10 +115,10 @@ ShellRoot {
 				SideSearch { id: search; onEdited: t => win.query = t }
 				Column {
 					x: 27; y: 96; width: 182; spacing: 6
-					Text { text: Qt.formatDate(win.shown, "MMMM yyyy"); color: Theme.text; font { family: Theme.font; pixelSize: 12; weight: Font.Bold } }
+					Text { text: Qt.formatDate(win.shown, "MMMM yyyy"); color: Theme.text; font { family: Theme.font; pixelSize: 12; weight: Font.ExtraBold } }
 					Grid {
 						columns: 7
-						Repeater { model: ["S", "M", "T", "W", "T", "F", "S"]; Text { required property string modelData; width: 26; height: 18; horizontalAlignment: Text.AlignHCenter; text: modelData; color: Theme.text2; font { family: Theme.font; pixelSize: 10; weight: Font.DemiBold } } }
+						Repeater { model: ["S", "M", "T", "W", "T", "F", "S"]; Text { required property string modelData; width: 26; height: 18; horizontalAlignment: Text.AlignHCenter; text: modelData; color: Theme.text2; font { family: Theme.font; pixelSize: 10; weight: Font.Bold } } }
 						Repeater {
 							model: 42
 							Rectangle {
@@ -127,7 +127,7 @@ ShellRoot {
 								readonly property string k: Dates.addDays(win.weekStart(win.picked.slice(0, 8) + "01"), index)
 								width: 26; height: 22; radius: 11
 								color: k === win.today ? "#ff453a" : k === win.picked ? Theme.fillStrong : "transparent"
-								Text { anchors.centerIn: parent; text: +mini.k.slice(8); color: mini.k === win.today ? "#ffffff" : Theme.text; opacity: mini.k.slice(0, 7) === win.picked.slice(0, 7) ? 1 : 0.35; font { family: Theme.font; pixelSize: 11 } }
+								Text { anchors.centerIn: parent; text: +mini.k.slice(8); color: mini.k === win.today ? "#ffffff" : Theme.text; opacity: mini.k.slice(0, 7) === win.picked.slice(0, 7) ? 1 : 0.35; font { family: Theme.font; weight: Font.Medium; pixelSize: 11 } }
 								MouseArea { anchors.fill: parent; onClicked: win.picked = mini.k }
 							}
 						}
@@ -154,7 +154,7 @@ ShellRoot {
 							icon: "plus"
 							TextInput {
 								x: addCal.textX; width: parent.width - x - 18; height: parent.height; verticalAlignment: TextInput.AlignVCenter; clip: true
-								color: Theme.text; font { family: Theme.font; pixelSize: 14; weight: Font.DemiBold }
+								color: Theme.text; font { family: Theme.font; pixelSize: 14; weight: Font.Bold }
 								onAccepted: {
 									const name = text.trim()
 									if (name === "" || win.calendars.some(c => c.name === name)) return
@@ -176,7 +176,7 @@ ShellRoot {
 			Item {
 				id: main
 				anchors { left: side.right; right: parent.right; top: parent.top; bottom: parent.bottom; leftMargin: 14; rightMargin: 14; topMargin: 14; bottomMargin: 14 }
-				Text { height: 30; verticalAlignment: Text.AlignVCenter; width: Math.max(0, parent.width - tools.width - 12); elide: Text.ElideRight; text: win.query.trim() !== "" ? "Search" : win.heading; color: Theme.text; font { family: Theme.font; pixelSize: 22; weight: Font.Bold } }
+				Text { height: 30; verticalAlignment: Text.AlignVCenter; width: Math.max(0, parent.width - tools.width - 12); elide: Text.ElideRight; text: win.query.trim() !== "" ? "Search" : win.heading; color: Theme.text; font { family: Theme.font; pixelSize: 22; weight: Font.ExtraBold } }
 				Row {
 					id: tools
 					anchors.right: parent.right; spacing: 6
@@ -201,7 +201,7 @@ ShellRoot {
 						Row {
 							Repeater {
 								model: ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"]
-								Text { required property string modelData; width: month.width / 7; text: modelData; horizontalAlignment: Text.AlignRight; rightPadding: 8; color: Theme.text2; font { family: Theme.font; pixelSize: 11; weight: Font.DemiBold } }
+								Text { required property string modelData; width: month.width / 7; text: modelData; horizontalAlignment: Text.AlignRight; rightPadding: 8; color: Theme.text2; font { family: Theme.font; pixelSize: 11; weight: Font.Bold } }
 							}
 						}
 						Grid {
@@ -220,7 +220,7 @@ ShellRoot {
 									border { width: 0.5; color: win.sep }
 									MouseArea { anchors.fill: parent; onClicked: win.picked = cell.k; onDoubleClicked: win.create(cell.k, "") }
 									Rectangle { visible: cell.k === win.today; anchors { right: parent.right; top: parent.top; margins: 4 } width: 22; height: 22; radius: 11; color: "#ff453a" }
-									Text { anchors { right: parent.right; top: parent.top; margins: 4 } width: 22; height: 22; horizontalAlignment: Text.AlignHCenter; verticalAlignment: Text.AlignVCenter; text: +cell.k.slice(8); color: cell.k === win.today ? "#ffffff" : Theme.text; opacity: cell.real ? 1 : 0.35; font { family: Theme.font; pixelSize: 12; weight: Font.Medium } }
+									Text { anchors { right: parent.right; top: parent.top; margins: 4 } width: 22; height: 22; horizontalAlignment: Text.AlignHCenter; verticalAlignment: Text.AlignVCenter; text: +cell.k.slice(8); color: cell.k === win.today ? "#ffffff" : Theme.text; opacity: cell.real ? 1 : 0.35; font { family: Theme.font; pixelSize: 12; weight: Font.DemiBold } }
 									Column {
 										x: 3; y: 29; width: parent.width - 6; spacing: 2
 										Repeater {
@@ -229,7 +229,7 @@ ShellRoot {
 										}
 										Text {
 											visible: cell.list.length > cell.fits
-											x: 6; text: "+" + (cell.list.length - cell.fits + 1) + " more"; color: Theme.text2; font { family: Theme.font; pixelSize: 10 }
+											x: 6; text: "+" + (cell.list.length - cell.fits + 1) + " more"; color: Theme.text2; font { family: Theme.font; weight: Font.Medium; pixelSize: 10 }
 											MouseArea { anchors.fill: parent; onClicked: { win.picked = cell.k; win.setView(0) } }
 										}
 									}
@@ -276,8 +276,8 @@ ShellRoot {
 									width: timed.colWidth; spacing: 2
 									Row {
 										anchors.horizontalCenter: parent.horizontalCenter; spacing: 5
-										Text { anchors.verticalCenter: parent.verticalCenter; text: Qt.formatDate(Dates.date(hd.k), "ddd"); color: Theme.text2; font { family: Theme.font; pixelSize: 11; weight: Font.DemiBold } }
-										Rectangle { width: 22; height: 22; radius: 11; color: hd.k === win.today ? "#ff453a" : "transparent"; Text { anchors.centerIn: parent; text: +hd.k.slice(8); color: hd.k === win.today ? "#ffffff" : Theme.text; font { family: Theme.font; pixelSize: 13; weight: Font.DemiBold } } }
+										Text { anchors.verticalCenter: parent.verticalCenter; text: Qt.formatDate(Dates.date(hd.k), "ddd"); color: Theme.text2; font { family: Theme.font; pixelSize: 11; weight: Font.Bold } }
+										Rectangle { width: 22; height: 22; radius: 11; color: hd.k === win.today ? "#ff453a" : "transparent"; Text { anchors.centerIn: parent; text: +hd.k.slice(8); color: hd.k === win.today ? "#ffffff" : Theme.text; font { family: Theme.font; pixelSize: 13; weight: Font.Bold } } }
 									}
 									Repeater {
 										model: win.eventsOn(hd.k, db.items).filter(e => !e.start).slice(0, 3)
@@ -297,7 +297,7 @@ ShellRoot {
 									required property int index
 									y: index * timed.hour; width: hours.width; height: timed.hour
 									Rectangle { x: 46; width: parent.width - 46; height: 1; color: win.sep }
-									Text { visible: parent.index > 0; width: 40; y: -7; horizontalAlignment: Text.AlignRight; text: String(parent.index).padStart(2, "0") + ":00"; color: Theme.text2; font { family: Theme.font; pixelSize: 10 } }
+									Text { visible: parent.index > 0; width: 40; y: -7; horizontalAlignment: Text.AlignRight; text: String(parent.index).padStart(2, "0") + ":00"; color: Theme.text2; font { family: Theme.font; weight: Font.Medium; pixelSize: 10 } }
 								}
 							}
 							Repeater {
@@ -320,8 +320,8 @@ ShellRoot {
 											Rectangle { x: 3; y: 3; width: 3; height: parent.height - 6; radius: 1.5; color: win.tintOf(block.modelData.e) }
 											Column {
 												x: 10; y: 3; width: parent.width - 14
-												Text { width: parent.width; elide: Text.ElideRight; text: block.modelData.e.text; color: Theme.text; font { family: Theme.font; pixelSize: 11; weight: Font.DemiBold } }
-												Text { visible: block.height > 30; width: parent.width; elide: Text.ElideRight; text: block.modelData.e.start + (block.modelData.e.loc ? " · " + block.modelData.e.loc : ""); color: Theme.text2; font { family: Theme.font; pixelSize: 10 } }
+												Text { width: parent.width; elide: Text.ElideRight; text: block.modelData.e.text; color: Theme.text; font { family: Theme.font; pixelSize: 11; weight: Font.Bold } }
+												Text { visible: block.height > 30; width: parent.width; elide: Text.ElideRight; text: block.modelData.e.start + (block.modelData.e.loc ? " · " + block.modelData.e.loc : ""); color: Theme.text2; font { family: Theme.font; weight: Font.Medium; pixelSize: 10 } }
 											}
 											MouseArea {
 												anchors.fill: parent; acceptedButtons: Qt.LeftButton | Qt.RightButton
@@ -349,7 +349,7 @@ ShellRoot {
 								readonly property string first: win.picked.slice(0, 4) + "-" + String(index + 1).padStart(2, "0") + "-01"
 								width: year.width / 4; height: year.height / 3
 								readonly property real day: Math.min((width - 12) / 7, (height - 24) / 6)
-								Text { x: 6; text: Qt.formatDate(Dates.date(mo.first), "MMMM"); color: "#ff453a"; font { family: Theme.font; pixelSize: 12; weight: Font.Bold } }
+								Text { x: 6; text: Qt.formatDate(Dates.date(mo.first), "MMMM"); color: "#ff453a"; font { family: Theme.font; pixelSize: 12; weight: Font.ExtraBold } }
 								Repeater {
 									model: 42
 									Rectangle {
@@ -360,7 +360,7 @@ ShellRoot {
 										visible: real
 										x: 6 + (index % 7) * mo.day; y: 22 + Math.floor(index / 7) * mo.day; width: mo.day; height: mo.day; radius: width / 2
 										color: k === win.today ? "#ff453a" : real && win.eventsOn(k, db.items).length > 0 ? Theme.fillStrong : "transparent"
-										Text { anchors.centerIn: parent; text: +yd.k.slice(8); color: yd.k === win.today ? "#ffffff" : Theme.text; font { family: Theme.font; pixelSize: Math.max(8, Math.round(mo.day * 0.45)) } }
+										Text { anchors.centerIn: parent; text: +yd.k.slice(8); color: yd.k === win.today ? "#ffffff" : Theme.text; font { family: Theme.font; weight: Font.Medium; pixelSize: Math.max(8, Math.round(mo.day * 0.45)) } }
 										MouseArea { anchors.fill: parent; onClicked: { win.picked = yd.k; win.setView(0) } }
 									}
 								}
@@ -382,8 +382,8 @@ ShellRoot {
 							required property var modelData
 							width: ListView.view.width; height: 46; radius: 16; color: sm.containsMouse ? Theme.fill : win.card
 							Rectangle { x: 14; anchors.verticalCenter: parent.verticalCenter; width: 8; height: 8; radius: 4; color: win.tintOf(sr.modelData) }
-							Text { x: 32; y: 6; width: parent.width - 44; elide: Text.ElideRight; text: sr.modelData.text; color: Theme.text; font { family: Theme.font; pixelSize: 13; weight: Font.DemiBold } }
-							Text { x: 32; y: 25; text: Qt.formatDate(Dates.date(sr.modelData.day), "ddd d MMM yyyy") + (sr.modelData.start ? "  " + sr.modelData.start : "  all-day"); color: Theme.text2; font { family: Theme.font; pixelSize: 11 } }
+							Text { x: 32; y: 6; width: parent.width - 44; elide: Text.ElideRight; text: sr.modelData.text; color: Theme.text; font { family: Theme.font; pixelSize: 13; weight: Font.Bold } }
+							Text { x: 32; y: 25; text: Qt.formatDate(Dates.date(sr.modelData.day), "ddd d MMM yyyy") + (sr.modelData.start ? "  " + sr.modelData.start : "  all-day"); color: Theme.text2; font { family: Theme.font; weight: Font.Medium; pixelSize: 11 } }
 							MouseArea { id: sm; anchors.fill: parent; hoverEnabled: true; onClicked: { win.picked = sr.modelData.day; sheet.edit(sr.modelData) } }
 						}
 					}
@@ -393,7 +393,7 @@ ShellRoot {
 					width: toast.implicitWidth + 28; height: 30; radius: 15; color: Theme.dark ? "#3a3a3c" : "#ffffff"
 					opacity: win.note !== "" ? 1 : 0; visible: opacity > 0
 					Behavior on opacity { NumberAnimation { duration: Theme.normal } }
-					Text { id: toast; anchors.centerIn: parent; text: win.note; color: Theme.text; font { family: Theme.font; pixelSize: 12 } }
+					Text { id: toast; anchors.centerIn: parent; text: win.note; color: Theme.text; font { family: Theme.font; weight: Font.Medium; pixelSize: 12 } }
 				}
 			}
 
@@ -426,12 +426,12 @@ ShellRoot {
 				}
 				Column {
 					x: 20; y: 16; width: parent.width - 40; spacing: 9
-					Text { text: sheet.fresh ? "New Event" : "Edit Event"; color: Theme.text; font { family: Theme.font; pixelSize: 15; weight: Font.Bold } }
+					Text { text: sheet.fresh ? "New Event" : "Edit Event"; color: Theme.text; font { family: Theme.font; pixelSize: 15; weight: Font.ExtraBold } }
 					UiField { id: title; width: parent.width; hint: "Title"; onAccepted: sheet.done() }
 					UiField { id: place; width: parent.width; icon: "location"; hint: "Location"; onAccepted: sheet.done() }
 					Row {
 						spacing: 8
-						Text { text: "All-day"; color: Theme.text; height: 26; verticalAlignment: Text.AlignVCenter; font { family: Theme.font; pixelSize: 12 } }
+						Text { text: "All-day"; color: Theme.text; height: 26; verticalAlignment: Text.AlignVCenter; font { family: Theme.font; weight: Font.Medium; pixelSize: 12 } }
 						UiSwitch { id: allDay; anchors.verticalCenter: parent.verticalCenter; onToggled: v => { if (!v && at.text === "") { at.text = "09:00"; till.text = "10:00" } } }
 					}
 					Row {
@@ -445,11 +445,11 @@ ShellRoot {
 						UiField { id: till; width: 186; visible: !allDay.on; icon: "alarm"; hint: "10:00" }
 					}
 					UiSeg { id: every; model: ["Never", "Daily", "Weekly", "Monthly", "Yearly"]; fontSize: 11; pad: 13 }
-					Text { text: "Alert"; color: Theme.text2; font { family: Theme.font; pixelSize: 11 } }
+					Text { text: "Alert"; color: Theme.text2; font { family: Theme.font; weight: Font.Medium; pixelSize: 11 } }
 					UiSeg { id: warn; model: ["None", "At start", "5 min", "15 min", "1 hour", "1 day"]; fontSize: 11; pad: 10 }
 					UiSeg { id: cals; model: win.calendars.map(c => c.name); fontSize: 11; pad: 12 }
 					UiField { id: notes; width: parent.width; hint: "Notes"; onAccepted: sheet.done() }
-					Text { width: parent.width; visible: sheet.wrong !== ""; wrapMode: Text.WordWrap; text: sheet.wrong; color: "#ff453a"; font { family: Theme.font; pixelSize: 11 } }
+					Text { width: parent.width; visible: sheet.wrong !== ""; wrapMode: Text.WordWrap; text: sheet.wrong; color: "#ff453a"; font { family: Theme.font; weight: Font.Medium; pixelSize: 11 } }
 				}
 				UiButton {
 					visible: !sheet.fresh

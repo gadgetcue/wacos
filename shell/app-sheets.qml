@@ -313,7 +313,7 @@ ShellRoot {
 						UiTool { icon: "redo"; enabled: win.redoStack.length > 0; onClicked: win.redo() }
 					}
 				}
-				Text { anchors.centerIn: parent; width: Math.min(implicitWidth, parent.width - 380); elide: Text.ElideMiddle; text: win.flash !== "" ? win.flash : win.title; color: Theme.text; font { family: Theme.font; pixelSize: 13; weight: Font.DemiBold } }
+				Text { anchors.centerIn: parent; width: Math.min(implicitWidth, parent.width - 380); elide: Text.ElideMiddle; text: win.flash !== "" ? win.flash : win.title; color: Theme.text; font { family: Theme.font; pixelSize: 13; weight: Font.Bold } }
 				Row {
 					anchors { right: parent.right; rightMargin: 10; verticalCenter: parent.verticalCenter } spacing: 8
 					UiGroup {
@@ -329,12 +329,12 @@ ShellRoot {
 				anchors { top: bar.bottom; left: parent.left; right: parent.right } height: 34
 				Rectangle {
 					x: 10; y: 2; width: 72; height: 28; radius: 14; color: Theme.fill
-					Text { anchors.centerIn: parent; text: win.colName(win.sel.c) + (win.sel.r + 1); color: Theme.text; font { family: Theme.font; pixelSize: 12; weight: Font.Medium } }
+					Text { anchors.centerIn: parent; text: win.colName(win.sel.c) + (win.sel.r + 1); color: Theme.text; font { family: Theme.font; pixelSize: 12; weight: Font.DemiBold } }
 				}
 				Rectangle {
 					x: 90; y: 2; width: parent.width - 100; height: 28; radius: 14; color: Theme.fill
-					Text { x: 14; anchors.verticalCenter: parent.verticalCenter; text: "ƒx"; color: Theme.text2; font { family: Theme.font; pixelSize: 12; italic: true } }
-					Text { x: 40; width: parent.width - 52; anchors.verticalCenter: parent.verticalCenter; elide: Text.ElideRight; text: { win.rev; return win.editing ? editor.text : win.raw(win.sel.r, win.sel.c) } color: Theme.text; font { family: Theme.font; pixelSize: 13 } }
+					Text { x: 14; anchors.verticalCenter: parent.verticalCenter; text: "ƒx"; color: Theme.text2; font { family: Theme.font; weight: Font.Medium; pixelSize: 12; italic: true } }
+					Text { x: 40; width: parent.width - 52; anchors.verticalCenter: parent.verticalCenter; elide: Text.ElideRight; text: { win.rev; return win.editing ? editor.text : win.raw(win.sel.r, win.sel.c) } color: Theme.text; font { family: Theme.font; weight: Font.Medium; pixelSize: 13 } }
 					MouseArea { anchors.fill: parent; onClicked: win.begin() }
 				}
 			}
@@ -381,7 +381,7 @@ ShellRoot {
 								anchors { fill: parent; leftMargin: 7; rightMargin: 7 } verticalAlignment: Text.AlignVCenter; elide: Text.ElideRight
 								horizontalAlignment: win.isNumber(ce.v) ? Text.AlignRight : Text.AlignLeft
 								text: ce.v; color: ce.v.startsWith("#") && ce.v.endsWith("!") || ce.v === "#NAME?" ? "#ff453a" : Theme.text
-								font { family: Theme.font; pixelSize: 12 }
+								font { family: Theme.font; weight: Font.Medium; pixelSize: 12 }
 							}
 						}
 					}
@@ -423,7 +423,7 @@ ShellRoot {
 					TextInput {
 						id: editor
 						anchors { fill: parent; leftMargin: 7; rightMargin: 7 } verticalAlignment: TextInput.AlignVCenter; clip: true
-						color: Theme.text; selectionColor: Theme.accent; selectByMouse: true; font { family: Theme.font; pixelSize: 12 }
+						color: Theme.text; selectionColor: Theme.accent; selectByMouse: true; font { family: Theme.font; weight: Font.Medium; pixelSize: 12 }
 						Keys.onPressed: e => {
 							if (e.key === Qt.Key_Return || e.key === Qt.Key_Enter) { win.commit(e.modifiers & Qt.ShiftModifier ? -1 : 1, 0); e.accepted = true }
 							else if (e.key === Qt.Key_Tab) { win.commit(0, 1); e.accepted = true }
@@ -447,7 +447,7 @@ ShellRoot {
 							x: view.lefts[c] - view.sx; width: win.colW(c); height: win.rowH
 							Rectangle { anchors.fill: parent; color: hc.c >= win.range.c0 && hc.c <= win.range.c1 ? Theme.fillStrong : "transparent" }
 							Rectangle { anchors.right: parent.right; width: 1; height: parent.height; color: win.sep }
-							Text { anchors.centerIn: parent; text: win.colName(hc.c); color: Theme.text2; font { family: Theme.font; pixelSize: 11; weight: Font.DemiBold } }
+							Text { anchors.centerIn: parent; text: win.colName(hc.c); color: Theme.text2; font { family: Theme.font; pixelSize: 11; weight: Font.Bold } }
 							MouseArea {
 								anchors { fill: parent; rightMargin: 6 } acceptedButtons: Qt.LeftButton | Qt.RightButton
 								onClicked: e => { win.commit(0, 0); win.sel = { r: 0, c: hc.c, r2: Math.max(0, win.sheet.rows - 1), c2: hc.c }; root.forceActiveFocus(); if (e.button === Qt.RightButton) { const at = mapToItem(root, e.x, e.y); win.menuAt(at.x, at.y) } }
@@ -472,7 +472,7 @@ ShellRoot {
 							y: r * win.rowH - view.sy; width: win.headW; height: win.rowH
 							Rectangle { anchors.fill: parent; color: hr.r >= win.range.r0 && hr.r <= win.range.r1 ? Theme.fillStrong : "transparent" }
 							Rectangle { anchors.bottom: parent.bottom; height: 1; width: parent.width; color: win.sep }
-							Text { anchors.centerIn: parent; text: hr.r + 1; color: Theme.text2; font { family: Theme.font; pixelSize: 11 } }
+							Text { anchors.centerIn: parent; text: hr.r + 1; color: Theme.text2; font { family: Theme.font; weight: Font.Medium; pixelSize: 11 } }
 							MouseArea { anchors.fill: parent; acceptedButtons: Qt.LeftButton | Qt.RightButton; onClicked: e => { win.commit(0, 0); win.sel = { r: hr.r, c: 0, r2: hr.r, c2: Math.max(0, win.sheet.cols - 1) }; root.forceActiveFocus(); if (e.button === Qt.RightButton) { const at = mapToItem(root, e.x, e.y); win.menuAt(at.x, at.y) } } }
 						}
 					}
@@ -493,12 +493,12 @@ ShellRoot {
 							required property int index
 							height: 24; width: Math.min(160, tabText.implicitWidth + 24); radius: 12
 							color: index === win.active ? Theme.fillStrong : tabm.containsMouse ? Theme.fill : "transparent"
-							Text { id: tabText; anchors.centerIn: parent; width: Math.min(implicitWidth, 136); elide: Text.ElideRight; text: win.sheets[tabChip.index].name; color: Theme.text; font { family: Theme.font; pixelSize: 11; weight: Font.Medium } }
+							Text { id: tabText; anchors.centerIn: parent; width: Math.min(implicitWidth, 136); elide: Text.ElideRight; text: win.sheets[tabChip.index].name; color: Theme.text; font { family: Theme.font; pixelSize: 11; weight: Font.DemiBold } }
 							MouseArea { id: tabm; anchors.fill: parent; hoverEnabled: true; onClicked: { win.commit(0, 0); win.active = tabChip.index; win.autosize(); win.select(0, 0); root.forceActiveFocus() } }
 						}
 					}
 				}
-				Text { anchors { right: parent.right; rightMargin: 16; verticalCenter: parent.verticalCenter } text: win.totals; color: Theme.text2; font { family: Theme.font; pixelSize: 11 } }
+				Text { anchors { right: parent.right; rightMargin: 16; verticalCenter: parent.verticalCenter } text: win.totals; color: Theme.text2; font { family: Theme.font; weight: Font.Medium; pixelSize: 11 } }
 			}
 
 			// ---- Find ----
@@ -512,7 +512,7 @@ ShellRoot {
 				width: 330; height: 44; radius: 22
 				color: Theme.dark ? Qt.rgba(0.16, 0.165, 0.19, 0.97) : Qt.rgba(0.97, 0.975, 0.98, 0.97); border { width: 1; color: Theme.line }
 				UiField { id: findField; x: 6; y: 6; width: 180; height: 32; icon: "search"; hint: "Find"; onEdited: t => win.find(t, 0); onAccepted: win.find(text, 1); Keys.onEscapePressed: { finder.shown = false; root.forceActiveFocus() } }
-				Text { x: 194; anchors.verticalCenter: parent.verticalCenter; text: win.hits.length === 0 ? (findField.text === "" ? "" : "None") : (win.hitAt + 1) + " of " + win.hits.length; color: Theme.text2; font { family: Theme.font; pixelSize: 11 } }
+				Text { x: 194; anchors.verticalCenter: parent.verticalCenter; text: win.hits.length === 0 ? (findField.text === "" ? "" : "None") : (win.hitAt + 1) + " of " + win.hits.length; color: Theme.text2; font { family: Theme.font; weight: Font.Medium; pixelSize: 11 } }
 				Row {
 					anchors { right: parent.right; rightMargin: 6; verticalCenter: parent.verticalCenter } spacing: 2
 					UiTool { icon: "back"; onClicked: win.find(findField.text, -1) }
@@ -526,8 +526,8 @@ ShellRoot {
 			UiSheet {
 				id: closeSheet
 				cardWidth: 400; cardHeight: 160
-				Text { x: 20; y: 20; width: parent.width - 40; wrapMode: Text.WordWrap; text: "Save the changes to " + (win.path === "" ? "this sheet" : win.path.split("/").pop()) + "?"; color: Theme.text; font { family: Theme.font; pixelSize: 15; weight: Font.DemiBold } }
-				Text { x: 20; y: 72; text: "Your changes are lost if you don't save them."; color: Theme.text2; font { family: Theme.font; pixelSize: 12 } }
+				Text { x: 20; y: 20; width: parent.width - 40; wrapMode: Text.WordWrap; text: "Save the changes to " + (win.path === "" ? "this sheet" : win.path.split("/").pop()) + "?"; color: Theme.text; font { family: Theme.font; pixelSize: 15; weight: Font.Bold } }
+				Text { x: 20; y: 72; text: "Your changes are lost if you don't save them."; color: Theme.text2; font { family: Theme.font; weight: Font.Medium; pixelSize: 12 } }
 				Row {
 					anchors { right: parent.right; bottom: parent.bottom; margins: 16 } spacing: 8
 					UiButton { text: "Don't Save"; kind: "tint"; tint: "#ff453a"; onClicked: Qt.quit() }

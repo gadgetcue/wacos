@@ -36,7 +36,7 @@ Item {
 		visible: rb.text.length > 0
 		anchors { left: dot.right; leftMargin: 7; verticalCenter: parent.verticalCenter }
 		text: rb.text; color: Theme.text
-		font { family: Theme.font; pixelSize: 13 }
+		font { family: Theme.font; weight: Font.Medium; pixelSize: 13 }
 	}
 	MouseArea { id: ma; anchors { fill: parent; margins: -4 } onClicked: { if (!rb.checked) rb.chosen() } }
 	Keys.onSpacePressed: if (!rb.checked) rb.chosen()

@@ -26,7 +26,7 @@ Rectangle {
 		anchors.centerIn: parent
 		spacing: 6
 		Ico { visible: root.icon !== ""; name: root.icon; size: 15; color: root.ink; anchors.verticalCenter: parent.verticalCenter }
-		Text { visible: root.text !== ""; text: root.text; color: root.ink; anchors.verticalCenter: parent.verticalCenter; font { family: Theme.font; pixelSize: root.fontSize; weight: Font.Medium } }
+		Text { visible: root.text !== ""; text: root.text; color: root.ink; anchors.verticalCenter: parent.verticalCenter; font { family: Theme.font; pixelSize: root.fontSize; weight: Font.DemiBold } }
 	}
 	MouseArea { id: ma; anchors.fill: parent; hoverEnabled: true; onClicked: if (root.enabled) root.clicked() }
 }

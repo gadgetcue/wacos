@@ -128,15 +128,15 @@ ShellRoot {
 			property string text: ""
 			property string note: ""
 			width: parent ? parent.width : 100; height: note !== "" ? 54 : 34
-			Text { text: parent.text; color: Theme.text; font { family: Theme.font; pixelSize: 22; weight: Font.Bold } }
-			Text { y: 32; width: parent.width; text: parent.note; elide: Text.ElideRight; color: Theme.text2; font { family: Theme.font; pixelSize: 12 } }
+			Text { text: parent.text; color: Theme.text; font { family: Theme.font; pixelSize: 22; weight: Font.ExtraBold } }
+			Text { y: 32; width: parent.width; text: parent.note; elide: Text.ElideRight; color: Theme.text2; font { family: Theme.font; weight: Font.Medium; pixelSize: 12 } }
 		}
 		component Spinner: Item {
 			width: 16; height: 16
 			Ico { anchors.centerIn: parent; name: "restart"; size: 15; color: Theme.text2 }
 			RotationAnimator on rotation { from: 0; to: 360; duration: 900; loops: Animation.Infinite; running: parent.visible }
 		}
-		component Loading: Row { property bool on: false; visible: on; spacing: 8; Spinner {} Text { text: "Loading…"; color: Theme.text2; font { family: Theme.font; pixelSize: 12 } } }
+		component Loading: Row { property bool on: false; visible: on; spacing: 8; Spinner {} Text { text: "Loading…"; color: Theme.text2; font { family: Theme.font; weight: Font.Medium; pixelSize: 12 } } }
 		component Bar: Rectangle {
 			property real part: 0
 			property color tint: Theme.accent
@@ -212,23 +212,23 @@ ShellRoot {
 								RotationAnimator on rotation { from: 0; to: 360; duration: 1400; loops: Animation.Infinite; running: win.working === "Boosting…"; onRunningChanged: if (!running) ring.rotation = 0 }
 								Column {
 									anchors.centerIn: parent; rotation: -ring.rotation
-									Text { anchors.horizontalCenter: parent.horizontalCenter; text: win.status ? Math.round(ring.part * 100) + "%" : "–"; color: Theme.text; font { family: Theme.font; pixelSize: 34; weight: Font.DemiBold } }
-									Text { anchors.horizontalCenter: parent.horizontalCenter; text: "Memory"; color: Theme.text2; font { family: Theme.font; pixelSize: 12 } }
+									Text { anchors.horizontalCenter: parent.horizontalCenter; text: win.status ? Math.round(ring.part * 100) + "%" : "–"; color: Theme.text; font { family: Theme.font; pixelSize: 34; weight: Font.Bold } }
+									Text { anchors.horizontalCenter: parent.horizontalCenter; text: "Memory"; color: Theme.text2; font { family: Theme.font; weight: Font.Medium; pixelSize: 12 } }
 								}
 							}
 							Column {
 								anchors { left: ring.right; leftMargin: 34; right: parent.right; rightMargin: 22; verticalCenter: parent.verticalCenter }
 								spacing: 8
-								Text { text: win.status ? win.status.health : "Checking your PC…"; color: win.status && win.status.issues.length > 0 ? "#ff9f0a" : Theme.text; font { family: Theme.font; pixelSize: 24; weight: Font.Bold } }
-								Text { width: parent.width; wrapMode: Text.WordWrap; visible: !!win.status; text: win.status ? win.size(win.status.memUsed) + " of " + win.size(win.status.memTotal) + " memory in use  ·  " + win.size(win.status.junk) + " of temporary files" : ""; color: Theme.text2; font { family: Theme.font; pixelSize: 12 } }
-								Text { visible: !!win.status; text: win.status ? "On for " + (win.status.uptime >= 86400 ? Math.floor(win.status.uptime / 86400) + " days" : win.status.uptime >= 3600 ? Math.floor(win.status.uptime / 3600) + " hours" : Math.max(1, Math.floor(win.status.uptime / 60)) + " minutes") + (win.status.battery ? "  ·  Battery " + win.status.battery.percent + "%" + (win.status.battery.health ? ", health " + win.status.battery.health + "%" : "") : "") : ""; color: Theme.text2; font { family: Theme.font; pixelSize: 12 } }
+								Text { text: win.status ? win.status.health : "Checking your PC…"; color: win.status && win.status.issues.length > 0 ? "#ff9f0a" : Theme.text; font { family: Theme.font; pixelSize: 24; weight: Font.ExtraBold } }
+								Text { width: parent.width; wrapMode: Text.WordWrap; visible: !!win.status; text: win.status ? win.size(win.status.memUsed) + " of " + win.size(win.status.memTotal) + " memory in use  ·  " + win.size(win.status.junk) + " of temporary files" : ""; color: Theme.text2; font { family: Theme.font; weight: Font.Medium; pixelSize: 12 } }
+								Text { visible: !!win.status; text: win.status ? "On for " + (win.status.uptime >= 86400 ? Math.floor(win.status.uptime / 86400) + " days" : win.status.uptime >= 3600 ? Math.floor(win.status.uptime / 3600) + " hours" : Math.max(1, Math.floor(win.status.uptime / 60)) + " minutes") + (win.status.battery ? "  ·  Battery " + win.status.battery.percent + "%" + (win.status.battery.health ? ", health " + win.status.battery.health + "%" : "") : "") : ""; color: Theme.text2; font { family: Theme.font; weight: Font.Medium; pixelSize: 12 } }
 								Item { width: 1; height: 4 }
 								Row {
 									spacing: 8
 									UiButton { text: "Boost"; icon: "rocket"; kind: "accent"; height: 34; enabled: win.working === ""; onClicked: win.boost() }
 									UiButton { text: "Health Check"; icon: "heartpulse"; height: 34; onClicked: win.read("status") }
 								}
-								Text { text: "Removes old temporary files and frees idle memory"; color: Theme.text2; font { family: Theme.font; pixelSize: 11 } }
+								Text { text: "Removes old temporary files and frees idle memory"; color: Theme.text2; font { family: Theme.font; weight: Font.Medium; pixelSize: 11 } }
 							}
 						}
 						Card {
@@ -242,7 +242,7 @@ ShellRoot {
 									ListRow {
 										required property var modelData
 										Ico { anchors.verticalCenter: parent.verticalCenter; name: "warn"; size: 18; color: "#ff9f0a" }
-										Text { x: 32; anchors.verticalCenter: parent.verticalCenter; text: modelData.text; color: Theme.text; font { family: Theme.font; pixelSize: 13 } }
+										Text { x: 32; anchors.verticalCenter: parent.verticalCenter; text: modelData.text; color: Theme.text; font { family: Theme.font; weight: Font.Medium; pixelSize: 13 } }
 										UiButton { anchors { right: parent.right; verticalCenter: parent.verticalCenter } text: "Review"; height: 28; fontSize: 12; onClicked: win.page = modelData.page }
 									}
 								}
@@ -275,9 +275,9 @@ ShellRoot {
 											Behavior on color { ColorAnimation { duration: Theme.fast } }
 											Ico { anchors.centerIn: parent; visible: !!win.ticked[gr.modelData.id]; name: "check"; size: 13; stroke: 2.4; color: "#ffffff" }
 										}
-										Text { x: 34; y: 12; text: gr.modelData.name + (gr.modelData.safe ? "" : "  ·  Check first"); color: Theme.text; font { family: Theme.font; pixelSize: 13; weight: Font.Medium } }
-										Text { x: 34; y: 31; width: parent.width - 130; elide: Text.ElideRight; text: gr.modelData.detail; color: Theme.text2; font { family: Theme.font; pixelSize: 11 } }
-										Text { anchors { right: parent.right; verticalCenter: parent.verticalCenter } text: win.size(gr.modelData.bytes); color: Theme.text2; font { family: Theme.font; pixelSize: 12 } }
+										Text { x: 34; y: 12; text: gr.modelData.name + (gr.modelData.safe ? "" : "  ·  Check first"); color: Theme.text; font { family: Theme.font; pixelSize: 13; weight: Font.DemiBold } }
+										Text { x: 34; y: 31; width: parent.width - 130; elide: Text.ElideRight; text: gr.modelData.detail; color: Theme.text2; font { family: Theme.font; weight: Font.Medium; pixelSize: 11 } }
+										Text { anchors { right: parent.right; verticalCenter: parent.verticalCenter } text: win.size(gr.modelData.bytes); color: Theme.text2; font { family: Theme.font; weight: Font.Medium; pixelSize: 12 } }
 									}
 								}
 							}
@@ -303,14 +303,14 @@ ShellRoot {
 								required property var modelData
 								width: storage.width; height: 82
 								Ico { x: 18; y: 20; name: "disk"; size: 22; color: Theme.accent }
-								Text { x: 54; y: 16; text: modelData.name; color: Theme.text; font { family: Theme.font; pixelSize: 14; weight: Font.DemiBold } }
-								Text { anchors { right: parent.right; rightMargin: 18 } y: 18; text: win.size(modelData.free) + " free of " + win.size(modelData.total); color: Theme.text2; font { family: Theme.font; pixelSize: 12 } }
+								Text { x: 54; y: 16; text: modelData.name; color: Theme.text; font { family: Theme.font; pixelSize: 14; weight: Font.Bold } }
+								Text { anchors { right: parent.right; rightMargin: 18 } y: 18; text: win.size(modelData.free) + " free of " + win.size(modelData.total); color: Theme.text2; font { family: Theme.font; weight: Font.Medium; pixelSize: 12 } }
 								Bar { x: 54; y: 50; width: parent.width - 72; part: modelData.used / Math.max(1, modelData.total); tint: modelData.free / modelData.total < 0.1 ? "#ff453a" : Theme.accent }
 							}
 						}
 						Head { text: "Large files (100 MB and up)" }
 						Loading { on: !!win.busy.large }
-						Text { visible: !win.busy.large && win.large.length === 0; text: "No large files in your folders"; color: Theme.text2; font { family: Theme.font; pixelSize: 12 } }
+						Text { visible: !win.busy.large && win.large.length === 0; text: "No large files in your folders"; color: Theme.text2; font { family: Theme.font; weight: Font.Medium; pixelSize: 12 } }
 						Card {
 							visible: win.large.length > 0; height: largeCol.height + 16
 							Column {
@@ -322,9 +322,9 @@ ShellRoot {
 										id: lf
 										required property var modelData
 										Ico { anchors.verticalCenter: parent.verticalCenter; name: "doc"; size: 18; color: Theme.text2 }
-										Text { x: 30; y: 8; width: parent.width - 260; elide: Text.ElideMiddle; text: lf.modelData.name; color: Theme.text; font { family: Theme.font; pixelSize: 13 } }
-										Text { x: 30; y: 28; width: parent.width - 260; elide: Text.ElideMiddle; text: lf.modelData.path.replace(Quickshell.env("HOME"), "Home"); color: Theme.text2; font { family: Theme.font; pixelSize: 11 } }
-										Text { anchors { right: acts.left; rightMargin: 12; verticalCenter: parent.verticalCenter } text: win.size(lf.modelData.bytes); color: Theme.text2; font { family: Theme.font; pixelSize: 12 } }
+										Text { x: 30; y: 8; width: parent.width - 260; elide: Text.ElideMiddle; text: lf.modelData.name; color: Theme.text; font { family: Theme.font; weight: Font.Medium; pixelSize: 13 } }
+										Text { x: 30; y: 28; width: parent.width - 260; elide: Text.ElideMiddle; text: lf.modelData.path.replace(Quickshell.env("HOME"), "Home"); color: Theme.text2; font { family: Theme.font; weight: Font.Medium; pixelSize: 11 } }
+										Text { anchors { right: acts.left; rightMargin: 12; verticalCenter: parent.verticalCenter } text: win.size(lf.modelData.bytes); color: Theme.text2; font { family: Theme.font; weight: Font.Medium; pixelSize: 12 } }
 										Row {
 											id: acts
 											anchors { right: parent.right; verticalCenter: parent.verticalCenter } spacing: 6
@@ -355,14 +355,14 @@ ShellRoot {
 										required property var modelData
 										height: 46
 										Ico { anchors.verticalCenter: parent.verticalCenter; name: "apps"; size: 18; color: Theme.accent }
-										Text { x: 30; anchors.verticalCenter: parent.verticalCenter; width: parent.width - 220; elide: Text.ElideRight; text: ar.modelData.name; color: Theme.text; font { family: Theme.font; pixelSize: 13 } }
-										Text { anchors { right: rm.left; rightMargin: 12; verticalCenter: parent.verticalCenter } text: ar.modelData.bytes > 0 ? win.size(ar.modelData.bytes) : "Size unknown"; color: Theme.text2; font { family: Theme.font; pixelSize: 12 } }
+										Text { x: 30; anchors.verticalCenter: parent.verticalCenter; width: parent.width - 220; elide: Text.ElideRight; text: ar.modelData.name; color: Theme.text; font { family: Theme.font; weight: Font.Medium; pixelSize: 13 } }
+										Text { anchors { right: rm.left; rightMargin: 12; verticalCenter: parent.verticalCenter } text: ar.modelData.bytes > 0 ? win.size(ar.modelData.bytes) : "Size unknown"; color: Theme.text2; font { family: Theme.font; weight: Font.Medium; pixelSize: 12 } }
 										UiButton { id: rm; anchors { right: parent.right; verticalCenter: parent.verticalCenter } text: "Uninstall"; height: 28; fontSize: 12; onClicked: win.ask("Uninstall “" + ar.modelData.name + "”?", "The package " + ar.modelData.package + " is removed. Your files and settings stay.", "Uninstall", () => win.run(["pkexec", "apt-get", "remove", "-y", ar.modelData.package], "Removing…", c => { win.say(c === 0 ? "Removed " + ar.modelData.name : "Not removed"); win.read("apps") })) }
 									}
 								}
 							}
 						}
-						Text { visible: !win.busy.apps && win.apps.length === 0; text: "No removable apps found"; color: Theme.text2; font { family: Theme.font; pixelSize: 12 } }
+						Text { visible: !win.busy.apps && win.apps.length === 0; text: "No removable apps found"; color: Theme.text2; font { family: Theme.font; weight: Font.Medium; pixelSize: 12 } }
 					}
 
 					// Security
@@ -382,8 +382,8 @@ ShellRoot {
 										id: sr
 										required property var modelData
 										Ico { anchors.verticalCenter: parent.verticalCenter; name: sr.modelData.ok ? "check" : "warn"; size: 18; color: sr.modelData.ok ? "#32d74b" : "#ff9f0a" }
-										Text { x: 32; anchors.verticalCenter: parent.verticalCenter; text: sr.modelData.name; color: Theme.text; font { family: Theme.font; pixelSize: 13; weight: Font.Medium } }
-										Text { anchors { right: parent.right; rightMargin: sr.modelData.name === "Software updates" && !sr.modelData.ok ? 112 : 0; verticalCenter: parent.verticalCenter } text: sr.modelData.detail; color: Theme.text2; font { family: Theme.font; pixelSize: 12 } }
+										Text { x: 32; anchors.verticalCenter: parent.verticalCenter; text: sr.modelData.name; color: Theme.text; font { family: Theme.font; pixelSize: 13; weight: Font.DemiBold } }
+										Text { anchors { right: parent.right; rightMargin: sr.modelData.name === "Software updates" && !sr.modelData.ok ? 112 : 0; verticalCenter: parent.verticalCenter } text: sr.modelData.detail; color: Theme.text2; font { family: Theme.font; weight: Font.Medium; pixelSize: 12 } }
 										UiButton { visible: sr.modelData.name === "Software updates" && !sr.modelData.ok; anchors { right: parent.right; verticalCenter: parent.verticalCenter } text: "Update Now"; height: 28; fontSize: 12; onClicked: win.ask("Install the updates now?", "This needs your password and can take several minutes.", "Update", () => win.run(["pkexec", "sh", "-c", "apt-get update && apt-get -y upgrade"], "Updating…", c => { win.say(c === 0 ? "Up to date" : "The update didn't finish"); win.read("security") })) }
 									}
 								}
@@ -402,12 +402,12 @@ ShellRoot {
 							Ico { x: 24; anchors.verticalCenter: parent.verticalCenter; name: "rocket"; size: 36; color: win.gameOn ? "#32d74b" : Theme.accent }
 							Column {
 								x: 82; anchors.verticalCenter: parent.verticalCenter; spacing: 4; width: parent.width - 200
-								Text { text: win.gameOn ? "Game Boost is on" : "Game Boost is off."; color: Theme.text; font { family: Theme.font; pixelSize: 17; weight: Font.DemiBold } }
-								Text { width: parent.width; wrapMode: Text.WordWrap; text: "Best performance power mode, and free memory before you play. Stop to go back to your usual power mode."; color: Theme.text2; font { family: Theme.font; pixelSize: 12 } }
+								Text { text: win.gameOn ? "Game Boost is on" : "Game Boost is off."; color: Theme.text; font { family: Theme.font; pixelSize: 17; weight: Font.Bold } }
+								Text { width: parent.width; wrapMode: Text.WordWrap; text: "Best performance power mode, and free memory before you play. Stop to go back to your usual power mode."; color: Theme.text2; font { family: Theme.font; weight: Font.Medium; pixelSize: 12 } }
 							}
 							UiSwitch { anchors { right: parent.right; rightMargin: 24; verticalCenter: parent.verticalCenter } on: win.gameOn; onToggled: { gameJob.want = !win.gameOn; win.working = "Working…"; win.start(gameJob, ["game", gameJob.want ? "on" : "off"]); if (gameJob.want) win.start(boostJob, ["boost"]) } }
 						}
-						Text { width: parent.width; wrapMode: Text.WordWrap; text: "Nothing is closed for you. Use the Processes page to quit apps you don't need."; color: Theme.text2; font { family: Theme.font; pixelSize: 12 } }
+						Text { width: parent.width; wrapMode: Text.WordWrap; text: "Nothing is closed for you. Use the Processes page to quit apps you don't need."; color: Theme.text2; font { family: Theme.font; weight: Font.Medium; pixelSize: 12 } }
 					}
 
 					// Space Map: folder sizes to click through, read only.
@@ -435,8 +435,8 @@ ShellRoot {
 										area.onClicked: if (modelData.dir) { win.mapAt = modelData.path; win.read("map") }
 										Rectangle { anchors { left: parent.left; verticalCenter: parent.verticalCenter } height: 34; radius: 9; width: Math.max(6, parent.width * mr.modelData.bytes / Math.max(1, win.map[0].bytes)); color: Theme.accent; opacity: 0.18; Behavior on width { NumberAnimation { duration: Theme.slow; easing.type: Easing.OutCubic } } }
 										Ico { x: 8; anchors.verticalCenter: parent.verticalCenter; name: mr.modelData.dir ? "folder" : "doc"; size: 16; color: Theme.text }
-										Text { x: 34; anchors.verticalCenter: parent.verticalCenter; width: parent.width - 150; elide: Text.ElideMiddle; text: mr.modelData.name; color: Theme.text; font { family: Theme.font; pixelSize: 13 } }
-										Text { anchors { right: parent.right; verticalCenter: parent.verticalCenter } text: win.size(mr.modelData.bytes); color: Theme.text2; font { family: Theme.font; pixelSize: 12 } }
+										Text { x: 34; anchors.verticalCenter: parent.verticalCenter; width: parent.width - 150; elide: Text.ElideMiddle; text: mr.modelData.name; color: Theme.text; font { family: Theme.font; weight: Font.Medium; pixelSize: 13 } }
+										Text { anchors { right: parent.right; verticalCenter: parent.verticalCenter } text: win.size(mr.modelData.bytes); color: Theme.text2; font { family: Theme.font; weight: Font.Medium; pixelSize: 12 } }
 									}
 								}
 							}
@@ -460,9 +460,9 @@ ShellRoot {
 						required property int index
 						readonly property var p: win.shownProcs[index] || ({ name: "", cpu: 0, mem: 0, mine: false, pid: 0 })
 						width: ListView.view.width; height: 40
-						Text { anchors.verticalCenter: parent.verticalCenter; width: parent.width - 320; elide: Text.ElideRight; text: pr.p.name; color: pr.p.mine ? Theme.text : Theme.text2; font { family: Theme.font; pixelSize: 13 } }
-						Text { x: parent.width - 300; anchors.verticalCenter: parent.verticalCenter; text: pr.p.cpu.toFixed(1) + " %"; color: Theme.text2; font { family: Theme.font; pixelSize: 12 } }
-						Text { x: parent.width - 220; anchors.verticalCenter: parent.verticalCenter; text: win.size(pr.p.mem); color: Theme.text2; font { family: Theme.font; pixelSize: 12 } }
+						Text { anchors.verticalCenter: parent.verticalCenter; width: parent.width - 320; elide: Text.ElideRight; text: pr.p.name; color: pr.p.mine ? Theme.text : Theme.text2; font { family: Theme.font; weight: Font.Medium; pixelSize: 13 } }
+						Text { x: parent.width - 300; anchors.verticalCenter: parent.verticalCenter; text: pr.p.cpu.toFixed(1) + " %"; color: Theme.text2; font { family: Theme.font; weight: Font.Medium; pixelSize: 12 } }
+						Text { x: parent.width - 220; anchors.verticalCenter: parent.verticalCenter; text: win.size(pr.p.mem); color: Theme.text2; font { family: Theme.font; weight: Font.Medium; pixelSize: 12 } }
 						Row {
 							anchors { right: parent.right; verticalCenter: parent.verticalCenter } spacing: 6; visible: pr.p.mine
 							UiButton { text: "Quit"; height: 26; fontSize: 11; onClicked: { const id = pr.p.pid, n = pr.p.name; win.ask("Quit “" + n + "”?", "It is asked to close and can save first (PID " + id + ").", "Quit", () => win.launch(["kill", String(id)])) } }
@@ -480,7 +480,7 @@ ShellRoot {
 				opacity: win.working !== "" || win.flash !== "" ? 1 : 0; visible: opacity > 0.01
 				Behavior on opacity { NumberAnimation { duration: Theme.normal; easing.type: Easing.OutCubic } }
 				Spinner { x: 14; anchors.verticalCenter: parent.verticalCenter; visible: win.working !== "" }
-				Text { id: note; x: win.working !== "" ? 38 : 15; anchors.verticalCenter: parent.verticalCenter; text: win.working !== "" ? win.working : win.flash; color: Theme.text; font { family: Theme.font; pixelSize: 12; weight: Font.Medium } }
+				Text { id: note; x: win.working !== "" ? 38 : 15; anchors.verticalCenter: parent.verticalCenter; text: win.working !== "" ? win.working : win.flash; color: Theme.text; font { family: Theme.font; pixelSize: 12; weight: Font.DemiBold } }
 			}
 
 			UiSheet {
@@ -490,8 +490,8 @@ ShellRoot {
 				property string label: "OK"
 				property var then: null
 				cardWidth: 420; cardHeight: 180
-				Text { x: 20; y: 18; width: parent.width - 40; wrapMode: Text.WordWrap; text: confirm.head; color: Theme.text; font { family: Theme.font; pixelSize: 15; weight: Font.DemiBold } }
-				Text { x: 20; y: 66; width: parent.width - 40; wrapMode: Text.WordWrap; text: confirm.text; color: Theme.text2; font { family: Theme.font; pixelSize: 12 } }
+				Text { x: 20; y: 18; width: parent.width - 40; wrapMode: Text.WordWrap; text: confirm.head; color: Theme.text; font { family: Theme.font; pixelSize: 15; weight: Font.Bold } }
+				Text { x: 20; y: 66; width: parent.width - 40; wrapMode: Text.WordWrap; text: confirm.text; color: Theme.text2; font { family: Theme.font; weight: Font.Medium; pixelSize: 12 } }
 				Row {
 					anchors { right: parent.right; bottom: parent.bottom; margins: 16 } spacing: 8
 					UiButton { text: "Cancel"; onClicked: confirm.close() }

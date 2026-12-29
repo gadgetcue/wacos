@@ -241,7 +241,7 @@ ShellRoot {
 							color: th.index === win.current ? Theme.accent : "transparent"
 							PageView { anchors { fill: parent; margins: 4 } pg: th.pg }
 						}
-						Text { anchors { horizontalCenter: parent.horizontalCenter; top: box.bottom; topMargin: 3 } text: th.index + 1; color: th.index === win.current ? Theme.text : Theme.text2; font { family: Theme.font; pixelSize: 11; weight: Font.Medium } }
+						Text { anchors { horizontalCenter: parent.horizontalCenter; top: box.bottom; topMargin: 3 } text: th.index + 1; color: th.index === win.current ? Theme.text : Theme.text2; font { family: Theme.font; pixelSize: 11; weight: Font.DemiBold } }
 						MouseArea {
 							anchors.fill: parent; acceptedButtons: Qt.LeftButton | Qt.RightButton
 							onClicked: e => {
@@ -279,7 +279,7 @@ ShellRoot {
 					anchors.centerIn: parent; visible: bar.width > 640
 					text: win.flash !== "" ? win.flash : win.title + (win.pages.length > 1 ? "  —  Page " + (win.current + 1) + " of " + win.pages.length : "")
 					color: Theme.text; opacity: 0.86; elide: Text.ElideMiddle; width: Math.min(implicitWidth, bar.width - 520)
-					font { family: Theme.font; pixelSize: 13; weight: Font.DemiBold }
+					font { family: Theme.font; pixelSize: 13; weight: Font.Bold }
 				}
 				Row {
 					anchors { right: parent.right; rightMargin: 12 } y: 8; spacing: 8
@@ -354,7 +354,7 @@ ShellRoot {
 				boundsBehavior: Flickable.StopAtBounds
 				WheelHandler { acceptedModifiers: Qt.ControlModifier; onWheel: e => view.zoomBy(e.angleDelta.y > 0 ? 1.1 : 0.9) }
 
-				Text { visible: !win.page; anchors.centerIn: parent; text: "Open a picture or a PDF with Ctrl+O, or drop one here."; color: Theme.text2; font { family: Theme.font; pixelSize: 13 } }
+				Text { visible: !win.page; anchors.centerIn: parent; text: "Open a picture or a PDF with Ctrl+O, or drop one here."; color: Theme.text2; font { family: Theme.font; weight: Font.Medium; pixelSize: 13 } }
 				Item {
 					id: sheet
 					visible: !!win.page
@@ -474,7 +474,7 @@ ShellRoot {
 				color: Theme.dark ? Qt.rgba(0.16, 0.165, 0.19, 0.97) : "#ffffff"; border { width: 2; color: Theme.accent }
 				function place(p, where) { at = p; x = Math.min(root.width - width - 8, where.x); y = where.y - 4; typeIn.text = ""; visible = true; typeIn.forceActiveFocus() }
 				function commit() { if (visible && typeIn.text.trim() !== "") win.addMark({ t: "text", c: String(win.ink), w: 0, pts: [at], text: typeIn.text, size: [0.025, 0.04, 0.065][win.thick] }); visible = false; root.forceActiveFocus() }
-				TextInput { id: typeIn; anchors { fill: parent; leftMargin: 8; rightMargin: 8 } verticalAlignment: TextInput.AlignVCenter; color: Theme.text; font { family: Theme.font; pixelSize: 14 } onAccepted: typing.commit(); Keys.onEscapePressed: typing.visible = false }
+				TextInput { id: typeIn; anchors { fill: parent; leftMargin: 8; rightMargin: 8 } verticalAlignment: TextInput.AlignVCenter; color: Theme.text; font { family: Theme.font; weight: Font.Medium; pixelSize: 14 } onAccepted: typing.commit(); Keys.onEscapePressed: typing.visible = false }
 			}
 
 			// Colour adjustment
@@ -495,7 +495,7 @@ ShellRoot {
 							id: adj
 							required property var modelData
 							width: parent.width
-							Text { text: adj.modelData[0]; color: Theme.text2; font { family: Theme.font; pixelSize: 11; weight: Font.Medium } }
+							Text { text: adj.modelData[0]; color: Theme.text2; font { family: Theme.font; pixelSize: 11; weight: Font.DemiBold } }
 							UiSlider {
 								width: parent.width; from: -adj.modelData[2]; to: adj.modelData[2]; neutral: 0
 								value: win.page ? win.page[adj.modelData[1]] : 0
@@ -526,10 +526,10 @@ ShellRoot {
 				cardWidth: 400; cardHeight: 210
 				property int kind: 0
 				readonly property var kinds: ["png", "jpg", "pdf", "webp", "tiff", "bmp", "gif"]
-				Text { x: 20; y: 16; text: "Export"; color: Theme.text; font { family: Theme.font; pixelSize: 15; weight: Font.DemiBold } }
-				Text { x: 20; y: 50; text: "Format"; color: Theme.text2; font { family: Theme.font; pixelSize: 12 } }
+				Text { x: 20; y: 16; text: "Export"; color: Theme.text; font { family: Theme.font; pixelSize: 15; weight: Font.Bold } }
+				Text { x: 20; y: 50; text: "Format"; color: Theme.text2; font { family: Theme.font; weight: Font.Medium; pixelSize: 12 } }
 				UiSeg { x: 20; y: 72; model: exportSheet.kinds.map(k => k.toUpperCase()); pad: 9; fontSize: 11; current: exportSheet.kind; onPicked: i => exportSheet.kind = i }
-				Text { x: 20; y: 116; width: parent.width - 40; wrapMode: Text.WordWrap; text: exportSheet.kinds[exportSheet.kind] === "pdf" ? "All " + win.pages.length + " page" + (win.pages.length === 1 ? "" : "s") + ", each saved as a picture." : "The page shown, with its markup and adjustments."; color: Theme.text2; font { family: Theme.font; pixelSize: 12 } }
+				Text { x: 20; y: 116; width: parent.width - 40; wrapMode: Text.WordWrap; text: exportSheet.kinds[exportSheet.kind] === "pdf" ? "All " + win.pages.length + " page" + (win.pages.length === 1 ? "" : "s") + ", each saved as a picture." : "The page shown, with its markup and adjustments."; color: Theme.text2; font { family: Theme.font; weight: Font.Medium; pixelSize: 12 } }
 				Row {
 					anchors { right: parent.right; bottom: parent.bottom; margins: 14 } spacing: 8
 					UiButton { text: "Cancel"; onClicked: exportSheet.close() }
@@ -540,9 +540,9 @@ ShellRoot {
 				id: reduceSheet
 				cardWidth: 400; cardHeight: 220
 				property int kb: 200
-				Text { x: 20; y: 16; text: "Reduce File Size"; color: Theme.text; font { family: Theme.font; pixelSize: 15; weight: Font.DemiBold } }
-				Text { x: 20; y: 48; width: parent.width - 40; wrapMode: Text.WordWrap; text: "Saves a smaller copy for upload forms. The original is not changed."; color: Theme.text2; font { family: Theme.font; pixelSize: 12 } }
-				Text { x: 20; y: 96; text: "No larger than"; color: Theme.text2; font { family: Theme.font; pixelSize: 13 } }
+				Text { x: 20; y: 16; text: "Reduce File Size"; color: Theme.text; font { family: Theme.font; pixelSize: 15; weight: Font.Bold } }
+				Text { x: 20; y: 48; width: parent.width - 40; wrapMode: Text.WordWrap; text: "Saves a smaller copy for upload forms. The original is not changed."; color: Theme.text2; font { family: Theme.font; weight: Font.Medium; pixelSize: 12 } }
+				Text { x: 20; y: 96; text: "No larger than"; color: Theme.text2; font { family: Theme.font; weight: Font.Medium; pixelSize: 13 } }
 				UiSeg { x: 120; y: 88; model: ["50 KB", "100 KB", "200 KB", "500 KB", "1 MB"]; pad: 8; fontSize: 11; current: 2; onPicked: i => reduceSheet.kb = [50, 100, 200, 500, 1024][i] }
 				Row {
 					anchors { right: parent.right; bottom: parent.bottom; margins: 14 } spacing: 8
@@ -556,11 +556,11 @@ ShellRoot {
 				cardWidth: 460; cardHeight: 290
 				property var strokes: []
 				onOpenChanged: if (open) { strokes = []; pad.requestPaint() }
-				Text { x: 20; y: 16; text: "Signature"; color: Theme.text; font { family: Theme.font; pixelSize: 15; weight: Font.DemiBold } }
+				Text { x: 20; y: 16; text: "Signature"; color: Theme.text; font { family: Theme.font; pixelSize: 15; weight: Font.Bold } }
 				Rectangle {
 					x: 20; y: 50; width: parent.width - 40; height: 170; radius: 14; color: Theme.fill
 					Rectangle { x: 20; y: parent.height - 40; width: parent.width - 40; height: 1; color: Theme.line }
-					Text { visible: sigSheet.strokes.length === 0; anchors.centerIn: parent; text: "Sign here with the pointer"; color: Theme.text2; font { family: Theme.font; pixelSize: 12 } }
+					Text { visible: sigSheet.strokes.length === 0; anchors.centerIn: parent; text: "Sign here with the pointer"; color: Theme.text2; font { family: Theme.font; weight: Font.Medium; pixelSize: 12 } }
 					Canvas {
 						id: pad
 						anchors.fill: parent

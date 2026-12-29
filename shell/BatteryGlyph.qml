@@ -58,7 +58,7 @@ Item {
 		Text {
 			width: parent.width - (g.power ? 6 : 0); height: parent.height
 			horizontalAlignment: Text.AlignHCenter; verticalAlignment: Text.AlignVCenter
-			text: g.pct; color: "#181e28"; font { family: Theme.font; pixelSize: 10; weight: Font.Bold; features: ({ tnum: 1 }) }
+			text: g.pct; color: "#181e28"; font { family: Theme.font; pixelSize: 10; weight: Font.ExtraBold; features: ({ tnum: 1 }) }
 		}
 		Mark { visible: g.power; x: parent.width - 16; y: -1; scale: 0.6; d: g.boltPath; paint: "#181e28" }
 	}

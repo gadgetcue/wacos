@@ -235,7 +235,7 @@ Variants {
 				visible: !btn.icon && !btn.glyph
 				anchors.centerIn: parent
 				color: Theme.barText
-				font { family: Theme.font; pixelSize: 13; weight: btn.bold ? Font.DemiBold : Font.Normal }
+				font { family: Theme.font; pixelSize: 13; weight: btn.bold ? Font.Bold : Font.Medium }
 			}
 			Ico { visible: !!btn.icon; anchors.centerIn: parent; name: btn.icon; color: Theme.barText; size: 17 }
 			MouseArea { id: ma; anchors.fill: parent; hoverEnabled: true; onClicked: btn.clicked() }
@@ -310,7 +310,7 @@ Variants {
 				textFormat: Text.StyledText
 				color: Theme.barText; rightPadding: bar.crowded ? 2 : 8
 				lineHeight: bar.crowded ? 0.92 : 1; horizontalAlignment: Text.AlignRight
-				font { family: Theme.font; pixelSize: bar.crowded ? 9 : 12; features: ({ tnum: 1 }) }
+				font { family: Theme.font; weight: Font.Medium; pixelSize: bar.crowded ? 9 : 12; features: ({ tnum: 1 }) }
 			}
 		}
 		Component {
@@ -347,7 +347,7 @@ Variants {
 				Rectangle {
 					visible: bar.vpn; anchors.verticalCenter: parent.verticalCenter
 					width: 25; height: 13; radius: 4; color: "#0a84ff"
-					Text { anchors.centerIn: parent; text: "VPN"; color: "#ffffff"; font { family: Theme.font; pixelSize: 8; weight: Font.Bold } }
+					Text { anchors.centerIn: parent; text: "VPN"; color: "#ffffff"; font { family: Theme.font; pixelSize: 8; weight: Font.ExtraBold } }
 				}
 				BarButton {
 					glyph: true; icon: net.wifi ? "" : "ethernet"
@@ -372,7 +372,7 @@ Variants {
 					Text {
 						visible: batt.numbered; anchors.verticalCenter: parent.verticalCenter
 						text: Battery.here ? Math.round(Battery.dev.percentage * 100) + "%" : ""
-						color: Theme.barText; font { family: Theme.font; pixelSize: 12; features: ({ tnum: 1 }) }
+						color: Theme.barText; font { family: Theme.font; weight: Font.Medium; pixelSize: 12; features: ({ tnum: 1 }) }
 					}
 					BatteryGlyph {
 						anchors.verticalCenter: parent.verticalCenter

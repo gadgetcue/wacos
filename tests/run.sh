@@ -1,10 +1,11 @@
 #!/bin/bash
 # The tests. Plain Node for the script libraries, and, where a test folder with the shell runtime
 # exists (see tools/dev/appshot.sh), the QML tests under a headless desktop.
-#   tests/run.sh            everything        tests/run.sh js | qml
+#   tests/run.sh            everything        tests/run.sh js | py | qml
 cd "$(dirname "$0")/.." || exit 1
 fail=0
 if [ "${1:-js}" = js ]; then node --test tests/js/*.test.js || fail=1; fi
+if [ "${1:-py}" = py ]; then python3 -m unittest discover -q -s tests/py || fail=1; fi
 if [ "${1:-qml}" = qml ]; then
 	ROOT="${ROOT:-/home/user/build/testroot}"
 	if [ -x "$ROOT/usr/bin/qs" ] || [ -x "$ROOT/usr/bin/quickshell" ]; then

@@ -196,7 +196,11 @@ def main() -> int:
         target = item.with_name(new)
         if not new or new in (".", "..") or os.path.lexists(target):
             return 1
-        item.rename(target)
+        try:
+            item.rename(target)
+        except OSError as e:
+            subprocess.run(["notify-send", "-a", "Files", "The name could not be changed", e.strerror or str(e)])
+            return 1
         journal("rename", [[str(item), str(target)]])
         return 0
     if sys.argv[1] == "newfile" and len(sys.argv) >= 3:
@@ -248,10 +252,14 @@ def main() -> int:
                 print(f"{item}: {e}", file=sys.stderr)
                 failed += 1
     elif op == "compress" and args:
+        # Beside the first item. Items from a list such as Recents may lie in different folders: zip
+        # from the folder they share. "./" keeps a name that starts with "-" from being read as an option.
         folder = args[0].parent
+        base = Path(os.path.commonpath([str(a.parent) for a in args]))
         name = (args[0].stem if args[0].is_file() else args[0].name) if len(args) == 1 else "Archive"
         target = free(folder / f"{name}.zip")
-        failed = subprocess.call(["zip", "-r", "-q", "-y", str(target), *[a.name for a in args]], cwd=folder)
+        names = ["./" + os.path.relpath(a, base) for a in args]
+        failed = subprocess.call(["zip", "-r", "-q", "-y", str(target.resolve()), *names], cwd=base)
         done.append(["", str(target)])
     elif op == "alias":
         for item in args:

@@ -396,27 +396,27 @@ Emoji.js), docs/design/mockups (frozen copies of web/), artwork and config files
 
 | function | line | mark | note |
 |---|---|---|---|
-| (top level) | 1 | unchecked |  |
-| run | 22 | unchecked |  |
-| size_of | 30 | unchecked |  |
-| browser_caches | 49 | unchecked |  |
-| old_files | 58 | unchecked |  |
-| groups | 70 | unchecked |  |
-| junk | 92 | unchecked |  |
-| empty | 101 | unchecked |  |
-| clean | 120 | unchecked |  |
-| meminfo | 134 | unchecked |  |
-| disks | 145 | unchecked |  |
-| battery | 164 | unchecked |  |
-| status | 185 | unchecked |  |
-| large | 207 | unchecked |  |
-| folder_map | 225 | unchecked |  |
-| apps | 241 | unchecked |  |
-| security | 271 | unchecked |  |
-| row | 274 | unchecked |  |
-| boost | 295 | unchecked |  |
-| game | 303 | unchecked |  |
-| main | 318 | unchecked |  |
+| (top level) | 1 | ok |  |
+| run | 22 | ok |  |
+| size_of | 30 | ok |  |
+| browser_caches | 49 | ok |  |
+| old_files | 58 | ok |  |
+| groups | 70 | unsure | temporary files may include sockets of running programs |
+| junk | 92 | ok |  |
+| empty | 101 | ok |  |
+| clean | 120 | ok |  |
+| meminfo | 134 | ok |  |
+| disks | 145 | ok |  |
+| battery | 164 | ok |  |
+| status | 185 | ok |  |
+| large | 207 | ok |  |
+| folder_map | 225 | ok |  |
+| apps | 241 | ok |  |
+| security | 271 | ok |  |
+| row | 274 | ok |  |
+| boost | 295 | ok |  |
+| game | 303 | fixed | turning game mode on twice lost the mode to go back to |
+| main | 319 | ok |  |
 
 ### rootfs-overlay/usr/bin/wacos-pdf (8)
 
@@ -485,11 +485,11 @@ Emoji.js), docs/design/mockups (frozen copies of web/), artwork and config files
 
 | function | line | mark | note |
 |---|---|---|---|
-| (top level) | 1 | unchecked |  |
-| say | 14 | unchecked |  |
-| check | 16 | unchecked |  |
-| convert | 42 | unchecked |  |
-| install | 53 | unchecked |  |
+| (top level) | 1 | ok |  |
+| say | 14 | ok |  |
+| check | 16 | ok |  |
+| convert | 42 | ok |  |
+| install | 53 | ok |  |
 
 ### rootfs-overlay/usr/bin/wacos-screenshot (1)
 
@@ -4557,7 +4557,7 @@ Emoji.js), docs/design/mockups (frozen copies of web/), artwork and config files
 | test_name_that_starts_with_a_dash | 31 | unchecked |  |
 | test_the_record_of_a_deleted_item_goes_too | 44 | unchecked |  |
 
-### tests/py/test_helpers.py (16)
+### tests/py/test_helpers.py (17)
 
 | function | line | mark | note |
 |---|---|---|---|
@@ -4577,6 +4577,7 @@ Emoji.js), docs/design/mockups (frozen copies of web/), artwork and config files
 | __exit__ | 122 | unchecked |  |
 | test_a_download_cut_short_is_an_error | 134 | unchecked |  |
 | __exit__ | 141 | unchecked |  |
+| test_turning_it_on_twice_still_goes_back | 152 | unchecked |  |
 
 ### tests/py/test_sheet.py (9)
 

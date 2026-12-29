@@ -146,3 +146,17 @@ class SpeechDownload(unittest.TestCase):
         with tempfile.TemporaryDirectory() as d:
             with self.assertRaises(OSError):
                 speech.fetch("https://example.invalid/m", Path(d, "m.onnx"), "vad")
+
+
+class GameMode(unittest.TestCase):
+    def test_turning_it_on_twice_still_goes_back(self):
+        import os
+        with tempfile.TemporaryDirectory() as d:
+            tool = Path(d, "powerprofilesctl")
+            tool.write_text('#!/bin/sh\n[ "$1" = get ] && cat "%s/mode" || echo "$2" > "%s/mode"\n' % (d, d))
+            tool.chmod(0o755)
+            Path(d, "mode").write_text("power-saver\n")
+            env = dict(os.environ, PATH=d + ":" + os.environ["PATH"], XDG_CACHE_HOME=d)
+            for how in ("on", "on", "off"):
+                subprocess.run([sys.executable, str(BIN / "wacos-pcm"), "game", how], env=env, check=True, capture_output=True)
+            self.assertEqual(Path(d, "mode").read_text().strip(), "power-saver")

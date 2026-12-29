@@ -307,7 +307,8 @@ def game(on):
         return {"ok": False, "why": "This computer has no power modes to change"}
     if on:
         os.makedirs(os.path.dirname(saved), exist_ok=True)
-        open(saved, "w").write(now.strip())
+        if now.strip() != "performance" or not os.path.exists(saved):     # keep the mode from before the game
+            open(saved, "w").write(now.strip())
         code, _ = run(["powerprofilesctl", "set", "performance"])
     else:
         old = open(saved).read().strip() if os.path.exists(saved) else "balanced"
